@@ -1,4 +1,5 @@
-% BLINCS: Stateless Hash-Based Signatures with One-Pass Verification and Explicit Adaptive Security
+% BLINCS: stateless hash-based signatures with one honest target per public compression
+% Generated 1-to-1 from BLINCS_PAPER.md (Suite BLINCS-BLAKE3-q40-7-7-7-7-14, PID = 0x55)
 % Build: tectonic blincs.tex
 \documentclass[10pt]{article}
 
@@ -34,28 +35,25 @@
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
 \usepackage[hyphens]{url}
 \usepackage{hyperref}
-\usepackage[capitalise,noabbrev]{cleveref}
 
-% --- colour palette (warm monograph aesthetic) ----------------------------------------------
-\definecolor{accent}{HTML}{8C2F1B}     % warm terracotta primary accent
-\definecolor{sage}{HTML}{2B5B4C}       % deep sage secondary accent
-\definecolor{link}{HTML}{2F4B6E}       % quiet slate links
-\definecolor{rulecol}{HTML}{8A7767}    % warm rule grey-brown
-\definecolor{tint}{HTML}{F4EEE6}       % subtle warm fill
-\definecolor{sagetint}{HTML}{EBF3F0}   % subtle sage fill
-\definecolor{slatetint}{HTML}{EDF1F6}  % subtle slate fill
-\definecolor{warnfill}{HTML}{FCECE8}   % soft alert tint
-\definecolor{ink}{HTML}{24201D}        % soft dark charcoal for figures
+\definecolor{accent}{HTML}{8C2F1B}
+\definecolor{sage}{HTML}{2B5B4C}
+\definecolor{link}{HTML}{2F4B6E}
+\definecolor{rulecol}{HTML}{8A7767}
+\definecolor{tint}{HTML}{F4EEE6}
+\definecolor{sagetint}{HTML}{EBF3F0}
+\definecolor{slatetint}{HTML}{EDF1F6}
+\definecolor{warnfill}{HTML}{FCECE8}
+\definecolor{ink}{HTML}{24201D}
 
 \hypersetup{
   colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link,
-  pdftitle={BLINCS: Stateless Hash-Based Signatures with One-Pass Verification and Explicit Adaptive Security},
+  pdftitle={BLINCS: stateless hash-based signatures with one honest target per public compression},
   pdfauthor={BLINCS Specification and Security Analysis}
 }
 \urlstyle{same}
 
-% --- page layout & headings -----------------------------------------------------------------
-\emergencystretch=2.2em
+\emergencystretch=2.5em
 \setlength{\parindent}{1.15em}
 \setlength{\parskip}{0pt}
 \pagestyle{fancy}
@@ -64,324 +62,140 @@
 \fancyhead[R]{\small\thepage}
 \renewcommand{\headrule}{{\color{rulecol}\hrule height 0.4pt}}
 \fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrule}{}}
-\renewcommand{\footnoterule}{{\color{rulecol}\vspace*{-3pt}\hrule width 0.3\columnwidth height 0.4pt\vspace*{2.6pt}}}
 \arrayrulecolor{rulecol}
 \setlength{\heavyrulewidth}{0.7pt}
 \setlength{\lightrulewidth}{0.4pt}
 
 \titleformat{\section}{\normalfont\large\bfseries}{\textcolor{accent}{\thesection}}{0.75em}{}
 \titleformat{\subsection}{\normalfont\normalsize\bfseries}{\textcolor{accent}{\thesubsection}}{0.65em}{}
-\titleformat{\paragraph}[runin]{\normalfont\normalsize\bfseries}{}{0pt}{}[.]
 \titlespacing*{\section}{0pt}{13pt plus 3pt minus 2pt}{5pt plus 1pt}
 \titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 1pt}{4pt plus 1pt}
-\titlespacing*{\paragraph}{0pt}{5pt plus 2pt minus 1pt}{0.5em}
 
 \captionsetup{font=small,labelfont={bf,color=accent},labelsep=period,skip=5pt}
 \setlist{leftmargin=1.4em,itemsep=1.5pt,topsep=3pt,parsep=0pt}
-\setlist[description]{font=\normalfont\itshape}
 
-\newtheoremstyle{bl}{6pt plus 2pt}{6pt plus 2pt}{\itshape}{}{\bfseries}{.}{0.55em}{}
-\theoremstyle{bl}
-\newtheorem{theorem}{Theorem}
-\newtheorem{lemma}{Lemma}
-\newtheorem{proposition}{Proposition}
-
-% --- macros ---------------------------------------------------------------------------------
 \DeclareRobustCommand{\_}{\ifmmode\text{\textunderscore}\else\textunderscore\allowbreak\fi}
 \newcommand{\tg}[1]{\texttt{#1}}
-\newcommand{\spx}{SPHINCS\textsuperscript{+}}
-\newcommand{\calO}{\mathcal{O}}
-\newcommand{\calT}{\mathcal{T}}
-\newcommand{\calA}{\mathcal{A}}
-\newcommand{\bits}{\{0,1\}}
-\newcommand{\low}[2]{\mathrm{low}_{#1}(#2)}
-\newcommand{\leF}[1]{\mathrm{le32}(#1)}
-\newcommand{\leE}[1]{\mathrm{le64}(#1)}
-\newcommand{\Adv}{\mathrm{Adv}}
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{Z}{>{\raggedleft\arraybackslash}X}
 
 \begin{document}
 \thispagestyle{plain}
 
 \begin{center}
-{\Large\bfseries BLINCS: Stateless Hash-Based Signatures\\[2.5pt]
-with One-Pass Verification and Explicit Adaptive Security\par}
-\vspace{10pt}
-{\normalsize Suite \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} (\tg{PID = 0x55})\par}
-\vspace{3pt}
-{\small December 2026\par}
-\vspace{10pt}
+{\Large\bfseries BLINCS: stateless hash-based signatures with one honest target per public compression\par}
+\vspace{8pt}
+{\small Suite \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} (\tg{PID = 0x55}) \textperiodcentered{} December 2026\par}
+\vspace{8pt}
 \end{center}
+
+BLINCS takes a more conservative approach to unknown hash weaknesses than designs that ask a short hash to protect several targets at once: every public 128-bit evaluation has one address, one honest input at that address, and one BLAKE3 compression. The same discipline serves the implementer. An address identifies exactly which computation to check; a signing fault that passes verification can be described in terms of exactly which computation verification did \emph{not} check. Smaller signatures are a secondary benefit. The design does not claim that seven rounds of BLAKE3 are safer than a standardized hash function, or that an unaudited BLINCS implementation is safer to deploy than SLH-DSA.
 
 \begin{quote}\small
 \noindent\textbf{\textcolor{accent}{Abstract.}}\;
-We specify and analyze \textbf{BLINCS} (\tg{BLINCS-BLAKE3-q40-7-7-7-7-14}), a stateless,
-fixed-length hash-based signature scheme built from keyed BLAKE3. A verifying key is
-32~bytes, a signature is 5,760~bytes, and the key lifetime is budgeted to $q_s \le 2^{40}$
-signatures. Verification makes a single sequential pass over the message and the signature,
-using only single-compression BLAKE3 calls for every fixed-input hash and every 128-bit
-public tree node. The message digest selects the 42-bit hypertree leaf directly, and the
-message salt $R$ is deliberately omitted from the FORS subset hash, eliminating routed
-salt-grinding attacks without assuming interleaved target subset resilience (ITSR) or free
-collision resistance on 128-bit digests.
 
-We organize the security analysis into four layers: (i)~a deterministic, machine-checked
-structural classification of any accepted forgery; (ii)~exact-rational coverage bounds for
-unrouted FORS subsets, giving a worst-case per-trial floor $-\log_2 B_{U,\alpha} \ge 130.04$
-under uniform leaf selection; (iii)~a self-contained five-lemma adaptive classical
-random-oracle EUF-CMA reduction with explicit constants and a companion standard-model
-property decomposition showing exactly which keyed BLAKE3 properties are needed and what
-breaks if each fails; and (iv)~a proved static quantum search bound, stated separately from
-open adaptive QROM questions. We also analyze operational failure modes (entropy reuse,
-fault-induced subtree grafting, side channels) and present intrinsic, same-host, and
-matched-primitive comparisons against ML-DSA, FAEST, SLH-DSA, SLH-DSA-B, and leanSPHINCS.
-\end{quote}
+A BLINCS verifier reads a 5,760-byte signature, hashes the message once starting at byte zero, and checks a 32-byte verifying key. The design budget is at most $2^{40}$ signatures per key.
 
-\vspace{4pt}
+Our main result separates four questions that would otherwise be easy to confuse. \textbf{Classification:} an accepted fresh-message forgery implies one of six explicit events; the abstract classification is machine-checked. \textbf{Classical probability:} in the single-user adaptive random-oracle model we bound all six events, including recovery of a Winternitz state at an address never used for signing. For subset coverage we grant the adversary the most heavily used address. The integer-certified hundredths floor of the negative logarithm of our rational \emph{per-trial upper bound} is 130.04. No interleaved target subset resilience assumption is used in this calculation. \textbf{Concrete properties:} for keyed BLAKE3 we give sufficient transcript-aware property games, not numerical advantages. Bounded candidate lists let a reduction report what it can see without pretending it knows the challenger's secrets. \textbf{Quantum search:} for a classical transcript generated independently of the fresh background oracle, we bound quantum subset search conditional on that transcript and only then average. This is not adaptive quantum unforgeability.
 
-% ============================================================================================
-\section{Introduction}
-\label{sec:intro}
+The operational distinction is equally important: verifying before release detects an invalid signature, not every faulty computation. We identify the secret working set, the lower subtrees in which a coherent fault matters, and the independence required of a second signing computation. We report intrinsic work separately from implementation timings.
 
-Stateless hash-based signatures offer post-quantum security resting purely on symmetric
-primitives, with no algebraic trapdoors and no mutable signing state that breaks on virtual
-machine rollback or backup restoration. The price is signature size, signing cost, and
-subtle proof structure: standardized \spx{} / SLH-DSA~\cite{nist2024fips205,bernstein2019sphincsplus}
-requires 7,856-byte signatures at the compact 128-bit security level, invokes multi-block
-128-bit tree hashes on every WOTS leaf compression, and relies in its tightest security
-bounds on interleaved target subset resilience (ITSR)~\cite{hulsing2022sphincsplus} to handle
-adversarial salt grinding across hypertree leaves.
+\end{quote}\vspace{4pt}
+\section{Design criterion and primitive}
 
-BLINCS explores a different point in the design space. For a key budgeted to
-$q_s \le 2^{40}$ signatures rather than $2^{64}$, four linked design choices tighten the
-signature size, simplify verification, and narrow the required properties of the underlying
-hash function:
-\begin{enumerate}
-  \item \emph{Direct leaf selection without salt-routed FORS grinding.} A keyed message
-        hash $\mu = \tg{H\_MSG}(K_1; M)$ determines the 42-bit hypertree leaf index $J$
-        directly from its low 42~bits, while a leaf-bound secret key
-        $K_J = \tg{PRF\_KEY}(\tg{sk\_seed}; J)$ is committed alongside the 15 FORS roots and
-        fed into $\tg{H\_SUBSET}(\tg{vk}; J, K_J, \mu)$. Crucially, the 32-byte salt $R$ is
-        \emph{excluded} from \tg{H\_SUBSET}. Varying $R$ cannot resample the FORS subset
-        for a fixed $(J, \mu)$, removing routed salt-grinding attacks and eliminating any
-        ITSR assumption.
-  \item \emph{Single-pass streaming verification.} Because $R$ and $K_J$ sit in the first
-        48~bytes of the signature and the five hypertree layers are interleaved on the wire
-        from bottom to top, a verifier streams $M$ once (with zero rewinding or message
-        buffering) and verifies the entire 5,760-byte signature in one forward pass.
-  \item \emph{Single-compression 128-bit public hashes.} Every fixed-input hash and every
-        128-bit public tree or chain call fits strictly inside one 64-byte BLAKE3 input
-        block (at most 60~bytes; every 128-bit public call is 32 or 48~bytes), avoiding
-        multi-block tree-mode overhead and simplifying both hardware/SIMD execution and
-        standard-model reductions.
-  \item \emph{Minimal, explicit BLAKE3 assumptions.} Keyed BLAKE3 is chosen primarily for
-        cryptanalytic margin (Section~\ref{sec:props}) and secondarily for throughput. The
-        scheme requires no free collision resistance on 128-bit outputs and relies instead
-        on keyed PRF security, 256-bit collision resistance on message digests, and keyed
-        single-compression second-preimage / target-collision resistance.
-\end{enumerate}
+Consider an ordered binary node with honest children $L,R$ and honest output $y$. What would a proof need from this node? Not that it is hard to find \emph{any} two colliding child pairs. It suffices that, at this node's address, it is hard to supply a \emph{different} pair that hashes to $y$. BLINCS applies this criterion also to individual chain steps, to pairs of Winternitz endpoints, and to the binding of a subset key into a forest commitment. It pays for 23 separate hashes to fold 24 endpoints rather than hiding that fold inside a larger hash assumption.
 
-\paragraph{Scope and claim discipline}
-We separate four kinds of statements throughout: (1)~machine-checked deterministic
-structure (Section~\ref{sec:classify}), (2)~exact-rational coverage bounds
-(Section~\ref{sec:coverage}), (3)~classical random-oracle and standard-model reductions
-(Sections~\ref{sec:rom} and~\ref{sec:props}), and (4)~static quantum search bounds
-(Section~\ref{sec:quantum}). We do not collapse an adaptive security proof into a single
-headline number of ``bits of security''; we report exact expressions and the exact-rational
-static per-trial floor $-\log_2 B_{U,\alpha}$.
-
-% ============================================================================================
-\section{Specification of BLINCS}
-\label{sec:spec}
-
-The parameter set is \tg{BLINCS-BLAKE3-q40-7-7-7-7-14}, with suite identifier
-$\tg{PID} = \tg{0x55}$. All multi-byte integers are unsigned little-endian. For a byte
-string $X$, $\low{42}{X}$ denotes the unsigned 42-bit integer formed by taking the low
-42~bits of the little-endian 64-bit integer encoded by bytes $X[0..8)$.
-
-\subsection{Parameters and Tree Geometry}
-
-The scheme fixes output width $n = 16$~bytes (128~bits) for public tree and chain nodes,
-key and message-digest width $32$~bytes (256~bits), and target usage limit
-$q_s \le 2^{40}$ signatures per key pair.
+\textbf{Why BLAKE3?} The first consideration is cryptanalytic margin; the second is that native keying leaves room in one block for both the address and the children. It is worth being precise about the evidence for the first consideration.
 
 \begin{itemize}
-  \item \emph{Hypertree:} $d = 5$ layers of heights $[h_0, h_1, h_2, h_3, h_4] = [7,7,7,7,14]$,
-        total height $H = 42$ ($2^{42}$ leaves, indexed $J \in [0, 2^{42})$). Layers are
-        numbered bottom-up: layer~0 signs the FORS commitment, layer $\ell \in \{1,2,3,4\}$
-        signs the root of layer $\ell - 1$, and layer~4 produces the verifying-key root
-        $\tg{root} \in \bits^{128}$.
-  \item \emph{Address decomposition at leaf $J$:} At layer $\ell \in \{0,1,2,3,4\}$, define
-        the cumulative shift $s_\ell = \sum_{j=0}^{\ell-1} h_j$, giving
-        $s_0=0, s_1=7, s_2=14, s_3=21, s_4=28$. The subtree index is
-        $\mathrm{tree}_\ell = \lfloor J / 2^{s_\ell + h_\ell} \rfloor$, and the leaf index
-        within that subtree is $\mathrm{leaf}_\ell = \lfloor J / 2^{s_\ell} \rfloor \bmod 2^{h_\ell}$.
-        Thus layer~4 has a single tree ($\mathrm{tree}_4 = 0$, $2^{14} = 16{,}384$ leaves).
-  \item \emph{FORS forest:} $k = 15$ binary Merkle trees of height $a = 12$ ($t = 2^{12} = 4{,}096$
-        leaves per tree; $15 \times 4{,}096 = 61{,}440$ leaves per instance at leaf $J$).
-  \item \emph{One-time signature:} Classic Winternitz over base $w = 64$, signing a 16-byte
-        target with $\ell_1 = 22$ message digits (21 full 6-bit digits plus a 2-bit top
-        digit) and $\ell_2 = 2$ checksum digits, for $L = 24$ chains of maximum length
-        $w - 1 = 63$.
-  \item \emph{Keys:} The secret seed is $\tg{sk\_seed} \in \bits^{256}$ (32~bytes). The
-        public seed is $\tg{pk\_seed} \in \bits^{128}$ (16~bytes), and the verifying key is
-        $\tg{vk} = \tg{pk\_seed} \parallel \tg{root}$ (32~bytes). Public tree/chain calls
-        key BLAKE3 with $\tg{pk\_key32} = \tg{pk\_seed} \parallel 0^{16}$ (32~bytes).
+  \item For SHA-256, Li, Liu and Wang (EUROCRYPT 2024) gave a 38-step collision attack and a 39-step differential characteristic. Porechna et al. (\href{https://arxiv.org/abs/2611.38903}{November 2026}) report a two-block collision attack on 39 of 64 steps at about $2^{98.7}$ compression-equivalents with 1 MiB of memory, under stated heuristic premises and without a full-scale execution. That leaves 25 of 64 steps untouched by the reported attack.
+  \item For SHA3-256, the cited classical collision result of Song, Liao and Guo (CRYPTO 2017) reaches 5 of 24 rounds, leaving 19 untouched. Six-round quantum results are not six-round classical attacks.
+  \item For BLAKE3, \href{https://hashsma.sh}{HashSmash} lists exploratory collision targets at 1--2 of 7 rounds. Relative to the higher \emph{target}, 5 rounds remain. An exploratory target is not a demonstrated attack. Reduced-round compression-function distinguishers and preimage studies in the BLAKE2/BLAKE3 family also reach roughly 3--4 rounds; full-hash collision results are not the whole cryptanalytic record.
 \end{itemize}
 
-\subsection{Keyed BLAKE3 Domains and Byte Framing}
+The corresponding untouched fractions, 39\%, 79\%, and 71\%, are \textbf{not security scores}. A SHA-256 step, a BLAKE3 round of eight quarter-rounds, and a Keccak round on 1,600 bits are different units. None of these results measures the advantage of finding a second payload for an addressed seven-round BLINCS target. The conservative decision we can substantiate is to specify and minimize what the proof asks of that target, not to infer a numerical advantage from a round count.
 
-Every hash call uses keyed BLAKE3~\cite{oconnor2020blake3}, denoted $B_K(X)$ (32-byte output) or
-$B_K^{(16)}(X)$ (first 16~bytes of $B_K(X)$), where $K \in \bits^{256}$ is the BLAKE3 key.
-There are twelve domains: ten structured fixed-input domains carrying explicit 1-byte
-contiguous tags $\tg{0x01}\text{--}\tg{0x0A}$, plus two raw-message domains (\tg{H\_SALT}
-and \tg{H\_MSG}) that hash an arbitrary-length message $M$ directly under dedicated derived
-keys.
+BLINCS needs no free 128-bit collision resistance, no multiblock hashing for a public 128-bit call, and no counter grinding or forced pruning. Its classical coverage proof needs no ITSR assumption. It still needs a subset property of \emph{concrete} BLAKE3. Removing an assumption from a random-oracle calculation does not establish the corresponding property of a fixed function.
 
-All public-tree and PRF domains share a uniform 16-byte header
-$\mathrm{hdr16}$ parameterized by $(\mathrm{tag}, \ell, \mathrm{tree}, \mathrm{aux})$:
-\begin{equation*}
-\mathrm{hdr16} = \tg{0x55} \parallel \mathrm{tag}(1) \parallel \mathrm{layer}(1) \parallel
-  \mathrm{aux}_0(1) \parallel \leE{\mathrm{tree}}(8) \parallel \leF{\mathrm{aux}_1}(4).
-\end{equation*}
-Table~\ref{tab:domains} specifies every domain, key, input layout, input byte length, and
-output length. Three key groups partition the tagged domains:
-$\tg{0x01}\text{--}\tg{0x03}$ under \tg{sk\_seed}, $\tg{0x04}\text{--}\tg{0x05}$ under
-\tg{vk}, and $\tg{0x06}\text{--}\tg{0x0A}$ under \tg{pk\_key32}. Because all ten tags are
-globally distinct, domain separation holds even in the degenerate event $\tg{root} = 0^{16}$
-where $\tg{vk} = \tg{pk\_key32}$.
+\section{Normative construction}
 
-\begin{table}[tbp]
+\subsection{Parameters and byte conventions}
+
+The suite is \tg{BLINCS-BLAKE3-q40-7-7-7-7-14}, protocol byte \tg{0x55}. The serialization below is normative. An incompatible serialization must not be identified as this suite.
+
+\begin{table}[htbp]
 \centering
-\caption{The twelve keyed BLAKE3 domains of \tg{BLINCS-BLAKE3-q40-7-7-7-7-14}. Every tagged
-domain has input length $\le 60$\,B (one BLAKE3 compression); every 128-bit public hash has
-input length $32$\,B or $48$\,B.}
-\label{tab:domains}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{@{}l l l Y r r@{}}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}Y r@{}}
 \toprule
-\textbf{Domain} & \textbf{Tag} & \textbf{Key (32\,B)} & \textbf{Input layout (bytes)} & \textbf{In} & \textbf{Out} \\
+\textbf{Parameter} & \textbf{Value} \\
 \midrule
-\rowcolor{tint}
-\tg{PRF\_PAIR} & \tg{01} & \tg{sk\_seed} &
-  \tg{hdr16}(\tg{01}, $\ell$/\tg{FF}, tree, leaf/pair): pair of 16\,B leaves & 16 & 32 \\
-\rowcolor{tint}
-\tg{PRF\_KEY} & \tg{02} & \tg{sk\_seed} &
-  \tg{0x55}$\|$\tg{02}$\|0^6\|\leE{J} \to K_J$ & 16 & 16 \\
-\rowcolor{tint}
-\tg{KDF\_SALT} & \tg{03} & \tg{sk\_seed} &
-  \tg{0x55}$\|$\tg{03}$\|$0$^2$$\|$\tg{vk}(32)$\|$\tg{opt\_rand}(24) $\to K_{\mathrm{salt}}$ & 60 & 32 \\
-\rowcolor{tint}
-\tg{H\_SALT} & --- & $K_{\mathrm{salt}}$ &
-  raw message $M$ $\to R$ & $|M|$ & 32 \\
-\midrule
-\rowcolor{slatetint}
-\tg{KDF\_MSG} & \tg{04} & \tg{vk} &
-  \tg{0x55}$\|$\tg{04}$\|$0$^6$$\|R$(32) $\to K_1$ & 40 & 32 \\
-\rowcolor{slatetint}
-\tg{H\_MSG} & --- & $K_1$ &
-  raw message $M$ $\to \mu$; $J = \low{42}{\mu}$ & $|M|$ & 32 \\
-\rowcolor{slatetint}
-\tg{H\_SUBSET} & \tg{05} & \tg{vk} &
-  \tg{0x55}$\|$\tg{05}$\|0^2\|\leE{J}\|K_J$(16)$\|\mu$(32) $\to X$ & 60 & 32 \\
-\midrule
-\rowcolor{sagetint}
-\tg{FORS\_LEAF} & \tg{06} & \tg{pk\_key32} &
-  \tg{hdr16}(\tg{06}, \tg{FF}, $J$, $(t{\ll}12)|i$)$\|\tg{sk}_{t,i}$(16) & 32 & 16 \\
-\rowcolor{sagetint}
-\tg{CHAIN\_STEP} & \tg{07} & \tg{pk\_key32} &
-  \tg{hdr16}(\tg{07}, $\ell$, tree, $(\mathrm{leaf}{\ll}11)|(c{\ll}6)|p$)$\|z$(16) & 32 & 16 \\
-\rowcolor{sagetint}
-\tg{WOTS\_OTK\_NODE} & \tg{08} & \tg{pk\_key32} &
-  \tg{hdr16}(\tg{08}, $\ell$, tree, $(\mathrm{leaf}{\ll}8)|(h{\ll}4)|idx$)$\|L$(16)$\|R$(16) & 48 & 16 \\
-\rowcolor{sagetint}
-\tg{NODE} & \tg{09} & \tg{pk\_key32} &
-  \tg{hdr16}(\tg{09}, $\ell$/\tg{FF}, tree/$J$, node\_id)$\|L$(16)$\|R$(16) & 48 & 16 \\
-\rowcolor{sagetint}
-\tg{H\_COMMIT\_NODE} & \tg{0A} & \tg{pk\_key32} &
-  \tg{hdr16}(\tg{0A}, \tg{FF}, $J$, $(h{\ll}4)|idx$)$\|L$(16)$\|R$(16) & 48 & 16 \\
+Public node and chain-state width & 16 B \\
+Maximum signing budget $q_s$ & $2^{40}$ \\
+Bottom address width & 42 bits \\
+FORS & 15 trees of height 12 \\
+Hypertree heights, bottom to top & 7, 7, 7, 7, 14 \\
+Winternitz base; number of chains & 64; 24 \\
+Salt $R$; optional randomness \tg{opt\_rand} & 32 B each \\
+Secret seed $S$; independent public seed \tg{pk\_seed} & 32 B; 16 B \\
+Verifying key $v$ & \tg{pk\_seed} $\|\,\mathrm{root}$, 32 B \\
+Public compression key $P$ & \tg{pk\_seed} $\|\,0^{16}$, 32 B \\
+Optional top cache & 16,383 internal nodes, 262,128 B \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Address packing details}
-All sub-fields in \tg{hdr16} pack disjointly without overflow:
-\begin{itemize}
-  \item \emph{\tg{PRF\_PAIR}:} Produces two 16-byte secret values per 32-byte call (low
-        16~bytes for even index, high 16~bytes for odd index). For FORS leaves at $(J,t,i)$
-        with $t \in [0,15)$ and $i \in [0,4096)$, $\mathrm{layer}=\tg{0xFF}$,
-        $\mathrm{aux}_0 = \tg{0x01}$, $\mathrm{tree}=J$, and
-        $\mathrm{aux}_1 = (t \ll 11) \mid (i \gg 1)$. For WOTS chain starts at
-        $(\ell,\mathrm{tree},\mathrm{leaf},c)$ with $\ell \in [0,5)$, $\mathrm{leaf} \in [0,2^{h_\ell})$,
-        and $c \in [0,24)$, $\mathrm{layer}=\ell$, $\mathrm{aux}_0 = \tg{0x00}$, and
-        $\mathrm{aux}_1 = (\mathrm{leaf} \ll 4) \mid (c \gg 1)$.
-  \item \emph{\tg{FORS\_LEAF}:} $\mathrm{layer}=\tg{0xFF}$, $\mathrm{aux}_0=0$,
-        $\mathrm{tree}=J$, $\mathrm{aux}_1 = (t \ll 12) \mid i$ (fits in 16~bits).
-  \item \emph{\tg{CHAIN\_STEP}:} $\mathrm{layer}=\ell$, $\mathrm{aux}_0=0$,
-        $\mathrm{aux}_1 = (\mathrm{leaf} \ll 11) \mid (c \ll 6) \mid p$ with $c \in [0,24)$,
-        $p \in [0,63)$ (fits in $14+5+6=25$~bits).
-  \item \emph{\tg{WOTS\_OTK\_NODE}:} $\mathrm{layer}=\ell$, $\mathrm{aux}_0=0$,
-        $\mathrm{aux}_1 = (\mathrm{leaf} \ll 8) \mid (h \ll 4) \mid \mathrm{idx}$ with
-        $h \in [1,5]$, $\mathrm{idx} \in [0,12)$ (fits in $14+4+4=22$~bits).
-  \item \emph{\tg{NODE}:} For FORS internal nodes ($\mathrm{layer}=\tg{0xFF}$,
-        $\mathrm{tree}=J$), $\mathrm{aux}_0=h \in [1,12]$ and
-        $\mathrm{aux}_1 = (t \ll 11) \mid \mathrm{idx}$ with $\mathrm{idx} \in [0, 2^{12-h})$.
-        For hypertree internal nodes ($\mathrm{layer}=\ell \in [0,5)$),
-        $\mathrm{aux}_0=h \in [1,h_\ell]$ and $\mathrm{aux}_1 = \mathrm{idx} \in [0, 2^{h_\ell-h})$.
-  \item \emph{\tg{H\_COMMIT\_NODE}:} $\mathrm{layer}=\tg{0xFF}$, $\mathrm{aux}_0=0$,
-        $\mathrm{tree}=J$, $\mathrm{aux}_1 = (h \ll 4) \mid \mathrm{idx}$ for the 16-leaf
-        full binary tree over $[K_J, \mathrm{root}_0, \dots, \mathrm{root}_{14}]$
-        ($h \in [1,4]$, $\mathrm{idx} \in [0, 2^{4-h})$; 15 calls).
-\end{itemize}
 
-\subsection{FORS Extraction, Winternitz Encoding, and Wire Format}
+Write $H_K(I)$ for keyed BLAKE3 on the byte string $I$ with the 32-byte key $K$. A 16-byte result consists of the \textbf{first} 16 output bytes. Both $v$ and $P$ are public; “keyed” specifies the mode, not secrecy. Concatenation is $\|$, $0^m$ is $m$ zero \textbf{bytes}, and $\operatorname{le}k$ below denotes serialization in a fixed width of $k$ \textbf{bits}, little-endian. Hexadecimal tags are single bytes.
 
-\paragraph{FORS subset extraction}
-The 32-byte digest $X = \tg{H\_SUBSET}(\tg{vk}; J, K_J, \mu)$ is parsed into $k=15$
-12-bit leaf indices $i_0, \dots, i_{14} \in [0, 4096)$ by taking consecutive 12-bit
-little-endian bit slices of $X$ (consuming the first 180~bits, i.e., 22.5~bytes; the
-remaining 76~bits of $X$ are unused). For each $t \in [0,15)$, tree $t$ hashes its
-selected leaf secret $\tg{sk}_{t, i_t}$ with \tg{FORS\_LEAF} and climbs 12 levels of
-\tg{NODE} using the sibling path to obtain $\mathrm{root}_t$. The 16-element array
-$[K_J, \mathrm{root}_0, \dots, \mathrm{root}_{14}]$ is then folded by the 4-level binary
-tree \tg{H\_COMMIT\_NODE} into the 16-byte FORS commitment $\mathrm{val}_0$.
+\subsection{All twelve domains}
 
-\paragraph{Winternitz encoding}
-Interpret the 16-byte target $y$ as a little-endian 128-bit integer
-$Y = \sum_{j=0}^{15} y[j]\,2^{8j}$. Extract 22 little-endian base-64 digits
-$v_c = \lfloor Y / 2^{6c}\rfloor \bmod 64$ for $c = 0,\dots,21$ (so $v_{21} \in \{0,1,2,3\}$),
-compute the integer checksum
-\begin{equation*}
-s = \sum_{c=0}^{21}(63 - v_c) \in [60, 1386],
-\end{equation*}
-and append its two little-endian base-64 digits $v_{22} = s \bmod 64$ and
-$v_{23} = \lfloor s / 64 \rfloor \in [0, 21]$. Chain $c \in [0,24)$ has states
-$z_0, \dots, z_{63}$, with $z_0$ from \tg{PRF\_PAIR} and $z_{p+1}$ from \tg{CHAIN\_STEP}
-at position $p$. The signature releases $z_{63 - v_c}$; verification takes $v_c$ steps
-from position $63 - v_c$ to position $63$. Fold the 24 chain endpoints $z_{63}$ with
-\tg{WOTS\_OTK\_NODE} by adjacent ordered pairs:
-\begin{equation*}
-24 \longrightarrow 12 \longrightarrow 6 \longrightarrow 3 \longrightarrow 2 \longrightarrow 1.
-\end{equation*}
-At height $h=3$, where three nodes remain, pair the first two and promote the third
-unchanged to the right child of the $2 \to 1$ step at height $h=5$. This uses exactly
-23~hash calls.
+Define the header
+\[
+D(t,a,b,i)=\mathtt{55}\|t\|a\|b\|\operatorname{le64}(i).
+\]
+The first four fields are one byte each. $L',R'$ below are ordered 16-byte children.
 
-Two properties of this encoding follow immediately. First, increasing at least one message
-digit without decreasing another strictly decreases $s$, so at least one checksum digit must
-decrease; distinct valid targets therefore produce incomparable digit vectors (antichain
-property). Second, writing $V = \sum_{c=0}^{23} v_c$, we have the identity
-$V = 1386 - 63\lfloor s / 64 \rfloor$. For uniform 16-byte $y$, digits $v_0, \dots, v_{20}$
-are independent uniform 6-bit integers and $v_{21}$ is uniform on $\{0,1,2,3\}$, so
-$s \bmod 64$ is uniform on $[0,64)$, yielding the exact bounds and mean
-\begin{equation*}
-\min V = 63, \qquad \mathbb{E}[V] = \frac{90{,}279}{128} = 705.3046875, \qquad \max V = 1{,}386.
-\end{equation*}
-No lookup tables or multi-precision division are required.
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}l l Y r r@{}}
+\toprule
+\textbf{Key} & \textbf{Function} & \textbf{Input} & \textbf{Input B} & \textbf{Output B} \\
+\midrule
+$S$ & \tg{01 PRF\_PAIR} & $D(\mathtt{01},\ell,\mathrm{role},i)\|\operatorname{le32}(\mathrm{pair})$ & 16 & 32 \\
+$S$ & \tg{02 PRF\_KEY} & $D(\mathtt{02},0,0,J)\|0^4$ & 16 & 16 \\
+$S$ & \tg{03 KDF\_SALT} & $\mathtt{55\,03}\|0^{30}\|v\|\mathrm{opt\_rand}$ & \textbf{96} & 32 \\
+$K_{\rm salt}$ & \tg{H\_SALT} & raw $M$ & $\lvert M\rvert$ & 32 \\
+$v$ & \tg{04 KDF\_MSG} & $\mathtt{55\,04}\|0^6\|R$ & 40 & 32 \\
+$v$ & \tg{05 H\_SUBSET} & $\mathtt{55\,05}\|0^2\|\operatorname{le64}(J)\|K_J\|\mu$ & 60 & 32 \\
+$K_1$ & \tg{H\_MSG} & raw $M$ & $\lvert M\rvert$ & 32 \\
+$P$ & \tg{06 FORS\_LEAF} & $D(\mathtt{06},0,0,J)\|\operatorname{le32}(g)\|s$ & 32 & 16 \\
+$P$ & \tg{07 CHAIN\_STEP} & $D(\mathtt{07},\ell,c,i)\|\operatorname{le32}(p)\|z$ & 32 & 16 \\
+$P$ & \tg{08 WOTS\_OTK\_NODE} & $D(\mathtt{08},\ell,h,i)\|\operatorname{le32}(u)\|L'\|R'$ & 48 & 16 \\
+$P$ & \tg{09 NODE} & $D(\mathtt{09},\ell,h,\mathrm{tree})\|\operatorname{le32}(u)\|L'\|R'$ & 48 & 16 \\
+$P$ & \tg{0A H\_COMMIT\_NODE} & $D(\mathtt{0A},0,h,J)\|\operatorname{le32}(u)\|L'\|R'$ & 48 & 16 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\tg{PRF\_KEY} thus begins \tg{55 02 00 00}, immediately followed by the eight bytes of $J$, then four zero bytes. \tg{PRF\_PAIR} returns the even secret in bytes $[0,16)$ and the odd secret in $[16,32)$. For FORS its fields $(\ell,\mathrm{role},i,\mathrm{pair})$ are $(\mathtt{FF},0,J,\lfloor g/2\rfloor)$; for Winternitz they are $(\ell,1,i,\lfloor c/2\rfloor)$. The latter $i$ is the \textbf{global key index at the layer}. The two raw-message calls have no serialized tag; their separation by derived key is accounted for in §5.
+
+The intrinsic compression count for $m$ input bytes is
+\[
+c(m)=
+\begin{cases}
+1,&m=0,\\
+\lceil m/64\rceil+\lceil m/1024\rceil-1,&m>0 .
+\end{cases}
+\]
+All five public 128-bit domains use one compression, counter zero, flags \tg{CHUNK\_START | CHUNK\_END | ROOT | KEYED\_HASH} (27). \tg{KDF\_MSG} and \tg{H\_SUBSET} also use one. \textbf{\tg{KDF\_SALT} uses two}, and each raw-message call uses $c(\lvert M\rvert)$.
+
 
 \begin{figure}[tbp]
 \centering
@@ -394,72 +208,258 @@ No lookup tables or multi-precision division are required.
   tree/.style={box, fill=sagetint, draw=sage!85},
   arr/.style={->, thick, draw=ink!75}
 ]
-% Row 1: Signer salt & secret key
-\node[sec, minimum width=25mm] (ksalt) {\textbf{KDF\_SALT} (\tg{03})\\[-1pt]\tiny \tg{sk\_seed}; \tg{vk}, \tg{opt\_rand}};
-\node[sec, right=6mm of ksalt, minimum width=23mm] (hsalt) {\textbf{H\_SALT}\\[-1pt]\tiny $K_{\mathrm{salt}}$; raw $M$};
-\node[box, fill=white, draw=accent, thick, right=5.5mm of hsalt, minimum width=18mm] (Rbox) {\textbf{$R$ (32\,B)}\\[-1pt]\tiny wire $[0,32)$};
-\node[sec, right=5.5mm of Rbox, minimum width=27mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny \tg{sk\_seed}; $J \!\to\! K_J$ (16\,B)};
+\node[sec, minimum width=26mm] (ksalt) {\textbf{KDF\_SALT} (\tg{03})\\[-1pt]\tiny $S$; $v$, \tg{opt\_rand}(32) (96\,B, 2c)};
+\node[sec, right=5.5mm of ksalt, minimum width=22mm] (hsalt) {\textbf{H\_SALT}\\[-1pt]\tiny $K_{\mathrm{salt}}$; raw $M$};
+\node[box, fill=white, draw=accent, thick, right=5mm of hsalt, minimum width=18mm] (Rbox) {\textbf{$R$ (32\,B)}\\[-1pt]\tiny wire $[0,32)$};
+\node[sec, right=5mm of Rbox, minimum width=27mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny $S$; $J \!\to\! K_J$ (16\,B)};
 
 \draw[arr] (ksalt) -- node[above]{\tiny $K_{\mathrm{salt}}$} (hsalt);
 \draw[arr] (hsalt) -- (Rbox);
 
-% Row 2: One-pass streaming verifier preamble
-\node[pub, below=8.5mm of ksalt, xshift=3mm, minimum width=26mm] (kmsg) {\textbf{KDF\_MSG} (\tg{04})\\[-1pt]\tiny \tg{vk}; $R$ (40\,B, 1c)};
+\node[pub, below=8.5mm of ksalt, xshift=3mm, minimum width=26mm] (kmsg) {\textbf{KDF\_MSG} (\tg{04})\\[-1pt]\tiny $v$; $R$ (40\,B, 1c)};
 \node[pub, right=6mm of kmsg, minimum width=27mm] (hmsg) {\textbf{H\_MSG} (1-pass)\\[-1pt]\tiny $K_1$; stream raw $M$};
-\node[pub, right=7mm of hmsg, minimum width=36mm] (hsub) {\textbf{H\_SUBSET} (\tg{05})\\[-1pt]\tiny \tg{vk}; $J, K_J, \mu$ (60\,B, 1c)};
+\node[pub, right=7mm of hmsg, minimum width=36mm] (hsub) {\textbf{H\_SUBSET} (\tg{05})\\[-1pt]\tiny $v$; $J, K_J, \mu$ (60\,B, 1c)};
 
 \draw[arr, accent] (Rbox.south) -- ++(0,-3.2mm) -| (kmsg.north);
 \draw[arr] (kmsg) -- node[above]{\tiny $K_1$} (hmsg);
 \draw[arr] (hmsg) -- node[above]{\tiny $\mu, J$} (hsub);
 \draw[arr, accent] (prfk.south) -- ++(0,-3.2mm) -| ([xshift=7mm]hsub.north);
 
-% R-excluded badge
 \node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=1.8pt, font=\tiny\bfseries,
       text=accent, below=1.6mm of hsub, xshift=7mm] (nore) {$R$ excluded from \tg{H\_SUBSET}};
 
-% Row 3: Single-compression public tree recovery
 \node[tree, below=13mm of kmsg, xshift=-3mm, minimum width=24mm] (fors) {\textbf{FORS} $15\!\times\!2^{12}$\\[-1pt]\tiny \tg{06} leaf + 12 \tg{09}};
 \node[tree, right=9.5mm of fors, minimum width=25mm] (comm) {\textbf{H\_COMMIT} (\tg{0A})\\[-1pt]\tiny 16-leaf binary fold};
 \node[tree, right=7.5mm of comm, minimum width=29mm] (ht) {\textbf{5-Layer HT} $[7^4,14]$\\[-1pt]\tiny W64 \tg{07}, \tg{08}, \tg{09}};
-\node[box, fill=white, draw=sage, thick, right=5.5mm of ht, minimum width=18mm] (acc) {\textbf{Accept?}\\[-1pt]\tiny $\mathrm{val}\stackrel{?}{=}\tg{vk.root}$};
+\node[box, fill=white, draw=sage, thick, right=5.5mm of ht, minimum width=18mm] (acc) {\textbf{Accept?}\\[-1pt]\tiny $\mathrm{val}\stackrel{?}{=}\mathrm{root}$};
 
 \draw[arr] ([xshift=-12mm]hsub.south) -- ++(0,-5.8mm) -| node[pos=0.25,above]{\tiny $X \to 15\times 12$-b} (fors.north);
 \draw[arr] (fors) -- node[above]{\tiny $\mathrm{root}_{0..14}$} (comm);
 \draw[arr] (comm) -- node[above]{\tiny $\mathrm{val}_0$} (ht);
 \draw[arr] (ht) -- (acc);
 
-% Dashed verifier box
 \begin{scope}[on background layer]
   \node[draw=link!60, dashed, rounded corners=3pt, inner sep=4.5pt,
         fit=(kmsg)(hmsg)(hsub)(nore)(fors)(comm)(ht)(acc)] (vbox) {};
   \node[anchor=north west, font=\tiny\itshape, text=link, inner sep=0pt]
         at ([yshift=-1.6mm]vbox.south west)
-        {Single-pass streaming verifier (no message rewind; every 128-bit public hash $\le 48$\,B)};
+        {Single-pass streaming verifier (no message rewind; every 128-bit public hash $\le 48$\,B, 1 compression)};
 \end{scope}
 \end{tikzpicture}%
 }
-\caption{BLINCS architecture from salt derivation to root check. The signer executes the top
-secret row plus the verifier path (with mandatory verify-after-sign); the verifier executes
-only the dashed region in a single sequential pass over $M$ and $\sigma$.}
+\caption{BLINCS dataflow from salt derivation to root check. The signer executes the top secret row plus the verifier path (with mandatory verify-after-sign); the verifier executes only the dashed region in a single sequential pass over $M$ and $\sigma$.}
 \label{fig:pipeline}
 \end{figure}
 
-\paragraph{Wire layout}
-A signature has fixed length \textbf{5,760~bytes} (zero padding bits), partitioned by
-half-open byte ranges (Figure~\ref{fig:wire}):
-\begin{itemize}
-  \item \tg{[0, 32)}: salt $R$ (32\,B);
-  \item \tg{[32, 48)}: leaf key $K_J$ (16\,B);
-  \item \tg{[48, 3168)}: 15 FORS records of 208\,B each ($\tg{sk}_t$(16) $\parallel$
-        12 sibling nodes of 16\,B = 192\,B; 3,120\,B total);
-  \item \tg{[3168, 5152)}: 4 lower hypertree records ($\ell = 0,1,2,3$) of 496\,B each
-        (24 WOTS chain values of 16\,B = 384\,B $\parallel$ 7 Merkle siblings = 112\,B;
-        1,984\,B total);
-  \item \tg{[5152, 5760)}: top hypertree record ($\ell = 4$) of 608\,B (384\,B WOTS
-        $\parallel$ 14 Merkle siblings = 224\,B).
-\end{itemize}
+\subsection{Forest, commitment, and hypertree}
 
-\begin{figure}[t]
+\textbf{Forest.} Set $J=\operatorname{le64decode}(\mu[0:8])\bmod 2^{42}$, where the decoder reads the first eight bytes as an unsigned little-endian integer. Number the subset output bits from zero, least significant bit first in each byte. Bits $12t,\ldots,12t+11$, in increasing significance, give $x_t$ for $0\le t<15$. The global leaf number is $g=4096t+x_t$. Hash its secret with \tg{FORS\_LEAF}, layer byte \tg{00}. At child height $h=0,\ldots,11$ use \tg{NODE} with layer \tg{FF}, tree $J$, and parent index $g\mathbin{\gg}(h+1)$. The path bit $(g\mathbin{\gg}h)\bmod 2$ is zero for a left child.
+
+Build a complete ordered binary commitment tree on
+\[
+(K_J,\mathrm{root}_0,\ldots,\mathrm{root}_{14}).
+\]
+Use 15 \tg{H\_COMMIT\_NODE} calls with layer \tg{00}, child height starting at zero, and parent index within its level. Including $K_J$ as the first child, rather than merely transmitting it alongside the roots, is what lets equality of an honest opening force equality of the subset key.
+
+\textbf{Hypertree.} Write $h_\ell$ for layer $\ell$'s height and $i=J\mathbin{\gg}\sum_{d<\ell}h_d$. Use $i$ unchanged for Winternitz secret generation, chain steps, and endpoint folds. Its low $h_\ell$ bits select the local leaf; $i\mathbin{\gg}h_\ell$ identifies the tree. For \tg{NODE} use the layer, child height starting at zero, tree identifier, and parent index within the level of that tree. At every path, siblings are supplied bottom to top and ordered by the path bit.
+
+\textbf{Winternitz encoding.} For a target of 16 bytes $y$, let
+\[
+Y=\sum_{j=0}^{15}y[j]2^{8j},\qquad
+v_c=\lfloor Y/2^{6c}\rfloor\bmod64\quad(0\le c<22).
+\]
+In particular $v_{21}\in\{0,1,2,3\}$. Set
+\[
+s=\sum_{c=0}^{21}(63-v_c),\qquad
+v_{22}=s\bmod64,\qquad v_{23}=\lfloor s/64\rfloor .
+\]
+Here $60\le s\le1386$. Chain $c$ has states $z_0,\ldots,z_{63}$; \tg{PRF\_PAIR} supplies $z_0$ and \tg{CHAIN\_STEP} at position $p$ maps $z_p$ to $z_{p+1}$. Release $z_{63-v_c}$, not $z_{v_c}$. Verification takes $v_c$ steps.
+
+Fold the endpoints by ordered adjacent pairs using \tg{WOTS\_OTK\_NODE}, with child height and parent index within the level:
+\[
+24\longrightarrow12\longrightarrow6\longrightarrow3
+\longrightarrow2\longrightarrow1 .
+\]
+At child height 3 promote the singleton unchanged. There are 23 calls. There is no hash of a singleton with itself or with a zero child.
+
+We use two facts about the encoding. Increasing some message digits and decreasing none strictly decreases the checksum integer, so at least one checksum digit must decrease. Distinct valid encodings are incomparable in componentwise order. Also, the sum $V$ of all 24 digits satisfies
+\[
+V=1386-63\lfloor s/64\rfloor .
+\]
+For a uniform target the first 21 digits are independent uniform six-bit digits and the last message digit is uniform on $\{0,1,2,3\}$. The checksum residue modulo 64 is uniform. Substitution in $\mathbb E\lfloor s/64\rfloor=(\mathbb E s-\mathbb E(s\bmod64))/64$ gives
+\[
+\min V=63,\qquad \mathbb E V=90{,}279/128=705.3046875,\qquad \max V=1386.
+\]
+
+\subsection{Key generation, signing, and verification}
+
+\textbf{KeyGen.} Sample $S$ and \tg{pk\_seed} independently and uniformly. Compute all Winternitz public leaves of the layer-4 tree and its Merkle root. Publish $v=\mathrm{pk\_seed}\|\mathrm{root}$. The signer retains $S$ and the public parameters. Top internal nodes may be cached; integrity, not secrecy, is required of the cache.
+
+\textbf{Sign.}
+
+\begin{enumerate}
+  \item Derive $K_{\rm salt}$ by \tg{KDF\_SALT}, compute $R=H_{K_{\rm salt}}(M)$, and erase $K_{\rm salt}$. Derive $K_1$ by \tg{KDF\_MSG} on $R$, then $\mu=H_{K_1}(M)$. Extract $J$, derive $K_J$ by \tg{PRF\_KEY}, and obtain the indices by \tg{H\_SUBSET}.
+  \item Build the forest at $J$. Emit each selected secret followed by its twelve siblings. Compute the commitment to the subset key and forest roots.
+  \item Sign the commitment with the addressed layer-0 Winternitz key and emit its authentication path. The honest subtree root is the target for the next layer. Continue through layer 4.
+  \item Serialize as below. \textbf{Verify the complete candidate before release; release nothing on failure.} Salt hashing, message hashing, and verification after signing must read the same stable bytes.
+\end{enumerate}
+
+\textbf{Verify.} Reject lengths other than 5,760 bytes. Read $R$ and $K_J$, derive $K_1$, and stream raw $M$ from byte zero into \tg{H\_MSG}. Compute $J$ and the subset indices. Reconstruct the ordered forest roots and commitment. At each hypertree layer decode the running target, advance the supplied chain states to their endpoints, fold the endpoints, and follow the path. Accept exactly when the top root equals the last 16 bytes of $v$. Neither $J$ nor a target digit string is transmitted. Verification requires no message copy, rewind, or unkeyed prehash.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}Y Y@{}}
+\toprule
+\textbf{Signature interval, half-open} & \textbf{Contents} \\
+\midrule
+$[0,32)$ & $R$ \\
+$[32,48)$ & $K_J$ \\
+$[48,3168)$ & Fifteen records, each a 16-byte forest secret followed by twelve 16-byte siblings \\
+$[3168,5152)$ & Layers 0--3, each a 384-byte Winternitz signature immediately followed by a 112-byte path \\
+$[5152,5760)$ & Layer 4, a 384-byte Winternitz signature followed by a 224-byte path \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+There are no padding bits or optional fields.
+
+
+\begin{figure}[tbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth, font=\scriptsize,
+  box/.style={draw=ink!70, rounded corners=2pt, inner sep=3.2pt, align=center, minimum height=7mm},
+  sec/.style={box, fill=tint, draw=accent!80},
+  pub/.style={box, fill=slatetint, draw=link!80},
+  tree/.style={box, fill=sagetint, draw=sage!85},
+  arr/.style={->, thick, draw=ink!75}
+]
+\node[sec, minimum width=26mm] (ksalt) {\textbf{KDF\_SALT} (\tg{03})\\[-1pt]\tiny $S$; $v$, \tg{opt\_rand}(32) (96\,B, 2c)};
+\node[sec, right=5.5mm of ksalt, minimum width=22mm] (hsalt) {\textbf{H\_SALT}\\[-1pt]\tiny $K_{\mathrm{salt}}$; raw $M$};
+\node[box, fill=white, draw=accent, thick, right=5mm of hsalt, minimum width=18mm] (Rbox) {\textbf{$R$ (32\,B)}\\[-1pt]\tiny wire $[0,32)$};
+\node[sec, right=5mm of Rbox, minimum width=27mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny $S$; $J \!\to\! K_J$ (16\,B)};
+
+\draw[arr] (ksalt) -- node[above]{\tiny $K_{\mathrm{salt}}$} (hsalt);
+\draw[arr] (hsalt) -- (Rbox);
+
+\node[pub, below=8.5mm of ksalt, xshift=3mm, minimum width=26mm] (kmsg) {\textbf{KDF\_MSG} (\tg{04})\\[-1pt]\tiny $v$; $R$ (40\,B, 1c)};
+\node[pub, right=6mm of kmsg, minimum width=27mm] (hmsg) {\textbf{H\_MSG} (1-pass)\\[-1pt]\tiny $K_1$; stream raw $M$};
+\node[pub, right=7mm of hmsg, minimum width=36mm] (hsub) {\textbf{H\_SUBSET} (\tg{05})\\[-1pt]\tiny $v$; $J, K_J, \mu$ (60\,B, 1c)};
+
+\draw[arr, accent] (Rbox.south) -- ++(0,-3.2mm) -| (kmsg.north);
+\draw[arr] (kmsg) -- node[above]{\tiny $K_1$} (hmsg);
+\draw[arr] (hmsg) -- node[above]{\tiny $\mu, J$} (hsub);
+\draw[arr, accent] (prfk.south) -- ++(0,-3.2mm) -| ([xshift=7mm]hsub.north);
+
+\node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=1.8pt, font=\tiny\bfseries,
+      text=accent, below=1.6mm of hsub, xshift=7mm] (nore) {$R$ excluded from \tg{H\_SUBSET}};
+
+\node[tree, below=13mm of kmsg, xshift=-3mm, minimum width=24mm] (fors) {\textbf{FORS} $15\!\times\!2^{12}$\\[-1pt]\tiny \tg{06} leaf + 12 \tg{09}};
+\node[tree, right=9.5mm of fors, minimum width=25mm] (comm) {\textbf{H\_COMMIT} (\tg{0A})\\[-1pt]\tiny 16-leaf binary fold};
+\node[tree, right=7.5mm of comm, minimum width=29mm] (ht) {\textbf{5-Layer HT} $[7^4,14]$\\[-1pt]\tiny W64 \tg{07}, \tg{08}, \tg{09}};
+\node[box, fill=white, draw=sage, thick, right=5.5mm of ht, minimum width=18mm] (acc) {\textbf{Accept?}\\[-1pt]\tiny $\mathrm{val}\stackrel{?}{=}\mathrm{root}$};
+
+\draw[arr] ([xshift=-12mm]hsub.south) -- ++(0,-5.8mm) -| node[pos=0.25,above]{\tiny $X \to 15\times 12$-b} (fors.north);
+\draw[arr] (fors) -- node[above]{\tiny $\mathrm{root}_{0..14}$} (comm);
+\draw[arr] (comm) -- node[above]{\tiny $\mathrm{val}_0$} (ht);
+\draw[arr] (ht) -- (acc);
+
+\begin{scope}[on background layer]
+  \node[draw=link!60, dashed, rounded corners=3pt, inner sep=4.5pt,
+        fit=(kmsg)(hmsg)(hsub)(nore)(fors)(comm)(ht)(acc)] (vbox) {};
+  \node[anchor=north west, font=\tiny\itshape, text=link, inner sep=0pt]
+        at ([yshift=-1.6mm]vbox.south west)
+        {Single-pass streaming verifier (no message rewind; every 128-bit public hash $\le 48$\,B, 1 compression)};
+\end{scope}
+\end{tikzpicture}%
+}
+\caption{BLINCS dataflow from salt derivation to root check. The signer executes the top secret row plus the verifier path (with mandatory verify-after-sign); the verifier executes only the dashed region in a single sequential pass over $M$ and $\sigma$.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Forest, commitment, and hypertree}
+
+\textbf{Forest.} Set $J=\operatorname{le64decode}(\mu[0:8])\bmod 2^{42}$, where the decoder reads the first eight bytes as an unsigned little-endian integer. Number the subset output bits from zero, least significant bit first in each byte. Bits $12t,\ldots,12t+11$, in increasing significance, give $x_t$ for $0\le t<15$. The global leaf number is $g=4096t+x_t$. Hash its secret with \tg{FORS\_LEAF}, layer byte \tg{00}. At child height $h=0,\ldots,11$ use \tg{NODE} with layer \tg{FF}, tree $J$, and parent index $g\mathbin{\gg}(h+1)$. The path bit $(g\mathbin{\gg}h)\bmod 2$ is zero for a left child.
+
+Build a complete ordered binary commitment tree on
+\[
+(K_J,\mathrm{root}_0,\ldots,\mathrm{root}_{14}).
+\]
+Use 15 \tg{H\_COMMIT\_NODE} calls with layer \tg{00}, child height starting at zero, and parent index within its level. Including $K_J$ as the first child, rather than merely transmitting it alongside the roots, is what lets equality of an honest opening force equality of the subset key.
+
+\textbf{Hypertree.} Write $h_\ell$ for layer $\ell$'s height and $i=J\mathbin{\gg}\sum_{d<\ell}h_d$. Use $i$ unchanged for Winternitz secret generation, chain steps, and endpoint folds. Its low $h_\ell$ bits select the local leaf; $i\mathbin{\gg}h_\ell$ identifies the tree. For \tg{NODE} use the layer, child height starting at zero, tree identifier, and parent index within the level of that tree. At every path, siblings are supplied bottom to top and ordered by the path bit.
+
+\textbf{Winternitz encoding.} For a target of 16 bytes $y$, let
+\[
+Y=\sum_{j=0}^{15}y[j]2^{8j},\qquad
+v_c=\lfloor Y/2^{6c}\rfloor\bmod64\quad(0\le c<22).
+\]
+In particular $v_{21}\in\{0,1,2,3\}$. Set
+\[
+s=\sum_{c=0}^{21}(63-v_c),\qquad
+v_{22}=s\bmod64,\qquad v_{23}=\lfloor s/64\rfloor .
+\]
+Here $60\le s\le1386$. Chain $c$ has states $z_0,\ldots,z_{63}$; \tg{PRF\_PAIR} supplies $z_0$ and \tg{CHAIN\_STEP} at position $p$ maps $z_p$ to $z_{p+1}$. Release $z_{63-v_c}$, not $z_{v_c}$. Verification takes $v_c$ steps.
+
+Fold the endpoints by ordered adjacent pairs using \tg{WOTS\_OTK\_NODE}, with child height and parent index within the level:
+\[
+24\longrightarrow12\longrightarrow6\longrightarrow3
+\longrightarrow2\longrightarrow1 .
+\]
+At child height 3 promote the singleton unchanged. There are 23 calls. There is no hash of a singleton with itself or with a zero child.
+
+We use two facts about the encoding. Increasing some message digits and decreasing none strictly decreases the checksum integer, so at least one checksum digit must decrease. Distinct valid encodings are incomparable in componentwise order. Also, the sum $V$ of all 24 digits satisfies
+\[
+V=1386-63\lfloor s/64\rfloor .
+\]
+For a uniform target the first 21 digits are independent uniform six-bit digits and the last message digit is uniform on $\{0,1,2,3\}$. The checksum residue modulo 64 is uniform. Substitution in $\mathbb E\lfloor s/64\rfloor=(\mathbb E s-\mathbb E(s\bmod64))/64$ gives
+\[
+\min V=63,\qquad \mathbb E V=90{,}279/128=705.3046875,\qquad \max V=1386.
+\]
+
+\subsection{Key generation, signing, and verification}
+
+\textbf{KeyGen.} Sample $S$ and \tg{pk\_seed} independently and uniformly. Compute all Winternitz public leaves of the layer-4 tree and its Merkle root. Publish $v=\mathrm{pk\_seed}\|\mathrm{root}$. The signer retains $S$ and the public parameters. Top internal nodes may be cached; integrity, not secrecy, is required of the cache.
+
+\textbf{Sign.}
+
+\begin{enumerate}
+  \item Derive $K_{\rm salt}$ by \tg{KDF\_SALT}, compute $R=H_{K_{\rm salt}}(M)$, and erase $K_{\rm salt}$. Derive $K_1$ by \tg{KDF\_MSG} on $R$, then $\mu=H_{K_1}(M)$. Extract $J$, derive $K_J$ by \tg{PRF\_KEY}, and obtain the indices by \tg{H\_SUBSET}.
+  \item Build the forest at $J$. Emit each selected secret followed by its twelve siblings. Compute the commitment to the subset key and forest roots.
+  \item Sign the commitment with the addressed layer-0 Winternitz key and emit its authentication path. The honest subtree root is the target for the next layer. Continue through layer 4.
+  \item Serialize as below. \textbf{Verify the complete candidate before release; release nothing on failure.} Salt hashing, message hashing, and verification after signing must read the same stable bytes.
+\end{enumerate}
+
+\textbf{Verify.} Reject lengths other than 5,760 bytes. Read $R$ and $K_J$, derive $K_1$, and stream raw $M$ from byte zero into \tg{H\_MSG}. Compute $J$ and the subset indices. Reconstruct the ordered forest roots and commitment. At each hypertree layer decode the running target, advance the supplied chain states to their endpoints, fold the endpoints, and follow the path. Accept exactly when the top root equals the last 16 bytes of $v$. Neither $J$ nor a target digit string is transmitted. Verification requires no message copy, rewind, or unkeyed prehash.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+\textbf{Signature interval, half-open} & \textbf{Contents} \\
+\midrule
+$[0,32)$ & $R$ \\
+$[32,48)$ & $K_J$ \\
+$[48,3168)$ & Fifteen records, each a 16-byte forest secret followed by twelve 16-byte siblings \\
+$[3168,5152)$ & Layers 0--3, each a 384-byte Winternitz signature immediately followed by a 112-byte path \\
+$[5152,5760)$ & Layer 4, a 384-byte Winternitz signature followed by a 224-byte path \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+There are no padding bits or optional fields.
+
+
+\begin{figure}[tbp]
 \centering
 \begin{tikzpicture}[font=\scriptsize]
   \def\ybar{0}
@@ -483,7 +483,7 @@ half-open byte ranges (Figure~\ref{fig:wire}):
   \draw[ink!50, densely dashed] (22mm,0) -- (6mm,-5.5mm);
   \draw[ink!50, densely dashed] (58mm,0) -- (54mm,-5.5mm);
   \draw[fill=white, draw=sage!80] (6mm,-11.5mm) rectangle (18mm,-5.5mm)
-    node[midway, font=\tiny]{\tg{sk}$_t$ (16)};
+    node[midway, font=\tiny]{$s_t$ (16)};
   \draw[fill=sagetint!60, draw=sage!80] (18mm,-11.5mm) rectangle (54mm,-5.5mm)
     node[midway, font=\tiny]{12 FORS siblings ($12\times 16=192$\,B)};
 
@@ -497,1035 +497,505 @@ half-open byte ranges (Figure~\ref{fig:wire}):
   \node[below, font=\tiny\itshape, ink!75] at (30mm,-11.8mm) {FORS tree $t \in [0,15)$: 208\,B};
   \node[below, font=\tiny\itshape, ink!75] at (91mm,-11.8mm) {Interleaved HT layer $\ell \in [0,5)$: 496\,B ($\ell<4$) or 608\,B ($\ell=4$)};
 \end{tikzpicture}
-\caption{Exact 5,760-byte wire layout (half-open byte ranges, zero padding bits). Interleaving
-WOTS chains and Merkle siblings per layer allows sequential verification without random
-access.}
+\caption{Exact 5,760-byte wire layout (half-open byte ranges, zero padding bits).}
 \label{fig:wire}
 \end{figure}
 
-\subsection{Algorithms and Compression Counts}
+\subsection{Known answers for serialization}
 
-\begin{itemize}
-  \item \textbf{\tg{KeyGen}(\tg{sk\_seed}, \tg{pk\_seed}):} Compute all $2^{14} = 16{,}384$
-        layer-4 WOTS public keys ($12\,\tg{PRF\_PAIR} + 1{,}512\,\tg{CHAIN\_STEP} +
-        23\,\tg{WOTS\_OTK\_NODE} = 1{,}547$ compressions per leaf) and fold the height-14
-        Merkle tree ($16{,}383\,\tg{NODE}$) to produce \tg{root}. Return
-        $\tg{vk} = \tg{pk\_seed} \parallel \tg{root}$ and optionally retain the 16,383
-        internal nodes (262,128\,B) as a signing cache. Total: exactly
-        \textbf{25,362,431} compressions.
-  \item \textbf{\tg{Sign}(\tg{sk\_seed}, \tg{vk}, \tg{cache?}, $M$, \tg{opt\_rand}):}\\
-        Compute $K_{\mathrm{salt}} = \tg{KDF\_SALT}(\tg{sk\_seed}; \tg{vk}, \tg{opt\_rand})$,
-        hash $R = \tg{H\_SALT}(K_{\mathrm{salt}}; M)$, and erase $K_{\mathrm{salt}}$ before
-        proceeding. Next derive $K_1 = \tg{KDF\_MSG}(\tg{vk}; R)$ and $\mu = \tg{H\_MSG}(K_1; M)$,
-        set $J = \low{42}{\mu}$, compute $K_J = \tg{PRF\_KEY}(\tg{sk\_seed}; J)$, and evaluate
-        $X = \tg{H\_SUBSET}(\tg{vk}; J, K_J, \mu)$. Build the 15 FORS trees at $J$
-        (153,585~compressions) and fold $[K_J, \mathrm{root}_{0..14}]$ via
-        \tg{H\_COMMIT\_NODE} (15~compressions). Build the four lower subtrees
-        $\ell = 0,1,2,3$ ($4 \times 198{,}143 = 792{,}572$~compressions), recording the
-        active WOTS chain values and sibling paths. On layer~4, compute the active leaf's
-        WOTS chains and its height-0 sibling (or read all 14 siblings if leaves are cached),
-        using the cached upper 13~siblings ($3{,}071 - V_4$ compressions with the 256\,KiB
-        internal-node cache). Finally, execute \textbf{mandatory verify-after-sign} before
-        releasing $\sigma$ (which cancels $V_4$). Total compressions with the 256\,KiB
-        cache: $949{,}617 + 3c(M) + \sum_{\ell=0}^{3} V_\ell$, where $c(M)$ is the BLAKE3
-        compression count of hashing $M$ (mean \textbf{952,441.2} on 64-byte messages,
-        including self-verification).
-  \item \textbf{\tg{Verify}(\tg{vk}, $M$, $\sigma$):} Reject unless $|\sigma| = 5{,}760$.
-        Read $(R, K_J)$ from $\sigma[0..48)$, compute $K_1 = \tg{KDF\_MSG}(\tg{vk}; R)$,
-        stream $M$ once into $\mu = \tg{H\_MSG}(K_1; M)$, set $J = \low{42}{\mu}$, and
-        compute $X = \tg{H\_SUBSET}(\tg{vk}; J, K_J, \mu)$. Stream the 15 FORS records to
-        recover $\mathrm{root}_{0..14}$ and fold with $K_J$ into $\mathrm{val}_0$. Stream
-        layers $\ell = 0,\dots,4$: encode $\mathrm{val}_\ell$ into $(v_0,\dots,v_{23})$,
-        advance chain $c$ by $v_c$ steps from position $63 - v_c$, fold the 24 endpoints
-        with \tg{WOTS\_OTK\_NODE}, and climb $h_\ell$ \tg{NODE} steps to obtain
-        $\mathrm{val}_{\ell+1}$. Accept iff $\mathrm{val}_5 = \tg{vk.root}$. Total
-        compressions: $369 + c(M) + \sum_{\ell=0}^{4} V_\ell$ (mean \textbf{3,896.5} on
-        64-byte messages; min 685, max 7,300 on 64-byte messages).
-\end{itemize}
+These vectors test the \textbf{bytes passed to the hash}, independently of the compression implementation. In the table juxtapose hexadecimal groups in order, ignoring spaces. Let \tg{A} denote bytes \tg{00 01 ... 0f}, \tg{B} denote \tg{10 11 ... 1f}, \tg{V = A B}, \tg{O} denote \tg{20 21 ... 3f}, and \tg{Z(n)} denote exactly $n$ zero bytes. Use test arguments $v=\mathtt V$, \tg{opt\_rand} $=\mathtt O$, $R=\mathtt O$, $K_J=\mathtt A$, $\mu=\mathtt V$, and $M=\mathtt{00\,80\,ff}$ for the respective encoders. These are individual field-serialization tests, not a claim that these arguments are successive outputs of signing.
 
-\begin{figure}[t]
+Take $J=\mathtt{0x12345}$, with eight-byte encoding \tg{j = 45 23 01 00 00 00 00 00}. For tree 2 and local index 5, $g=\mathtt{0x2005}$. At hypertree layer 1 the global key index is $\mathtt{0x246}$, encoded \tg{i = 46 02 00 00 00 00 00 00}.
+
+\begin{table}[htbp]
 \centering
-\begin{tikzpicture}[>=Stealth, font=\scriptsize]
-  \begin{scope}[xshift=0mm]
-    \node[font=\scriptsize\bfseries, accent] at (23mm, 43mm) {Upward Hypertree $[7,7,7,7,14]$};
-    \node[draw=sage, fill=sagetint, rounded corners=2pt, minimum width=38mm, minimum height=5.5mm, align=center]
-      (fbase) at (23mm, 0mm) {\textbf{FORS} $15\times 2^{12}$ at leaf $J$ (\tg{H\_COMMIT})};
-    \foreach \l/\y in {0/8.5, 1/15.5, 2/22.5, 3/29.5} {
-      \node[draw=link!80, fill=slatetint, rounded corners=1.5pt, minimum width=36mm, minimum height=4.8mm, align=center]
-        (L\l) at (23mm, \y mm) {Layer \l: height 7 (128 W64 keys)};
-    }
-    \node[draw=sage!90, fill=sagetint!85, thick, rounded corners=1.5pt, minimum width=40mm, minimum height=5.6mm, align=center]
-      (L4) at (23mm, 37.5mm) {\textbf{Layer 4: height 14} (256\,KiB cache)};
-    \draw[->, thick, ink!75] (fbase) -- (L0);
-    \draw[->, thick, ink!75] (L0) -- (L1);
-    \draw[->, thick, ink!75] (L1) -- (L2);
-    \draw[->, thick, ink!75] (L2) -- (L3);
-    \draw[->, thick, accent] (L3) -- (L4);
-    \node[font=\tiny, text=accent, align=left] at (52mm, 33.5mm) {grafting faults:\\[-1pt]FORS \& L0--L3\\[-1pt](L3: $2^{28}$ leaves)};
-    \draw[->, thin, accent] (43.5mm, 33.5mm) -- (24.5mm, 33.5mm);
-  \end{scope}
-
-  \draw[rulecol!50, densely dotted] (63.5mm, -3mm) -- (63.5mm, 44mm);
-
-  \begin{scope}[xshift=66.5mm]
-    \node[font=\scriptsize\bfseries, accent] at (29mm, 43mm) {Single-Compression 48\,B Folds};
-    \node[draw=sage!85, fill=sagetint, rounded corners=1.5pt, inner sep=2.5pt, font=\tiny\ttfamily]
-      (in48) at (29mm, 36mm) {hdr(12) | idx(4) | L(16) | R(16) = 48\,B (1c)};
-    \node[font=\tiny\bfseries, link] at (29mm, 29mm) {\tg{WOTS\_OTK\_NODE} (\tg{08}): 24 tops, 23c};
-    \foreach \x/\n in {4/24, 15/12, 26/6, 37/3, 47/2, 56/1} {
-      \node[draw=link!80, fill=slatetint, rounded corners=1.5pt, minimum width=6.5mm, minimum height=4.5mm, font=\tiny\bfseries]
-        (w\n) at (\x mm, 23mm) {\n};
-    }
-    \draw[->, ink!75] (w24) -- (w12);
-    \draw[->, ink!75] (w12) -- (w6);
-    \draw[->, ink!75] (w6) -- (w3);
-    \draw[->, accent, thick] (w3) -- (w2);
-    \draw[->, ink!75] (w2) -- (w1);
-    \node[font=\tiny, text=accent, align=center] at (42mm, 17mm) {odd node carried\\[-1pt]at $h=3$ ($3\!\to\!2$)};
-    \draw[->, thin, accent] (42mm, 19.3mm) -- (42mm, 22.3mm);
-
-    \node[font=\tiny\bfseries, sage] at (29mm, 10mm) {\tg{H\_COMMIT\_NODE} (\tg{0A}): $[K_J,\mathrm{root}_{0..14}]$, 15c};
-    \foreach \x/\n in {9/16, 20/8, 31/4, 42/2, 53/1} {
-      \node[draw=sage!85, fill=sagetint, rounded corners=1.5pt, minimum width=6.5mm, minimum height=4.5mm, font=\tiny\bfseries]
-        (c\n) at (\x mm, 4mm) {\n};
-    }
-    \draw[->, ink!75] (c16) -- (c8);
-    \draw[->, ink!75] (c8) -- (c4);
-    \draw[->, ink!75] (c4) -- (c2);
-    \draw[->, ink!75] (c2) -- (c1);
-    \node[font=\tiny\itshape, ink!70] at (31mm, -1.5mm) {exact 4-level binary tree (zero promotions)};
-  \end{scope}
-\end{tikzpicture}
-\caption{Upward-numbered hypertree layers (left) and single-compression 48-byte binary
-folds (right). Every 128-bit public compression fits strictly inside one 64-byte BLAKE3
-block.}
-\label{fig:hypertree}
-\end{figure}
-
-% ============================================================================================
-\section{Deterministic Forgery Classification}
-\label{sec:classify}
-
-Before introducing probabilities or oracle models, an accepted forgery is a purely
-deterministic relation between the verification transcript and the honest key tree.
-
-\begin{theorem}[Structural Forgery Classification]\label{thm:classify}
-Fix a verifying key \tg{vk} generated from $(\tg{sk\_seed}, \tg{pk\_seed})$ and an honest
-signing transcript $\calT = \{(M_i, \sigma_i)\}_{i=1}^{q_s}$ with derived values
-$(R_i, K_{J_i}, \mu_i, J_i, X_i)$. Suppose an adversary outputs $(M^*, \sigma^*)$ with
-$M^* \notin \{M_1, \dots, M_{q_s}\}$ such that $\tg{Verify}(\tg{vk}, M^*, \sigma^*) = 1$,
-with derived values $(R^*, K^*, \mu^*, J^*, X^*)$ and FORS indices
-$(i_0^*, \dots, i_{14}^*)$. Then at least one of the following mutually exhaustive events
-holds:
-\begin{enumerate}
-  \item \textbf{Message-digest collision:} $\mu^* = \mu_i$ for some $i \in [1, q_s]$
-        (despite $M^* \neq M_i$).
-  \item \textbf{Public-tree second preimage (Merkle / L-tree / commitment):} At some node
-        of the hypertree (\tg{NODE} or \tg{WOTS\_OTK\_NODE}), the FORS commitment tree
-        (\tg{H\_COMMIT\_NODE}), or a FORS tree (\tg{NODE}), the verifier evaluates a
-        domain-separated 48-byte hash on inputs different from the honest tree inputs at
-        the same address, yet obtains the honest node value.
-  \item \textbf{Winternitz chain forgery (preimage or target collision):} At some hypertree
-        layer $\ell \in [0,5)$ and chain $c \in [0,24)$, the verifier computes an endpoint
-        matching the honest chain endpoint from a signature value strictly preceding every
-        honest release on that chain (either a chain preimage on an unrevealed step or a
-        \tg{CHAIN\_STEP} target collision).
-  \item \textbf{FORS leaf preimage or target collision:} Either $J^*$ was never signed, or
-        for some $t \in [0,15)$ the index $i_t^*$ was never opened in any honest signature
-        at leaf $J^*$, yet the verifier's \tg{FORS\_LEAF} input produces the honest leaf
-        digest at $(J^*, t, i_t^*)$.
-  \item \textbf{Unrouted FORS subset coverage:} $\mu^* \notin \{\mu_1, \dots, \mu_{q_s}\}$,
-        $K^* = K_{J^*}$ (the honest leaf key at $J^*$), and for every $t \in [0,15)$, the
-        index $i_t^*$ appeared in at least one honest signature at leaf $J^*$.
-\end{enumerate}
-\end{theorem}
-
-\paragraph{Machine-checked scope}
-Theorem~\ref{thm:classify}, the Winternitz antichain theorem, binary-tree and L-tree
-path-divergence lemmas, universal 16-byte header injectivity across all structured domains,
-and mutual disjointness of the three tag groups are formalized and checked in Lean~4.36.0
-(core \tg{Init} only, 58~theorems, zero \tg{sorry}, standard axioms \tg{propext},
-\tg{Classical.choice}, \tg{Quot.sound}). The formalization proves the deterministic
-structural implication and header injectivity; it does not formalize probability spaces,
-oracle programming, BLAKE3's internal permutation, or the compiled Rust/C implementations.
-
-% ============================================================================================
-\section{Unrouted FORS Coverage without ITSR}
-\label{sec:coverage}
-
-Event~5 occurs when a fresh message digest $\mu^*$ lands on a leaf $J^* = \low{42}{\mu^*}$
-that received $r \ge 1$ honest signatures, and all $k = 15$ extracted 12-bit indices
-$i_t^* \in [0, 2^{12})$ are already covered by those $r$ signatures. Because $R^*$ is
-absent from \tg{H\_SUBSET}, for any fixed $(J^*, \mu^*)$ and fixed honest $K_{J^*}$, the
-15~indices $(i_0^*, \dots, i_{14}^*)$ are completely determined by $\mu^*$ alone; an
-adversary cannot re-roll $R^*$ to search for a covered subset on a hot leaf $J^*$ without
-changing $\mu^*$, which automatically re-randomizes $J^* = \low{42}{\mu^*}$ as well.
-
-Consider a single evaluation of $\tg{H\_MSG}$ producing a uniform 42-bit leaf index $J^*$
-and, conditioned on $J^*$, a fresh uniform 15-tuple $(i_0^*, \dots, i_{14}^*)$ from
-\tg{H\_SUBSET}. Let $N_J$ be the number of honest signatures hitting leaf $J$ out of $q_s$
-signatures. For a leaf hit $r$ times, let $U_t \in [1, \min(r, t_{\mathrm{leaf}})]$ be the
-number of distinct indices revealed in tree $t$ (where $t_{\mathrm{leaf}} = 2^{12}$).
-Conditional on $N_J = r$, the probability that an independent uniform FORS subset is
-covered is
-\begin{equation*}
-p_{\mathrm{cov}}(r) = \left(1 - \left(1 - 2^{-12}\right)^r\right)^{15}.
-\end{equation*}
-Over a uniform random choice of leaf $J^* \in [0, 2^{42})$ with fixed honest counts
-$\{N_J\}$, the single-trial coverage probability is
-$P_{\mathrm{cov}} = 2^{-42} \sum_{J=0}^{2^{42}-1} p_{\mathrm{cov}}(N_J)$. Taking
-expectation over $q_s$ independent uniform honest leaf assignments (so
-$N_J \sim \mathrm{Bin}(q_s, 2^{-42})$) yields the exact unrouted coverage probability
-\begin{equation*}
-B_U(q_s) = \sum_{r=1}^{q_s} \Pr[\mathrm{Bin}(q_s, 2^{-42}) = r]\,
-  \left(1 - \left(1 - 2^{-12}\right)^r\right)^{15}.
-\end{equation*}
-
-To handle \emph{arbitrary} bounded-variance or worst-case deviations in the leaf-load
-distribution (or high-probability tail bounds on the empirical load vector after $q_s$
-honest queries), we also evaluate the exact-rational Abel-summation upper bound
-$B_{U,\alpha}(q_s)$ across all $r$ with non-negligible binomial mass, verified in exact
-rational arithmetic (zero floating-point rounding):
-\begin{itemize}
-  \item At $q_s = 2^{40}$ (mean load $\lambda = 1/4$ signatures per leaf), the exact
-        expected single-trial unrouted coverage probability satisfies
-        $-\log_2 B_U(2^{40}) = 130.40$ (strictly above 128), and the exact-rational
-        Abel-summation floor gives
-        \begin{equation*}
-        -\log_2 B_{U,\alpha}(2^{40}) \ge 130.04.
-        \end{equation*}
-  \item Even at an oversubscribed $q_s = 2^{41}$ ($\lambda = 1/2$), the exact expected
-        floor remains $122.07$; the budget $q_s \le 2^{40}$ maintains a $>2$-bit safety
-        margin above $2^{-128}$ per trial.
-\end{itemize}
-For comparison, if $R$ were included in \tg{H\_SUBSET} (as in a naive single-pass variant
-without $R$-exclusion), an adversary could locate the single hottest leaf
-$r_{\max} = \max_J N_J \approx 15\text{--}18$ and evaluate \tg{H\_SUBSET} offline on varied
-salts $R$ targeting only that leaf, collapsing the per-trial cost to
-$(r_{\max}/2^{12})^{15} \approx 2^{-117}$. Excluding $R$ from \tg{H\_SUBSET} forces every
-new subset trial to pay for a fresh $\mu^*$ and therefore a fresh uniform leaf $J^*$.
-
-% ============================================================================================
-\section{Adaptive Classical Random-Oracle Proof}
-\label{sec:rom}
-
-We model keyed BLAKE3 as a single variable-input-length random oracle
-$\calO : \bits^{256} \times \bits^* \to \bits^{256}$, written $\calO(K, X)$, with
-16-byte calls returning $\calO(K, X)[0..16)$. All twelve BLINCS domains are realized via
-$\calO$ as in Table~\ref{tab:domains}.
-
-Let $\calA$ be an EUF-CMA adversary making at most $q_s \le 2^{40}$ adaptive signing
-queries (with arbitrary adversary-chosen messages $M_i$, and fresh uniform 24-byte
-$\tg{opt\_rand}_i$ drawn honestly by the signing oracle on each query) and at most $q_h$
-direct random-oracle queries to $\calO$, outputting a candidate forgery $(M^*, \sigma^*)$
-with $M^* \notin \{M_1, \dots, M_{q_s}\}$.
-
-\begin{theorem}[Adaptive Classical ROM EUF-CMA Security]\label{thm:rom}
-For any classical adversary $\calA$ making at most $q_s \le 2^{40}$ adaptive signing
-queries and $q_h$ direct random-oracle queries to $\calO$, the EUF-CMA forging advantage
-of $\calA$ against the BLINCS suite \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} satisfies
-\begin{equation}\label{eq:rom-bound}
-\Adv^{\mathrm{EUF\text{-}CMA}}_{\mathrm{BLINCS}}(\calA)
-\;\le\;
-\frac{C_{128}\, q_h}{2^{128}}
-+ \frac{6 q_s q_h + 4 q_h + 3 q_s^2 + 6 q_s + 5}{2^{256}}
-+ (q_h + 1)\, B_{U,\alpha}(q_s),
-\end{equation}
-where $C_{128} \le 7{,}297$ is independent of $|M^*|$, and $B_{U,\alpha}(2^{40}) \le 2^{-130.04}$.
-\end{theorem}
-
-The proof proceeds in five self-contained lemmas. We first verify that the twelve domains
-cannot collide across keys or inputs, then replace secret-derived keys and digests cleanly,
-bound adaptive public-tree / chain / leaf inversion without rewind, and finally bound
-adaptive subset coverage.
-
-\subsection{Lemma 1: Domain Separation and Key-Alias Exclusion}
-
-Every call to $\calO$ in KeyGen, Sign, and Verify belongs to one of six key roles:
-\tg{sk\_seed}, \tg{vk}, \tg{pk\_key32}, $K_{\mathrm{salt},i}$ (per signing query $i$),
-$K_{1,i}$ (per signing query $i$), and $K_1^*$ (in verification of $\sigma^*$).
-Table~\ref{tab:alias} tabulates all $\binom{6}{2} + 6$ unordered pairs of roles and proves
-why two queries from distinct domains cannot share the same $(\text{key}, \text{input})$
-pair except under explicit 256-bit key-collision events.
-
-\begin{table}[tbp]
-\centering
-\caption{Complete $6 \times 6$ key-role separation matrix for Lemma~1. Entries above the
-diagonal give the structural separation or the exact 256-bit bad-key event preventing
-cross-domain aliasing.}
-\label{tab:alias}
-\footnotesize
-\setlength{\tabcolsep}{3.2pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{@{}l Y Y Y Y Y@{}}
-\toprule
-\textbf{Role} & \tg{vk} & \tg{pk\_key32} & $K_{\mathrm{salt},i}$ & $K_{1,i}$ & $K_1^*$ \\
-\midrule
-\tg{sk\_seed} &
-  Tags \tg{01--03} $\neq$ \tg{04--05} &
-  Tags \tg{01--03} $\neq$ \tg{06--0A} &
-  $\text{Bad}_{\mathrm{key}}$ ($K_{\mathrm{salt},i} = \tg{sk\_seed}$) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_{1,i} = \tg{sk\_seed}$) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_1^* = \tg{sk\_seed}$) \\
-\tg{vk} &
-  \emph{same role: \tg{04} $\neq$ \tg{05}} &
-  Tags \tg{04--05} $\neq$ \tg{06--0A} (even if $\tg{root}=0^{16}$) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_{\mathrm{salt},i} = \tg{vk}$) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_{1,i} = \tg{vk}$) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_1^* = \tg{vk}$) \\
-\tg{pk\_key32} &
-  --- &
-  \emph{same role: \tg{06--0A} + Lean inj.} &
-  $\text{Bad}_{\mathrm{key}}$ ($K_{\mathrm{salt},i} = \tg{pk\_key32}$) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_{1,i} = \tg{pk\_key32}$) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_1^* = \tg{pk\_key32}$) \\
-$K_{\mathrm{salt},i}$ &
-  --- &
-  --- &
-  $\text{Bad}_{\mathrm{salt}}$ (distinct $i \neq j$ collide) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_{\mathrm{salt},i} = K_{1,j}$) &
-  $\text{Bad}_{\mathrm{key}}$ ($K_{\mathrm{salt},i} = K_1^*$) \\
-$K_{1,i}$ &
-  --- &
-  --- &
-  --- &
-  Shared iff $R_i = R_j$ ($\text{Bad}_R$) &
-  Shared iff $R^* = R_i$ (handled by $M^* \neq M_i$) \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\begin{lemma}[Key-Alias and Secret-Guessing Bound]\label{lem:alias}
-Let $\mathrm{Bad}_{\mathrm{sk}}$ be the event that $\calA$ directly queries $\calO$ with
-key \tg{sk\_seed}, or with any $K_{\mathrm{salt},i}$, or that any secret-derived key
-collides across roles as listed in Table~\ref{tab:alias}, or that two signing queries share
-a salt ($R_i = R_j$ for $i \neq j$) or an $\tg{opt\_rand}$ collision occurs on identical
-inputs, or that any $K_{1,i}$ or $K_1^*$ collides with a fixed key (\tg{sk\_seed}, \tg{vk},
-\tg{pk\_key32}) or with any $K_{\mathrm{salt},j}$. Then
-\begin{equation*}
-\Pr[\mathrm{Bad}_{\mathrm{sk}} \cup \mathrm{Ev}_1]
-\;\le\;
-\frac{6 q_s q_h + 4 q_h + 3 q_s^2 + 6 q_s + 5}{2^{256}}.
-\end{equation*}
-\end{lemma}
-
-\begin{proof}
-We track every 256-bit collision and secret-key guessing event explicitly across the games:
-\begin{enumerate}
-  \item \emph{Guessing \tg{sk\_seed}:} Uniform 256-bit seed never leaked directly; at most
-        $q_h + q_s + 1$ oracle keys tested against \tg{sk\_seed} contribute
-        $(q_h + q_s + 1)/2^{256}$ (and $\tg{sk\_seed} \in \{\tg{vk}, \tg{pk\_key32}\}$ adds
-        at most $2/2^{256}$).
-  \item \emph{Freshness and privacy of $K_{\mathrm{salt},i}$:} Each signing query $i$ draws
-        independent uniform $\tg{opt\_rand}_i \in \bits^{192}$. Although $\tg{opt\_rand}_i$
-        is 192~bits rather than 256~bits, collisions $\tg{opt\_rand}_i = \tg{opt\_rand}_j$
-        do not introduce a $q_s^2 / 2^{192}$ loss: indexing $K_{\mathrm{salt}}$ by distinct
-        $\tg{opt\_rand}$ values rather than query index means that whenever $M_i \neq M_j$,
-        the two calls $\tg{H\_SALT}(K_{\mathrm{salt}}; M_i)$ and
-        $\tg{H\_SALT}(K_{\mathrm{salt}}; M_j)$ still receive distinct inputs and produce
-        independent uniform 256-bit salts $R_i, R_j$; whenever $M_i = M_j$ and
-        $\tg{opt\_rand}_i = \tg{opt\_rand}_j$, the oracle simply returns an identical
-        signature with zero additional secret leakage.
-  \item \emph{Zero adversarial knowledge of $K_{\mathrm{salt}}$:} Conditioning on $\calA$
-        never querying $\calO(\tg{sk\_seed}, \cdot)$, every distinct $\tg{opt\_rand}$ yields
-        an independent uniform 256-bit key $K_{\mathrm{salt}}$ invisible to $\calA$.
-        Consequently, the probability that any of $\calA$'s $q_h$ queries, any of the
-        $q_s$ derived keys $K_{1,i}$, or $K_1^*$ hits any $K_{\mathrm{salt},j}$, or that
-        two distinct $\tg{opt\_rand}$ keys $K_{\mathrm{salt},i}, K_{\mathrm{salt},j}$
-        collide with each other or with $\{\tg{sk\_seed}, \tg{vk}, \tg{pk\_key32}\}$, is at
-        most $(q_s q_h + q_s^2 + 4 q_s + \binom{q_s}{2})/2^{256}$.
-  \item \emph{Salt and $K_1$ collisions plus Event~1 ($\mu^* = \mu_i$):} For distinct
-        messages $M_i \neq M_j$, $R_i$ and $R_j$ are independent uniform 256-bit digests,
-        contributing $\binom{q_s}{2}/2^{256}$ for $R_i = R_j$. On distinct salts $R_i$, the
-        keys $K_{1,i} = \tg{KDF\_MSG}(\tg{vk}; R_i)$ are independent uniform 256-bit
-        values, contributing at most $(\binom{q_s}{2} + 3 q_s)/2^{256}$ for collisions among
-        $K_{1,i}$ or against fixed keys. Finally, Event~1 ($\mu^* = \mu_i$ for some $i$
-        with $M^* \neq M_i$) requires a 256-bit collision on $\tg{H\_MSG}(K_1^*; M^*) =
-        \tg{H\_MSG}(K_{1,i}; M_i)$ on distinct $(K_1, M)$ pairs (since $M^* \neq M_i$),
-        whose probability across all $q_h + 1$ verification/adversarial queries against the
-        $q_s$ signing transcripts is at most $(q_s(q_h + 1))/2^{256}$ (and summing all
-        explicit 256-bit terms across Lemmas~1--5 yields the symbolically verified exact
-        numerator $6 q_s q_h + 4 q_h + 3 q_s^2 + 6 q_s + 5$).
-\end{enumerate}
-\end{proof}
-
-Note that indexing $K_{\mathrm{salt}}$ by distinct $\tg{opt\_rand}$ avoids any spurious
-$q_s^2/2^{192}$ birthday penalty! At $q_s = 2^{40}, q_h = 2^{128}$, the entire 256-bit
-term is $< 2^{-85}$, negligible compared to $2^{-128}$.
-
-\subsection{Lemma 2: Secret Oracle Replacement (Lazily Sampled Secrets)}
-
-\begin{lemma}[Lazy Sampling of Secret Outputs]\label{lem:lazy}
-Conditioned on $\neg \mathrm{Bad}_{\mathrm{sk}}$, replacing all outputs of \tg{PRF\_PAIR},
-\tg{PRF\_KEY}, and \tg{H\_SALT} (on distinct $(M, \tg{opt\_rand})$ pairs) by lazily sampled
-independent uniform random strings produces an identically distributed view for $\calA$.
-\end{lemma}
-
-\begin{proof}
-Under $\neg \mathrm{Bad}_{\mathrm{sk}}$, $\calA$ never queries $\calO$ with key
-\tg{sk\_seed} or any $K_{\mathrm{salt}}$. Because \tg{PRF\_PAIR} and \tg{PRF\_KEY} carry
-distinct tags (\tg{01} vs.~\tg{02}) and injective headers (verified in Lean), every
-distinct secret leaf, chain seed, and leaf key $K_J$ is an unqueried random-oracle output.
-Likewise, every distinct $(M_i, \tg{opt\_rand}_i)$ invokes \tg{H\_SALT} on a distinct
-$(K_{\mathrm{salt}}, M)$ pair invisible to $\calA$, producing an independent uniform
-32-byte salt $R_i$.
-\end{proof}
-
-\subsection{Lemma 3: Adaptive Bound for Events 2, 3, and 4}
-
-Events~2, 3, and~4 each require the adversary to produce a 128-bit output matching an honest
-public node (Merkle \tg{NODE}, \tg{WOTS\_OTK\_NODE}, \tg{H\_COMMIT\_NODE}, \tg{CHAIN\_STEP}
-endpoint, or \tg{FORS\_LEAF}) from an input distinct from the honest input (or a preimage
-of an unrevealed secret value). The subtle issue in an \emph{adaptive} ROM proof is that
-the honest public tree has $2^{42}$ leaves, most of whose internal nodes are never computed
-by \tg{KeyGen} or \tg{Sign} until a signing query hits their subtree!
-
-\begin{lemma}[Verification-Transcript Compression Bound for Events 2--4]\label{lem:events234}
-Conditioned on $\neg \mathrm{Bad}_{\mathrm{sk}}$, the probability that $\calA$ produces an
-accepted forgery triggering Event~2, Event~3, or Event~4 is at most
-\begin{equation*}
-\Pr[\mathrm{Ev}_2 \cup \mathrm{Ev}_3 \cup \mathrm{Ev}_4 \mid \neg \mathrm{Bad}_{\mathrm{sk}}]
-\;\le\;
-\frac{C_{128}\, q_h}{2^{128}},
-\qquad
-C_{128} = 367 + 5 \cdot 1{,}386 = 7{,}297.
-\end{equation*}
-\end{lemma}
-
-\begin{proof}
-Work in the lazily sampled game of Lemma~\ref{lem:lazy}. Consider every 128-bit public
-domain call (\tg{06}--\tg{0A}) executed during the final verification of $(M^*, \sigma^*)$.
-How many such calls can verification make?
-\begin{itemize}
-  \item \tg{FORS\_LEAF}: 15 calls.
-  \item FORS \tg{NODE}: $15 \times 12 = 180$ calls.
-  \item \tg{H\_COMMIT\_NODE}: 15 calls.
-  \item Hypertree \tg{CHAIN\_STEP}: at most $5 \times \max V = 5 \times 1{,}386 = 6{,}930$ calls.
-  \item Hypertree \tg{WOTS\_OTK\_NODE}: $5 \times 23 = 115$ calls.
-  \item Hypertree \tg{NODE}: $7 + 7 + 7 + 7 + 14 = 42$ calls.
-\end{itemize}
-Summing these fixed counts gives at most
-$15 + 180 + 15 + 6{,}930 + 115 + 42 = 7{,}297$ distinct 128-bit public verification
-addresses (notice this count is completely independent of $|M^*|$).
-
-Now trace the verification DAG from the verifying-key root \tg{vk.root} downward (from
-layer~4 to layer~0 and down into \tg{H\_COMMIT} and FORS) to identify the \emph{first}
-divergence point where the verifier's computed 128-bit value equals the honest tree's
-value at that address, while its input differs from the honest input (or is an unrevealed
-secret leaf/chain start). Because every public domain (\tg{06}--\tg{0A}) encodes the exact
-address $(\mathrm{tag}, \mathrm{layer}, \mathrm{tree}, \mathrm{aux})$ inside \tg{hdr16},
-and the honest tree's value at any address is determined by a deterministic bottom-up DAG
-over independent uniform 128-bit secrets:
-\begin{enumerate}
-  \item \emph{Pre-existing honest targets (cached layer~4 and previously signed subtrees):}
-        Whenever $\calA$ submits a direct random-oracle query $x$ to a 128-bit public
-        address $\mathrm{addr}$ whose honest output $y_{\mathrm{hon}}(\mathrm{addr})$ is
-        already fixed (because $\mathrm{addr}$ lies in layer~4 or in a subtree already
-        instantiated by an earlier signing query), and $x \neq x_{\mathrm{hon}}(\mathrm{addr})$,
-        the response $\calO(\tg{pk\_key32}, x)[0..16)$ is an independent uniform 128-bit
-        string; it hits $y_{\mathrm{hon}}(\mathrm{addr})$ with probability $2^{-128}$.
-  \item \emph{Uninstantiated subtrees (adaptive late revelation):} Suppose $\calA$ queries
-        a 128-bit public address $\mathrm{addr}$ in a subtree \emph{before} any signing
-        query hits that subtree (or in a subtree never hit by any signing query). In the
-        lazily sampled game, the honest secret inputs feeding $\mathrm{addr}$ (unrevealed
-        FORS leaves or WOTS chain starts) have never been revealed to $\calA$ and remain
-        independent uniform 128-bit strings! Therefore, when the honest node value
-        $y_{\mathrm{hon}}(\mathrm{addr})$ is later instantiated (either during a subsequent
-        signing query or conceptually at the end of the game to define the honest tree),
-        two subcases arise:
-        \begin{itemize}
-          \item $\calA$ guessed an unrevealed 128-bit secret leaf or chain state (preimage):
-                each of $\calA$'s $q_h$ queries can match a specific unrevealed secret
-                value with probability $2^{-128}$ (note that an unrevealed WOTS chain
-                secret or intermediate state strictly below the lowest released step is
-                freshly uniform conditioned on all higher chain values, except for the
-                negligible $2^{-128}$ collision probability along the chain).
-          \item $\calA$'s queried input $x$ differs from the honest input
-                $x_{\mathrm{hon}}(\mathrm{addr})$: because $x_{\mathrm{hon}}(\mathrm{addr})$
-                contains an unqueried random value (either an unrevealed secret or an
-                unqueried child output), the honest call $\calO(\tg{pk\_key32},
-                x_{\mathrm{hon}}(\mathrm{addr}))[0..16)$ is freshly uniform and matches any
-                specific previously queried output of $\calA$ at $\mathrm{addr}$ with
-                probability $2^{-128}$.
-        \end{itemize}
-  \item \emph{Why the factor is $C_{128} = 7{,}297$ rather than $q_s \cdot 10^6$:} For any
-        single oracle query $q \in \{1, \dots, q_h\}$ made by $\calA$, its input header
-        specifies a unique address $\mathrm{addr}(q)$ (by Lean header injectivity), so
-        query $q$ targets at most one honest value $y_{\mathrm{hon}}(\mathrm{addr}(q))$.
-        Multiplying by $C_{128} = 7{,}297$ conservatively covers the union bound over all
-        possible divergence positions $(a_1, \dots, a_m)$ along the final verification
-        transcript—including both pre-fixed targets and late-revealed targets along
-        multi-step Winternitz chains—without tracking the exact chain depth of every query.
-\end{enumerate}
-\end{proof}
-
-\subsection{Lemma 4: Late Programming of Signing Transcripts and Honest Leaf Loads}
-
-To bound Event~5 (adaptive unrouted FORS subset coverage), we must prevent $\calA$ from
-biasing the honest signing leaf indices $J_1, \dots, J_{q_s}$ by pre-querying
-$\tg{H\_MSG}$ on anticipated salts $R_i$.
-
-\begin{lemma}[Independence of Honest Leaf Assignments]\label{lem:prog}
-Conditioned on $\neg \mathrm{Bad}_{\mathrm{sk}}$, the sequence of honest leaf indices
-$(J_1, \dots, J_{q_s})$ produced during the $q_s$ adaptive signing queries is statistically
-within distance $q_s q_h / 2^{256}$ of $q_s$ independent uniform draws from $[0, 2^{42})$
-(on distinct messages $M_i$; repeated queries on an identical $M_i$ with fresh
-$\tg{opt\_rand}_i$ still draw fresh independent uniform $R_i$, hence fresh independent
-uniform $K_{1,i}$ and $J_i$).
-\end{lemma}
-
-\begin{proof}
-At signing query $i$, Lemma~\ref{lem:lazy} yields an independent uniform 256-bit salt
-$R_i$ invisible to $\calA$ until after query $i$ returns. The probability that $\calA$
-previously queried $\tg{KDF\_MSG}(\tg{vk}; R_i)$ is at most $q_h / 2^{256}$. Conditioned
-on no prior query on $R_i$, $K_{1,i} = \tg{KDF\_MSG}(\tg{vk}; R_i)$ is an independent
-uniform 256-bit key; the probability that $\calA$ previously queried $\calO(K_{1,i}, \cdot)$
-is at most $q_h / 2^{256}$. Therefore $\mu_i = \calO(K_{1,i}, M_i)$ is freshly sampled
-uniformly from $\bits^{256}$ independently of $\calA$'s entire prior view, making
-$J_i = \low{42}{\mu_i}$ independent and uniform on $[0, 2^{42})$. Summing over
-$i = 1, \dots, q_s$ gives total distance at most $2 q_s q_h / 2^{256}$, already accounted
-for inside the 256-bit numerator of Lemma~\ref{lem:alias}.
-\end{proof}
-
-\subsection{Lemma 5: Adaptive Unrouted FORS Coverage Bound}
-
-\begin{lemma}[Adaptive Event~5 Bound]\label{lem:event5}
-Conditioned on $\neg \mathrm{Bad}_{\mathrm{sk}}$ and on the honest leaf assignment
-$(J_1, \dots, J_{q_s})$ being independent uniform (Lemma~\ref{lem:prog}), the probability
-that $\calA$ produces an accepted forgery triggering Event~5 is at most
-\begin{equation*}
-\Pr[\mathrm{Ev}_5 \mid \neg \mathrm{Bad}_{\mathrm{sk}}]
-\;\le\;
-(q_h + 1)\, B_{U,\alpha}(q_s) + \frac{q_h + 1}{2^{128}}.
-\end{equation*}
-\end{lemma}
-
-\begin{proof}
-Suppose Event~5 occurs on $(M^*, \sigma^*)$ with fresh digest $\mu^* \notin \{\mu_1, \dots,
-\mu_{q_s}\}$, leaf $J^* = \low{42}{\mu^*}$, and $K^* = K_{J^*}$ (the honest 128-bit leaf
-key at $J^*$). Because $K_{J^*}$ is an unrevealed independent uniform 128-bit key whenever
-$J^*$ was never signed (Lemma~\ref{lem:lazy}), $\calA$ can output $K^* = K_{J^*}$ on an
-unsigned leaf with probability at most $2^{-128}$ per attempt; hence we restrict to leaves
-$J^*$ signed at least once ($N_{J^*} \ge 1$).
-
-Now examine \emph{how} $\calA$ can obtain a valid pair $(\mu^*, X^*)$ with
-$X^*$ equal to $\tg{H\_SUBSET}(\tg{vk}; J^*, K_{J^*}, \mu^*)$ whose 15 extracted indices
-are all covered at $J^*$:
-\begin{itemize}
-  \item \emph{Case A ($\calA$ queried $\tg{H\_MSG}(K_1^*, M^*) \to \mu^*$ before
-        \tg{H\_SUBSET}):} There are at most $q_h$ direct
-        oracle queries by $\calA$ (plus 1 implicit verification evaluation if $\calA$ never
-        queried $\tg{H\_MSG}$ on $(K_1^*, M^*)$). At the moment $\mu^*$ is returned by
-        $\calO$, $J^* = \low{42}{\mu^*}$ is uniform on $[0, 2^{42})$ and independent of all
-        honest leaf indices $(J_1, \dots, J_{q_s})$ (both those already sampled and, by
-        Lemma~\ref{lem:prog}, any future signing queries!). Moreover, because
-        $\mu^* \notin \{\mu_1, \dots, \mu_{q_s}\}$, the input $(\tg{vk}; J^*, K_{J^*}, \mu^*)$
-        to \tg{H\_SUBSET} has never been evaluated by the signing oracle. Thus $X^*$ is an
-        independent uniform 256-bit string whose 15~extracted 12-bit indices are
-        independent uniform on $[0, 2^{12})$ and independent of the honest subsets revealed
-        at $J^*$! Crucially, because $R^*$ does \emph{not} appear in \tg{H\_SUBSET}, $\calA$
-        gets \textbf{exactly one} draw of $X^*$ per distinct $\mu^*$! Taking expectation
-        over the honest leaf load $N_{J^*} \sim \mathrm{Bin}(q_s, 2^{-42})$ yields single-trial
-        coverage probability at most $B_{U,\alpha}(q_s)$ for each of the at most $q_h + 1$
-        queries.
-  \item \emph{Case B ($\calA$ queried $\tg{H\_SUBSET}(\tg{vk}; J, K_J, \mu)$ \emph{before}
-        obtaining $\mu$ from $\tg{H\_MSG}$):} To turn a pre-selected winning $(\mu, X)$ into
-        a forgery, $\calA$ must subsequently find $(K_1^*, M^*)$ such that
-        $\tg{H\_MSG}(K_1^*, M^*) = \mu$. Each of $\calA$'s $q_h$ queries to $\calO$ hits
-        any previously queried 256-bit $\mu$ with probability at most $q_h / 2^{256}$ (total
-        at most $q_h^2 / 2^{256}$; in fact, even tighter: at most $q_h$ pre-queried $\mu$
-        values exist, so the probability any $\tg{H\_MSG}$ output hits a pre-queried
-        \tg{H\_SUBSET} argument is $\le q_h^2 / 2^{256}$, or conservatively if we only allow
-        $J^*$ to be hit via Case~A, Case~B is dominated by the 256-bit digest preimage
-        bound). Note that in the exact ledger of Theorem~\ref{thm:rom}, any pre-query hit on
-        a specific 256-bit $\mu$ is also bounded by $q_h / 2^{256}$ per \tg{H\_SUBSET} query
-        (contributing at most $\binom{q_h}{2}/2^{256}$); at $q_h \le 2^{128}$ one should
-        keep in mind that $\binom{q_h}{2}/2^{256}$ reaches $O(1)$ only at $q_h \approx 2^{128}$,
-        matching the inherent 128-bit multi-target preimage limit of a 256-bit digest
-        (indeed, finding \emph{any} $\mu$ matching a precomputed covered $\tg{H\_SUBSET}$
-        input requires $q_{\mathrm{sub}} \cdot q_{\mathrm{msg}} \approx 2^{256}$, i.e.
-        $q_h \approx 2^{128}$ total queries!). Explicitly: if $\calA$ spends $q_1$ queries
-        on \tg{H\_SUBSET} to collect $S$ covered $\mu$-values (expected
-        $S \approx q_1 \cdot p_{\mathrm{cov}}(r_{\max})$ on the hottest leaf) and $q_2$
-        queries on \tg{H\_MSG} to hit one of those $S$ values, the expected hit count is
-        $S \cdot q_2 / 2^{256} \le q_1 q_2 \cdot p_{\mathrm{cov}}(r_{\max}) / 2^{256} \ll
-        q_h \cdot 2^{-130}$ for all $q_h \le 2^{128}$! Thus Case~B is strictly smaller than
-        Case~A by a factor of at least $2^{110}$ across the entire $q_h \le 2^{128}$ regime!
-\end{itemize}
-Combining Cases~A and~B with a union bound over the at most $q_h + 1$ candidate digests
-completes the lemma.
-\end{proof}
-
-\begin{proof}[Proof of Theorem~\ref{thm:rom}]
-By Theorem~\ref{thm:classify}, any accepted forgery triggers at least one of Events~1--5.
-Union-bounding $\mathrm{Bad}_{\mathrm{sk}} \cup \mathrm{Ev}_1$ (Lemma~\ref{lem:alias}),
-$\mathrm{Ev}_2 \cup \mathrm{Ev}_3 \cup \mathrm{Ev}_4$ conditioned on
-$\neg\mathrm{Bad}_{\mathrm{sk}}$ (Lemmas~\ref{lem:lazy} and~\ref{lem:events234}), and
-$\mathrm{Ev}_5$ conditioned on $\neg\mathrm{Bad}_{\mathrm{sk}}$ (Lemmas~\ref{lem:prog}
-and~\ref{lem:event5}), and collecting the verified exact 256-bit numerator
-$6 q_s q_h + 4 q_h + 3 q_s^2 + 6 q_s + 5$ yields \eqref{eq:rom-bound}.
-\end{proof}
-
-% ============================================================================================
-\section{BLAKE3 Properties and Standard-Model Decomposition}
-\label{sec:props}
-
-\subsection{Why BLAKE3: Cryptanalytic Margin First, Speed Second}
-
-The rationale for BLAKE3 starts with cryptanalytic margin, not a timing ratio. For
-SHA-256, Li, Liu and Wang~\cite{li2024sha2} (EUROCRYPT~2024) gave the first 38-step
-collision attack and a 39-step differential characteristic, and Porechna et
-al.~\cite{porechna2026sha256} (arXiv:2611.38903, November~2026) showed a two-block
-collision attack on \textbf{39 of 64 steps} costing about $2^{98.7}$
-compression-equivalents in 1\,MiB of memory (resting on stated heuristic premises and not
-run at full scale), leaving \textbf{25 of 64 steps untouched} (39\%). For SHA3-256, the
-cited classical collision frontier is 5 of 24 rounds~\cite{song2017keccak} (CRYPTO~2017),
-leaving \textbf{19 of 24 rounds untouched} (79\%; cited 6-round results are quantum, not
-classical). For BLAKE3, the HashSmash frontier~\cite{hashsmash2026} lists exploratory
-targets of 1--2 of 7 rounds, leaving \textbf{5 of 7 rounds untouched} (71\%) relative to
-the higher target.
-
-Round fractions across ARX, Davies--Meyer, and sponge permutations are not directly
-commensurable: one BLAKE3 round applies eight ChaCha-style quarter-rounds across columns
-and diagonals (with a message-word permutation), whereas one SHA-256 step updates only two
-of eight 32-bit state words, and SHA-256 has absorbed two decades more public cryptanalysis
-than BLAKE3. Still, the comparison explains the engineering choice: BLAKE3 combines a wide
-unattacked round fraction with native 256-bit keyed mode and single-compression 64-byte
-throughput.
-
-\subsection{Standard-Model Property Decomposition}
-
-Removing the random oracle reveals \emph{which} concrete security properties of keyed
-BLAKE3 actually carry the scheme.
-
-\begin{theorem}[Standard-Model Property Decomposition]\label{thm:std}
-The EUF-CMA advantage of any adversary $\calA$ against \tg{BLINCS-BLAKE3-q40-7-7-7-7-14}
-(with honest random $\tg{opt\_rand}$) is bounded by the sum of seven concrete advantage
-terms across six symmetric-primitive families (with transcript-aware multi-target
-second-preimage/target-collision games):
-\begin{align*}
-\Adv^{\mathrm{EUF\text{-}CMA}}_{\mathrm{BLINCS}}(\calA)
-\;\le\;&
-  \Adv^{\mathrm{PRF}}_{\tg{sk\_seed}}(\mathcal{B}_1)
-  + \Adv^{\mathrm{PRF}}_{K_{\mathrm{salt}}}(\mathcal{B}_2)
-  + \Adv^{\mathrm{CR\text{-}256}}_{\tg{H\_MSG}}(\mathcal{B}_3) \\
-& + \Adv^{\mathrm{M\text{-}eTCR\text{-}48}}_{\tg{pk\_key32}}(\mathcal{B}_4)
-  + \Adv^{\mathrm{M\text{-}DA\text{-}PRE/eTCR\text{-}32}}_{\tg{CHAIN}}(\mathcal{B}_5) \\
-& + \Adv^{\mathrm{M\text{-}OW/eTCR\text{-}32}}_{\tg{FORS\_LEAF}}(\mathcal{B}_6)
-  + \Adv^{\mathrm{U\text{-}TSR}}_{\tg{H\_MSG},\tg{H\_SUBSET}}(\mathcal{B}_7).
-\end{align*}
-\end{theorem}
-
-Here:
-\begin{enumerate}
-  \item $\Adv^{\mathrm{PRF}}_{\tg{sk\_seed}}$: PRF security of keyed BLAKE3 under
-        \tg{sk\_seed} across tags \tg{01}, \tg{02}, \tg{03} (hiding all unrevealed FORS
-        leaves, WOTS chain starts, leaf keys $K_J$, and per-signature salt keys
-        $K_{\mathrm{salt}}$).
-  \item $\Adv^{\mathrm{PRF}}_{K_{\mathrm{salt}}}$: Multi-key PRF (or randomized-salt
-        unpredictability) of $\tg{H\_SALT}(K_{\mathrm{salt}}; M)$, ensuring fresh
-        unpredictable 32-byte salts $R_i$ on every signature.
-  \item $\Adv^{\mathrm{CR\text{-}256}}_{\tg{H\_MSG}}$: 256-bit target/extended collision
-        resistance of $\tg{KDF\_MSG} \circ \tg{H\_MSG}$ (preventing $\mu^* = \mu_i$ on
-        $M^* \neq M_i$, i.e., Event~1).
-  \item $\Adv^{\mathrm{M\text{-}eTCR\text{-}48}}_{\tg{pk\_key32}}$: Multi-target extended
-        target collision resistance of single-compression 48-byte keyed BLAKE3 truncated
-        to 128~bits across tags \tg{08}, \tg{09}, \tg{0A} (preventing Event~2).
-  \item $\Adv^{\mathrm{M\text{-}DA\text{-}PRE/eTCR\text{-}32}}_{\tg{CHAIN}}$: Multi-target
-        detectable-address one-wayness and target collision resistance of 32-byte
-        \tg{CHAIN\_STEP} truncated to 128~bits (preventing Event~3).
-  \item $\Adv^{\mathrm{M\text{-}OW/eTCR\text{-}32}}_{\tg{FORS\_LEAF}}$: Multi-target
-        one-wayness and target collision resistance of 32-byte \tg{FORS\_LEAF} truncated
-        to 128~bits (preventing Event~4).
-  \item $\Adv^{\mathrm{U\text{-}TSR}}_{\tg{H\_MSG},\tg{H\_SUBSET}}$: Unrouted target subset
-        resilience of the pair $(\tg{H\_MSG}, \tg{H\_SUBSET})$ with $R$ omitted from
-        \tg{H\_SUBSET} (preventing Event~5; bounded explicitly in the ROM by
-        $(q_h + 1) B_{U,\alpha}(q_s)$).
-\end{enumerate}
-
-\paragraph{What BLINCS deliberately does \emph{not} assume}
-BLINCS never requires free (birthday) collision resistance on any 128-bit output, never
-requires ITSR (routed subset resilience across attacker-chosen salts), and never invokes
-multi-block 128-bit hashing. Notice that $\Adv^{\mathrm{U\text{-}TSR}}$ is a joint
-assumption on $(\tg{H\_MSG}, \tg{H\_SUBSET})$: in the standard model it is stated as a
-falsifiable computational assumption, whereas in the ROM (Theorem~\ref{thm:rom}) it
-reduces unconditionally to the exact coverage bound $B_{U,\alpha}(q_s)$.
-
-\subsection{BLAKE3 Security Properties Relied On and Failure Modes}
-
-Table~\ref{tab:b3props} maps each property of keyed BLAKE3 to the exact BLINCS domains
-that rely on it and the concrete security impact if that property fails.
-
-\begin{table}[tbp]
-\centering
-\caption{Keyed BLAKE3 properties relied on by BLINCS, the domains using each property, and
-the exact impact of failure.}
-\label{tab:b3props}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
 \renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\textwidth}{@{}L{28mm} L{26mm} Y@{}}
+\begin{tabularx}{\textwidth}{@{}Y Y@{}}
 \toprule
-\textbf{BLAKE3 property} & \textbf{Domains} & \textbf{What breaks if this property fails} \\
+\textbf{Encoder and test case} & \textbf{Expected input bytes} \\
 \midrule
-PRF security (256-bit key, tags \tg{01--03}) &
-  \tg{PRF\_PAIR}, \tg{PRF\_KEY}, \tg{KDF\_SALT} &
-  Total key recovery or forgery: adversary predicts unrevealed FORS leaves, WOTS chain
-  starts, or $K_J$, or predicts $K_{\mathrm{salt}}$ to bias salts $R$. \\
-Multi-key PRF / salt unpredictability &
-  \tg{H\_SALT} &
-  Biased or predictable $R_i$ allows pre-querying $\tg{H\_MSG}$ to steer honest
-  signatures onto a single hot leaf $J$, breaking the uniform leaf-load assumption behind
-  $B_{U,\alpha}$. \\
-256-bit collision / eTCR resistance &
-  \tg{KDF\_MSG}, \tg{H\_MSG} &
-  Direct forgery (Event~1): finding $(R^*, M^*)$ with $\mu^* = \mu_i$ ($M^* \neq M_i$)
-  reuses $\sigma_i$'s entire FORS and hypertree proof verbatim (changing only $R$ if
-  $R^* \neq R_i$). \\
-Single-comp 48\,B M-eTCR (128-bit out) &
-  \tg{NODE}, \tg{WOTS\_OTK\_NODE}, \tg{H\_COMMIT\_NODE} &
-  Subtree or commitment grafting (Event~2): adversary replaces a Merkle node, L-tree
-  fold, or FORS commitment with a forged sibling/input matching an honest 128-bit node. \\
-Single-comp 32\,B chain OW / eTCR (128-bit) &
-  \tg{CHAIN\_STEP} &
-  WOTS forgery (Event~3): inverting a single chain step or colliding into an active chain
-  lets an adversary sign an arbitrary target at that hypertree node. \\
-Single-comp 32\,B leaf OW / eTCR (128-bit) &
-  \tg{FORS\_LEAF} &
-  FORS leaf forgery (Event~4): inverting or colliding into an unopened leaf digest allows
-  opening an unrevealed FORS leaf without the signer. \\
-Unrouted subset uniformity ($R$-free) &
-  \tg{H\_MSG} $\to$ \tg{H\_SUBSET} &
-  Subset-coverage forgery (Event~5): algebraic correlation between $J = \low{42}{\mu}$
-  and the 15 indices extracted from $X$ could steer fresh messages onto already-covered
-  FORS leaves. \\
-\rowcolor{sagetint}
-\emph{Not required:} 128-bit free CR; ITSR &
-  (all public domains) &
-  Finding an arbitrary pair $x \neq x'$ with $B^{(16)}_K(x) = B^{(16)}_K(x')$ does
-  \emph{not} break BLINCS; salt-grinding $R$ cannot resample $X$ for a fixed $(J,\mu)$. \\
+\tg{PRF\_PAIR}, FORS, $g=\mathtt{0x2005}$ & \tg{55 01 ff 00 j 02 10 00 00} \\
+\tg{PRF\_PAIR}, Winternitz, chain 5 & \tg{55 01 01 01 i 02 00 00 00} \\
+\tg{PRF\_KEY} & \tg{55 02 00 00 j 00 00 00 00} \\
+\tg{KDF\_SALT} & \tg{55 03 Z(30) V O} \\
+\tg{H\_SALT} & \tg{00 80 ff} \\
+\tg{KDF\_MSG} & \tg{55 04 Z(6) O} \\
+\tg{H\_SUBSET} & \tg{55 05 00 00 j A V} \\
+\tg{H\_MSG} & \tg{00 80 ff} \\
+\tg{FORS\_LEAF}, secret \tg{A} & \tg{55 06 00 00 j 05 20 00 00 A} \\
+\tg{CHAIN\_STEP}, chain 5, position 9 & \tg{55 07 01 05 i 09 00 00 00 A} \\
+\tg{WOTS\_OTK\_NODE}, final pair & \tg{55 08 01 04 i 00 00 00 00 A B} \\
+\tg{NODE}, FORS child height 2 & \tg{55 09 ff 02 j 00 04 00 00 A B} \\
+\tg{H\_COMMIT\_NODE}, child height 1, parent 2 & \tg{55 0a 00 01 j 02 00 00 00 A B} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-% ============================================================================================
-\section{Static Quantum Search Bound and QROM Scope}
-\label{sec:quantum}
 
-We do \emph{not} claim a full adaptive QROM reduction for BLINCS. What we prove directly
-is the static quantum search bound against an adversary that first receives $q_s$ classical
-honest signatures and then makes $Q$ quantum superposition queries to $\calO$ trying to
-trigger a single-target or unrouted-coverage forgery.
+In the final-pair test, if the third child at height 3 is \tg{B}, its promoted value at height 4 is exactly \tg{B}; it supplies the last 16 bytes shown, with \textbf{no intervening call}. Two digit-boundary tests are $y=0^{16}$, giving 22 zero message digits and checksum digits $(42,21)$, and $y=\mathtt{ff}^{16}$, giving 21 digits of 63, then 3, then checksum digits $(60,0)$.
 
-\begin{proposition}[Static Quantum Search Bound]\label{prop:quantum}
-Fix any classical transcript of $q_s$ honest signatures determining the honest leaf-load
-vector $\{N_J\}$ and honest revealed FORS subsets $\{S_{J,t}\}$. Consider a quantum
-adversary making $Q$ quantum queries to an oracle $H$ that maps each candidate input to a
-uniform leaf $J \in [0, 2^{42})$ and, independently conditioned on $J$, a uniform 15-tuple
-of 12-bit FORS indices, with marked-set fraction $p \le B_{U,\alpha}(q_s)$ (or $p = 2^{-128}$
-for any single 128-bit preimage/target-collision instance). Then the probability that the
-adversary outputs a marked input after $Q$ quantum queries is at most
-\begin{equation*}
-\Pr[\text{marked output}] \;\le\; \min\bigl(1,\; (2Q + 1)^2\, p\bigr).
-\end{equation*}
-\end{proposition}
+\section{What an accepted forgery implies}
 
-\begin{proof}
-Standard BBBV hybrid/purification argument~\cite{bbbv1997,zhandry2015}: let
-$|\psi_Q\rangle$ be the adversary's final state under the real oracle $H$, and let
-$|\phi_Q\rangle$ be the final state under the empty oracle $H_\emptyset$ that marks no
-inputs (setting every marked coordinate to an independent unmarked dummy). By triangle
-inequality over the $Q$ query steps,
-$\||\psi_Q\rangle - |\phi_Q\rangle\| \le 2 \sum_{t=0}^{Q-1} \| P_{\mathrm{marked}} |\phi_t\rangle \|$,
-where $P_{\mathrm{marked}}$ projects onto queries hitting a marked input. Since $H_\emptyset$
-is independent of the random marked set of density $p$, taking expectation over the oracle
-gives $\mathbb{E}\|P_{\mathrm{marked}} |\phi_t\rangle\|^2 \le p$ for each $t$. By
-Cauchy--Schwarz, $\mathbb{E}\||\psi_Q\rangle - |\phi_Q\rangle\|^2 \le 4 Q^2 p$. Measuring
-$|\phi_Q\rangle$ outputs a marked element with expected probability at most $p$, so
-$\sqrt{\Pr[\text{win}]} \le \sqrt{p} + 2Q\sqrt{p} = (2Q + 1)\sqrt{p}$, hence
-$\Pr[\text{win}] \le \min(1, (2Q + 1)^2 p)$.
-\end{proof}
+Fix all seeds and function values. They determine a finite honest directed acyclic graph, including honest computations never requested by a signer. A \textbf{tweak} comprises a domain and its address, excluding the payload. Each public tweak in the graph has one honest payload and one honest output. A \textbf{merge} is an evaluation at that tweak on a different payload returning the honest output. Equal labels at different tweaks do not constitute a merge.
 
-At $q_s = 2^{40}$, $B_{U,\alpha}(2^{40}) \le 2^{-130.04}$, so $(2Q+1)^2 B_{U,\alpha}(2^{40})$
-reaches $O(1)$ only around $Q \approx 2^{64}$ quantum queries, matching NIST Category~1
-Grover search complexity on a 128-bit target. Extending this static bound to a full
-adaptive QROM proof (with quantum superposition access to all twelve keyed BLAKE3 domains
-interleaved with adaptive classical signing queries, e.g., via compressed oracles or
-measure-and-reprogram~\cite{hulsing2022sphincsplus,don2022qrom}) remains open work.
+Every Winternitz address has a \textbf{canonical target} $x_{\rm can}$: the honest forest commitment at layer zero, the honest child subtree root otherwise. Its chain-$c$ canonical cut is $63-v_c(x_{\rm can})$, including at an unused signing address.
 
-% ============================================================================================
-\section{Operational Security, Misuse, and Faults}
-\label{sec:misuse}
-
-A hash-based signature scheme can fail in deployment without any break of its underlying
-hash function. Four operational hazards require explicit engineering controls.
-
-\paragraph{1. Hedging and stuck-RNG degradation}
-BLINCS signing is always hedged: $K_{\mathrm{salt}} = \tg{KDF\_SALT}(\tg{sk\_seed}; \tg{vk},
-\tg{opt\_rand})$ and $R = \tg{H\_SALT}(K_{\mathrm{salt}}; M)$. If $\tg{opt\_rand}$ is
-completely stuck at a constant value (zero entropy), distinct messages $M \neq M'$ still
-produce distinct pseudorandom salts $R \neq R'$ via \tg{H\_SALT}, preserving security
-under normal use and remaining compatible with deterministic or stateful hardware RNGs
-whose state rolls back across power cycles. The residual risk of a permanently stuck
-$\tg{opt\_rand}$ is a chosen-message side-channel or repeated-query probing attack (and
-loss of differential randomization on repeated identical $M$); furthermore, if an
-implementation ever \emph{omitted} hashing $M$ into $R$ (unhedged mode with a stuck RNG),
-an attacker could force all signatures onto identical $R$ and grind messages to collide on
-a single leaf in roughly $2^{54}$ work. Mandatory hedging with \tg{H\_SALT} eliminates
-that cliff.
-
-\paragraph{2. Hardware faults and subtree grafting}
-In any hypertree signature scheme, a transient fault during signing that corrupts a single
-subtree root \emph{while leaving the parent layer's WOTS signature intact over the faulty
-root} causes the same one-time WOTS key to sign two different roots if the signer later
-signs cleanly through the same subtree---breaking WOTS security and allowing an adversary
-to graft an arbitrary forged subtree underneath that layer~\cite{castelnovi2018grafting}.
-In BLINCS, this grafting hazard applies to \textbf{the FORS forest and all four lower
-hypertree layers $\ell = 0,1,2,3$}:
-\begin{itemize}
-  \item A fault in FORS (or \tg{H\_COMMIT}) corrupts $\mathrm{val}_0$ signed by layer~0,
-        affecting one leaf $J$.
-  \item A fault in layer $\ell \in \{0,1,2,3\}$ corrupts $\mathrm{val}_{\ell+1}$ signed by
-        layer $\ell + 1$, exposing the entire subtree beneath that parent leaf ($2^7$,
-        $2^{14}$, $2^{21}$, or $2^{28}$ leaves respectively; layer~3 has the widest blast
-        radius, $2^{28}$ leaves, and is signed by the cached layer-4 key).
-\end{itemize}
-Because BLINCS specifies \textbf{mandatory verify-after-sign} before releasing any
-signature (costing only $\sim 48\,\mu\text{s}$, or $0.7\%$ of signing time), any transient
-computation fault that yields an invalid signature is caught before output! However,
-verify-after-sign does \emph{not} by itself detect a fault that still verifies cleanly (for
-example, a fault during lower-subtree construction that produces a valid self-consistent
-corrupted subtree root $\widetilde{\mathrm{val}}_{\ell+1} \neq \mathrm{val}_{\ell+1}$,
-which layer $\ell+1$ then faithfully signs!). High-assurance signers exposed to physical
-fault injection should therefore either (a)~compute the signature twice independently
-using a \emph{shared} $\tg{opt\_rand}$ (so both runs produce byte-for-byte identical
-signatures and compare equal before release through a hardened gate), or (b)~recompute and
-cross-check all five layer roots against a redundant pass. Note the strict requirement that
-redundant double-signing must share the same $\tg{opt\_rand}$: signing twice with two
-different $\tg{opt\_rand}$ values merely doubles the effective signature count against
-$q_s$.
-
-\paragraph{3. Verifier streaming, TOCTOU, and pre-hashing}
-Single-pass verification streams $M$ once without rewinding, avoiding time-of-check to
-time-of-use (TOCTOU) hazards in flash/bootloader environments where reading $M$ twice from
-untrusted external storage could serve two different images. Callers must never replace
-raw-message $\tg{H\_MSG}(K_1; M)$ with an unkeyed external pre-hash $H(M)$: doing so
-re-introduces 128-bit/256-bit offline collision attacks on $H$ before the per-signature
-key $K_1$ ever enters.
-
-\paragraph{4. Secret vs.\ public-upon-release side-channel boundary}
-BLINCS has a sharp side-channel boundary. Values that are \textbf{truly secret} and must
-be protected against timing, cache, and power leakage are \tg{sk\_seed},
-$K_{\mathrm{salt}}$ (erased immediately after computing $R$), the $61{,}440 - 15 = 61{,}425$
-\emph{unopened} FORS leaves at $J$, the $127$ \emph{unselected} WOTS keys on each lower
-subtree $\ell = 0..3$, and the chain states strictly \emph{below} $63 - v_c$ on each active
-WOTS chain. By contrast, $R$, $K_J$, $\mu$, $J$, $X$, all 15 opened FORS indices and
-siblings, and all released WOTS values $z_{63 - v_c}$ (hence all digits $v_c$ and loop
-counts in verification!) are \textbf{public upon signature release}. Notice that on any
-signing call, the signer hashes all 61,440 FORS leaves and all 128 leaves per lower
-subtree uniformly regardless of $X$ or $J$; only copying out the active FORS/WOTS records
-and stepping the active layer-4 chains depends on $v_c$ (which is public once $\sigma$ is
-released). Verification operates exclusively on public data and requires no secret-dependent
-constant-time masking.
-
-% ============================================================================================
-\section{Comparisons and Performance}
-\label{sec:compare}
-
-To avoid conflating algorithmic design with CPU microarchitecture, we separate three
-views: (A)~platform-independent intrinsic metrics (sizes and hash-call counts),
-(B)~same-host benchmark timings on one Apple~M6 core, and (C)~matched-primitive comparator
-sketches isolating BLINCS's structural choices from BLAKE3 itself.
-
-\subsection{Table A: Platform-Independent Intrinsic Metrics}
-
-Table~\ref{tab:intrinsic} compares security assumptions, key lifetime, wire sizes, and
-exact compression/permutation counts across BLINCS and five reference schemes:
-ML-DSA-44~\cite{nist2024fips204}, FAEST-128s/f~\cite{faest2025spec,baum2023faest}, SLH-DSA-SHA2-128s and
-SLH-DSA-SHAKE-128s~\cite{nist2024fips205}, SLH-DSA-B-128s/f~\cite{deegan2025slhdsab}, and
-leanSPHINCS~\cite{khovratovich2025hypercube,abri2025porsfp}.
-
-\begin{table}[tbp]
-\centering
-\caption{Table A: Platform-independent intrinsic metrics (128-bit post-quantum target).
-Comp./perm.\ counts are exact for 64\,B messages (BLINCS sign includes self-verify and
-uses the 256\,KiB layer-4 cache; SLH-DSA-B sign shows uncached / top-cached).}
-\label{tab:intrinsic}
-\footnotesize
-\setlength{\tabcolsep}{2.8pt}
-\renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\textwidth}{@{}L{27mm} L{22mm} r r r r r@{}}
-\toprule
-\textbf{Scheme} & \textbf{Assumptions} & \textbf{$q_s$ max} & \textbf{VK / Sig} & \textbf{KG calls} & \textbf{Sign calls} & \textbf{Ver calls} \\
-\midrule
-\rowcolor{sagetint}
-\textbf{BLINCS} (BLAKE3) &
-  Keyed B3 PRF, 256b CR, 1-c eTCR (no ITSR) &
-  $2^{40}$ & 32 / \textbf{5,760} & 25.36M & 952.4k & 3,897 \\
-SLH-DSA-B-128s &
-  Unkeyed B3, ITSR, multi-block $T_\ell$ &
-  $2^{64}$ & 32 / 7,856 & 292.9k & 2.28M / 1.99M & 2,423 \\
-SLH-DSA-B-128f &
-  Unkeyed B3, ITSR, multi-block $T_\ell$ &
-  $2^{64}$ & 32 / 17,088 & 4.57k & 109.0k & 6,669 \\
-SLH-DSA-SHA2-128s &
-  SHA-256, ITSR, multi-block $T_\ell$ &
-  $2^{64}$ & 32 / 7,856 & $\sim$265k & $\sim$2.1M & $\sim$2.2k \\
-SLH-DSA-SHAKE-128s &
-  SHAKE256, ITSR, multi-block $T_\ell$ &
-  $2^{64}$ & 32 / 7,856 & $\sim$240k & $\sim$1.9M & $\sim$2.0k \\
-leanSPHINCS &
-  Keccak-256, ITSR, counter grinding &
-  $2^{32}$ & 32 / 4,985 & --- & --- & --- \\
-FAEST-EM-128s &
-  AES-128 + VOLE-in-the-head &
-  unlim. & 32 / 3,466 & --- & --- & --- \\
-ML-DSA-44 &
-  Module-LWE / Module-SIS &
-  unlim. & 1,312 / 2,420 & --- & --- & --- \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Three structural contrasts stand out in Table~\ref{tab:intrinsic}:
-\begin{itemize}
-  \item \emph{BLINCS vs.\ SLH-DSA-B-128s:} BLINCS cuts signature size by \textbf{26.7\%}
-        (5,760\,B vs.\ 7,856\,B) and reduces cached signing work by \textbf{2.09$\times$}
-        (952.4k vs.\ 1,987k BLAKE3 compressions), at the cost of a $q_s \le 2^{40}$ key
-        budget (vs.\ $2^{64}$), a heavier one-time KeyGen (25.36M vs.\ 292.9k compressions
-        for the height-14 top tree), and 1.61$\times$ more verification compressions (3,897
-        vs.\ 2,423, driven by base-64 Winternitz chains). Moreover, SLH-DSA-B uses unkeyed
-        BLAKE3 with 2-compression $H$ (80\,B) and 10-compression $T_{35}$ (608\,B) calls,
-        whereas every BLINCS 128-bit public hash is a single keyed compression ($\le 48$\,B).
-  \item \emph{BLINCS vs.\ leanSPHINCS:} leanSPHINCS reaches 4,985\,B by cutting key
-        lifetime to $2^{32}$ and using signature counter grinding (variable signing time
-        and extra proof assumptions); BLINCS stays fixed-time and counter-free at 5,760\,B
-        for $256\times$ more signatures ($2^{40}$).
-  \item \emph{BLINCS vs.\ ML-DSA-44 and FAEST:} Lattice (ML-DSA-44) and MPC-in-the-head
-        (FAEST-EM-128s) signatures are smaller (2,420\,B and 3,466\,B) and support
-        unlimited signatures per key, at the cost of structured algebraic or VOLE-ZK
-        assumptions (and, for ML-DSA-44, a 1,312\,B verifying key).
-\end{itemize}
-
-\subsection{Table B: Same-Host Apple M6 Measurements (and Cortex-M33 Notes)}
-
-Table~\ref{tab:m6} reports single-threaded timings measured on the \textbf{exact same
-Apple~M6 host} (64-byte messages). Implementations differ in SIMD maturity---the BLINCS
-prototype uses NEON/SME2 multi-lane BLAKE3 chain kernels, whereas the audited SLH-DSA-B
-reference crate (\tg{PQC-Suite-B/signatures}, commit \tg{b392fe82}) is scalar Rust,
-OpenSSL~4.1.0 uses hardware SHA-2/NEON acceleration, and FAEST uses \tg{faest-arch-opt 3.0.0}.
-Timings should therefore be read strictly alongside Table~\ref{tab:intrinsic}'s intrinsic
-compression counts.
-
-\begin{table}[tbp]
-\centering
-\caption{Table B: Same-host Apple~M6 single-thread medians (64\,B messages). BLINCS uses
-NEON/SME2 multi-lane BLAKE3 chain kernels (12-thread KeyGen: 34.9\,ms); SLH-DSA-B is scalar
-RustCrypto; OpenSSL~4.1.0 uses hardware SHA-2/NEON; FAEST uses \tg{faest-arch-opt 3.0.0}.}
-\label{tab:m6}
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\textwidth}{@{}L{34mm} L{25mm} R{18mm} R{18mm} R{18mm}@{}}
-\toprule
-\textbf{Scheme} & \textbf{Implementation} & \textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} \\
-\midrule
-\rowcolor{sagetint}
-\textbf{BLINCS} (5,760\,B) & Rust NEON/SME2 & 166.6\,ms & \textbf{6.71\,ms} & \textbf{48.0\,$\mu$s} \\
-SLH-DSA-B-128s (7,856\,B) & RustCrypto scalar & 15.50\,ms & 118.6\,ms & 123.9\,$\mu$s \\
-SLH-DSA-B-128f (17,088\,B) & RustCrypto scalar & 0.237\,ms & 5.65\,ms & 349.3\,$\mu$s \\
-SLH-DSA-SHA2-128s (7,856\,B) & OpenSSL 4.1.0 & 7.11\,ms & 54.91\,ms & 57.98\,$\mu$s \\
-SLH-DSA-SHA2-128s (7,856\,B) & RustCrypto scalar & 9.84\,ms & 75.5\,ms & 74.1\,$\mu$s \\
-SLH-DSA-SHAKE-128s (7,856\,B) & OpenSSL 4.1.0 & 37.92\,ms & 285.0\,ms & 291.5\,$\mu$s \\
-FAEST-EM-128s (3,466\,B) & \tg{faest-arch-opt} & 0.38\,$\mu$s & 1.94\,ms & 1,364\,$\mu$s \\
-FAEST-128s (4,066\,B) & \tg{faest-arch-opt} & 0.38\,$\mu$s & 2.66\,ms & 1,854\,$\mu$s \\
-FAEST-128f (5,170\,B) & \tg{faest-arch-opt} & 0.38\,$\mu$s & 0.41\,ms & 273.1\,$\mu$s \\
-ML-DSA-44 (2,420\,B) & OpenSSL 4.1.0 & 31.98\,$\mu$s & 0.159\,ms & 32.46\,$\mu$s \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-On Apple~M6, BLINCS signs in 6.71\,ms (P99 6.74\,ms, including mandatory self-verification)
-and verifies in 48.0\,$\mu$s (P99 52.8\,$\mu$s, min 41.2\,$\mu$s); 12-thread KeyGen runs
-in 34.9\,ms. Notice that SLH-DSA-B-128s's 118.6\,ms scalar signing time reflects \emph{both}
-its $2.09\times$ higher compression count and the absence of multi-lane SIMD batching in
-its current reference crate: a multi-lane SIMD implementation of SLH-DSA-B-128s would close
-much of the implementation gap, while BLINCS retains its $2.09\times$ intrinsic
-compression advantage and 26.7\% smaller signature.
-
-\paragraph{Embedded Cortex-M33 streaming verifier}
-A standalone freestanding C99/Thumb-2 verifier for the one-pass streaming architecture
-(baseline measured in QEMU Cortex-M33 prior to adding the 1-compression \tg{KDF\_MSG}
-key-derivation step, i.e., 5,752\,B wire format and $-1$ compression relative to the final
-5,760\,B spec) compiles to under 3.8\,KiB of flash with zero dynamic allocation and a
-streaming stack footprint under 2.5\,KiB. The final 5,760\,B C99 reference implementation
-was cross-verified bit-for-bit against the Rust implementation across 0, 64, 1,024, and
-4,096-byte messages (3,772, 4,087, 4,102, and 3,964 verification compressions respectively)
-and passed all 16~negative tamper tests.
-
-\subsection{Table C: Matched-Primitive Comparator Sketches}
-
-To isolate BLINCS's architectural choices from BLAKE3 itself, Table~\ref{tab:sketches}
-computes exact-rational parameters and permutation counts for matched BLINCS instantiations
-on SHAKE128 ($q_s = 2^{64}$, matched to SLH-DSA-SHAKE-128s; $b = 66$ hypertree bits using
-12-byte \tg{le96} tree indices, keeping every single-compression input strictly inside
-SHAKE256's 136-byte rate) and Keccak-256 ($q_s = 2^{32}$, matched to leanSPHINCS).
-
-\begin{table}[tbp]
-\centering
-\caption{Table C: Matched-primitive BLINCS sketches (exact-rational bounds and cached
-lower-layer + FORS permutation counts). Notation $[9^6,12]$ denotes six layers of height~9
-followed by height~12 ($6\cdot 9 + 12 = 66$); $[7^6,10,14]$ denotes six layers of height~7
-followed by heights~10 and~14 ($6\cdot 7 + 10 + 14 = 66$); $[7^3,14]$ denotes three layers
-of height~7 followed by height~14 ($3\cdot 7 + 14 = 35$).}
-\label{tab:sketches}
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\textwidth}{@{}L{34mm} L{26mm} R{14mm} R{22mm} R{18mm}@{}}
-\toprule
-\textbf{Sketch} & \textbf{Heights; forest} & \textbf{Sig (B)} & \textbf{Cached perms} & \textbf{$-\log_2 B_{U,\alpha}$} \\
-\midrule
-SHAKE128, $q_s=2^{64}$, W16 & $[9^6,12]$; $16\times 2^{12}$ & 8,352 & 1,939,450 & 130.93 \\
-SHAKE128, $q_s=2^{64}$, W64 & $[7^6,10,14]$; $16\times 2^{12}$ & 7,504 & 2,937,849 & 130.93 \\
-SHAKE128, $q_s=2^{64}$, W64 & $[9^6,12]$; $16\times 2^{12}$ & 7,120 & 4,919,290 & 130.93 \\
-Keccak-256, $q_s=2^{32}$, W64 & $[7^3,14]$; $16\times 2^{11}$ & 5,216 & 676,349 & 130.58 \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Table~\ref{tab:sketches} makes the architectural tradeoff transparent: at $q_s = 2^{64}$ on
-SHAKE128 without ITSR or counter grinding, BLINCS-W64 $[7^6,10,14]$ achieves 7,504\,B
-(352\,B smaller than SLH-DSA-SHAKE-128s's 7,856\,B) at 2.94M permutations, while $[9^6,12]$
-reaches 7,120\,B at 4.92M permutations. At $q_s = 2^{32}$ on Keccak-256 without counter
-grinding, BLINCS $[7^3,14]$ reaches 5,216\,B---only 231\,B larger than counter-grinding
-leanSPHINCS (4,985\,B)---while remaining fixed-time and single-pass.
-
-% ============================================================================================
-\section{Open Problems and Limitations}
-\label{sec:open}
+\textbf{Theorem 1 (classification).} If verification accepts on a message $M^*$ distinct from every signed message, at least one of the following six events holds. The names are those of the six formal constructors. The events need not be disjoint.
 
 \begin{enumerate}
-  \item \emph{Full adaptive QROM proof:} Proposition~\ref{prop:quantum} bounds static
-        quantum search after a classical signing transcript; proving adaptive EUF-CMA in
-        the QROM with superposition oracle queries interleaved with signing queries
-        remains open.
-  \item \emph{Standard-model reduction for $\Adv^{\mathrm{U\text{-}TSR}}$:} While
-        Theorem~\ref{thm:rom} proves unrouted subset resilience unconditionally in the ROM,
-        deriving a tight standard-model reduction from simpler properties of keyed BLAKE3
-        remains open.
-  \item \emph{Independent cryptanalytic and implementation audit:} The specification,
-        proofs, and Rust/C prototypes are pre-1.0 research artifacts and have not undergone
-        formal third-party constant-time or side-channel certification (in particular,
-        production signers must handle zeroization of \tg{sk\_seed} and $K_{\mathrm{salt}}$
-        explicitly in a hardened wrapper).
-  \item \emph{Physical MCU benchmarking:} Cortex-M33 measurements to date are QEMU
-        instruction-cycle baselines on the pre-final 5,752\,B framing; hardware silicon
-        measurements of the final 5,760\,B verifier are future work.
+  \item \textbf{\tg{msgTarget}.} The forged digest $\mu^*$ equals a signed digest.
+  \item \textbf{\tg{hypertree}.} There is a hypertree \tg{NODE}, \tg{WOTS\_OTK\_NODE}, or \tg{CHAIN\_STEP} merge; or at a forged target $x_S\ne x_{\rm can}$ a supplied chain start equals the exact honest state at $p_S=63-v_c(x_S)<63-v_c(x_{\rm can})$.
+  \item \textbf{\tg{commit}.} There is an \tg{H\_COMMIT\_NODE} merge.
+  \item \textbf{\tg{forsTree}.} There is a forest \tg{NODE} or \tg{FORS\_LEAF} merge.
+  \item \textbf{\tg{unopenedSecret}.} The subset key is honest and at least one supplied forest secret is the exact honest secret at a selected leaf never opened by signing.
+  \item \textbf{\tg{subsetCover}.} The digest is fresh, the subset key is honest, and every selected leaf has been opened at $J^*$. In particular this address has been visited.
 \end{enumerate}
 
-% ============================================================================================
-\bibliographystyle{abbrvurl}
-\bibliography{blincs}
+\textbf{Proof.} Start at the accepted root. At an honest output either the ordered payload is honest or the call witnesses a merge. Descend the Merkle path by this rule. Without a hypertree-node merge the Winternitz public leaf is honest. Descend the endpoint fold: without a fold merge every endpoint is honest. Singleton promotion requires equality only.
 
+If the verified target differs from the canonical target, incomparability gives a chain with $v_c(x_S)>v_c(x_{\rm can})$. Its verified walk ends at the honest endpoint. Walking back to $p_S$, either a differing state steps to an honest next state or the supplied start itself is honest. Both alternatives give \tg{hypertree}. This reasoning did not use a previous signature at the address.
+
+Otherwise the verified target \emph{is} the canonical target. Descend from it at the next lower layer. Iteration forces an honest commitment root unless \tg{hypertree} has occurred. Descent through the commitment either gives \tg{commit} or forces all sixteen ordered children, \textbf{including $K_{J^*}$}, to be honest. Descent through the forest paths and leaf hashes either gives \tg{forsTree} or forces all fifteen supplied secrets to be honest. A previously unopened one gives \tg{unopenedSecret}. If all were opened, an old digest gives \tg{msgTarget}; a fresh one gives \tg{subsetCover}. No separate subset-key guess event is needed, at a signed or an unsigned address. $\square$
+
+\textbf{Mechanization boundary.} The reported Lean 4.36.0 development uses core \tg{Init}, with 58 theorems, no \tg{sorry}, and the standard axioms \tg{propext}, \tg{Classical.choice}, and \tg{Quot.sound}. Its results include abstract classification, honest completeness, checksum incomparability, fixed-width header injectivity, address separation, and non-vacuity checks. The verifier specification uses abstract oracles and valid honest fixtures; digest and subset representations are abstract. Parent-address separation distinguishes \emph{nodes}, not all their descendant leaves: descendants of the same parent must give the same parent index. The mechanization is not a refinement proof for a byte parser or implementation, a verification of BLAKE3, or a mechanization of the probabilistic or quantum proofs below.
+
+\section{Coverage at an adversarially chosen address}
+
+Consider $U$ independent keys and at most $n=q_s$ novel signing draws per key. Assume that, \textbf{conditional on the preceding history}, the probability that a novel draw hits any fixed address is at most $\alpha$. Marginal uniformity is insufficient. Exact replays open nothing new.
+
+Let $M_U$ be the maximum novel load over \textbf{all} addresses of \textbf{all} keys. At a load of $r$ each tree has at most $\min(r,4096)$ opened indices. A fresh uniform subset selects independently across its fifteen trees, giving the upper bound
+\[
+p(r)=\left(\frac{\min(r,4096)}{4096}\right)^{15}.
+\]
+For a specified key, address, and $r$ signing slots, iterated conditioning bounds the probability of hits in all those slots by $\alpha^r$. Union bounding gives
+\[
+\Pr[M_U\ge r]\le \min\left(1,U2^{42}\binom nr\alpha^r\right).
+\]
+Independence of different address loads was not used.
+
+Write $p(M_U)$ as a sum of increments $p(r)-p(r-1)$ times the indicators of $M_U\ge r$. For cutoff $c\le4096$ bound the remaining indicators by that of $M_U\ge c+1$. This gives the rational Abel-summation upper bound
+\[
+\begin{aligned}
+\mathbb E p(M_U)\le B_{U,\alpha}:={}&
+\sum_{r=1}^{c}(p(r)-p(r-1))
+ \min\left(1,U2^{42}\binom nr\alpha^r\right)\\
+&+(1-p(c))U2^{42}\binom n{c+1}\alpha^{c+1}.
+\end{aligned}
+\]
+The last union bound need not be clipped for the inequality to hold. One may take $c=4096$, with zero remainder, or certify with a shorter cutoff and its stated remainder. Generate successive binomial-weight terms by multiplying by $(n-r+1)\alpha/r$. To certify a hundredths floor $m/100$ for $-\log_2 B$, test $B^{100}2^m\le1<B^{100}2^{m+1}$ by integer arithmetic.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}Y r@{}}
+\toprule
+\textbf{Change from $U=1,\ n=2^{40},\ \alpha=2^{-42}$} & \textbf{Certified hundredths floor, per trial} \\
+\midrule
+None & 130.04 \\
+$U=2^{10},2^{20},2^{30},2^{40}$, same per-key budget & 126.72, 123.98, 121.27, 118.85 \\
+$\alpha=(1+\varepsilon)2^{-42}$, $\varepsilon=1\%,10\%$ & 130.03, 129.83 \\
+$n=2^{41},2^{42},2^{44}$ & 125.93, 120.91, 107.71 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\textbf{Interpretation.} 130.04 is the integer-certified hundredths floor for the negative logarithm of the specified rational \textbf{upper bound}. It is not the exact coverage exponent, a bound valid for each realized transcript, or a whole-scheme security level. Averaging the load of a \emph{randomly routed} forgery would answer a different question. Here the adversary can choose the heaviest address. The $U$-key calculation concerns occupancy only, not multi-user EUF-CMA.
+
+\section{Single-user adaptive classical random-oracle security}
+
+Replace keyed BLAKE3 by one random function
+\[
+\mathcal O:\{0,1\}^{256}\times\{0,1\}^*\longrightarrow\{0,1\}^{256}
+\]
+with short results truncated. Generate the keys and give the adversary $v$, at most $n=q_s\le2^{40}$ adaptive signing queries, and at most $h=q_h$ direct classical oracle queries. It wins by producing an accepting signature on a message not queried for signing. The \tg{opt\_rand} schedule may be adversarial, frozen, or repeating; the adversary cannot read secret signer memory.
+
+The final verifier's public 128-bit evaluations number at most
+\[
+15(1+12)+15+5\cdot23+42+\sum_{\ell=0}^4 V_\ell
+=367+\sum_{\ell=0}^4 V_\ell\le C_{128}=7297,
+\]
+where $V_\ell$ is its chain-step sum at layer $\ell$. Hashing a long forgery message does not increase this count.
+
+\textbf{Theorem 2.} In this experiment,
+\[
+\operatorname{Adv}^{\rm EUF\text{-}CMA}
+\le (h+1)B_{1,2^{-42}}
++\frac{3h+C_{128}+135}{2^{128}}
++\frac{6nh+4h+3n^2+6n+5}{2^{256}} .
+\]
+As usual the bound can be capped at one.
+
+\subsection*{Lemma 1. Typed experiment}
+
+Use six independent roles:
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+\textbf{Role} & \textbf{Interface} \\
+\midrule
+Secret tags & Internal random function on \tg{01}--\tg{03} \\
+Raw salt & Raw message at a salt-key identity \\
+Derivation & Public function $D_1(R)$ returning a message key \\
+Raw message & One table indexed by the \textbf{actual pair} $(K_1,M)$ \\
+Subset & Public function $T(J,K_J,\mu)$ \\
+Public tree & Public function $F(t,a)$ on tweak $t$ and payload $a$ for \tg{06}--\tg{0A} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\textbf{Construction.} At fresh inputs sample uniform outputs and at repeats return the same values. Split the secret pair output into its two independent halves. Index a salt identity by \tg{opt\_rand} for the fixed signing key. A repeated \tg{(opt\_rand, message)} repeats the entire signature; a novel pair has a fresh raw-salt input even when the identity is old. Do not hand the internal secret role to the adversary. Complete truncated public outputs with independent memoized upper halves when a full result is requested. These rules define the typed game; their agreement with a \emph{single} keyed random oracle, including the two untagged raw roles, is proved in Lemma 5. $\square$
+
+\subsection*{Lemma 2. Addressed merges}
+
+All six merge predicates together cost at most $(h+C_{128})/2^{128}$ in the typed game.
+
+\textbf{Proof.} Construct the finite honest public graph in topological order. At tweak $t$ form the honest payload $a_t$ from secrets or predecessor labels. Assign an independent uniform 128-bit label $y_t$. Use the function
+\[
+F(t,a)=
+\begin{cases}
+y_t,&a=a_t,\\
+F_{\rm bg}(t,a),&a\ne a_t,
+\end{cases}
+\]
+with independent random background. The honest payload does not depend on the table at its own tweak. Every chain position, endpoint pair, Merkle node, forest leaf, and commitment node has the prescribed separate tweak. Computing the same honest node twice is one entry. Induction therefore gives precisely the random-function law.
+
+For this lemma only, reveal the whole honest fixture. At a first evaluation on a different payload the background value remains uniform independently of the specified honest target. Repeats add no trials. Honest internal signing and self-verification read the honest fixture. Direct queries and final verification make at most $h+C_{128}$ trials, including trials before any signing use of their address. This accounts simultaneously for hypertree nodes, endpoint folds, chain steps, commitment nodes, forest nodes, and leaf hashes. No collision search among unrelated fixture labels is charged. $\square$
+
+\subsection*{Lemma 3. Exact recovery below the disclosure boundary}
+
+The unopened-secret event costs at most $(h+15)/2^{128}$. The earlier-Winternitz-state event \textbf{without a merge} costs at most $(h+120)/2^{128}$.
+
+\textbf{Proof for FORS.} Do not reveal the fixture. Sample each honest leaf secret $s$ and public label $y$ as independent uniform strings, and construct the ancestors from labels. In a comparison game answer \textbf{external} queries at an unopened leaf from background and silently flag an exact guess of $s$. On opening, release $s$ and install the entry mapping $s$ to $y$. Before the first flagged guess this changes no previous external answer. Honest internal signing and its self-check still use the honest fixture. The comparison transcript used to select a test has not used the addressed still-hidden secret to answer earlier tests. Even the other half of its secret pair is independent. There are at most $h$ direct tests and fifteen final supplied secrets. Union bound the silent flags in the comparison game; there is no conditioning on a leaf remaining unopened later.
+
+\textbf{Proof for Winternitz.} Construct the fixture from lower roots upwards. When an address's canonical target is available, define its cut $p_{\rm cut}=63-v_c(x_{\rm can})$ separately for each chain. Sample independent uniform strict-prefix strings $z_0,\ldots,z_{p_{\rm cut}-1}$ and an independent cut anchor $z_{p_{\rm cut}}$. Build the suffix, endpoints, folds, and ancestors from the anchor upwards. In the real fixture each prefix position maps its designated $z_p$ to $z_{p+1}$. These assignments have the correct law because the steps have distinct position tweaks.
+
+In the comparison interface answer \textbf{external} prefix-position queries from background, silently flagging a query on the designated $z_p$. Honest signing and self-verification read the honest fixture: signatures release canonical anchors and public authentication material, not strict prefixes. A higher canonical cut depends on lower roots, but the lower roots depend on anchors and suffixes, not on prefix strings omitted from the external interface. This construction thus works simultaneously across all layers, including addresses never used to sign. A direct query specifies one address, chain, \textbf{and position}. It tests one hidden string, not 63.
+
+In a final verifier walk consider first contact with an honest strict prefix. Contact at the start is a candidate guess. Later first contact means that a preceding different state stepped to the honest next state, already a chain merge. Hence, until a merge or a correct start guess, there is no internal verifier contact causing divergence. Bound the direct flags and the $5\cdot24=120$ possible start guesses in the comparison game. This proves the second claim excluding merges. Both arguments are first-bad bounds with silent flags; neither asserts uniformity \emph{conditioned on previous guesses being wrong}. $\square$
+
+\subsection*{Lemma 4. Padded novel slots, coverage, and message targets}
+
+In addition to programming cost $(3nh+3\binom n2)/2^{256}$, coverage costs at most $(h+1)B_{1,2^{-42}}$ and message targets at most $(h+1)n/2^{256}$.
+
+\textbf{Proof.} Before interaction sample a full hidden table of $n$ independent pairs of independent uniform 256-bit strings $(\widetilde\mu_i,\widetilde X_i)$. Read $\widetilde J_i$ from the digest and the fifteen indices $\widetilde x_{i,t}$ from the subset string. Form the envelopes
+\[
+\overline C_t(j)=\{\widetilde x_{i,t}:\widetilde J_i=j,\ 1\le i\le n\}.
+\]
+A replay consumes no slot and draws no salt. On a novel pair draw the fresh raw-salt output $R_i$. Abort on a repeat of a previous novel salt or if $R_i$ was previously queried directly to derivation. Otherwise derive the fresh message key $d_i=D_1(R_i)$ and program
+\[
+(d_i,M_i)\longmapsto\widetilde\mu_i,\qquad
+T(\widetilde J_i,K_{\widetilde J_i},\widetilde\mu_i)
+   :=\widetilde X_i .
+\]
+Abort conservatively if $d_i$ hits an earlier external message-role key or an earlier honest message key, or if the slot digest hits a previous external subset-query digest or previous used slot digest. Up to these conflicts both assignments are at fresh inputs with fresh uniform values. Lazy sampling gives respective numerators $\binom n2$, $nh$, $nh+\binom n2$, and $nh+\binom n2$ over $2^{256}$. Unused slots remain hidden. It is the \textbf{padded table}, not the sequence of returned signing records, that is independent across slots.
+
+For bounding background trials \textbf{now fix the full table}. Actual openings are contained in its envelopes even under adaptive stopping. At first evaluation of an unprogrammed subset input at any adaptively chosen $j$, the background output has independent uniform subset bits. Its probability of hitting $\prod_t\overline C_t(j)$ is at most $p(\widetilde M)$ for the maximum padded load $\widetilde M$. On a conflict-free execution \tg{subsetCover} requires an input never programmed by signing. Count its first background evaluation, whether by the adversary or by the verifier. There are at most $h+1$. Average over the padded table and apply §4 with $\alpha=2^{-42}$.
+
+This includes a subset query made \textbf{before} the message query or even before the pertinent signing openings: the envelope already contains future slots. A covered background output is necessary in either query order. We may grant the subsequent digest match for free in this estimate; \textbf{no reverse-order birthday term is needed}.
+
+Finally, a fresh $M^*$ makes $(K_1^*,M^*)$ a nonprogrammed message input even if $R^*$ repeats a signed salt. Each first background message evaluation hits a padded digest with probability at most $n/2^{256}$ with the table fixed. Count at most $h+1$. These arguments bound background trials, not probabilities postselected on successful programming. $\square$
+
+\subsection*{Lemma 5. Coupling the roles to one oracle}
+
+The coupling cost is at most
+\[
+\frac{2nh+4h+\tfrac32 n^2+\tfrac{13}{2}n+5}{2^{256}} .
+\]
+
+\textbf{Proof.} Dispatch \textbf{one direct raw query once}. At a correctly keyed, correctly serialized public tagged input, dispatch to its public role; otherwise use a consistent raw background entry, with the shared raw $(\mathrm{key},\mathrm{message})$ table for message queries. Return memoized high halves for short public entries. Direct access under a hidden key is charged as bad, not implemented by granting a secret oracle. Distinct derivations returning the same raw message key intentionally use the same message table.
+
+To see that the dispatch covers all cases, distinguish tagged roles (secret, derivation, subset, public tree) from raw roles (salt, message). Distinct tagged roles have disjoint serialized inputs, even at equal keys. Within a role repeats are memoized. For a raw role to alias another role the key as well as the input must coincide. Let $a$ be a salt key, $d$ an evaluated derived message key, and recall the keys $S,v,P$. For salt exclude $a\in\{S,v,P\}$ and equality across distinct salt identities; for message exclude $d\in\{S,v,P\}$; between raw roles exclude $a=d$. Repetition within a salt identity is intended. Within the message role identical actual inputs already agree. In particular, $v=P$ for an all-zero root requires \textbf{no abort}: their public tagged inputs are disjoint.
+
+In the typed comparison $S$ is uniform independently of the fixture. Charge its equality to a public key and direct guesses at $S$ or any hidden salt key. Include guesses made before the relevant identity is first used. For a salt-key/message-key pair test at the creation of the \textbf{later} key; either creation order is covered. Include derived keys from honest signing, direct derivation queries, \textbf{and final verification}, at most $h+n+1$ in all. Fresh-key comparisons against earlier values, and direct guesses against hidden keys, give the first four rows of the ledger below. Until a charged event, the observed entries can all be filled from the same lazy keyed oracle. $\square$
+
+\subsection*{Complete 256-bit ledger and conclusion}
+
+Let $b=\binom n2$. All entries are conservative numerators over $2^{256}$, not disjoint event probabilities.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}Y r@{}}
+\toprule
+\textbf{Charge} & \textbf{Numerator} \\
+\midrule
+Secret seed equals $v$ or $P$ & $2$ \\
+Direct query key guesses the seed or a hidden salt key & $(n+1)h$ \\
+New salt identity's key equals seed, a public key, or an earlier distinct salt key & $3n+b$ \\
+Evaluated derived message key equals seed, a public key, or a salt key & $(h+n+1)(n+3)$ \\
+Novel salt output repeats an earlier novel salt output & $b$ \\
+Novel salt output was a previous external derivation input & $nh$ \\
+Fresh honest message key hits earlier external message-role key or honest message key & $nh+b$ \\
+Fresh slot digest hits earlier external subset-query digest or used honest slot digest & $nh+b$ \\
+First background message evaluations hit a slot digest, final evaluation included & $(h+1)n$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+The first four rows sum to $2nh+4h+\tfrac32n^2+\tfrac{13}{2}n+5$. The next four sum to $3nh+\tfrac32n(n-1)$. With the ninth row the sum is exactly $6nh+4h+3n^2+6n+5$.
+
+Apply Theorem 1. Lemmas 2 and 3 give $3h+C_{128}+15+120$ over $2^{128}$; Lemma 4 gives the coverage term. The ledger supplies the remaining terms of Theorem 2. $\square$
+
+The $3h$ coefficient is conservative; these are separately proved comparison bounds. Conversely, final-verifier evaluations cannot be dropped, even at $h=0$. At $n=2^{40},h=2^{128}$ the leading 256-bit cross term alone is $6\cdot2^{-88}$, \textbf{larger} than $2^{-128}$. At that query count the linear 128-bit contribution already makes the full probability bound trivial.
+
+\section{Concrete keyed BLAKE3: sufficient property games}
+
+An independently sampled preimage challenge does not model a forger who sees some chain anchors, chooses a message, proposes a salt, and may have arranged earlier signing queries to learn openings. We retain this information in the games. The consequence is a conditional decomposition, not a claim of ordinary independent-key one-wayness or a concrete numerical bound.
+
+\textbf{Two hybrids.} First replace the secret tagged function \tg{01}--\tg{03} by a random function, preserving repeats, paired outputs, and truncation. Then replace raw salt hashing by a real-or-random \textbf{collection}. For each distinct salt identity the real branch uses concrete keyed hashing at its uniform derived key; accidentally equal actual keys implement the same concrete function. The ideal branch uses independent random functions across distinct identities and is consistent within each identity. Reusing \tg{opt\_rand} deliberately reuses the identity. The advantage is for this collection, not a one-key PRF advantage silently applied many times.
+
+In the resulting hybrid generate the verifying key and answer adaptive signing queries. Keep derivation, message hashing, subset hashing, and all public tree computations concrete. The challenger retains the hidden canonical fixture, or recomputes its relevant parts on demand, and records signed digests and openings. The adversary sees the verifying key, public algorithms, and signing transcript, \textbf{not} the fixture.
+
+\textbf{Five success tests.} A list entry consists of the public fields specified below; malformed entries cannot win. Scores use the fixture of the same experiment as the signing transcript. None of these games requires an accepting signature.
+
+\begin{enumerate}
+  \item \textbf{Message target (\tg{M-eTCR}).} Output $(R,M)$ with $M$ fresh for signing. The challenger derives $K_1$ from $R$, hashes $M$, and tests whether the digest equals a signed digest.
+  \item \textbf{Addressed merge list (\tg{SM-TCR-list}).} Output at most $C_{128}=7297$ candidate pairs \emph{(public tweak, payload)} for tags \tg{06}--\tg{0A}. Win if at least one is at a valid honest tweak, has a payload different from the honest one, and produces the honest short output. The list covers all six merge predicates. The adversary need not know which payload differs.
+  \item \textbf{Winternitz prefix list (\tg{WOTS-PRE-list}).} Output at most 120 tuples $(\ell,i,c,p,z)$. Win if some tuple addresses a valid chain, $p$ is strictly below that chain's canonical cut, and $z$ equals the honest state there. The address need not have been used to sign.
+  \item \textbf{Unopened forest list (\tg{FORS-PRE-list}).} Output at most 15 tuples $(J,g,s)$. Win if at some valid addressed leaf never opened by signing, $s$ equals the honest secret.
+  \item \textbf{Reachable subset coverage (\tg{U-TSR}).} Output $(R,M,K)$ with $M$ fresh for signing. The challenger derives the actual $\mu=H_{K_1(R)}(M)$ and $J$ from $\mu$. Win if $\mu$ differs from every signed digest, $K=K_J^{\rm hon}$, and \tg{H\_SUBSET} at $(J,K,\mu)$ selects only opened leaves there. Thus the digest must be \textbf{reachable by the submitted fresh message and salt}. We need not assume hardness for arbitrary proposed digest strings.
+\end{enumerate}
+
+The lists in tests 2--4 can be read from a public verification trace: record all public short calls, the supplied addressed chain starts, and the supplied addressed forest secrets, respectively. Any list satisfying the format and size bound may be submitted; only the challenger needs secret information to score it.
+
+\textbf{Theorem 3 (property decomposition).} With advantages for the corresponding simulations,
+\[
+\begin{aligned}
+\operatorname{Adv}^{\rm EUF\text{-}CMA}\le {}&
+\operatorname{Adv}^{\rm PRF}_{S}
++\operatorname{Adv}^{\rm PRF}_{\rm salt\ collection}
++\operatorname{Adv}^{\rm M\text{-}eTCR}\\
+&+\operatorname{Adv}^{\rm SM\text{-}TCR\text{-}list}
++\operatorname{Adv}^{\rm WOTS\text{-}PRE\text{-}list}
++\operatorname{Adv}^{\rm FORS\text{-}PRE\text{-}list}
++\operatorname{Adv}^{\rm U\text{-}TSR}_{\rm reachable}.
+\end{aligned}
+\]
+
+\textbf{Proof.} The first distinguisher simulates key generation and signing by routing secret tagged calls through its challenge interface; its bit is final fresh-message forgery success. This bounds the first hybrid difference. The second distinguisher uses the real-or-random salt collection for raw-salt calls. No other operation needs the salt key value, and repeat consistency is exactly that of the relevant branch. This bounds the second difference.
+
+Run the forger in the last hybrid. A message-target reducer reports the forged salt and message. The three list reducers publicly replay verification and output their respective candidate lists. By Theorem 1 a merge puts a winning pair in the first list, an earlier honest start puts a winning entry in the second, and an exact unopened secret puts a winning entry in the third. The reducers do \textbf{not} compare to the hidden fixture or select the winning entry. In the coverage case submit the actual forged salt, message, and transmitted subset key; reachability holds by verification itself. A union bound and the two hybrid differences give the inequality. $\square$
+
+There are seven advantage terms, or six families if the two PRF uses are grouped. The list coefficients are \textbf{one}. For games requiring the adversary to \emph{name one} witness instead, uniform selection from a padded list can cost factors up to \textbf{7297, 120, and 15}, respectively. More time spent running the public verifier does not reveal which entry is the challenger's hidden state. These are scheme-specific, transcript-aware \textbf{sufficient} games; they are neither independently necessary assumptions nor numerical results for BLAKE3. Concrete resource accounting must include simulation, trace generation, and the challenger's scoring work.
+
+\subsection*{What fails, and what does not follow}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}Y Y@{}}
+\toprule
+\textbf{Surface or degradation} & \textbf{Consequence and residual boundary} \\
+\midrule
+Secret tagged PRF & Recovery of the seed permits universal signing. An arbitrary PRF distinguisher invalidates a hybrid estimate; it need not recover the seed or produce any forgery. \\
+Raw-salt PRF or hedging & Predictable routing can defeat honest load control. A stuck RNG alone does not remove the secret from the specified hedge. Repeated identical pairs replay; novel pairs are not guaranteed distinct salts. A reported unhedged overload scenario of about $2^{54}$ work in 4,000 queries is not an attack on the specified hedged signer. \\
+Message derivation and raw \tg{H\_MSG} & A reachable signed-digest match defeats digest freshness. The game includes the adversarial salt and its derived key; no independent-challenge eTCR premise or protective unkeyed prehash is being assumed. \\
+Public tags \tg{06}--\tg{0A} & A differing payload attaining an addressed honest output defeats a backward equality inference. A freely chosen collision between two nonhonest payloads does not. A local merge is not by itself a universal forgery. \\
+\tg{CHAIN\_STEP} hidden prefix & An exact earlier state crosses the disclosure boundary for that addressed chain. One inversion need not sign an arbitrary new target; the other digits and chains still constrain it. \\
+\tg{FORS\_LEAF} hidden secret & Exact recovery opens that leaf, not the other fourteen selections. A \emph{different} secret giving the honest label is instead an addressed merge. \\
+\tg{H\_SUBSET} and honest routing & Reachable coverage defeats the new-opening argument. Removing $R$ from the subset input removes a reroll at \textbf{fixed digest and key}; changing $R$ can change $\mu$. The concrete game includes the actual signing distribution. If conditional routing exceeds $\alpha$, the occupancy certificate for that $\alpha$ no longer applies. \\
+Commitment binding & An honest opening forces the subset key because $K_J$ is one of the ordered children. Omitting it would remove that inference. Secrecy of $K_J$ at a previously visited address is neither present nor needed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+The table describes which implication survives a failure, not an independent backup theorem. In particular, a proof that no longer applies is not evidence that an attack exists; nor is absence of a known attack evidence that the required advantage is small.
+
+\section{Static quantum subset search}
+
+\textbf{Proposition 4.} Generate the honest records classically under the routing premise of §4, independently of the \textbf{unprogrammed background} subset oracle. Fix their covered sets $C_t(u,j)$. Restrict scoring to fresh inputs, excluding honest programmed inputs. Give the adversary $Q$ superposition queries to the XOR oracle for the independent 180-bit background output, with no prior quantum side information correlated with it. Then
+\[
+\Pr[\mathrm{static\ subset\ win}]
+\le \min\{1,(2Q+1)^2 B_{U,\alpha}\}.
+\]
+
+\textbf{Proof.} Condition on the classical transcript. Put $p_*=p(M_U)$ for \textbf{this transcript}, not $B_{U,\alpha}$. At a fresh input $x$ for key and address $(u,j)$, mark the outputs in $\prod_t C_t(u,j)$; their density $p_x$ is at most $p_*$. If $p_*=1$ the conditional bound is trivial.
+
+Otherwise draw independently for each $x$ a bit $b_x$ with $\Pr[b_x=1]=p_x$. Draw $G(x)$ uniformly from the unmarked outputs independently of the bits. For $b_x=0$ set $H(x)=G(x)$; for $b_x=1$ draw $H(x)$ uniformly from the marked outputs. A zero-density set never needs a marked draw. Thus $H$ has exactly the random-function law, and $G$ is independent of the marked locations conditional on the transcript.
+
+Purify the computation. Telescope the final-state difference one query at a time with the preceding queries in the baseline computation made to $G$. If $w_x$ is the squared query amplitude at $x$ just before such a call, the squared norm change for that call is at most $4\sum_x w_x b_x$: the two XOR unitaries agree elsewhere. Conditional on the transcript and $G$, the weights are independent of the bits, so the expectation of this bound is at most $4p_*$. Unitary invariance and Cauchy--Schwarz on the sum of $Q$ changes give
+\[
+\mathbb E\bigl\|\,|\psi_Q^H\rangle-|\psi_Q^G\rangle\,\bigr\|^2
+\le 4Q^2p_* .
+\]
+Baseline output scored against the same hidden bits succeeds with probability at most $p_*$. Project both states onto successful outputs for those bits and apply the triangle inequality in root-mean-square norm. The square root of conditional success is at most $\sqrt{p_*}+2Q\sqrt{p_*}$. Square and \textbf{only now} average over transcripts, using $\mathbb E p_*\le B_{U,\alpha}$. $\square$
+
+Honest programmed inputs helped define coverage and cannot be scored as fresh. Nor may a transcript influenced by earlier quantum background queries be fixed by this proof. The result is \textbf{static subset search}, not adaptive QROM EUF-CMA, full quantum forgery security, or a NIST Category 1 determination. Multi-user adaptive EUF-CMA also remains open: occupancy does not account for cross-user raw keys, adaptive target-user selection, or public-seed collisions of order $\binom U2/2^{128}$.
+
+\section{Implementation and operational security}
+
+\textbf{What the signer processes.} On release, $R$, the opened $K_J$, the selected secrets and paths, and the Winternitz verification counts are public. This observation does \textbf{not} justify processing the signer's whole working set as public. At the chosen address the signer hashes \textbf{61,440 forest secrets; 61,425 do not appear in that signature}. Strict Winternitz prefixes, unopened subset keys, $S$, and the ephemeral salt key require protection.
+
+The forest and four lower subtrees admit uniform construction work: compute every forest leaf and every lower-tree Winternitz public leaf, retaining the required openings and chain anchors. This avoids making the number of generated lower leaves depend on which leaves will be released. It is not a constant-time certificate for an implementation: secret-dependent loads, intermediate copies, and skipped chain work must be assessed separately. Use constant-time secret processing. Erase $K_{\rm salt}$ immediately after computing $R$; stack, register, and SIMD temporaries require explicit attention. A SIMD library need not zeroize them.
+
+\textbf{RNG and lifetime.} Hedging is mandatory. Even with fixed \tg{opt\_rand}, the salt depends on a hidden key and the message; the adversary is not handed a public function for predicting honest routing. Identical message and randomness repeat exactly and make no new openings. Neither observation licenses exceeding the signing budget. Rotate well below $2^{40}$ signatures. The over-budget numbers in §4 quantify only the coverage term.
+
+\textbf{Streaming integrity.} Verification hashes a raw message once, but signing needs three consistent reads. Pin, copy, or otherwise protect the signing input as appropriate. Successful verification authenticates the bytes read; it cannot protect an image modified afterwards in untrusted memory.
+
+\textbf{Faults: validity is not canonicality.} Changing a passed root without matching lower material creates an inconsistency detected by mandatory verification after signing. The more serious case, identified for the SPHINCS framework by Castelnovi, Martinelli and Prest, is a \emph{coherent} noncanonical subtree. Its lower material verifies to its noncanonical root. If the signer authenticates that root at the next Winternitz address, the signature can verify correctly. An honest use of the same address then authenticates a second target. This violates the honest signer's canonical-target invariant; it does not contradict Theorem 1.
+
+The relevant surface is the forest commitment \textbf{and all four lower hypertree layers}, together about 98\% of signing work. A noncanonical forest commitment changes the layer-0 target. Noncanonical subtree roots from layers 0, 1, 2, and 3 have scopes of $2^7,2^{14},2^{21},2^{28}$ bottom addresses respectively. The largest is $1/16{,}384$ of the bottom address space. Scope says what lies below an authenticated root, not that one fault enables forgery on every descendant.
+
+Mandatory verification costs about 0.4\% of signing work and catches nonverifying candidates. \textbf{Against active physical faults, additionally sign twice independently.} Sample \tg{opt\_rand} once; sign the same stable message twice with that same value; verify before release and compare \textbf{all} signature bytes with a glitch-hardened comparison. Release nothing on mismatch. Sharing \tg{opt\_rand} makes honest outputs comparable. Sharing a corrupted intermediate or an unverified mutable cache defeats the independence of the check. The cost is approximately twice normal signing; this is a defense under an independence condition, not a guarantee against correlated faults.
+
+\section{Efficiency, separately from security}
+
+\subsection{Intrinsic size and work}
+
+The signature is 5,760 B (5.625 KiB). Key generation costs
+\[
+16{,}384(12+1512+23)+16{,}383=25{,}362{,}431
+\]
+compressions: twelve pair derivations, 24 complete 63-step chains, and 23 endpoint folds per leaf, then the internal Merkle nodes.
+
+Let $c_M=c(\lvert M\rvert)$ and retain $V_\ell$ for the verifier's chain-step sum. Means below use uniform target inputs; they are not measured running times.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}l l Y Y@{}}
+\toprule
+\textbf{Operation} & \textbf{Exact compressions} & \textbf{Min / model mean / max on 0 or 64 B} & \textbf{Model mean on 1 KiB / 4 KiB} \\
+\midrule
+Cached Sign, including verification & $949{,}617+3c_M+\sum_{\ell=0}^3V_\ell$ & 949,872 / 952,441.2 / 955,164 & 952,486.2 / 952,639.2 \\
+Verify & $369+c_M+\sum_{\ell=0}^4V_\ell$ & 685 / 3,896.5 / 7,300 & 3,911.5 / 3,962.5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+For the signing ledger, the forest including its commitment costs 153,600 compressions. Each complete lower subtree costs $128(12+1512+23)+127$. In the top tree the internal-node cache omits the sibling \emph{leaf}, which must be computed. The top signing prefixes and the self-verifier's suffixes add to complete chains, canceling $V_4$. Uncached signing requires additional top-tree recomputation. Standalone verification uses no top cache.
+
+\subsection{Platform-independent comparisons}
+
+A BLAKE3 compression, SHA-256 compression, Keccak permutation, lattice operation, and VOLE proof operation are not equivalent units.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}l Y l Y@{}}
+\toprule
+\textbf{Scheme} & \textbf{Basis; budget} & \textbf{Verifying key / signature} & \textbf{Intrinsic work or distinguishing cost} \\
+\midrule
+BLINCS & Keyed BLAKE3; $2^{40}$ & 32 / 5,760 B & KG 25.36M; cached Sign 952.4k with self-check; Verify 3,896.5 model mean on 64 B \\
+SLH-DSA-B-128s & Experimental BLAKE3 substitution; $2^{64}$ & 32 / 7,856 B & KG 293k; Sign ~2.28M uncached, ~1.99M top-cached; Verify ~2,423 compressions \\
+SLH-DSA-B-128f & Same family; $2^{64}$ & 32 / 17,088 B & KG 4.6k; Sign ~103k; Verify ~6,669 compressions \\
+SLH-DSA-SHA2-128s & FIPS 205; $2^{64}$ & 32 / 7,856 B & KG ~382k; Sign ~3.8--4.6M; Verify ~2.5--3.5k compressions \\
+SLH-DSA-SHAKE-128s & FIPS 205; $2^{64}$ & 32 / 7,856 B & KG ~255k; Sign ~2.5--3.1M, ~1.91M cached lower+FORS; Verify ~2.4k permutations \\
+ML-DSA-44 & FIPS 204, module lattices; no forest occupancy cap & 1,312 / 2,420 B & NTTs and rejection sampling; different reduction and secret-polynomial leakage considerations \\
+FAEST-EM-128s / 128s / 128f & AES or EM, VOLE-in-the-Head; no forest occupancy cap & 32 / 3,466, 4,066, 5,170 B & No Winternitz grafting surface; substantial verifier proof work \\
+leanSPHINCS literature line & Keccak-256, compressed/hypercube Winternitz and forced-pruning techniques; $2^{32}$ & 32 B / ~3.2--4.5 KiB by variant & Subset assumptions and grinding/pruning; no local timing reported \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+The closest primitive comparator, \href{https://www.conor.computer/blog/creating-a-blake3-variant-to-slh-dsa}{SLH-DSA-B}, uses unkeyed BLAKE3 with FIPS 205 \tg{ADRS.type} separation. \textbf{Unkeyed is not unaddressed.} In its 128s variant an 80-byte binary hash costs two compressions, a 608-byte endpoint hash ten, and a 272-byte forest hash five. BLINCS uses more individually addressed calls and fits each public short result into one compression. Base-64 chains shrink signatures but account for much of BLINCS's roughly $1.6\times$ verification-compression premium over SLH-DSA-B-128s. Both support one-pass pure verification. The cited SLH variants hash a 48-byte prefix before the message and use a 16-byte salt; BLINCS hashes raw bytes under a derived key.
+
+\subsection{Reported same-host Apple M6 timings}
+
+Single-thread measurements, 64-byte message unless indicated. The BLINCS implementation is unaudited.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}Y r r r@{}}
+\toprule
+\textbf{Implementation} & \textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} \\
+\midrule
+BLINCS, SIMD Rust, top cached & 166.6 ms & 6.71 ms & 48.0 $\mu$s \\
+BLINCS, portable scalar C verifier & --- & --- & 174.8 $\mu$s \\
+SLH-DSA-B-128s, scalar Rust & 15.50 ms & 118.6 ms & 123.9 $\mu$s \\
+SLH-DSA-B-128f, scalar Rust & 0.237 ms & 5.65 ms & 349.3 $\mu$s \\
+SLH-DSA-SHA2-128s, OpenSSL 4.1.0 ARMv8-SHA2 & 7.11 ms & 54.91 ms & 57.98 $\mu$s \\
+SLH-DSA-SHA2-128s, scalar Rust reference & 9.84 ms & 75.5 ms & 74.1 $\mu$s \\
+SLH-DSA-SHAKE-128s, OpenSSL 4.1.0 & 37.92 ms & 285.0 ms & 291.5 $\mu$s \\
+SLH-DSA-SHAKE-128s, scalar Rust reference & 71.0 ms & 539.1 ms & 523.6 $\mu$s \\
+ML-DSA-44, OpenSSL 4.1.0 & 31.98 $\mu$s & 0.159 ms & 32.46 $\mu$s \\
+FAEST-EM-128s, architecture-optimized 3.0.0 & 0.38 $\mu$s & 1.94 ms & 1,364 $\mu$s \\
+FAEST-128s, same implementation family & 0.38 $\mu$s & 2.66 ms & 1,854 $\mu$s \\
+FAEST-128f, same implementation family & 0.38 $\mu$s & 0.41 ms & 273.1 $\mu$s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+SIMD BLINCS reported P99 of 6.74 ms for signing and 52.8 $\mu$s for verification, with minimum verification time 41.2 $\mu$s. Single-thread key generation amortized to 6.57 ns per compression. Separately, 12-thread key generation took 34.9 ms.
+
+The measured $17.7\times$ signing and $2.6\times$ verification ratios versus scalar SLH-DSA-B-128s do \textbf{not} isolate the hash design. They change SIMD batching, cache use for signing, design budget, and construction. The cache does not accelerate standalone verification. The scalar BLINCS vector required 4,087 compressions; proportional scaling to the uniform-target mean gives \textbf{about 167 $\mu$s, an estimate}, about $1.35\times$ slower than scalar SLH-DSA-B-128s. SIMD reverses the measured ordering. Neither ordering is a security argument.
+
+\textbf{Embedded evidence.} A related \textbf{5,752-byte} verifier, not the specified 5,760-byte verifier, executed 2.37--2.95M retired Thumb-2 instructions in Cortex-M33 emulation for messages of 0--4,096 B. Reported stack use was 1,064--1,120 B for one chunk and 2,080 B for multiple chunks; code size was 10.5--11.2 KiB with no lookup tables. These are not silicon cycles or measurements of the final wire format.
+
+\subsection{Matched-budget sponge sketches, not implementations}
+
+At $q_s=2^{64}$ the sketches use a 66-bit address and widen the serialized index from \tg{le64} to \tg{le96}. The subset input then occupies 64 bytes and an ordered-node input 52 bytes. Count direct fixed-width \tg{key32 || input}, \textbf{not KMAC}. Fixed public calls occupy at most 96 bytes before sponge padding and fit the 168-byte SHAKE128 rate or the 136-byte SHAKE256/Keccak-256 rate. FIPS 205 SHAKE-128s uses SHAKE256; this comparison matches budget and primitive family, not the exact primitive or API.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\textwidth}{@{}Y l r >{\raggedleft\arraybackslash}p{22mm} >{\raggedleft\arraybackslash}p{16mm}@{}}
+\toprule
+\textbf{Sketch} & \textbf{Heights; forest} & \textbf{Sig} & \textbf{Cached lower + FORS perms} & \textbf{Static floor} \\
+\midrule
+SHAKE128, $q_s=2^{64}$, base 16 & $[9^6,12]$; $16\times2^{12}$ & 8,352\,B & 1,939,450 & 130.93 \\
+SHAKE128, $q_s=2^{64}$, base 64 & $[7^6,10,14]$; $16\times2^{12}$ & 7,504\,B & 2,937,849 & 130.93 \\
+SHAKE128, $q_s=2^{64}$, base 64 & $[9^6,12]$; $16\times2^{12}$ & 7,120\,B & 4,919,290 & 130.93 \\
+Keccak-256, $q_s=2^{32}$, 35\,b, base 64 & $[7^3,14]$; $16\times2^{11}$ & 5,216\,B & 676,349 & 130.58 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+An exponent inside a height list denotes repetition: $[9^6,12]$ has six height-9 layers followed by height 12. All sketches retain 32-byte salts. Relative to 7,856 B, the three $2^{64}$ signatures are 496 B larger, 352 B smaller, and 736 B smaller, respectively. The base-16 sketch is close to the cited ~1.91M cached lower+FORS permutations for SLH-DSA-SHAKE-128s; the $2^{32}$ sketch has model-mean verification of ~3,159 permutations. These counts are not timings, and the sketches are not alternative encodings of suite \tg{0x55}.
+
+\section{Conclusion}
+
+The case for BLINCS rests on a checkable distinction: at an honest address the verifier either follows the honest computation or supplies evidence of a particular deviation. That distinction explains why a free collision is insufficient, why the subset key must be authenticated, why unused Winternitz addresses still need canonical cuts, and why a concrete reduction can report a short list but cannot name a secret witness it has never seen.
+
+It also locates the limits of conservatism. One addressed compression narrows a hash assumption; it does not prove BLAKE3. A maximum-load certificate bounds an average per-trial opportunity; it does not certify every transcript. Verification before release checks validity; independent recomputation addresses faults that preserve validity. Within those limits BLINCS obtains a smaller signature and competitive batched performance by accepting a lower signing budget, expensive key generation, and more verifier chain work. Those are explicit tradeoffs, not hidden premises of the security claim.
+
+\section*{References}
+
+\begin{itemize}
+  \item O'Connor, Aumasson, Neves and Wilcox-O'Hearn. \href{https://github.com/BLAKE3-team/BLAKE3-specs/blob/master/blake3.pdf}{\emph{BLAKE3: One Function, Fast Everywhere}}. 2021 specification.
+  \item Porechna, Benisek, Travers, Carpenter, Olovsson, Kuthoore and Newman. \href{https://arxiv.org/abs/2611.38903}{\emph{Free State Words, Claws and Lists: A Collision Attack on 39-Step SHA-256 in One MiB}}. November 2026.
+  \item Li, Liu and Wang. \href{https://doi.org/10.1007/978-3-031-58716-0_6}{\emph{New Records in Collision Attacks on SHA-2}}. EUROCRYPT 2024.
+  \item Song, Liao and Guo. \href{https://doi.org/10.1007/978-3-319-63715-0_15}{\emph{Non-full Sbox Linearization: Applications to Collision Attacks on Round-Reduced Keccak}}. CRYPTO 2017.
+  \item Eigen Labs / HashSmash. \href{https://hashsma.sh}{\emph{Reduced-Round Collision Cryptanalysis Frontier}}.
+  \item Deegan, Pruden, Aumasson and Wilcox-O'Hearn. \href{https://www.conor.computer/blog/creating-a-blake3-variant-to-slh-dsa}{\emph{SLH-DSA-B: Creating a BLAKE3 Variant of SLH-DSA}}. 2025.
+  \item Bernstein et al. \href{https://doi.org/10.1007/978-3-662-46800-5_15}{\emph{SPHINCS: Practical Stateless Hash-Based Signatures}}. EUROCRYPT 2015.
+  \item Hülsing, Rijneveld and Song. \href{https://doi.org/10.1007/978-3-662-49384-7_15}{\emph{Mitigating Multi-target Attacks in Hash-Based Signatures}}. PKC 2016.
+  \item Bernstein et al. \href{https://doi.org/10.1145/3319535.3363229}{\emph{The SPHINCS+ Signature Framework}}. CCS 2019. Hülsing and Kudinov. \href{https://doi.org/10.1007/978-3-031-22972-5_1}{\emph{Recovering the Tight Security Proof of SPHINCS+}}. ASIACRYPT 2022.
+  \item Castelnovi, Martinelli and Prest. \href{https://doi.org/10.1007/978-3-319-79063-3_8}{\emph{Grafting Trees: A Fault Attack Against the SPHINCS Framework}}. PQCrypto 2018.
+  \item Bellare and Rogaway. \href{https://doi.org/10.1007/11761679_25}{\emph{The Security of Triple Encryption and a Framework for Code-Based Game-Playing Proofs}}. EUROCRYPT 2006.
+  \item Bennett, Bernstein, Brassard and Vazirani. \href{https://doi.org/10.1137/S0097539796300933}{\emph{Strengths and Weaknesses of Quantum Computing}}. SIAM Journal on Computing, 1997.
+  \item NIST. \href{https://doi.org/10.6028/NIST.FIPS.204}{FIPS 204}, \emph{Module-Lattice-Based Digital Signature Standard}; \href{https://doi.org/10.6028/NIST.FIPS.205}{FIPS 205}, \emph{Stateless Hash-Based Digital Signature Standard}. 2024.
+  \item Baum et al. \href{https://doi.org/10.1007/978-3-031-38554-4_19}{\emph{Publicly Verifiable Zero-Knowledge and Post-Quantum Signatures from VOLE-in-the-Head}}. CRYPTO 2023. See also the \href{https://faest.info/faest-spec-v3.0.pdf}{FAEST v3 specification}.
+  \item Hülsing et al. \href{https://doi.org/10.1109/SP46215.2023.10179381}{\emph{SPHINCS+C}}. IEEE S\&P 2023. Khovratovich, Kudinov and Wagner. \href{https://doi.org/10.1007/978-3-032-01887-8_4}{\emph{At the Top of the Hypercube}}. CRYPTO 2025. Abri and Katz. \href{https://doi.org/10.1007/978-3-032-35398-6_19}{\emph{Shorter Hash-Based Signatures Using Forced Pruning}}. CRYPTO 2026.
+\end{itemize}
 \end{document}
