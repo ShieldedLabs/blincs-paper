@@ -72,7 +72,7 @@
 \begin{quote}\small
 \noindent\textbf{\textcolor{accent}{Abstract.}}\;
 
-We present a complete security reduction for BLINCS (\tg{BLINCS-BLAKE3-q40-7-7-7-7-14}), a stateless hash-based signature scheme built from keyed BLAKE3 for keys limited to at most $q_s \le 2^{40}$ signatures. Following the tweakable-hash-function framework of SPHINCS+, we separate the structural security reduction of the signature scheme from the analysis of the underlying keyed hash calls. Every public 128-bit tree, commitment, leaf, and Winternitz chain evaluation in BLINCS reduces to a single-compression tweakable hash function $\mathrm{Th}$ instantiated on 128-bit inputs ($F$) and 256-bit inputs ($H$), eliminating multi-block tree hashes altogether. In addition, omitting the message randomizer $R$ from the FORS subset hash and committing to a per-address subset key $K_J$ replaces interleaved target subset resilience (ITSR) with a simpler unrouted target subset resilience notion (\tg{u-tsr}).
+We present a complete security reduction for BLINCS (parameter set \tg{BLINCS-BLAKE3-q40-7-7-7-7-14}), a stateless hash-based signature scheme built from keyed BLAKE3 for keys limited to at most $q_s \le 2^{40}$ signatures. Following the tweakable-hash-function framework of SPHINCS+, we separate the structural security reduction of the signature scheme from the analysis of the underlying keyed hash calls. Every public 128-bit tree, commitment, leaf, and Winternitz chain evaluation in BLINCS reduces to a single-compression tweakable hash function $\mathrm{Th}$ instantiated on 128-bit inputs ($F$) and 256-bit inputs ($H$), eliminating multi-block tree hashes altogether. In addition, omitting the message randomizer $R$ from the FORS subset hash and committing to a per-address subset key $K_J$ replaces interleaved target subset resilience (ITSR) with a simpler unrouted target subset resilience notion (\tg{u-tsr}).
 
 We first prove a standard-model EU-CMA reduction for BLINCS in terms of the pseudorandomness of \tg{PRF} and \tg{PRF\_salt}, extended target collision resistance of \tg{H\_msg}, unrouted target subset resilience of \tg{(H\_msg, H\_sub)}, and the tweakable-hash properties \tg{sm-tcr}, \tg{sm-ud}, and \tg{sm-dspr} of \tg{F} and \tg{H}, incorporating a bottom-up undetectability hybrid over the Winternitz chains so that preimage targets are uniformly distributed. We then evaluate generic attacks against each building block, establish an exact-rational maximum-load bound for \tg{u-tsr} ($-\log_2 B_{1,2^{-42}} \ge 130.04$ per fresh subset trial), and give a direct single-oracle adaptive classical random-oracle proof that avoids virtual-tree setup overhead and chain-length hybrid losses, alongside a static quantum subset-search bound.
 
@@ -173,15 +173,17 @@ In SPHINCS+, the message-digest function maps $(R, \mathrm{PK.seed}, \mathrm{PK.
 \[
 M^* \notin \{M_1, \dots, M_{q_s}\} \;\wedge\; H_{\mathrm{msg}}(v, R^*, M^*) \in \{\mu_1, \dots, \mu_{q_s}\}.
 \]
-We denote the maximum winning probability of a time-$\xi$ adversary by $\mathrm{InSec}^{\mathrm{m\text{-}etcr}}(H_{\mathrm{msg}}; \xi, q_s)$.
+We denote the maximum winning probability of a time-$\xi$ adversary by the quantity $\mathrm{InSec}^{\mathrm{m\text{-}etcr}}(H_{\mathrm{msg}}; \xi, q_s)$.
 
 \textbf{Definition 7 (\tg{u-tsr}, Unrouted Target Subset Resilience).} Let $H_{\mathrm{msg}}$ be as above and let $H_{\mathrm{sub}} : \mathcal{V} \times \{0,1\}^h \times \{0,1\}^n \times \{0,1\}^\kappa \to [0, t-1]^k$. Write $\mathrm{SET}(J, (x_0, \dots, x_{k-1})) = \{(J, 0, x_0), \dots, (J, k-1, x_{k-1})\}$. In a setup stage, the adversary $\mathcal{A}$ may specify a verifying key $v \in \mathcal{V}$ and a mapping $J \mapsto K_J \in \{0,1\}^n$ (or receive them from the BLINCS key distribution). Thereafter $\mathcal{A}$ has access to an oracle $\mathcal{O}_{\mathrm{sub}}(M_i)$ that on query $M_i$ samples an independent fresh randomizer $R_i \leftarrow_R \{0,1\}^\kappa$, computes $\mu_i = H_{\mathrm{msg}}(v, R_i, M_i)$ and $J_i = \mathrm{low}_{42}(\mu_i)$, evaluates $X_i = H_{\mathrm{sub}}(v, J_i, K_{J_i}, \mu_i)$, and returns $(R_i, \mu_i, X_i)$. After at most $q_s$ queries, $\mathcal{A}$ outputs $(R^*, M^*)$ and wins if, writing $\mu^* = H_{\mathrm{msg}}(v, R^*, M^*)$ and $J^* = \mathrm{low}_{42}(\mu^*)$,
 \[
+\begin{aligned}
 M^* \notin \{M_1, \dots, M_{q_s}\}
-\;\wedge\; \mu^* \notin \{\mu_1, \dots, \mu_{q_s}\}
-\;\wedge\; \mathrm{SET}\bigl(J^*, H_{\mathrm{sub}}(v, J^*, K_{J^*}, \mu^*)\bigr) \subseteq \bigcup_{i=1}^{q_s} \mathrm{SET}(J_i, X_i).
+&\;\wedge\; \mu^* \notin \{\mu_1, \dots, \mu_{q_s}\} \\
+&\;\wedge\; \mathrm{SET}\bigl(J^*, H_{\mathrm{sub}}(v, J^*, K_{J^*}, \mu^*)\bigr) \subseteq \bigcup_{i=1}^{q_s} \mathrm{SET}(J_i, X_i).
+\end{aligned}
 \]
-We denote the maximum winning probability of a time-$\xi$ adversary by $\mathrm{InSec}^{\mathrm{u\text{-}tsr}}(H_{\mathrm{msg}}, H_{\mathrm{sub}}; \xi, q_s)$.
+We denote the maximum winning probability of a time-$\xi$ adversary by the quantity $\mathrm{InSec}^{\mathrm{u\text{-}tsr}}(H_{\mathrm{msg}}, H_{\mathrm{sub}}; \xi, q_s)$.
 
 Notice two features of Definition 7. First, unlike \tg{itsr}, the randomizer $R^*$ does not enter $H_{\mathrm{sub}}$, so an adversary cannot hold $(J^*, \mu^*)$ fixed and vary $R^*$ to resample the FORS subset. Second, allowing $v$ and $\{K_J\}$ to be fixed before signing queries removes any circularity between \tg{PK.root} and \tg{K\_J}, while our random-oracle occupancy bound (Section 4) still holds even when the adversary knows every $K_J$ from the start.
 
@@ -208,9 +210,11 @@ We now prove the main standard-model reduction for BLINCS, structured directly a
 \]
 where $q_1, q_2, q_3$ count the distinct tweaks of the virtual key structure: writing $N_{\mathrm{wots}} = \sum_{\ell=0}^{d-1} 2^{h - \sum_{j < \ell} h_j}$ for the total number of Winternitz keys across all five layers,
 \[
-q_1 \le 2^h(kt/2 + 1) + N_{\mathrm{wots}}\cdot \mathrm{len}/2 + q_s, \qquad
-q_3 = 2^h kt + N_{\mathrm{wots}}\cdot \mathrm{len}(w - 1), \qquad
-q_2 < q_3 + 2^h\bigl(k(t-1) + 15\bigr) + 24 N_{\mathrm{wots}}.
+\begin{aligned}
+q_1 &\le 2^h(kt/2 + 1) + N_{\mathrm{wots}}\cdot \mathrm{len}/2 + q_s, \\
+q_3 &= 2^h kt + N_{\mathrm{wots}}\cdot \mathrm{len}(w - 1), \\
+q_2 &< q_3 + 2^h\bigl(k(t-1) + 15\bigr) + 24 N_{\mathrm{wots}}.
+\end{aligned}
 \]
 
 \emph{Remark on virtual-structure target counts.} Exactly as in Theorem 17 of SPHINCS+ (CCS 2019), the two-stage games \tg{sm-tcr}, \tg{sm-ud}, and \tg{sm-dspr} require stage $\mathcal{A}_1$ to commit to its targets before learning the public parameter $P$; consequently, the standard-model reductions in Claims 5--7 instantiate the virtual key structure in stage 1 (giving target counts $q_2, q_3 = O(2^h)$). In the random-oracle model (Section 4), generic \tg{sm-tcr}, \tg{sm-ud}, and \tg{sm-dspr} bounds are independent of the target count $p$, and our direct adaptive ROM theorem (Theorem 2) eliminates both the virtual-tree setup overhead and the $d(w - 2)$ \tg{sm-ud} factor altogether.
@@ -246,7 +250,7 @@ We bound the EU-CMA success probability of any time-$\xi$ adversary $\mathcal{A}
   \item \textbf{\tg{GAME.3}:} Identical to \tg{GAME.2}, except that $\mathcal{A}$ is declared lost if its accepted fresh-message forgery triggers \tg{msgTarget} ($\mu^* \in \{\mu_1, \dots, \mu_{q_s}\}$).
   \item \textbf{\tg{GAME.4}:} Identical to \tg{GAME.3}, except that $\mathcal{A}$ is declared lost if its accepted fresh-message forgery triggers \tg{subsetCover} (fresh $\mu^*$, honest $K^* = K_{J^*}$, and all 15 selected FORS leaves previously opened at $J^*$).
   \item \textbf{\tg{GAME.5}:} Identical to \tg{GAME.4}, except that $\mathcal{A}$ is declared lost if the verification trace of $(M^*, \sigma^*)$ contains any second preimage for an honest virtual-tree input to $H$ (\tg{NODE}, \tg{WOTS\_OTK\_NODE}, \tg{H\_COMMIT\_NODE}) or to $F$ at a Winternitz suffix position $p \ge p_{\mathrm{cut}}$.
-  \item \textbf{\tg{GAME.5.$(\textbackslash\{\}ell, r)$} ($\ell = 0, \dots, d-1$ bottom-up; $r = 1, \dots, w - 2$):} Starting from \tg{GAME.5} (written \tg{GAME.5.(0, 0)}), we inductively replace strict-prefix chain nodes below the canonical cut with truly random values, working one layer at a time from layer 0 up to layer 4. In \tg{GAME.5.$(\textbackslash\{\}ell, r)$}, for every layer-$\ell$ Winternitz chain whose canonical cut satisfies $p_{\mathrm{cut}} \ge r + 1$, the chain state $z_r = F_{P, T_{r-1}}(z_{r-1})$ is replaced by a fresh uniform string $z_r \leftarrow_R \{0,1\}^n$ (and states $z_{r+1}, \dots, z_{63}$ are computed forward from $z_r$ as usual). At the end of layer $\ell$ (\tg{GAME.5.$(\textbackslash\{\}ell, w-2)$}), every chain with $p_{\mathrm{cut}} \ge 1$ has a freshly uniform, never-revealed cut predecessor $z_{p_{\mathrm{cut}}-1} \leftarrow_R \{0,1\}^n$, with cut anchor $z_{p_{\mathrm{cut}}} = F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1})$. Since layer $\ell$'s Merkle roots depend only on cut anchors and suffixes ($p \ge p_{\mathrm{cut}}$), all canonical targets and cuts for layer $\ell + 1$ are well-defined before hybridizing layer $\ell + 1$. Let \tg{GAME.6} denote the final game \tg{GAME.5.$(d-1, w-2)$}.
+  \item \textbf{\tg{GAME.5}$(\ell, r)$} ($\ell = 0, \dots, d-1$ bottom-up; $r = 1, \dots, w - 2$): Starting from \tg{GAME.5} (written \tg{GAME.5}$(0, 0)$), we inductively replace strict-prefix chain nodes below the canonical cut with truly random values, working one layer at a time from layer 0 up to layer 4. In \tg{GAME.5}$(\ell, r)$, for every layer-$\ell$ Winternitz chain whose canonical cut satisfies $p_{\mathrm{cut}} \ge r + 1$, the chain state $z_r = F_{P, T_{r-1}}(z_{r-1})$ is replaced by a fresh uniform string $z_r \leftarrow_R \{0,1\}^n$ (and states $z_{r+1}, \dots, z_{63}$ are computed forward from $z_r$ as usual). At the end of layer $\ell$ (\tg{GAME.5}$(\ell, w-2)$), every chain with $p_{\mathrm{cut}} \ge 1$ has a freshly uniform, never-revealed cut predecessor $z_{p_{\mathrm{cut}}-1} \leftarrow_R \{0,1\}^n$, with cut anchor $z_{p_{\mathrm{cut}}} = F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1})$. Since layer $\ell$'s Merkle roots depend only on cut anchors and suffixes ($p \ge p_{\mathrm{cut}}$), all canonical targets and cuts for layer $\ell + 1$ are well-defined before hybridizing layer $\ell + 1$. Let \tg{GAME.6} denote the final game \tg{GAME.5}$(d-1, w-2)$.
 \end{itemize}
 
 We bound each consecutive transition and the final winning probability via seven claims.
@@ -273,15 +277,15 @@ We bound each consecutive transition and the final winning probability via seven
 
 \textbf{Claim 6.} $\bigl|\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.5}}(\mathcal{A})\bigr| \le d(w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi, q_3)$.
 
-\emph{Proof.} Consider two adjacent chain hybrids \tg{GAME.5.$(\textbackslash\{\}ell, r-1)$} and \tg{GAME.5.$(\textbackslash\{\}ell, r)$} for a fixed layer $\ell \in \{0, \dots, d-1\}$ and step $r \in \{1, \dots, w-2\}$. Construct an \tg{sm-ud} distinguisher $M_{\ell, r}^{\mathcal{A}}$ against $F$:
+\emph{Proof.} Consider two adjacent chain hybrids \tg{GAME.5}$(\ell, r-1)$ and \tg{GAME.5}$(\ell, r)$ for a fixed layer $\ell \in \{0, \dots, d-1\}$ and step $r \in \{1, \dots, w-2\}$. Construct an \tg{sm-ud} distinguisher $M_{\ell, r}^{\mathcal{A}}$ against $F$:
 \begin{enumerate}
   \item In stage 1 (before learning $P$), $M_{\ell, r}^{\mathcal{A}}$ submits the set of all distinct tweaks for layer $\ell$, chain position $p = r - 1$ (at most $q_3$ distinct tweaks; note that submitting these tweaks does not require knowing $P$ or $p_{\mathrm{cut}}$). It receives $P$ and challenge outputs $\{y_{\ell, i, c}\}$.
-  \item Using $P$, $M_{\ell, r}^{\mathcal{A}}$ builds the FORS trees, commitments, and lower layers $0, \dots, \ell - 1$ according to \tg{GAME.5.$(\textbackslash\{\}ell - 1, w - 2)$}, which determines every layer-$\ell$ canonical target $x_{\mathrm{can}}^{(\ell)}$ and every layer-$\ell$ cut $p_{\mathrm{cut}}$.
-  \item For each layer-$\ell$ chain $(\ell, i, c)$: if $p_{\mathrm{cut}} \le r$, the reduction ignores $y_{\ell, i, c}$ and generates the chain identically to \tg{GAME.5.$(\textbackslash\{\}ell, r-1)$}. If $p_{\mathrm{cut}} \ge r + 1$, the reduction sets $z_r := y_{\ell, i, c}$ and computes $z_{r+1}, \dots, z_{63}$ forward using $P$. It then finishes building layers $\ell, \dots, d-1$, sets $v$, runs $\mathcal{A}$, and answers every signing query (note that for any chain with $p_{\mathrm{cut}} \ge r + 1$, signing only ever releases $z_{p_{\mathrm{cut}}}$ and never requires $z_{r-1}$).
+  \item Using $P$, $M_{\ell, r}^{\mathcal{A}}$ builds the FORS trees, commitments, and lower layers $0, \dots, \ell - 1$ according to \tg{GAME.5}$(\ell - 1, w - 2)$, which determines every layer-$\ell$ canonical target $x_{\mathrm{can}}^{(\ell)}$ and every layer-$\ell$ cut $p_{\mathrm{cut}}$.
+  \item For each layer-$\ell$ chain $(\ell, i, c)$: if $p_{\mathrm{cut}} \le r$, the reduction ignores $y_{\ell, i, c}$ and generates the chain identically to \tg{GAME.5}$(\ell, r-1)$. If $p_{\mathrm{cut}} \ge r + 1$, the reduction sets $z_r := y_{\ell, i, c}$ and computes $z_{r+1}, \dots, z_{63}$ forward using $P$. It then finishes building layers $\ell, \dots, d-1$, sets $v$, runs $\mathcal{A}$, and answers every signing query (note that for any chain with $p_{\mathrm{cut}} \ge r + 1$, signing only ever releases $z_{p_{\mathrm{cut}}}$ and never requires $z_{r-1}$).
   \item $M_{\ell, r}^{\mathcal{A}}$ outputs 1 iff $\mathcal{A}$ wins in \tg{GAME.5}.
 \end{enumerate}
 
-When the \tg{sm-ud} challenger bit is $b = 0$, $y_{\ell, i, c} = F_{P, T_{r-1}}(z_{r-1})$ for uniform $z_{r-1}$, reproducing \tg{GAME.5.$(\textbackslash\{\}ell, r-1)$} exactly. When $b = 1$, $y_{\ell, i, c}$ is freshly uniform, reproducing \tg{GAME.5.$(\textbackslash\{\}ell, r)$} exactly. Summing the triangle inequality over all $d(w - 2)$ transitions proves the claim. $\square$
+When the \tg{sm-ud} challenger bit is $b = 0$, $y_{\ell, i, c} = F_{P, T_{r-1}}(z_{r-1})$ for uniform $z_{r-1}$, reproducing \tg{GAME.5}$(\ell, r-1)$ exactly. When $b = 1$, $y_{\ell, i, c}$ is freshly uniform, reproducing \tg{GAME.5}$(\ell, r)$ exactly. Summing the triangle inequality over all $d(w - 2)$ transitions proves the claim. $\square$
 
 \textbf{Claim 7.} $\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) \le 3\,\mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(F; \xi, q_3) + \mathrm{InSec}^{\mathrm{sm\text{-}dspr}}(F; \xi, q_3)$.
 
@@ -317,10 +321,12 @@ yielding
 \]
 Since $1 + \frac{1}{i} \le 3\cdot\frac{i - 1}{i}$ for every integer $i \ge 2$ (with equality at $i = 2$), we conclude
 \[
+\begin{aligned}
 \mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A})
-= s_1 + \sum_{i > 1} s_i
-= \left(s_1 - \sum_{i > 1} \frac{1}{i} s_i\right) + \sum_{i > 1} \left(1 + \frac{1}{i}\right) s_i
-\le \mathrm{Adv}^{\mathrm{sm\text{-}dspr}}_{F, q_3}(M_{\mathrm{sm\text{-}dspr}}^{\mathcal{A}}) + 3\,\mathrm{Succ}^{\mathrm{sm\text{-}tcr}}_{F, q_3}(M_{\mathrm{sm\text{-}tcr}}^{\mathcal{A}}).
+&= s_1 + \sum_{i > 1} s_i
+= \left(s_1 - \sum_{i > 1} \frac{1}{i} s_i\right) + \sum_{i > 1} \left(1 + \frac{1}{i}\right) s_i \\
+&\le \mathrm{Adv}^{\mathrm{sm\text{-}dspr}}_{F, q_3}(M_{\mathrm{sm\text{-}dspr}}^{\mathcal{A}}) + 3\,\mathrm{Succ}^{\mathrm{sm\text{-}tcr}}_{F, q_3}(M_{\mathrm{sm\text{-}tcr}}^{\mathcal{A}}).
+\end{aligned}
 \]
 Combining Claims 1--7 completes the proof of Theorem 1. $\square$
 
