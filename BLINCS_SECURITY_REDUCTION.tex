@@ -17,31 +17,24 @@
 \usepackage{array}
 \usepackage{tabularx}
 \usepackage{enumitem}
-\usepackage{caption}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage{float}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
 \usepackage[hyphens]{url}
 \usepackage{hyperref}
 
 \definecolor{accent}{HTML}{8C2F1B}
-\definecolor{sage}{HTML}{2B5B4C}
 \definecolor{link}{HTML}{2F4B6E}
 \definecolor{rulecol}{HTML}{8A7767}
-\definecolor{tint}{HTML}{F4EEE6}
-\definecolor{sagetint}{HTML}{EBF3F0}
-\definecolor{slatetint}{HTML}{EDF1F6}
-\definecolor{warnfill}{HTML}{FCECE8}
-\definecolor{ink}{HTML}{24201D}
 
+\hypersetup{colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link,pdftitle={Security Analysis of BLINCS}}
 \urlstyle{same}
-\emergencystretch=2.5em
+\emergencystretch=2.8em
 \setlength{\parindent}{1.15em}
 \setlength{\parskip}{0pt}
 \pagestyle{fancy}
 \fancyhf{}
+\fancyhead[L]{\small\itshape Security Analysis of BLINCS}
 \fancyhead[R]{\small\thepage}
 \renewcommand{\headrule}{{\color{rulecol}\hrule height 0.4pt}}
 \fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrule}{}}
@@ -54,16 +47,14 @@
 \titlespacing*{\section}{0pt}{13pt plus 3pt minus 2pt}{5pt plus 1pt}
 \titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 1pt}{4pt plus 1pt}
 
-\captionsetup{font=small,labelfont={bf,color=accent},labelsep=period,skip=5pt}
 \setlist{leftmargin=1.4em,itemsep=1.8pt,topsep=3.5pt,parsep=0pt}
 \DeclareRobustCommand{\_}{\ifmmode\text{\textunderscore}\else\textunderscore\allowbreak\fi}
 \newcommand{\tg}[1]{\texttt{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
-\hypersetup{colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link,pdftitle={Security Analysis of BLINCS}}
-\fancyhead[L]{\small\itshape Security Analysis of BLINCS}
 \begin{document}
 \thispagestyle{plain}
+
 \begin{center}
 {\Large\bfseries Security Analysis of BLINCS\par}
 \vspace{7pt}
@@ -74,9 +65,9 @@
 \begin{quote}\small
 \noindent\textbf{\textcolor{accent}{Abstract.}}\;
 
-We present a complete security reduction for BLINCS (suite \tg{BLINCS-BLAKE3-q40-7-7-7-7-14}), a stateless hash-based signature scheme built from keyed BLAKE3 for keys limited to at most $q_s \le 2^{40}$ signatures. Following the tweakable-hash-function framework of SPHINCS+, we separate the structural security reduction of the signature scheme from the analysis of the underlying keyed hash calls. Every public 128-bit tree, commitment, leaf, and Winternitz chain evaluation in BLINCS reduces to a single-compression typed tweakable hash function $\mathrm{Th}$ on 128-bit inputs ($F$) and 256-bit inputs ($H$), eliminating multi-block tree hashes altogether. In addition, omitting the message randomizer $R$ from the FORS subset hash and committing to a per-address subset key $K_J$ replaces interleaved target subset resilience (ITSR) with an unrouted target subset resilience notion (\tg{u-tsr}).
+We present a complete security reduction for BLINCS (\tg{BLINCS-BLAKE3-q40-7-7-7-7-14}), a stateless hash-based signature scheme built from keyed BLAKE3 for keys limited to at most $q_s \le 2^{40}$ signatures. Following the tweakable-hash-function framework of SPHINCS+, we separate the structural security reduction of the signature scheme from the analysis of the underlying keyed hash calls. Every public 128-bit tree, commitment, leaf, and Winternitz chain evaluation in BLINCS reduces to a single call to BLAKE3's 64-byte compression function $f_{\mathrm{B3}}$ acting as a typed tweakable hash function $\mathrm{Th}$ on 128-bit inputs ($F$) and 256-bit inputs ($H$), eliminating multi-block 128-bit tree hashes altogether. In addition, omitting the message randomizer $R$ from the FORS subset hash and committing to a per-address subset key $K_J$ replaces interleaved target subset resilience (ITSR) with an unrouted target subset resilience notion (\tg{u-tsr}).
 
-We first prove a concrete standard-model EU-CMA reduction for BLINCS (Theorem 1) in terms of the pseudorandomness of a joint 256-bit-output \tg{PRF} and the salt-hash collection \tg{PRF\_salt}, chosen-key \tg{m-etcr} of \tg{H\_msg}, chosen-setup \tg{u-tsr} of \tg{(H\_msg, H\_sub)}, and the tweakable-hash properties \tg{sm-tcr}, \tg{sm-ud}, and \tg{sm-dspr} of \tg{Th} and \tg{F}, with explicit reduction running times $\xi_i = \xi + \tau_i$ and a bottom-up undetectability hybrid over the Winternitz chains so that preimage targets are uniformly distributed. We then present one-sided generic upper bounds for each building block, establish an exact-rational maximum-load bound for iid padded slots ($-\log_2 B_{1,2^{-42}} \ge 130.04$ per fresh granted-address subset trial), and give a direct single-oracle adaptive classical random-oracle proof (Theorem 2) that eliminates both the virtual-tree setup overhead and the chain-length hybrid factor, alongside a static quantum subset-search bound (Proposition 3).
+We first prove a concrete standard-model EU-CMA reduction for BLINCS (Theorem 1) in terms of the pseudorandomness of a joint 256-bit-output \tg{PRF} and the salt-hash collection \tg{PRF\_salt}, chosen-key \tg{m-etcr} of \tg{H\_msg}, chosen-setup \tg{u-tsr} of \tg{(H\_msg, H\_sub)}, and the tweakable-hash properties \tg{sm-tcr}, \tg{sm-ud}, \tg{sm-ow}, and \tg{sm-ow-open} of \tg{Th} and \tg{F}. Crucially, because signing never reveals any Winternitz cut predecessor $z_{p_{\mathrm{cut}}-1}$ (nor $z_{62}$ on unused keys), the entire five-layer hypertree reduces at factor 1 to plain multi-target one-wayness (\tg{sm-ow}), while FORS reduces at factor 1 to selective-opening multi-target one-wayness (\tg{sm-ow-open}), eliminating both the decisional second-preimage assumption (\tg{sm-dspr}) and its unproven multi-target quantum conjecture. We then give one-sided generic upper bounds, an exact-rational maximum-load occupancy bound ($-\log_2 B_{1,2^{-42}} \ge 130.04$ per fresh granted-address subset trial), a direct adaptive proof in the \textbf{ideal 64-byte BLAKE3 compression function model} (Theorem 2, tying the nine single-block domains and \tg{KDF\_SALT} directly to $f_{\mathrm{B3}}$ and lifting raw-message \tg{H\_SALT}/\tg{H\_MSG} via BLAKE3's BDPA tree-hashing indifferentiability), and a static quantum subset-search bound (Proposition 3).
 
 
 \end{quote}\vspace{4pt}
@@ -106,14 +97,21 @@ The verifying key is $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root}) \in \{0,
 BLINCS uses five primitives:
 
 \begin{enumerate}
-  \item \textbf{Typed tweakable hash function $\mathrm{Th}$:} Let $\mathcal{T} = \mathcal{T}_F \sqcup \mathcal{T}_H$ be a partitioned tweak space with input-length map $\alpha : \mathcal{T} \to \{n, 2n\}$ assigning $\alpha(T) = n$ for $T \in \mathcal{T}_F$ and $\alpha(T) = 2n$ for $T \in \mathcal{T}_H$. The function $\mathrm{Th}$ maps each triple $(P, T, M)$ with $P \in \mathcal{P}$, $T \in \mathcal{T}$, and $M \in \{0,1\}^{\alpha(T)}$ to an $n$-bit digest $\mathrm{Th}_{P,T}(M) \in \{0,1\}^n$. We write $F_{P,T} : \{0,1\}^n \to \{0,1\}^n$ for the restriction to $T \in \mathcal{T}_F$ (\tg{FORS\_LEAF}, \tg{CHAIN\_STEP}) and $H_{P,T} : \{0,1\}^{2n} \to \{0,1\}^n$ for the restriction to $T \in \mathcal{T}_H$ (\tg{WOTS\_OTK\_NODE}, \tg{NODE}, \tg{H\_COMMIT\_NODE}). In contrast to SPHINCS+, BLINCS never invokes a multi-block tweakable hash $\mathrm{Th}_\ell$ on concatenated Winternitz endpoints or FORS roots; instead, it folds 24 Winternitz endpoints via a 23-call binary tree of calls to $H$ (promoting the third node at height 3 unchanged), and folds the 16-element vector $(K_J, \mathrm{root}_0, \dots, \mathrm{root}_{14})$ via a 15-call complete binary tree of calls to $H$. Distinct virtual nodes and chain steps map injectively to distinct tweaks in $\mathcal{T}$ (both across tags and within each tag, including FORS and hypertree uses of \tg{NODE}).
+  \item \textbf{Typed tweakable hash function $\mathrm{Th}$:} Let $\mathcal{T} = \mathcal{T}_F \sqcup \mathcal{T}_H$ be a partitioned tweak space with input-length map $\alpha : \mathcal{T} \to \{n, 2n\}$ assigning $\alpha(T) = n$ for $T \in \mathcal{T}_F$ and $\alpha(T) = 2n$ for $T \in \mathcal{T}_H$. The function $\mathrm{Th}$ maps each legal triple $(P, T, M)$ with $P \in \mathcal{P}$, $T \in \mathcal{T}$, and $|M| = \alpha(T)$ to an $n$-bit digest $\mathrm{Th}_{P,T}(M) \in \{0,1\}^n$. We write $F_{P,T} : \{0,1\}^n \to \{0,1\}^n$ for the restriction to $T \in \mathcal{T}_F$ (\tg{FORS\_LEAF}, \tg{CHAIN\_STEP}) and $H_{P,T} : \{0,1\}^{2n} \to \{0,1\}^n$ for the restriction to $T \in \mathcal{T}_H$ (\tg{WOTS\_OTK\_NODE}, \tg{NODE}, \tg{H\_COMMIT\_NODE}). In contrast to SPHINCS+, BLINCS never invokes a multi-block tweakable hash $\mathrm{Th}_\ell$ on concatenated Winternitz endpoints or FORS roots; instead, it folds 24 Winternitz endpoints via a 23-call binary tree of calls to $H$ (promoting the third node at height 3 unchanged), and folds the 16-element vector $(K_J, \mathrm{root}_0, \dots, \mathrm{root}_{14})$ via a 15-call complete binary tree of calls to $H$. Distinct virtual nodes and chain steps map injectively to distinct tweaks in $\mathcal{T}$ (both across tags and within each tag, including FORS and hypertree uses of \tg{NODE}).
   \item \textbf{Joint secret-key PRF:} A single tagged pseudorandom function $\mathrm{PRF} : \{0,1\}^\kappa \times \mathcal{T}_{\mathrm{prf}} \to \{0,1\}^\kappa$ keyed by $\mathrm{SK.seed}$ returning full $\kappa$-bit (256-bit) outputs. \tg{PRF\_PAIR} splits each 256-bit output into two independent 128-bit halves for even/odd FORS leaf secrets and WOTS chain starts; \tg{PRF\_KEY} truncates the 256-bit output to its first 128 bits to form the per-address subset key $K_J \in \{0,1\}^n$; and \tg{KDF\_SALT} uses the full 256-bit output as the per-randomness salt key $K_{\mathrm{salt}} \in \{0,1\}^\kappa$.
   \item \textbf{Salt-hash collection $\mathrm{PRF}_{\mathrm{salt}}$:} A collection of keyed hash functions indexed by optional randomness $\mathrm{opt\_rand} \in \{0,1\}^\kappa$: for a key pair $(S, v)$, \tg{KDF\_SALT} derives $K_{\mathrm{salt}} = \mathrm{PRF}(S, \mathrm{addr}_{\mathrm{salt}}(v, \mathrm{opt\_rand}))$, and \tg{H\_SALT} computes the message randomizer $R = \mathrm{H\_SALT}_{K_{\mathrm{salt}}}(M) \in \{0,1\}^\kappa$.
   \item \textbf{Message-digest function $H_{\mathrm{msg}}$:} On verifying key $v$, randomizer $R \in \{0,1\}^\kappa$, and arbitrary message $M \in \{0,1\}^*$, $H_{\mathrm{msg}}(v, R, M)$ derives $K_1 = \mathrm{KDF\_MSG}_v(R)$ and outputs $\mu = \mathrm{H\_MSG}_{K_1}(M) \in \{0,1\}^\kappa$. The $h$-bit bottom address is extracted directly from $\mu$ as $J = \mathrm{low}_{42}(\mu) \in \{0,1\}^{42}$.
   \item \textbf{Subset-selection function $H_{\mathrm{sub}}$:} On verifying key $v$, bottom address $J$, subset key $K_J \in \{0,1\}^n$, and digest $\mu$, $H_{\mathrm{sub}}(v, J, K_J, \mu)$ outputs $k = 15$ leaf indices $(x_0, \dots, x_{14}) \in [0, t-1]^{15}$ (parsed from the first 180 bits of \tg{H\_SUBSET}). Crucially, the randomizer $R$ is \emph{not} an input to $H_{\mathrm{sub}}$.
 \end{enumerate}
 
-\textbf{Construction 1 (Single-compression keyed BLAKE3 instantiation).} In \tg{BLINCS-BLAKE3-q40-7-7-7-7-14}, every call above uses keyed BLAKE3, with 16-byte outputs taken as the first 16 bytes of the 32-byte digest. The ten structured domains carry globally disjoint 1-byte tags \tg{0x01}--\tg{0x0A} (tags \tg{0x01}--\tg{0x03} under $\mathrm{SK.seed}$, \tg{0x04}--\tg{0x05} under $v$, and \tg{0x06}--\tg{0x0A} under $P$) together with fixed-width little-endian address fields; \tg{H\_SALT} and \tg{H\_MSG} hash raw $M$ under their respective derived keys $K_{\mathrm{salt}}$ and $K_1$. Because $P \in \mathcal{P}$ enters the BLAKE3 key input and each tweak occupies 16 bytes, every call to $F$ (32 input bytes) and $H$ (48 input bytes) executes in a single 64-byte BLAKE3 compression.
+\textbf{Construction 1 (Keyed BLAKE3 compression-function instantiation).} Let $f_{\mathrm{B3}}(h, m, t, b, d) \in \{0,1\}^{256}$ denote BLAKE3's 7-round, 64-byte compression function taking a 32-byte chaining value $h$, a 64-byte zero-padded message block $m$, a 64-bit chunk counter $t$, a byte-length counter $b \in [0, 64]$, and an 8-bit domain-flag byte $d$. In \tg{BLINCS-BLAKE3-q40-7-7-7-7-14}:
+\begin{itemize}
+  \item \textbf{Nine of the twelve domains} (\tg{PRF\_PAIR}, \tg{PRF\_KEY}, \tg{KDF\_MSG}, \tg{H\_SUBSET}, \tg{FORS\_LEAF}, \tg{CHAIN\_STEP}, \tg{WOTS\_OTK\_NODE}, \tg{NODE}, \tg{H\_COMMIT\_NODE}) have fixed input lengths $\le 60$ bytes and consist of \textbf{a single call to $f_{\mathrm{B3}}(K, \mathrm{pad}(I), 0, |I|, 27)$} (flags \tg{CHUNK\_START | CHUNK\_END | ROOT | KEYED\_HASH} $= 27$), truncated to 16 bytes for \tg{PRF\_KEY} and \tg{06}--\tg{0A}.
+  \item \textbf{\tg{KDF\_SALT}} (96 bytes) consists of \textbf{two sequential calls to $f_{\mathrm{B3}}$} inside a single chunk (\tg{CHUNK\_START | KEYED\_HASH} $= 17$ on bytes \tg{[0, 64)} followed by \tg{CHUNK\_END | ROOT | KEYED\_HASH} $= 26$ on bytes \tg{[64, 96)}).
+  \item \textbf{Only \tg{H\_SALT} and \tg{H\_MSG}} invoke BLAKE3's full keyed binary Merkle-tree mode on arbitrary-length raw messages $M$ under keys $K_{\mathrm{salt}}$ and $K_1$.
+\end{itemize}
+
+The ten structured domains carry globally disjoint 1-byte tags \tg{0x01}--\tg{0x0A} (\tg{0x01}--\tg{0x03} under $\mathrm{SK.seed}$, \tg{0x04}--\tg{0x05} under $v$, \tg{0x06}--\tg{0x0A} under $P$).
 
 \subsection{Signing and Verification Overview}
 
@@ -124,7 +122,7 @@ Verification reads $(R, K_J)$ from the signature, computes $\mu = H_{\mathrm{msg
 
 \section{Security Notions}
 
-We adopt the standard EU-CMA and $\kappa$-bit-output PRF definitions and follow the tweakable-hash security definitions of SPHINCS+ (Bernstein et al., CCS 2019), refined in two ways: (i) \tg{Th} is explicitly typed over input lengths $\alpha(T) \in \{n, 2n\}$ under $P \leftarrow_R \mathcal{P}$, and (ii) single-function multi-target undetectability (\tg{sm-ud}) is included as in Hülsing and Kudinov (ASIACRYPT 2022) to handle iterated Winternitz chains without assuming uniform preimage distributions on chain outputs.
+We adopt the standard EU-CMA and $\kappa$-bit-output PRF definitions and follow the tweakable-hash security definitions of SPHINCS+ (Bernstein et al., CCS 2019), refined in three ways: (i) \tg{Th} is explicitly typed over input lengths $\alpha(T) \in \{n, 2n\}$ under $P \leftarrow_R \mathcal{P}$; (ii) single-function multi-target undetectability (\tg{sm-ud}, Hülsing and Kudinov, ASIACRYPT 2022) handles iterated Winternitz chains without assuming uniform preimage distributions on chain outputs; and (iii) decisional second-preimage resistance (\tg{sm-dspr}) and its factor-3 collision penalty are replaced entirely by pure preimage search: \textbf{multi-target one-wayness (\tg{sm-ow})} for Winternitz chains and \textbf{selective-opening multi-target one-wayness (\tg{sm-ow-open})} for FORS leaves.
 
 In all multi-target definitions below, let $p \le |\mathcal{T}|$. For a set of $p$ tweaks $\{T_i\}_{i=1}^p$, define
 \[
@@ -136,7 +134,7 @@ We write $\mathrm{InSec}^{\mathrm{notion}}(\cdot\,; \xi, \dots)$ for the maximum
 
 \textbf{Definition 1 (Typed tweakable hash function).} Let $n \in \mathbb{N}$, $\mathcal{P} = \{s \parallel 0^n : s \in \{0,1\}^n\}$ be the public-parameter space, $\mathcal{T} = \mathcal{T}_F \sqcup \mathcal{T}_H$ be the partitioned tweak space, and $\alpha : \mathcal{T} \to \{n, 2n\}$ assign $\alpha(T) = n$ on $\mathcal{T}_F$ and $\alpha(T) = 2n$ on $\mathcal{T}_H$. A typed tweakable hash function is an efficient family $\mathrm{Th}$ mapping every legal triple $(P, T, M)$ with $|M| = \alpha(T)$ to an output $\mathrm{Th}(P, T, M) \in \{0,1\}^n$.
 
-\textbf{Definition 2 (\tg{sm-tcr}).} Single-function, multi-target collision resistance for distinct tweaks on a typed tweakable hash function $\mathrm{Th}$ (or its restriction $F$ on $\mathcal{T}_F$) is defined via a two-stage adversary $\mathcal{A} = (\mathcal{A}_1, \mathcal{A}_2)$. In stage 1, $\mathcal{A}_1$ makes at most $p$ legal queries $Q = \{(T_i, M_i)\}_{i=1}^p$ (each satisfying $|M_i| = \alpha(T_i)$) to an oracle $\mathrm{Th}(P, \cdot, \cdot)$ for $P \leftarrow_R \mathcal{P}$, without learning $P$. In stage 2, $\mathcal{A}_2$ receives $Q$, the internal state $S$ of $\mathcal{A}_1$, and $P$, and outputs $(j, M)$ with $|M| = \alpha(T_j)$. Its success probability is
+\textbf{Definition 2 (\tg{sm-tcr}).} Single-function, multi-target collision resistance for distinct tweaks on $\mathrm{Th}$ is defined via a two-stage adversary $\mathcal{A} = (\mathcal{A}_1, \mathcal{A}_2)$. In stage 1, $\mathcal{A}_1$ makes at most $p$ legal queries $Q = \{(T_i, M_i)\}_{i=1}^p$ ($|M_i| = \alpha(T_i)$) to an oracle $\mathrm{Th}(P, \cdot, \cdot)$ for $P \leftarrow_R \mathcal{P}$, without learning $P$. In stage 2, $\mathcal{A}_2(Q, S, P)$ outputs $(j, M)$ with $|M| = \alpha(T_j)$. Its success probability is
 \[
 \mathrm{Succ}^{\mathrm{sm\text{-}tcr}}_{\mathrm{Th}, p}(\mathcal{A}) = \Pr\left[
 \begin{array}{l}
@@ -147,36 +145,29 @@ P \leftarrow_R \mathcal{P};\; S \leftarrow \mathcal{A}_1^{\mathrm{Th}(P,\cdot,\c
 \]
 and $\mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(\mathrm{Th}; \xi, p) = \max_{\mathcal{A}} \mathrm{Succ}^{\mathrm{sm\text{-}tcr}}_{\mathrm{Th}, p}(\mathcal{A})$.
 
-\textbf{Definition 3 (\tg{sm-ud}).} Single-function, multi-target undetectability for distinct tweaks applies to $F : \mathcal{P} \times \mathcal{T}_F \times \{0,1\}^n \to \{0,1\}^n$. In stage 1, $\mathcal{A}_1$ outputs $p$ tweaks $\{T_i\}_{i=1}^p \subseteq \mathcal{T}_F$ with $\mathrm{DIST}(\{T_i\}_{i=1}^p) = 1$ and state $S$. The challenger samples $P \leftarrow_R \mathcal{P}$ and $b \leftarrow_R \{0,1\}$. For each $i \in [1, p]$, if $b = 0$ the challenger samples $x_i \leftarrow_R \{0,1\}^n$ and returns $y_i = F(P, T_i, x_i)$; if $b = 1$ it returns $y_i \leftarrow_R \{0,1\}^n$. In stage 2, $\mathcal{A}_2(P, \{y_i\}_{i=1}^p, S)$ outputs a guess $b'$. Its advantage is
+\textbf{Definition 3 (\tg{sm-ud}).} Single-function, multi-target undetectability for distinct tweaks applies to $F : \mathcal{P} \times \mathcal{T}_F \times \{0,1\}^n \to \{0,1\}^n$. In stage 1, $\mathcal{A}_1$ outputs $p$ distinct tweaks $\{T_i\}_{i=1}^p \subseteq \mathcal{T}_F$ and state $S$. The challenger samples $P \leftarrow_R \mathcal{P}$ and $b \leftarrow_R \{0,1\}$. For each $i \in [1, p]$, if $b = 0$ the challenger samples $x_i \leftarrow_R \{0,1\}^n$ and returns $y_i = F(P, T_i, x_i)$; if $b = 1$ it returns $y_i \leftarrow_R \{0,1\}^n$. In stage 2, $\mathcal{A}_2(P, \{y_i\}_{i=1}^p, S)$ outputs a guess $b'$. Its advantage is
 \[
 \mathrm{Adv}^{\mathrm{sm\text{-}ud}}_{F, p}(\mathcal{A}) = \Bigl|\Pr[b' = 1 \mid b = 0] - \Pr[b' = 1 \mid b = 1]\Bigr|,
 \]
 and $\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi, p) = \max_{\mathcal{A}} \mathrm{Adv}^{\mathrm{sm\text{-}ud}}_{F, p}(\mathcal{A})$.
 
-\textbf{Definition 4 (\tg{SPexists}).} For $F : \mathcal{P} \times \mathcal{T}_F \times \{0,1\}^n \to \{0,1\}^n$, define $\mathrm{SP}_{P,T}(M) = 1$ if $|F_{P,T}^{-1}(F_{P,T}(M))| \ge 2$, and $\mathrm{SP}_{P,T}(M) = 0$ otherwise.
+\textbf{Definition 4 (\tg{sm-ow}, single-function multi-target one-wayness for distinct tweaks).} In stage 1, $\mathcal{A}_1$ outputs $p$ distinct tweaks $\{T_i\}_{i=1}^p \subseteq \mathcal{T}_F$ and state $S$. The challenger samples $P \leftarrow_R \mathcal{P}$ and independent uniform inputs $x_1, \dots, x_p \leftarrow_R \{0,1\}^n$, computes $y_i = F(P, T_i, x_i)$, and gives $(P, \{y_i\}_{i=1}^p, S)$ to $\mathcal{A}_2$. The adversary outputs $(j, x') \in [1, p] \times \{0,1\}^n$ and wins iff $F(P, T_j, x') = y_j$ and $\mathrm{DIST}(\{T_i\}_{i=1}^p) = 1$. We write $\mathrm{InSec}^{\mathrm{sm\text{-}ow}}(F; \xi, p)$ for the maximum winning probability of a time-$\xi$ adversary.
 
-\textbf{Definition 5 (\tg{sm-dspr}).} Single-function, multi-target decisional second-preimage resistance for distinct tweaks is defined for a two-stage adversary $\mathcal{A} = (\mathcal{A}_1, \mathcal{A}_2)$ where $\mathcal{A}_1$ makes $p$ queries $Q = \{(T_i, M_i)\}_{i=1}^p$ with $T_i \in \mathcal{T}_F$ and $\mathrm{DIST}(\{T_i\}_{i=1}^p) = 1$ to $F(P, \cdot, \cdot)$ for $P \leftarrow_R \mathcal{P}$, and $\mathcal{A}_2(Q, S, P)$ outputs $(j, b') \in [1, p] \times \{0,1\}$. Define
-\[
-\mathrm{succ} = \Pr\bigl[\mathrm{SP}_{P, T_j}(M_j) = b'\bigr], \qquad
-\mathrm{triv} = \Pr\bigl[\mathrm{SP}_{P, T_j}(M_j) = 1\bigr],
-\]
-\[
-\mathrm{Adv}^{\mathrm{sm\text{-}dspr}}_{F, p}(\mathcal{A}) = \max\{0, \mathrm{succ} - \mathrm{triv}\},
-\qquad
-\mathrm{InSec}^{\mathrm{sm\text{-}dspr}}(F; \xi, p) = \max_{\mathcal{A}} \mathrm{Adv}^{\mathrm{sm\text{-}dspr}}_{F, p}(\mathcal{A}).
-\]
+\textbf{Definition 5 (\tg{sm-ow-open}, selective-opening multi-target one-wayness for distinct tweaks).} Identical to Definition 4, except that in stage 2, $\mathcal{A}_2$ is additionally given an opening oracle $\mathrm{Open}(i)$ that on query $i \in [1, p]$ returns $x_i$ and records $i$ in a set $S_{\mathrm{open}}$ (at most $q_{\mathrm{open}}$ queries allowed). The adversary outputs $(j, x') \in [1, p] \times \{0,1\}^n$ and wins iff $j \notin S_{\mathrm{open}}$, $F(P, T_j, x') = y_j$, and $\mathrm{DIST}(\{T_i\}_{i=1}^p) = 1$. We write $\mathrm{InSec}^{\mathrm{sm\text{-}ow\text{-}open}}(F; \xi, p, q_{\mathrm{open}})$ for the maximum winning probability of a time-$\xi$ adversary.
+
+Notice why replacing \tg{sm-dspr} + \tg{3·sm-tcr(F)} with \tg{sm-ow} and \tg{sm-ow-open} is strictly cleaner: both are pure preimage-search (one-wayness) games, neither involves the decisional \tg{SPexists} predicate, both enter Theorem 1 with coefficient \textbf{1}, and both enjoy \textbf{proved} (not merely conjectured) quantum multi-target upper bounds $O((Q + 1)^2 / 2^n)$ in ideal models.
 
 \subsection{Chosen-Key Message-Digest and Unrouted Subset-Selection Properties}
 
-In SPHINCS+, the message-digest function maps $(R, \mathrm{PK.seed}, \mathrm{PK.root}, M)$ jointly to the bottom address and FORS indices, requiring interleaved target subset resilience (\tg{itsr}). BLINCS separates message digestion from subset selection and removes $R$ from the subset hash. Because the verifying key $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root})$ is computed from the signer's virtual tree, both games below allow the adversary to register $v$ (and in \tg{u-tsr}, the frozen address-key map) in a setup stage before its first oracle query, retaining its setup state.
+Because the verifying key $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root})$ is computed from the signer's virtual tree, both games below allow the adversary to register $v$ (and in \tg{u-tsr}, the frozen address-key map) in a setup stage before its first oracle query, retaining its setup state.
 
-\textbf{Definition 6 (\tg{m-etcr}, chosen-key message-digest extended target collision resistance).} Let $H_{\mathrm{msg}} : \mathcal{V} \times \{0,1\}^\kappa \times \{0,1\}^* \to \{0,1\}^\kappa$. In a setup stage, the adversary $\mathcal{A} = (\mathcal{A}_1, \mathcal{A}_2)$ outputs a verifying key $v \in \mathcal{V}$ and internal state $S$. Thereafter $\mathcal{A}_2(S)$ has access to an oracle $\mathcal{O}_{\mathrm{msg}}(M_i)$ that on query $M_i$ (repeated queries on the same $M_i$ are allowed) samples an independent fresh randomizer $R_i \leftarrow_R \{0,1\}^\kappa$ and returns $(R_i, \mu_i = H_{\mathrm{msg}}(v, R_i, M_i))$. After at most $q_s$ oracle queries, $\mathcal{A}_2$ outputs $(R^*, M^*)$ and wins if
+\textbf{Definition 6 (\tg{m-etcr}, chosen-key message-digest extended target collision resistance).} Let $H_{\mathrm{msg}} : \mathcal{V} \times \{0,1\}^\kappa \times \{0,1\}^* \to \{0,1\}^\kappa$. In a setup stage, $\mathcal{A} = (\mathcal{A}_1, \mathcal{A}_2)$ outputs a verifying key $v \in \mathcal{V}$ and internal state $S$. Thereafter $\mathcal{A}_2(S)$ has access to an oracle $\mathcal{O}_{\mathrm{msg}}(M_i)$ that on query $M_i$ (repeated $M_i$ allowed) samples an independent fresh randomizer $R_i \leftarrow_R \{0,1\}^\kappa$ and returns $(R_i, \mu_i = H_{\mathrm{msg}}(v, R_i, M_i))$. After at most $q_s$ oracle queries, $\mathcal{A}_2$ outputs $(R^*, M^*)$ and wins if
 \[
 M^* \notin \{M_1, \dots, M_{q_s}\} \;\wedge\; H_{\mathrm{msg}}(v, R^*, M^*) \in \{\mu_1, \dots, \mu_{q_s}\}.
 \]
-We denote the maximum winning probability of a time-$\xi$ adversary by the quantity $\mathrm{InSec}^{\mathrm{m\text{-}etcr}}(H_{\mathrm{msg}}; \xi, q_s)$.
+We denote the maximum winning probability of a time-$\xi$ adversary by $\mathrm{InSec}^{\mathrm{m\text{-}etcr}}(H_{\mathrm{msg}}; \xi, q_s)$.
 
-\textbf{Definition 7 (\tg{u-tsr}, chosen-setup unrouted target subset resilience).} Let $H_{\mathrm{msg}}$ be as above and let $H_{\mathrm{sub}} : \mathcal{V} \times \{0,1\}^h \times \{0,1\}^n \times \{0,1\}^\kappa \to [0, t-1]^k$. Write $\mathrm{SET}(J, (x_0, \dots, x_{k-1})) = \{(J, 0, x_0), \dots, (J, k-1, x_{k-1})\}$. In a setup stage, the adversary $\mathcal{A} = (\mathcal{A}_1, \mathcal{A}_2)$ registers and freezes a verifying key $v \in \mathcal{V}$ together with a fixed address-key mapping $K : \{0,1\}^h \to \{0,1\}^n$ (represented explicitly or via a deterministic circuit whose size and evaluation time are charged to $\xi$) and retains state $S$. Thereafter $\mathcal{A}_2(S)$ has access to an oracle $\mathcal{O}_{\mathrm{sub}}(M_i)$ that on query $M_i$ (repeated $M_i$ allowed) samples an independent fresh randomizer $R_i \leftarrow_R \{0,1\}^\kappa$, computes $\mu_i = H_{\mathrm{msg}}(v, R_i, M_i)$ and $J_i = \mathrm{low}_{42}(\mu_i)$, evaluates $X_i = H_{\mathrm{sub}}(v, J_i, K(J_i), \mu_i)$, and returns $(R_i, \mu_i, X_i)$. After at most $q_s$ oracle queries, $\mathcal{A}_2$ outputs $(R^*, M^*)$ and wins if, writing $\mu^* = H_{\mathrm{msg}}(v, R^*, M^*)$ and $J^* = \mathrm{low}_{42}(\mu^*)$,
+\textbf{Definition 7 (\tg{u-tsr}, chosen-setup unrouted target subset resilience).} Let $H_{\mathrm{msg}}$ be as above and let $H_{\mathrm{sub}} : \mathcal{V} \times \{0,1\}^h \times \{0,1\}^n \times \{0,1\}^\kappa \to [0, t-1]^k$. Write $\mathrm{SET}(J, (x_0, \dots, x_{k-1})) = \{(J, 0, x_0), \dots, (J, k-1, x_{k-1})\}$. In a setup stage, $\mathcal{A} = (\mathcal{A}_1, \mathcal{A}_2)$ registers and freezes a verifying key $v \in \mathcal{V}$ together with a fixed address-key mapping $K : \{0,1\}^h \to \{0,1\}^n$ (represented explicitly or via a deterministic circuit whose size and evaluation time are charged to $\xi$) and retains state $S$. Thereafter $\mathcal{A}_2(S)$ has access to an oracle $\mathcal{O}_{\mathrm{sub}}(M_i)$ that on query $M_i$ (repeated $M_i$ allowed) samples an independent fresh randomizer $R_i \leftarrow_R \{0,1\}^\kappa$, computes $\mu_i = H_{\mathrm{msg}}(v, R_i, M_i)$ and $J_i = \mathrm{low}_{42}(\mu_i)$, evaluates $X_i = H_{\mathrm{sub}}(v, J_i, K(J_i), \mu_i)$, and returns $(R_i, \mu_i, X_i)$. After at most $q_s$ oracle queries, $\mathcal{A}_2$ outputs $(R^*, M^*)$ and wins if, writing $\mu^* = H_{\mathrm{msg}}(v, R^*, M^*)$ and $J^* = \mathrm{low}_{42}(\mu^*)$,
 \[
 \begin{aligned}
 M^* \notin \{M_1, \dots, M_{q_s}\}
@@ -184,16 +175,14 @@ M^* \notin \{M_1, \dots, M_{q_s}\}
 &\;\wedge\; \mathrm{SET}\bigl(J^*, H_{\mathrm{sub}}(v, J^*, K(J^*), \mu^*)\bigr) \subseteq \bigcup_{i=1}^{q_s} \mathrm{SET}(J_i, X_i).
 \end{aligned}
 \]
-We denote the maximum winning probability of a time-$\xi$ adversary by the quantity $\mathrm{InSec}^{\mathrm{u\text{-}tsr}}(H_{\mathrm{msg}}, H_{\mathrm{sub}}; \xi, q_s)$.
-
-Note that registering $(v, K)$ before signing queries makes Definition 7 a malicious-parameter assumption (a weak subset function with a constant output under some chosen key would violate it even if random $K_J$ were safe); in the random-oracle model (Section 4), registering arbitrary $(v, K)$ before querying the random oracles still leaves all fresh subset outputs uniform.
+We denote the maximum winning probability of a time-$\xi$ adversary by $\mathrm{InSec}^{\mathrm{u\text{-}tsr}}(H_{\mathrm{msg}}, H_{\mathrm{sub}}; \xi, q_s)$.
 
 \textbf{Definition 8 (Real-or-random salt collection $\mathrm{PRF}_{\mathrm{salt}}$).} Index salt identities by the 32-byte label $\mathrm{opt\_rand} \in \{0,1\}^\kappa$. In the real experiment, each distinct label receives an independent uniform key $K_{\mathrm{salt}} \leftarrow_R \{0,1\}^\kappa$ and evaluates $\mathrm{H\_SALT}_{K_{\mathrm{salt}}}(M)$ (where accidentally equal keys implement the same concrete function); in the ideal experiment, distinct labels implement independent random functions on $\{0,1\}^*$, consistent on repeated \tg{(opt\_rand, M)} queries. We write $\mathrm{InSec}^{\mathrm{prf}}(\mathrm{PRF}_{\mathrm{salt}}; \xi, q_s)$ for the maximum distinguishing advantage of a time-$\xi$ adversary making at most $q_s$ queries.
 
 
-\section{Security Reduction for BLINCS}
+\section{Standard-Model Security Reduction for BLINCS}
 
-We now prove the concrete standard-model reduction for BLINCS, structured directly after Theorem 17 of SPHINCS+ (CCS 2019), while closing the CCS 2019 Winternitz chain-distribution gap via a bottom-up \tg{sm-ud} hybrid (Hülsing and Kudinov, ASIACRYPT 2022) and tracking exact reduction running times $\xi_i = \xi + \tau_i$.
+We now prove the concrete standard-model reduction for BLINCS, requiring \textbf{zero} random oracle, \textbf{zero} free collision resistance, and \textbf{zero} decisional second-preimage resistance (\tg{sm-dspr}).
 
 \textbf{Theorem 1 (Concrete standard-model EU-CMA reduction for BLINCS).} For parameters $n, \kappa, h, d, w, \mathrm{len}, t, k$ as in Section 1 and any adversary $\mathcal{A}$ running in time at most $\xi$ and making at most $q_s$ adaptive signing queries,
 \[
@@ -204,9 +193,9 @@ We now prove the concrete standard-model reduction for BLINCS, structured direct
 & + \mathrm{InSec}^{\mathrm{m\text{-}etcr}}(H_{\mathrm{msg}}; \xi_3, q_s)
   + \mathrm{InSec}^{\mathrm{u\text{-}tsr}}(H_{\mathrm{msg}}, H_{\mathrm{sub}}; \xi_4, q_s) \\
 & + \mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(\mathrm{Th}; \xi_5, q_2)
-  + d(w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_6, q_3) \\
-& + 3\,\mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(F; \xi_7, q_3)
-  + \mathrm{InSec}^{\mathrm{sm\text{-}dspr}}(F; \xi_7, q_3),
+  + d(w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_6, q_{3,\mathrm{wots}}) \\
+& + \mathrm{InSec}^{\mathrm{sm\text{-}ow}}(F; \xi_{7a}, q_{3,\mathrm{wots}})
+  + \mathrm{InSec}^{\mathrm{sm\text{-}ow\text{-}open}}(F; \xi_{7b}, q_{3,\mathrm{fors}}, 15 q_s),
 \end{aligned}
 \]
 where:
@@ -216,19 +205,19 @@ where:
 \[
   \begin{aligned}
   q_1 &\le 2^h(kt/2 + 1) + N_{\mathrm{wots}}\cdot \mathrm{len}/2 + q_s, \\
-  q_3 &= 2^h kt + N_{\mathrm{wots}}\cdot \mathrm{len}(w - 1), \\
-  q_2 &< q_3 + 2^h\bigl(k(t-1) + 15\bigr) + 24 N_{\mathrm{wots}};
+  q_{3,\mathrm{fors}} &= 2^h kt, \qquad q_{3,\mathrm{wots}} = N_{\mathrm{wots}}\cdot \mathrm{len}(w - 1), \\
+  q_2 &< q_{3,\mathrm{fors}} + q_{3,\mathrm{wots}} + 2^h\bigl(k(t-1) + 15\bigr) + 24 N_{\mathrm{wots}};
   \end{aligned}
 \]
 \begin{itemize}
-  \item each reduction running time is $\xi_i = \xi + \tau_i$, where $\tau_1, \tau_2, \tau_3$ bound normal key-generation, $q_s$-query signing simulation, and verification work (about $2.54 \times 10^7 + 9.52 \times 10^5 q_s$ primitive evaluations), $\tau_4$ additionally includes representing and evaluating the frozen map $K : \{0,1\}^h \to \{0,1\}^n$ (if represented via a lazy PRF/table of size $O(2^h n)$ bits, $\tau_4 = O(2^h)$), and $\tau_5, \tau_6, \tau_7$ include constructing and storing the virtual $F/H$ structure of size $q_2$ (on the order of $2^{59}$ public primitive evaluations for $h = 42$; for Claim 6, $\tau_6 = \max_{\ell, r} \tau_{\ell, r}$).
+  \item each reduction running time is $\xi_i = \xi + \tau_i$, where $\tau_1, \tau_2, \tau_3$ bound normal key-generation, $q_s$-query signing simulation, and verification work (about $2.54 \times 10^7 + 9.52 \times 10^5 q_s$ primitive evaluations), $\tau_4$ additionally includes representing and evaluating the frozen map $K : \{0,1\}^h \to \{0,1\}^n$ ($\tau_4 = O(2^h)$ for an explicit table), and $\tau_5, \tau_6, \tau_{7a}, \tau_{7b}$ include constructing and storing the virtual $F/H$ structure of size $q_2$ (on the order of $2^{59}$ public primitive evaluations for $h = 42$; for Claim 6, $\tau_6 = \max_{\ell, r} \tau_{\ell, r}$).
 \end{itemize}
 
-\emph{Remark on concrete vs. asymptotic security.} Because the two-stage games \tg{sm-tcr}, \tg{sm-ud}, and \tg{sm-dspr} require stage 1 to commit to targets before learning $P$, Claims 5--7 construct the virtual key structure of size $O(2^h)$ (exactly as in Theorem 17 of SPHINCS+, CCS 2019). For fixed $h = 42$, Theorem 1 is a concrete standard-model reduction at running times $\xi_5, \xi_6, \xi_7 = \xi + O(2^{59})$; it is not a same-time reduction and does not imply asymptotic PPT security under superpolynomial scaling of $2^h$. In the single-oracle classical random-oracle model, Theorem 2 (Section 4.3) eliminates both the $O(2^{59})$ virtual-structure setup and the $d(w - 2)$ \tg{sm-ud} factor altogether.
+\emph{Remark on virtual-tree time vs. visited-only descent.} Just as in Theorem 17 of SPHINCS+ (CCS 2019), the two-stage non-adaptive games \tg{sm-tcr}, \tg{sm-ud}, \tg{sm-ow}, and \tg{sm-ow-open} require stage 1 to commit to tweaks before learning $P$, yielding concrete virtual-structure times $\xi_5, \xi_6, \xi_{7a}, \xi_{7b} = \xi + O(2^{59})$ for fixed $h = 42$. Section 3.1 also states the \textbf{top-down visited-only} variant of Lemma 1, proving that any forgery touching an unused Winternitz key stops immediately at that visited layer (never descending into unvisited subtrees), which removes the $2^{42}$ dependence entirely whenever tweak submission is online or in the ideal compression function model of Section 4.3.
 
-\subsection{Deterministic Classification of Forgery Traces}
+\subsection{Deterministic Classification of Forgery Traces (Full and Visited-Only)}
 
-Fix all secret values and function tables; they determine a canonical honest virtual computation, including keys never queried during signing. Every Winternitz key $(\ell, i)$ has a \textbf{canonical target} $x_{\mathrm{can}}$ (the honest FORS commitment at $\ell = 0$, or the honest child subtree root at $\ell > 0$) and a chain-$c$ \textbf{canonical cut} $p_{\mathrm{cut}} = (w - 1) - v_c(x_{\mathrm{can}}) = 63 - v_c(x_{\mathrm{can}})$, defined even when $(\ell, i)$ never signed.
+Fix all secret values and function tables; they determine a canonical honest virtual computation, including keys never queried during signing. Every Winternitz key $(\ell, i)$ has a \textbf{canonical target} $x_{\mathrm{can}}$ (the honest FORS commitment at $\ell = 0$, or the honest child subtree root at $\ell > 0$) and a chain-$c$ \textbf{canonical cut} $p_{\mathrm{cut}} = 63 - v_c(x_{\mathrm{can}})$.
 
 \textbf{Lemma 1 (Fresh-message trace classification).} Suppose verification accepts a candidate $(M^*, \sigma^*)$ with $M^* \notin \{M_1, \dots, M_{q_s}\}$, producing derived digest $\mu^*$, bottom address $J^* = \mathrm{low}_{42}(\mu^*)$, and transmitted subset key $K^*$. Then at least one of the following holds:
 \begin{enumerate}
@@ -240,15 +229,17 @@ Fix all secret values and function tables; they determine a canonical honest vir
   \item \textbf{\tg{subsetCover}:} $\mu^* \notin \{\mu_1, \dots, \mu_{q_s}\}$, $K^* = K_{J^*}$, and every selected FORS leaf at $J^*$ was opened by some prior signing query.
 \end{enumerate}
 
-\emph{Proof.} Begin at $\mathrm{PK.root}$ and walk verification backwards. At any honest $H$-node, either the ordered 2-child payload equals the honest payload or the call witnesses a second preimage under $H$. Descending a hypertree authentication path and the 23-call \tg{WOTS\_OTK\_NODE} fold without an $H$-collision forces all 24 Winternitz endpoints to equal the honest endpoints (singleton promotion at height 3 preserves equality without a hash call). If the verified target $x_S$ differs from $x_{\mathrm{can}}$, the Winternitz checksum is an antichain: if no message digit strictly increases, then some message digit strictly decreases, strictly increasing $s = \sum_{c=0}^{21}(63 - v_c)$ and forcing at least one checksum digit to strictly increase; hence some chain $c$ always satisfies $v_c(x_S) > v_c(x_{\mathrm{can}})$. Since $v_c(x_S) \le 63$, this forces $v_c(x_{\mathrm{can}}) \le 62$, so $p_{\mathrm{cut}} = 63 - v_c(x_{\mathrm{can}}) \ge 1$ and $p_S = 63 - v_c(x_S) < p_{\mathrm{cut}}$. Walking backwards from the honest endpoint $z_{63}$ through positions $62, \dots, p_{\mathrm{cut}}$, either some suffix step witnesses a second preimage under $F$ at $p \ge p_{\mathrm{cut}}$, or the verifier's state at $p_{\mathrm{cut}}$ equals the honest cut anchor $z_{p_{\mathrm{cut}}}$, so its state $x'$ at position $p_{\mathrm{cut}} - 1$ satisfies $F_{P, T_{p_{\mathrm{cut}}-1}}(x') = z_{p_{\mathrm{cut}}}$ (regardless of whether an earlier prefix collision occurred before $p_{\mathrm{cut}} - 1$).
+\emph{Proof.} Begin at $\mathrm{PK.root}$ and walk verification backwards. At any honest $H$-node, either the ordered 2-child payload equals the honest payload or the call witnesses a second preimage under $H$. Descending a hypertree authentication path and the 23-call \tg{WOTS\_OTK\_NODE} fold without an $H$-collision forces all 24 Winternitz endpoints to equal the honest endpoints (singleton promotion at height 3 preserves equality without a hash call). If the verified target $x_S$ differs from $x_{\mathrm{can}}$, the Winternitz checksum is an antichain: if no message digit strictly increases, then some message digit strictly decreases, strictly increasing $s = \sum_{c=0}^{21}(63 - v_c)$ and forcing at least one checksum digit to strictly increase; hence some chain $c$ always satisfies $v_c(x_S) > v_c(x_{\mathrm{can}})$. Since $v_c(x_S) \le 63$, this forces $v_c(x_{\mathrm{can}}) \le 62$, so $p_{\mathrm{cut}} = 63 - v_c(x_{\mathrm{can}}) \ge 1$ and $p_S = 63 - v_c(x_S) < p_{\mathrm{cut}}$. Walking backwards from the honest endpoint $z_{63}$ through positions $62, \dots, p_{\mathrm{cut}}$, either some suffix step witnesses a second preimage under $F$ at $p \ge p_{\mathrm{cut}}$, or the verifier's state at $p_{\mathrm{cut}}$ equals the honest cut anchor $z_{p_{\mathrm{cut}}}$, so its state $x'$ at position $p_{\mathrm{cut}} - 1$ satisfies $F_{P, T_{p_{\mathrm{cut}}-1}}(x') = z_{p_{\mathrm{cut}}}$.
 
 If instead $x_S = x_{\mathrm{can}}$ at every layer $\ell = 4, 3, 2, 1, 0$, then the recovered FORS commitment equals the honest commitment at $J^*$. Descending the 15-call \tg{H\_COMMIT\_NODE} tree without a \tg{commit} collision forces equality of all 16 ordered children, \textbf{including child 0, $K^* = K_{J^*}$} (even if $J^*$ was never signed). Descending the 15 FORS Merkle paths without a \tg{forsTree} collision forces all 15 recovered leaf hashes to equal the honest leaf hashes $y_{\mathrm{hon}}$. If any selected leaf was never opened by signing, its supplied secret $s'$ gives \tg{unopenedSecret}. Otherwise every selected leaf was opened by signing; then either $\mu^*$ repeats a signed digest (\tg{msgTarget}) or $\mu^*$ is fresh (\tg{subsetCover}). $\square$
 
-\emph{Note:} The backward classification above uses only the real cut-predecessor edge $F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1}) = z_{p_{\mathrm{cut}}}$ and the real suffix $p \ge p_{\mathrm{cut}}$, not real edges throughout the discarded strict prefix; thus Lemma 1 applies identically in the hybridized game \tg{GAME.6} below. The abstract deterministic classification is machine-checked in Lean 4.36.0 (\tg{ufors\_fresh\_message\_classification}, using \tg{honestHtOfSecrets} and \tg{honestForsOfSecrets}, zero \tg{sorry}, standard axioms \tg{propext}, \tg{Classical.choice}, \tg{Quot.sound}).
+\textbf{Corollary 1 (Visited-only top-down termination).} Define the \emph{visited structure} $\mathcal{V}_{\mathrm{vis}}$ to contain only the layer-4 top tree (built at \tg{KeyGen}) plus the FORS forests and lower subtrees ($\ell = 0..3$) touched by the $q_s$ signing queries (at most $2.54 \times 10^7 + 9.46 \times 10^5 q_s$ public tweaks). Whenever top-down descent from $\mathrm{PK.root}$ reaches a Winternitz key $(\ell, i^*)$ in $\mathcal{V}_{\mathrm{vis}}$ that was \textbf{never used to sign}, every valid 16-byte target $x_S$ has $\sum_{c=0}^{23} v_c(x_S) \ge 63 > 0$, so the first chain $c$ with $v_c(x_S) \ge 1$ immediately produces a preimage $x'$ of the honest endpoint $z_{63} = F_{P, T_{62}}(z_{62})$ (where $z_{62}$ was never revealed), \textbf{without descending into any unvisited child subtree or referencing $x_{\mathrm{can}}$}. Thus every accepted fresh-message forgery witnesses a collision or preimage entirely inside $\mathcal{V}_{\mathrm{vis}}$ (or \tg{msgTarget} / \tg{subsetCover}).
+
+\emph{Mechanization note.} The abstract deterministic classification of Lemma 1 (relying only on the real cut-predecessor edge and real suffix, so it holds identically in \tg{GAME.6} below) is machine-checked in Lean 4.36.0 (\tg{ufors\_fresh\_message\_classification}, using \tg{honestHtOfSecrets} and \tg{honestForsOfSecrets}, zero \tg{sorry}, standard axioms \tg{propext}, \tg{Classical.choice}, \tg{Quot.sound}).
 
 \subsection{Sequence of Games and Proof of Theorem 1}
 
-We bound the EU-CMA success probability of any time-$\xi$ adversary $\mathcal{A}$ making at most $q_s$ signing queries via the following sequence of games, mirroring Section 4.2 of SPHINCS+ (CCS 2019).
+We bound the EU-CMA success probability of any time-$\xi$ adversary $\mathcal{A}$ making at most $q_s$ signing queries via the following sequence of games:
 
 \begin{itemize}
   \item \textbf{\tg{GAME.0}:} The real EU-CMA experiment for BLINCS.
@@ -256,100 +247,86 @@ We bound the EU-CMA success probability of any time-$\xi$ adversary $\mathcal{A}
   \item \textbf{\tg{GAME.2}:} Identical to \tg{GAME.1}, except that the salt-hash collection $\mathrm{PRF}_{\mathrm{salt}}$ is replaced by independent random functions per distinct $\mathrm{opt\_rand}$ label (consistent on repeated \tg{(opt\_rand, M)} queries).
   \item \textbf{\tg{GAME.3}:} Identical to \tg{GAME.2}, except that $\mathcal{A}$ is declared lost if its accepted fresh-message forgery triggers \tg{msgTarget} ($\mu^* \in \{\mu_1, \dots, \mu_{q_s}\}$).
   \item \textbf{\tg{GAME.4}:} Identical to \tg{GAME.3}, except that $\mathcal{A}$ is declared lost if its accepted fresh-message forgery triggers \tg{subsetCover} (fresh $\mu^*$, honest $K^* = K_{J^*}$, and all 15 selected FORS leaves previously opened at $J^*$).
-  \item \textbf{\tg{GAME.5}:} Identical to \tg{GAME.4}, except that $\mathcal{A}$ is declared lost if the verification trace of $(M^*, \sigma^*)$ contains any second preimage for an honest virtual-tree input to $H$ (\tg{NODE}, \tg{WOTS\_OTK\_NODE}, \tg{H\_COMMIT\_NODE}) or to $F$ at a Winternitz suffix position $p \ge p_{\mathrm{cut}}$. (Note that \tg{GAME.5} does \emph{not} exclude FORS-leaf or strict-prefix WOTS $F$-collisions.)
-  \item \textbf{\tg{GAME.5}$(\ell, r)$} ($\ell = 0, \dots, d-1$ bottom-up; $r = 0, \dots, w - 2$): Define \tg{GAME.5}$(0, 0) :=$ \tg{GAME.5} and \tg{GAME.5}$(\ell, 0) :=$ \tg{GAME.5}$(\ell - 1, w - 2)$ for $\ell > 0$. For each layer $\ell$ and step $r \in \{1, \dots, w - 2\}$, \tg{GAME.5}$(\ell, r)$ modifies \tg{GAME.5}$(\ell, r-1)$ as follows: for every layer-$\ell$ Winternitz chain whose canonical cut satisfies $p_{\mathrm{cut}} \ge r + 1$, replace the chain state $z_r = F_{P, T_{r-1}}(z_{r-1})$ by a fresh uniform string $z_r \leftarrow_R \{0,1\}^n$ (and compute states $z_{r+1}, \dots, z_{63}$ forward from $z_r$ as usual; chains with $p_{\mathrm{cut}} \le r$ retain their \tg{GAME.5}$(\ell, r-1)$ law). The winning predicate in \tg{GAME.5}$(\ell, r)$ is the \tg{GAME.5} winning predicate evaluated against the current hybrid's simulated fixture. At the end of layer $\ell$ (\tg{GAME.5}$(\ell, w-2)$), every layer-$\ell$ chain with $p_{\mathrm{cut}} \ge 1$ has a freshly uniform, never-revealed cut predecessor $z_{p_{\mathrm{cut}}-1} \leftarrow_R \{0,1\}^n$, with cut anchor $z_{p_{\mathrm{cut}}} = F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1})$ (and every chain with $p_{\mathrm{cut}} = 0$ has uniform $z_0$ and its full real suffix). Because layer $\ell$'s Merkle roots depend only on cut anchors and suffixes ($p \ge p_{\mathrm{cut}}$), all canonical targets and cuts for layer $\ell + 1$ are well-defined before hybridizing layer $\ell + 1$. Set \tg{GAME.6} $:=$ \tg{GAME.5}$(d-1, w-2)$.
+  \item \textbf{\tg{GAME.5}:} Identical to \tg{GAME.4}, except that $\mathcal{A}$ is declared lost if the verification trace of $(M^*, \sigma^*)$ contains any second preimage for an honest virtual-tree input to $H$ (\tg{NODE}, \tg{WOTS\_OTK\_NODE}, \tg{H\_COMMIT\_NODE}) or to $F$ at a Winternitz suffix position $p \ge p_{\mathrm{cut}}$.
+  \item \textbf{\tg{GAME.5}$(\ell, r)$} ($\ell = 0, \dots, d-1$ bottom-up; $r = 0, \dots, w - 2$): Define \tg{GAME.5}$(0, 0) :=$ \tg{GAME.5} and \tg{GAME.5}$(\ell, 0) :=$ \tg{GAME.5}$(\ell - 1, w - 2)$ for $\ell > 0$. For each layer $\ell$ and step $r \in \{1, \dots, w - 2\}$, \tg{GAME.5}$(\ell, r)$ modifies \tg{GAME.5}$(\ell, r-1)$ by replacing, for every layer-$\ell$ Winternitz chain with $p_{\mathrm{cut}} \ge r + 1$, the state $z_r = F_{P, T_{r-1}}(z_{r-1})$ with a fresh uniform string $z_r \leftarrow_R \{0,1\}^n$ (computing $z_{r+1}, \dots, z_{63}$ forward from $z_r$; chains with $p_{\mathrm{cut}} \le r$ keep their \tg{GAME.5}$(\ell, r-1)$ law). The winning predicate is the \tg{GAME.5} predicate evaluated against the current hybrid's simulated fixture. At the end of layer $\ell$ (\tg{GAME.5}$(\ell, w-2)$), every layer-$\ell$ chain with $p_{\mathrm{cut}} \ge 1$ has a freshly uniform, never-revealed cut predecessor $z_{p_{\mathrm{cut}}-1} \leftarrow_R \{0,1\}^n$ with cut anchor $z_{p_{\mathrm{cut}}} = F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1})$ (and every chain with $p_{\mathrm{cut}} = 0$ has uniform $z_0$ and its full real suffix). Set \tg{GAME.6} $:=$ \tg{GAME.5}$(d-1, w-2)$.
 \end{itemize}
-
-We bound each consecutive transition and the final winning probability via seven claims.
 
 \textbf{Claim 1.} $\bigl|\mathrm{Succ}^{\mathrm{GAME.1}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.0}}(\mathcal{A})\bigr| \le \mathrm{InSec}^{\mathrm{prf}}(\mathrm{PRF}; \xi_1, q_1)$.
 
-\emph{Proof.} Construct a distinguisher $M_1^{\mathcal{A}}$ running in time $\xi_1 = \xi + \tau_1$ against the joint $\kappa$-bit-output $\mathrm{PRF}$ that simulates \tg{GAME.0} by routing every \tg{PRF\_PAIR}, \tg{PRF\_KEY}, and \tg{KDF\_SALT} call to its $\kappa$-bit oracle (splitting/truncating outputs as specified) and outputting 1 iff $\mathcal{A}$ outputs a valid fresh-message forgery. When the oracle is the real $\mathrm{PRF}$, the view matches \tg{GAME.0}; when it is a $\kappa$-bit random function, the view matches \tg{GAME.1}. $\square$
+\emph{Proof.} Construct a distinguisher $M_1^{\mathcal{A}}$ running in time $\xi_1 = \xi + \tau_1$ against the joint $\kappa$-bit-output $\mathrm{PRF}$ that simulates \tg{GAME.0} by routing every \tg{PRF\_PAIR}, \tg{PRF\_KEY}, and \tg{KDF\_SALT} call to its $\kappa$-bit oracle (splitting/truncating outputs as specified) and outputting 1 iff $\mathcal{A}$ outputs a valid fresh-message forgery. $\square$
 
 \textbf{Claim 2.} $\bigl|\mathrm{Succ}^{\mathrm{GAME.2}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.1}}(\mathcal{A})\bigr| \le \mathrm{InSec}^{\mathrm{prf}}(\mathrm{PRF}_{\mathrm{salt}}; \xi_2, q_s)$.
 
-\emph{Proof.} Construct a distinguisher $M_2^{\mathcal{A}}$ running in time $\xi_2 = \xi + \tau_2$ against the salt-hash collection $\mathrm{PRF}_{\mathrm{salt}}$ that runs \tg{GAME.1}, routing each signing query's \tg{(opt\_rand, M)} salt computation to its challenge oracle and outputting 1 iff $\mathcal{A}$ forges. No other step of signing or verification requires $K_{\mathrm{salt}}$. In the real branch this matches \tg{GAME.1}; in the ideal branch it matches \tg{GAME.2}. $\square$
+\emph{Proof.} Construct a distinguisher $M_2^{\mathcal{A}}$ running in time $\xi_2 = \xi + \tau_2$ against $\mathrm{PRF}_{\mathrm{salt}}$ that runs \tg{GAME.1}, routing each signing query's \tg{(opt\_rand, M)} salt computation to its challenge oracle and outputting 1 iff $\mathcal{A}$ forges. No other step requires $K_{\mathrm{salt}}$. $\square$
 
 \textbf{Claim 3.} $\mathrm{Succ}^{\mathrm{GAME.2}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.3}}(\mathcal{A}) \le \mathrm{InSec}^{\mathrm{m\text{-}etcr}}(H_{\mathrm{msg}}; \xi_3, q_s)$.
 
-\emph{Proof.} The games differ only when $\mathcal{A}$ wins in \tg{GAME.2} with a fresh message $M^*$ satisfying $\mu^* \in \{\mu_1, \dots, \mu_{q_s}\}$. Construct an \tg{m-etcr} adversary $M_3^{\mathcal{A}} = (\mathcal{A}_1, \mathcal{A}_2)$ running in time $\xi_3 = \xi + \tau_3$: in setup ($\mathcal{A}_1$), generate a \tg{GAME.2} key pair and signing fixture using truly random secret values, obtain its exact verifying key $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root})$, and register $v$ with the \tg{m-etcr} challenger while retaining the correlated fixture in its state $S$. In stage 2 ($\mathcal{A}_2$), run $\mathcal{A}(v)$. For each signing query \tg{(opt\_rand, M\_i)}: on an exact \tg{(opt\_rand, M\_i)} replay, return the cached signature; on a novel \tg{(opt\_rand, M\_i)} pair (including a repeated $M_i$ with a new \tg{opt\_rand}), query $\mathcal{O}_{\mathrm{msg}}(M_i)$ to obtain $(R_i, \mu_i)$ and complete the signature using the correlated fixture. The view of $\mathcal{A}$ matches \tg{GAME.2} identically, and the set of signed messages $\{M_i\}$ matches the oracle queries. When $\mathcal{A}$ outputs $(M^*, \sigma^*)$, $M_3^{\mathcal{A}}$ extracts $R^*$ from $\sigma^*$ and outputs $(R^*, M^*)$. Whenever the difference event occurs, $M_3^{\mathcal{A}}$ wins \tg{m-etcr}. $\square$
+\emph{Proof.} Construct an \tg{m-etcr} adversary $M_3^{\mathcal{A}} = (\mathcal{A}_1, \mathcal{A}_2)$ running in time $\xi_3 = \xi + \tau_3$: in setup ($\mathcal{A}_1$), generate a \tg{GAME.2} key pair and signing fixture using truly random secret values, obtain its exact verifying key $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root})$, and register $v$ with the \tg{m-etcr} challenger while retaining the correlated fixture in $S$. In stage 2 ($\mathcal{A}_2$), run $\mathcal{A}(v)$: return the cached signature on an exact \tg{(opt\_rand, M\_i)} replay, and on any novel \tg{(opt\_rand, M\_i)} pair query $\mathcal{O}_{\mathrm{msg}}(M_i)$ to obtain $(R_i, \mu_i)$ and complete the signature using the correlated fixture. When $\mathcal{A}$ outputs $(M^*, \sigma^*)$, extract $R^*$ and output $(R^*, M^*)$. Whenever \tg{msgTarget} occurs, $M_3^{\mathcal{A}}$ wins \tg{m-etcr}. $\square$
 
 \textbf{Claim 4.} $\mathrm{Succ}^{\mathrm{GAME.3}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.4}}(\mathcal{A}) \le \mathrm{InSec}^{\mathrm{u\text{-}tsr}}(H_{\mathrm{msg}}, H_{\mathrm{sub}}; \xi_4, q_s)$.
 
-\emph{Proof.} The games differ only when $\mathcal{A}$ wins in \tg{GAME.3} via \tg{subsetCover}: $M^*$ and $\mu^*$ are fresh, $K^* = K_{J^*}$, and every selected FORS leaf at $J^*$ was opened during signing. Construct a chosen-setup \tg{u-tsr} adversary $M_4^{\mathcal{A}} = (\mathcal{A}_1, \mathcal{A}_2)$ running in time $\xi_4 = \xi + \tau_4$: in setup ($\mathcal{A}_1$), generate the \tg{GAME.2} fixture using random FORS leaf secrets, WOTS chain starts, and address-key mapping $K : J \mapsto K_J$, compute $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root})$, register and freeze $(v, K)$ with the \tg{u-tsr} challenger, and retain the remaining fixture secrets in $S$. In stage 2 ($\mathcal{A}_2$), run $\mathcal{A}(v)$: return the cached signature on an exact \tg{(opt\_rand, M\_i)} replay, and on each novel \tg{(opt\_rand, M\_i)} pair query $\mathcal{O}_{\mathrm{sub}}(M_i)$ to obtain $(R_i, \mu_i, X_i)$ and complete the FORS openings and hypertree signatures honestly. The view of $\mathcal{A}$ matches \tg{GAME.3} identically. When $\mathcal{A}$ outputs $(M^*, \sigma^*)$, $M_4^{\mathcal{A}}$ extracts $R^*$ from $\sigma^*$ and outputs $(R^*, M^*)$. Whenever \tg{subsetCover} occurs, $M_4^{\mathcal{A}}$ wins \tg{u-tsr}. $\square$
+\emph{Proof.} Construct a chosen-setup \tg{u-tsr} adversary $M_4^{\mathcal{A}} = (\mathcal{A}_1, \mathcal{A}_2)$ running in time $\xi_4 = \xi + \tau_4$: in setup ($\mathcal{A}_1$), generate the \tg{GAME.2} fixture using random FORS leaf secrets, WOTS chain starts, and address-key map $K : J \mapsto K_J$, compute $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root})$, register and freeze $(v, K)$ with the \tg{u-tsr} challenger, and retain the remaining fixture secrets in $S$. In stage 2 ($\mathcal{A}_2$), run $\mathcal{A}(v)$: return the cached signature on an exact \tg{(opt\_rand, M\_i)} replay, and on each novel \tg{(opt\_rand, M\_i)} pair query $\mathcal{O}_{\mathrm{sub}}(M_i)$ to obtain $(R_i, \mu_i, X_i)$ and complete the FORS openings and hypertree signatures honestly. When $\mathcal{A}$ outputs $(M^*, \sigma^*)$, extract $R^*$ and output $(R^*, M^*)$. Whenever \tg{subsetCover} occurs, $M_4^{\mathcal{A}}$ wins \tg{u-tsr}. $\square$
 
 \textbf{Claim 5.} $\mathrm{Succ}^{\mathrm{GAME.4}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.5}}(\mathcal{A}) \le \mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(\mathrm{Th}; \xi_5, q_2)$.
 
-\emph{Proof.} The games differ only when the verification trace of $(M^*, \sigma^*)$ contains a second preimage for an honest virtual-tree input to $H$ (\tg{NODE}, \tg{WOTS\_OTK\_NODE}, \tg{H\_COMMIT\_NODE}) or to $F$ at a Winternitz suffix position $p \ge p_{\mathrm{cut}}$. Construct an \tg{sm-tcr} adversary $M_5^{\mathcal{A}} = (\mathcal{A}_1, \mathcal{A}_2)$ running in time $\xi_5 = \xi + \tau_5$ against the typed tweakable hash function $\mathrm{Th}$ (under $P \leftarrow_R \mathcal{P}$). In stage 1 ($\mathcal{A}_1$), sample all random FORS leaf secrets, WOTS chain starts, and address keys $K_J$ as in \tg{GAME.4}, construct the entire virtual structure bottom-up using the oracle $\mathrm{Th}(P, \cdot, \cdot)$ on all $q_2$ distinct tweaks of $\mathcal{T}_F \sqcup \mathcal{T}_H$, and record every queried pair $(T_j, M_j)$ and its output. In stage 2 ($\mathcal{A}_2$), receive $P$, form $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root})$, run $\mathcal{A}(v)$, and answer all signing queries identically to \tg{GAME.4}. When $\mathcal{A}$ outputs $(M^*, \sigma^*)$, $M_5^{\mathcal{A}}$ runs verification, inspects every call to $H$ and every suffix call to $F$ ($p \ge p_{\mathrm{cut}}$) against its recorded table, and outputs the first differing $(j, M)$ producing the honest output. Note that querying all $q_2$ tweaks in stage 1 while aborting only on $H$-collisions and suffix-$F$-collisions is valid because the stage-2 witness $(j, M)$ is still a legal second preimage for one of stage 1's queried targets. Whenever the difference event occurs, $M_5^{\mathcal{A}}$ wins \tg{sm-tcr}. $\square$
+\emph{Proof.} Construct an \tg{sm-tcr} adversary $M_5^{\mathcal{A}} = (\mathcal{A}_1, \mathcal{A}_2)$ running in time $\xi_5 = \xi + \tau_5$ against typed $\mathrm{Th}$ (under $P \leftarrow_R \mathcal{P}$). In stage 1 ($\mathcal{A}_1$), sample random FORS leaf secrets, WOTS chain starts, and address keys $K_J$, construct the entire virtual structure bottom-up using the oracle $\mathrm{Th}(P, \cdot, \cdot)$ on all $q_2$ distinct tweaks of $\mathcal{T}_F \sqcup \mathcal{T}_H$, and record every queried $(T_j, M_j)$ and its output. In stage 2 ($\mathcal{A}_2$), receive $P$, form $v$, run $\mathcal{A}(v)$, and answer signing queries identically to \tg{GAME.4}. On output $(M^*, \sigma^*)$, run verification, inspect every call to $H$ and every suffix call to $F$ ($p \ge p_{\mathrm{cut}}$) against the recorded table, and output the first differing $(j, M)$ producing the honest output. Whenever the difference event occurs, $M_5^{\mathcal{A}}$ wins \tg{sm-tcr}. $\square$
 
-\textbf{Claim 6.} $\bigl|\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.5}}(\mathcal{A})\bigr| \le d(w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_6, q_3)$.
+\textbf{Claim 6.} $\bigl|\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.5}}(\mathcal{A})\bigr| \le d(w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_6, q_{3,\mathrm{wots}})$.
 
-\emph{Proof.} Consider two adjacent chain hybrids \tg{GAME.5}$(\ell, r-1)$ and \tg{GAME.5}$(\ell, r)$ for a fixed layer $\ell \in \{0, \dots, d-1\}$ and step $r \in \{1, \dots, w-2\}$ (recall \tg{GAME.5}$(\ell, 0) =$ \tg{GAME.5}$(\ell - 1, w - 2)$ for $\ell > 0$). Construct an \tg{sm-ud} distinguisher $M_{\ell, r}^{\mathcal{A}}$ against $F$ running in time $\xi_{\ell, r} \le \xi_6$:
+\emph{Proof.} For adjacent hybrids \tg{GAME.5}$(\ell, r-1)$ and \tg{GAME.5}$(\ell, r)$ ($\ell \in [0, d-1]$, $r \in [1, w-2]$), construct an \tg{sm-ud} distinguisher $M_{\ell, r}^{\mathcal{A}}$ against $F$ running in time $\xi_{\ell, r} \le \xi_6$:
 \begin{enumerate}
-  \item In stage 1 (before learning $P$), $M_{\ell, r}^{\mathcal{A}}$ submits the set of all distinct tweaks for layer $\ell$, chain position $p = r - 1$ (at most $q_3$ distinct tweaks in $\mathcal{T}_F$; submitting these tweaks requires no knowledge of $P$ or $p_{\mathrm{cut}}$). It receives $P \in \mathcal{P}$ and challenge outputs $\{y_{\ell, i, c}\}$.
-  \item Using $P$, $M_{\ell, r}^{\mathcal{A}}$ builds the FORS trees, commitments, and lower layers $0, \dots, \ell - 1$ according to \tg{GAME.5}$(\ell, 0)$, which determines every layer-$\ell$ canonical target $x_{\mathrm{can}}^{(\ell)}$ and cut $p_{\mathrm{cut}}$ (conditionally independent of the hidden layer-$\ell$ \tg{sm-ud} inputs given $P$).
-  \item For each layer-$\ell$ chain $(\ell, i, c)$: if $p_{\mathrm{cut}} \le r$, the reduction ignores $y_{\ell, i, c}$ and generates the chain identically to \tg{GAME.5}$(\ell, r-1)$ (where $z_{r-1}$ was already freshly uniform if $r > 1$, or is the uniform start $z_0$ if $r = 1$). If $p_{\mathrm{cut}} \ge r + 1$, the reduction sets $z_r := y_{\ell, i, c}$ and computes $z_{r+1}, \dots, z_{63}$ forward using $P$. It then finishes building layers $\ell, \dots, d-1$, sets $v$, runs $\mathcal{A}(v)$, and answers every signing query (note that for any chain with $p_{\mathrm{cut}} \ge r + 1$, signing only ever releases $z_{p_{\mathrm{cut}}}$ and never needs $z_{r-1}$).
-  \item $M_{\ell, r}^{\mathcal{A}}$ evaluates the \tg{GAME.5} winning predicate \textbf{on the simulated fixture} and outputs 1 iff $\mathcal{A}$ wins. Every value needed for that test (all honest $H$-payloads, cut anchors, suffix states $p \ge p_{\mathrm{cut}}$, signing history, and address keys) is known to $M_{\ell, r}^{\mathcal{A}}$ without knowing $z_{r-1}$.
+  \item In stage 1 (before learning $P$), submit all distinct tweaks for layer $\ell$, chain position $p = r - 1$ (at most $q_{3,\mathrm{wots}}$ tweaks in $\mathcal{T}_F$). Receive $P \in \mathcal{P}$ and challenge outputs $\{y_{\ell, i, c}\}$.
+  \item Using $P$, build FORS trees, commitments, and lower layers $0, \dots, \ell - 1$ according to \tg{GAME.5}$(\ell, 0)$, fixing every layer-$\ell$ canonical target $x_{\mathrm{can}}^{(\ell)}$ and cut $p_{\mathrm{cut}}$ (conditionally independent of the hidden layer-$\ell$ \tg{sm-ud} inputs given $P$).
+  \item For each layer-$\ell$ chain $(\ell, i, c)$: if $p_{\mathrm{cut}} \le r$, ignore $y_{\ell, i, c}$ and generate the chain identically to \tg{GAME.5}$(\ell, r-1)$; if $p_{\mathrm{cut}} \ge r + 1$, set $z_r := y_{\ell, i, c}$ and compute $z_{r+1}, \dots, z_{63}$ using $P$. Finish layers $\ell, \dots, d-1$, form $v$, run $\mathcal{A}(v)$, and answer signing queries (signing never requires $z_{r-1}$ when $p_{\mathrm{cut}} \ge r + 1$).
+  \item Evaluate the \tg{GAME.5} winning predicate \textbf{on the simulated fixture} and output 1 iff $\mathcal{A}$ wins.
 \end{enumerate}
 
-When the \tg{sm-ud} challenger bit is $b = 0$, $y_{\ell, i, c} = F_{P, T_{r-1}}(z_{r-1})$ for uniform $z_{r-1}$, reproducing \tg{GAME.5}$(\ell, r-1)$ exactly. When $b = 1$, $y_{\ell, i, c}$ is freshly uniform, reproducing \tg{GAME.5}$(\ell, r)$ exactly. Summing the triangle inequality over all $d(w - 2)$ transitions proves the claim. $\square$
+When $b = 0$, $M_{\ell, r}^{\mathcal{A}}$ simulates \tg{GAME.5}$(\ell, r-1)$; when $b = 1$, it simulates \tg{GAME.5}$(\ell, r)$. Summing over all $d(w - 2)$ transitions proves the claim. $\square$
 
-\textbf{Claim 7.} $\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) \le 3\,\mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(F; \xi_7, q_3) + \mathrm{InSec}^{\mathrm{sm\text{-}dspr}}(F; \xi_7, q_3)$.
+\textbf{Claim 7 (Direct one-wayness bound for \tg{GAME.6}).}
+\[
+\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) \;\le\;
+  \mathrm{InSec}^{\mathrm{sm\text{-}ow}}(F; \xi_{7a}, q_{3,\mathrm{wots}})
+  + \mathrm{InSec}^{\mathrm{sm\text{-}ow\text{-}open}}(F; \xi_{7b}, q_{3,\mathrm{fors}}, 15 q_s).
+\]
 
-\emph{Proof.} By Lemma 1 (which relies only on the real cut-predecessor edge and real suffix) and the exclusion rules of \tg{GAME.3}--\tg{GAME.5}, every winning forgery $(M^*, \sigma^*)$ in \tg{GAME.6} triggers either \tg{unopenedSecret} (an unopened FORS leaf $(J^*, g)$ where the supplied $s'$ satisfies $F_{P, T_{\mathrm{leaf}}}(s') = F_{P, T_{\mathrm{leaf}}}(s)$) or the non-collision branch of \tg{hypertree} (a Winternitz chain $(\ell, i, c)$ with $p_{\mathrm{cut}} \ge 1$ where the verifier's computed state $x'$ at position $p_{\mathrm{cut}} - 1$ satisfies $F_{P, T_{p_{\mathrm{cut}}-1}}(x') = F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1})$). In \tg{GAME.6}, the honest input $x$ ($s$ or $z_{p_{\mathrm{cut}}-1}$) is uniformly random in $\{0,1\}^n$ and never revealed by any signing query.
-
-We construct two reductions $M_{\mathrm{sm\text{-}tcr}}^{\mathcal{A}}$ and $M_{\mathrm{sm\text{-}dspr}}^{\mathcal{A}}$ (each running in time $\xi_7 = \xi + \tau_7$) sharing an identical simulation of \tg{GAME.6}:
-\begin{enumerate}
-  \item In stage 1 (before learning $P$), sample an independent uniform $s_{J, g} \leftarrow_R \{0,1\}^n$ for every FORS leaf tweak and an independent uniform $u_{\ell, i, c, p} \leftarrow_R \{0,1\}^n$ for every Winternitz chain-step tweak $p \in [0, w-2]$. Query the oracle $F(P, \cdot, \cdot)$ on all $q_3$ distinct tweaks in $\mathcal{T}_F$ and record every queried pair $(T_j, x_j)$ and output $y_j = F(P, T_j, x_j)$.
-  \item Receive $P \in \mathcal{P}$. Reconstruct \tg{GAME.6} bottom-up using $P$:
-  - Each FORS leaf $(J, g)$ uses secret $s_{J, g}$ and stage-1 leaf image $y_{J, g}$; compute FORS trees and commitments via $H(P, \cdot, \cdot)$ to obtain all layer-0 canonical targets and cuts.
-  - Inductively for $\ell = 0, \dots, d-1$: knowing each layer-$\ell$ chain's canonical cut $p_{\mathrm{cut}}$:
-  \par\noindent\quad$\cdot$\;if $p_{\mathrm{cut}} = 0$, sample an independent uniform $z_0 \leftarrow_R \{0,1\}^n$ and compute the entire real suffix $z_1, \dots, z_{63}$ using $P$ (no stage-1 predecessor challenge is used on this chain);
-  \par\noindent\quad$\cdot$\;if $p_{\mathrm{cut}} \ge 1$, set $z_{p_{\mathrm{cut}}-1} := u_{\ell, i, c, p_{\mathrm{cut}}-1}$ and $z_{p_{\mathrm{cut}}} := y_{\ell, i, c, p_{\mathrm{cut}}-1}$ directly from stage 1's oracle output, and compute the suffix $z_{p_{\mathrm{cut}}+1}, \dots, z_{63}$ using $P$ (unused pre-cut queries $p \neq p_{\mathrm{cut}} - 1$ are discarded).
-  Fold the 24 endpoints and climb the layer-$\ell$ trees via $H(P, \cdot, \cdot)$ to obtain layer $\ell + 1$'s canonical targets.
-  \item Run $\mathcal{A}(v)$ and answer all signing queries using the stored FORS secrets and cut anchors $z_{p_{\mathrm{cut}}}$. The view of $\mathcal{A}$ is distributed identically to \tg{GAME.6}.
-\end{enumerate}
-
-\textbf{Deterministic witness-selection rule.} Upon receiving $(M^*, \sigma^*)$, check whether $\mathcal{A}$ won in \tg{GAME.6} (using only the public trace, opened-address set, canonical targets, anchors, and images---never testing $x' = x_j$ during selection).
+\emph{Proof.} By Lemma 1 and the exclusion rules of \tg{GAME.3}--\tg{GAME.5}, every winning forgery $(M^*, \sigma^*)$ in \tg{GAME.6} triggers at least one of two events:
 \begin{itemize}
-  \item If $\mathcal{A}$ wins, select the \textbf{first} eligible witness $(j, x')$ in a fixed canonical traversal order of the verification trace (so $F_{P, T_j}(x') = y_j$):
-  \par\noindent\quad$\cdot$\;$M_{\mathrm{sm\text{-}tcr}}^{\mathcal{A}}$ outputs $(j, x')$.
-  \par\noindent\quad$\cdot$\;$M_{\mathrm{sm\text{-}dspr}}^{\mathcal{A}}$ checks $x' \stackrel{?}{=} x_j$ \emph{only after} fixing $j$, outputting $(j, 0)$ if $x' = x_j$ and $(j, 1)$ if $x' \neq x_j$.
-  \item If $\mathcal{A}$ fails to win in \tg{GAME.6}, fix $j = 1$: $M_{\mathrm{sm\text{-}tcr}}^{\mathcal{A}}$ outputs $(1, x_1)$ (guaranteed not to be a second preimage), and $M_{\mathrm{sm\text{-}dspr}}^{\mathcal{A}}$ outputs $(1, 1)$.
+  \item \textbf{Event $E_{\mathrm{wots}}$:} At some layer $\ell$ with $x_S \neq x_{\mathrm{can}}$ and some chain $c$ with $p_{\mathrm{cut}} \ge 1$, the verifier's state $x'$ at position $p_{\mathrm{cut}} - 1$ satisfies $F_{P, T_{p_{\mathrm{cut}}-1}}(x') = z_{p_{\mathrm{cut}}}$, where $z_{p_{\mathrm{cut}}} = F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1})$ for a freshly uniform, never-revealed $z_{p_{\mathrm{cut}}-1}$.
+  \item \textbf{Event $E_{\mathrm{fors}}$:} At some selected FORS leaf $(J^*, g)$ never opened by signing, the supplied secret $s'$ satisfies $F_{P, T_{J^*, g}}(s') = y_{J^*, g}$, where $y_{J^*, g} = F_{P, T_{J^*, g}}(s_{J^*, g})$ for a freshly uniform, never-opened $s_{J^*, g}$.
 \end{itemize}
 
-Now partition the probability space according to the preimage multiplicity $i = |F_{P, T_j}^{-1}(y_j)|$ of the selected index $j$ and whether $\mathcal{A}$ wins ($S_i$, probability $s_i$) or fails ($F_i$, probability $f_i$). Then $\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) = \sum_{i \ge 1} s_i$. Fix $P$, all other input samples, all simulation and adversary coins, and the image $y_j$. On any winning transcript selecting index $j$: (a) if $j$ is an unopened FORS leaf, replacing $x_j$ by any other member of the fiber $F_{P, T_j}^{-1}(y_j)$ leaves the entire transcript unchanged (including the fact that the leaf was never opened); (b) if $j$ is a WOTS cut predecessor, its cut $p_{\mathrm{cut}}$ was fixed by lower layers independently of $x_j$, and replacing $x_j$ within its fiber leaves the anchor $z_{p_{\mathrm{cut}}} = y_j$ and everything above it unchanged. Because witness selection never inspects $x_j$, the same transcript selects the exact same $(j, x')$ for all $i$ equally likely preimages in the fiber. Therefore $\Pr[x' = x_j \mid S_i] = 1/i$ and $\Pr[x' \neq x_j \mid S_i] = (i - 1)/i$ despite adaptive selection of $j$.
+We bound each event directly at factor 1:
 
-Consequently,
-\[
-\mathrm{Succ}^{\mathrm{sm\text{-}tcr}}_{F, q_3}(M_{\mathrm{sm\text{-}tcr}}^{\mathcal{A}}) = \sum_{i > 1} \frac{i - 1}{i} s_i,
-\]
-and for \tg{sm-dspr} (noting that guessing $b' = 1$ on failures contributes identically to $\mathrm{succ}$ and $\mathrm{triv}$),
-\[
-\mathrm{succ} = s_1 + \sum_{i > 1} \frac{i - 1}{i} s_i + \sum_{i > 1} f_i, \qquad
-\mathrm{triv} = \sum_{i > 1} s_i + \sum_{i > 1} f_i,
-\]
-yielding $\mathrm{Adv}^{\mathrm{sm\text{-}dspr}}_{F, q_3}(M_{\mathrm{sm\text{-}dspr}}^{\mathcal{A}}) \ge \mathrm{succ} - \mathrm{triv} = s_1 - \sum_{i > 1} \frac{1}{i} s_i$. Since $1 + \frac{1}{i} \le 3\cdot\frac{i - 1}{i}$ for every integer $i \ge 2$ (with equality at $i = 2$),
-\[
-\begin{aligned}
-\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A})
-&= s_1 + \sum_{i > 1} s_i
-= \left(s_1 - \sum_{i > 1} \frac{1}{i} s_i\right) + \sum_{i > 1} \left(1 + \frac{1}{i}\right) s_i \\
-&\le \mathrm{Adv}^{\mathrm{sm\text{-}dspr}}_{F, q_3}(M_{\mathrm{sm\text{-}dspr}}^{\mathcal{A}}) + 3\,\mathrm{Succ}^{\mathrm{sm\text{-}tcr}}_{F, q_3}(M_{\mathrm{sm\text{-}tcr}}^{\mathcal{A}}).
-\end{aligned}
-\]
-Combining Claims 1--7 completes the proof of Theorem 1. $\square$
+\begin{enumerate}
+  \item \textbf{Bounding $\Pr[E_{\mathrm{wots}}]$ via plain \tg{sm-ow} (no opening oracle):} Construct an \tg{sm-ow} adversary $M_{7a}^{\mathcal{A}}$ running in time $\xi_{7a} = \xi + \tau_{7a}$:
+  \par\noindent\quad$\cdot$\;In stage 1, submit all $q_{3,\mathrm{wots}}$ distinct Winternitz chain-step tweaks $T_{\ell, i, c, p} \in \mathcal{T}_F$ ($p \in [0, w-2]$). Receive $P \in \mathcal{P}$ and challenge images $\{y_{\ell, i, c, p}\}$.
+  \par\noindent\quad$\cdot$\;Sample all FORS leaf secrets $s_{J, g} \leftarrow_R \{0,1\}^n$ and address keys $K_J \leftarrow_R \{0,1\}^n$ locally, and build all FORS trees and commitments using $P$, obtaining every layer-0 canonical target and cut.
+  \par\noindent\quad$\cdot$\;Inductively for $\ell = 0, \dots, d-1$: knowing each layer-$\ell$ chain's canonical cut $p_{\mathrm{cut}}$, if $p_{\mathrm{cut}} = 0$ sample an independent uniform $z_0 \leftarrow_R \{0,1\}^n$ and compute the suffix $z_1, \dots, z_{63}$ via $P$; if $p_{\mathrm{cut}} \ge 1$ set $z_{p_{\mathrm{cut}}} := y_{\ell, i, c, p_{\mathrm{cut}}-1}$ directly from the \tg{sm-ow} challenge (discarding unused pre-cut challenges $p \neq p_{\mathrm{cut}} - 1$) and compute the suffix $z_{p_{\mathrm{cut}}+1}, \dots, z_{63}$ via $P$. Fold the 24 endpoints and climb the layer-$\ell$ Merkle trees via $P$ to obtain layer $\ell + 1$'s canonical targets.
+  \par\noindent\quad$\cdot$\;Run $\mathcal{A}(v)$ and answer every signing query using the locally generated FORS secrets and the stored cut anchors $z_{p_{\mathrm{cut}}}$ (no hidden preimage $u_{\ell, i, c, p}$ is ever needed!). The view of $\mathcal{A}$ matches \tg{GAME.6} identically.
+  \par\noindent\quad$\cdot$\;Whenever $(M^*, \sigma^*)$ wins \tg{GAME.6} and triggers $E_{\mathrm{wots}}$, extract the verifier's state $x'$ at position $p_{\mathrm{cut}} - 1$ and the index $j$ of tweak $T_{\ell, i, c, p_{\mathrm{cut}}-1}$, and output $(j, x')$. Since $F_{P, T_j}(x') = z_{p_{\mathrm{cut}}} = y_j$, $M_{7a}^{\mathcal{A}}$ wins \tg{sm-ow} with probability $\Pr[E_{\mathrm{wots}}]$.
+\end{enumerate}
+
+\begin{enumerate}
+  \item \textbf{Bounding $\Pr[E_{\mathrm{fors}}]$ via \tg{sm-ow-open}:} Construct an \tg{sm-ow-open} adversary $M_{7b}^{\mathcal{A}}$ running in time $\xi_{7b} = \xi + \tau_{7b}$:
+  \par\noindent\quad$\cdot$\;In stage 1, submit all $q_{3,\mathrm{fors}} = 2^h kt$ distinct FORS leaf tweaks $T_{J, g} \in \mathcal{T}_F$. Receive $P \in \mathcal{P}$, challenge images $\{y_{J, g}\}$, and oracle $\mathrm{Open}(\cdot)$ (budget $15 q_s$).
+  \par\noindent\quad$\cdot$\;Sample all address keys $K_J \leftarrow_R \{0,1\}^n$ locally; compute all FORS Merkle trees and commitments directly from $\{y_{J, g}\}$ using $P$; construct all five Winternitz layers locally according to \tg{GAME.6}'s distribution using $P$.
+  \par\noindent\quad$\cdot$\;Run $\mathcal{A}(v)$. On each signing query selecting 15 FORS leaves $(J_i, g_r)$, call $\mathrm{Open}(J_i, g_r)$ to obtain $s_{J_i, g_r}$ (caching exact replays and repeated leaf openings, so at most $15 q_s$ calls to $\mathrm{Open}$ are made) and complete the signature honestly. The view of $\mathcal{A}$ matches \tg{GAME.6} identically.
+  \par\noindent\quad$\cdot$\;Whenever $(M^*, \sigma^*)$ wins \tg{GAME.6} and triggers $E_{\mathrm{fors}}$, identify the unopened FORS leaf $(J^*, g)$ (never queried to $\mathrm{Open}$) and output $(j, s')$, where $j$ is the index of $T_{J^*, g}$ and $s'$ is the supplied secret. Since $j \notin S_{\mathrm{open}}$ and $F_{P, T_j}(s') = y_j$, $M_{7b}^{\mathcal{A}}$ wins \tg{sm-ow-open} with probability $\Pr[E_{\mathrm{fors}}]$.
+\end{enumerate}
+
+By a union bound, $\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) \le \Pr[E_{\mathrm{wots}}] + \Pr[E_{\mathrm{fors}}]$, proving Claim 7. Combining Claims 1--7 completes the proof of Theorem 1. $\square$
 
 
-\section{Generic Bounds and Direct Adaptive Classical ROM Proof}
+\section{Generic Bounds and Ideal Compression Function Analysis}
 
-We now mirror Section 5 of SPHINCS+ by stating one-sided generic upper bounds for the underlying properties in ideal models, and then give a direct adaptive classical random-oracle proof for BLINCS that removes both the virtual-tree setup overhead and the $d(w-2)$ \tg{sm-ud} factor.
+We now state one-sided generic upper bounds for the standard-model notions of Theorem 1, derive the exact-rational maximum-load occupancy bound, and prove a direct adaptive bound in the \textbf{ideal 64-byte BLAKE3 compression function model}---strictly weaker and closer to concrete BLAKE3 than modeling arbitrary-length keyed BLAKE3 as a monolithic variable-input-length random oracle.
 
 \subsection{Exact-Rational Maximum-Load Occupancy Bound}
 
 Consider $U$ independent keys and at most $n = q_s$ novel draws per key satisfying the \textbf{conditional routing premise}: conditional on the preceding history of novel draws, the probability that the next draw hits any fixed bottom address $J \in \{0,1\}^{42}$ is at most $\alpha$. Let $M_U$ be the maximum load over all $U \cdot 2^{42}$ bottom addresses.
 
-\emph{(Scope of $\alpha = 2^{-42}$.)} In live random-oracle signing histories, querying the same message $M$ under two distinct salt labels has conditional probability $2^{-\kappa} + (1 - 2^{-\kappa})2^{-42} > 2^{-42}$ of repeating the first address (via an accidental salt collision), and public prequeries can likewise introduce tiny coupling conflicts. In Theorem 2 below, the exact $\alpha = 2^{-42}$ occupancy bound is therefore applied strictly to the \textbf{iid padded novel-slot table}, after charging all salt-collision and programming conflicts separately in the $2^{-256}$ ledger.
+\emph{(Scope of $\alpha = 2^{-42}$.)} In live signing histories under an ideal hash, querying the same message $M$ under two distinct salt labels has conditional probability $2^{-\kappa} + (1 - 2^{-\kappa})2^{-42} > 2^{-42}$ of repeating the first address (via an accidental salt collision), and public prequeries can introduce coupling conflicts. In Theorem 2 below, the exact $\alpha = 2^{-42}$ occupancy bound is applied strictly to the \textbf{iid padded novel-slot table}, after charging all salt-collision and programming conflicts separately in the $2^{-256}$ ledger.
 
 When a bottom address has load $r$, each of its $k = 15$ FORS trees has at most $\min(r, t)$ opened leaves ($t = 4{,}096$). A fresh uniform subset selects independently across the 15 trees, so the probability of landing entirely inside the opened leaves at any bottom address is at most
 \[
@@ -383,11 +360,9 @@ $1$ & $2^{41}, 2^{42}, 2^{44}$ & $2^{-42}$ & 125.93, 120.91, 107.71 \\
 \end{table}
 
 
-Note that $B_{U,\alpha}$ bounds the \textbf{expected} maximum-load marked fraction over draws satisfying the conditional premise (not a worst-case ceiling on every individual transcript, and not a multi-user EU-CMA bound, which must also account for $\binom{U}{2}/2^{128}$ public-seed collisions).
+\subsection{One-Sided Generic Upper Bounds (No Unproven \tg{dspr} Conjecture)}
 
-\subsection{One-Sided Generic Upper Bounds}
-
-Modeling keyed BLAKE3 as a random oracle, the table below lists \textbf{one-sided} generic upper bounds on the security notions in Theorem 1 against $q$ classical or $Q$ quantum queries ($n = 128$, $\kappa = 256$), distinguishing the 256-bit-key secret \tg{PRF} from the salt collection \tg{PRF\_salt} (superscript \tg{(c)} denotes the conjectured quantum multi-target \tg{dspr} upper bound from SPHINCS+):
+In an ideal model for keyed single-compression $f_{\mathrm{B3}}$ ($n = 128$, $\kappa = 256$), every property in Theorem 1 has a \textbf{proved} one-sided generic upper bound against $q$ classical or $Q$ quantum queries (no unproven quantum \tg{dspr} conjecture remains):
 
 \begin{table}[H]
 \centering
@@ -396,44 +371,63 @@ Modeling keyed BLAKE3 as a random oracle, the table below lists \textbf{one-side
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\textwidth}{@{}l Y Y Y Y Y Y@{}}
 \toprule
-\textbf{Model} & \textbf{\tg{PRF} ($\kappa$-bit key)} & \textbf{\tg{PRF\_salt} ($q_s$ keys)} & \textbf{\tg{sm-tcr} / \tg{sm-ud}} & \textbf{\tg{sm-dspr}} & \textbf{\tg{m-etcr}} & \textbf{\tg{u-tsr} (static bg.)} \\
+\textbf{Model} & \textbf{\tg{PRF} ($\kappa$-bit key)} & \textbf{\tg{PRF\_salt} ($q_s$ keys)} & \textbf{\tg{sm-tcr} / \tg{sm-ud}} & \textbf{\tg{sm-ow} / \tg{sm-ow-open}} & \textbf{\tg{m-etcr}} & \textbf{\tg{u-tsr} (static bg.)} \\
 \midrule
-Classical ($q$) & $\le q/2^\kappa$ & $\le q_s q/2^\kappa$ & $O\bigl((q + 1)/2^n\bigr)$ & $0$ for small $q$ (*); $O(q/2^n)$ & $O\bigl((q + 1) q_s / 2^\kappa\bigr)$ & $\le (q + 1)\, B_{1, 2^{-42}}$ \\
-Quantum ($Q$) & $O\bigl((Q+1)^2/2^\kappa\bigr)$ & $O\bigl(q_s (Q+1)^2/2^\kappa\bigr)$ & $O\bigl((Q + 1)^2 / 2^n\bigr)$ & $O\bigl((Q + 1)^2 / 2^n\bigr)^{(c)}$ & $O\bigl((Q + 1)^2 q_s / 2^\kappa\bigr)$ & $\le \min\bigl\{1,\; (2Q + 1)^2 B_{1, 2^{-42}}\bigr\}$ \\
+Classical ($q$) & $\le q/2^\kappa$ & $\le q_s q/2^\kappa$ & $O\bigl((q + 1)/2^n\bigr)$ & $O\bigl((q + 1)/2^n\bigr)$ & $O\bigl((q + 1) q_s / 2^\kappa\bigr)$ & $\le (q + 1)\, B_{1, 2^{-42}}$ \\
+Quantum ($Q$) & $O\bigl((Q+1)^2/2^\kappa\bigr)$ & $O\bigl(q_s (Q+1)^2/2^\kappa\bigr)$ & $O\bigl((Q + 1)^2 / 2^n\bigr)$ & $O\bigl((Q + 1)^2 / 2^n\bigr)$ & $O\bigl((Q + 1)^2 q_s / 2^\kappa\bigr)$ & $\le \min\bigl\{1,\; (2Q + 1)^2 B_{1, 2^{-42}}\bigr\}$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 
-(*) In Definition 5 under an ideal classical random function ($N = 2^n$), after observing $r_j \le q + 1$ distinct inputs at target tweak $T_j$ without seeing a second preimage, the conditional singleton probability is $(1 - 1/N)^{N - r_j} < 1/2$ for all small $q$, so always guessing $b' = 1$ is optimal and $\mathrm{Adv}^{\mathrm{sm\text{-}dspr}}$ is identically zero on every transcript.
+\emph{(Note: For \tg{sm-ow-open}, because inputs $x_1, \dots, x_p$ are independent and tweaks $T_i$ are distinct, opening $x_i$ for $i \in S_{\mathrm{open}}$ reveals zero information about $x_j$ for any $j \notin S_{\mathrm{open}}$ in the ideal model; thus its classical and quantum multi-target search bounds match plain \tg{sm-ow}, $O((q+1)/2^n)$ classically and $O((Q+1)^2/2^n)$ quantumly via Zhandry / Hülsing--Rijneveld--Song.)}
 
-\subsection{Direct Adaptive Classical Random-Oracle Bound}
+\subsection{Direct Adaptive Proof in the Ideal 64-Byte BLAKE3 Compression Function Model}
 
-In the single-oracle classical ROM---where all twelve domains of Construction 1 are realized by a single random oracle $\mathcal{O} : \{0,1\}^{256} \times \{0,1\}^* \to \{0,1\}^{256}$---we bypass both the $O(2^{59})$ virtual-tree setup of Claims 5--7 and the $d(w - 2) = 310$ \tg{sm-ud} factor of Claim 6, obtaining a tight, explicit bound directly.
-
-Let $V_\ell = \sum_{c=0}^{23} v_c \in [63, 1386]$ be the verifier's Winternitz chain-step sum at layer $\ell$. During verification of any candidate forgery $(M^*, \sigma^*)$, the total number of public 128-bit calls (\tg{06}--\tg{0A}) is bounded independently of $|M^*|$ by
+Rather than modeling arbitrary-length keyed BLAKE3 as a monolithic variable-input-length random oracle, we model only BLAKE3's \textbf{fixed-input 64-byte compression function}
 \[
-C_{128} = 15(1 + 12) + 15 + 5\cdot 23 + 42 + 5\cdot 1386 = 367 + 6930 = 7{,}297.
+f_{\mathrm{B3}} : \{0,1\}^{256} \times \{0,1\}^{512} \times \{0,1\}^{64} \times \{0,\dots,64\} \times \{0,1\}^8 \to \{0,1\}^{256}
+\]
+as a random function. Under Construction 1, the adversary receives direct query access to $f_{\mathrm{B3}}(h, m, t, b, d)$ on arbitrary chaining values, blocks, chunk counters, lengths, and flags---exposing BLAKE3's actual internal block and binary tree structure.
+
+Let $V_\ell = \sum_{c=0}^{23} v_c \in [63, 1386]$ be the verifier's Winternitz chain-step sum at layer $\ell$, so verification makes at most $C_{128} = 367 + 5 \cdot 1386 = 7{,}297$ public 128-bit single-compression calls (\tg{06}--\tg{0A}), independent of $|M^*|$. Let $q_c$ be the number of direct compression-function queries to $f_{\mathrm{B3}}$ made by $\mathcal{A}$, and let $\sigma = q_c + \sigma_{\mathrm{hon}}$ be the total number of $f_{\mathrm{B3}}$ compression evaluations across the entire experiment (including all internal compressions executed by \tg{KeyGen}, the $n = q_s$ signing queries, and final verification).
+
+\textbf{Theorem 2 (Direct adaptive classical bound in the ideal $f_{\mathrm{B3}}$ model).} Model BLAKE3's 64-byte compression function $f_{\mathrm{B3}}$ as a random function. For any classical adversary $\mathcal{A}$ making at most $n = q_s \le 2^{40}$ adaptive signing queries (with arbitrary public-history-chosen, frozen, or repeating \tg{opt\_rand}) and at most $q_c$ direct queries to $f_{\mathrm{B3}}$ (total compression evaluations $\sigma = q_c + \sigma_{\mathrm{hon}}$),
+\[
+\begin{aligned}\mathrm{Adv}^{\mathrm{eu\text{-}cma}}_{f_{\mathrm{B3}}}(\mathcal{A}) \;\le\;&
+  (q_c + 1)\, B_{1, 2^{-42}}
+  + \frac{3 q_c + C_{128} + 135}{2^{128}}
+  \\ &+ \frac{6 n q_c + 4 q_c + 3 n^2 + 6 n + 5 + \binom{\sigma}{2} + (2n + 1) q_c}{2^{256}}.\end{aligned}
 \]
 
-\textbf{Theorem 2 (Direct single-key adaptive classical ROM bound).} Model keyed BLAKE3 as a single random oracle $\mathcal{O} : \{0,1\}^{256} \times \{0,1\}^* \to \{0,1\}^{256}$. For any classical adversary $\mathcal{A}$ making at most $n = q_s \le 2^{40}$ adaptive signing queries (with arbitrary public-history-chosen, frozen, or repeating \tg{opt\_rand}) and at most $h = q_h$ direct whole-hash oracle queries,
-\[
-\mathrm{Adv}^{\mathrm{eu\text{-}cma}}_{\mathrm{ROM}}(\mathcal{A}) \;\le\;
-  (h + 1)\, B_{1, 2^{-42}}
-  + \frac{3h + C_{128} + 135}{2^{128}}
-  + \frac{6nh + 4h + 3n^2 + 6n + 5}{2^{256}}.
-\]
+\emph{Proof.} The proof proceeds in two clean stages: first lifting $f_{\mathrm{B3}}$ to a keyed variable-input-length random oracle $\mathcal{O}$ via BLAKE3's binary tree-hashing indifferentiability, and then applying our five-step adaptive single-oracle bound.
 
-\emph{Proof sketch (five modular steps).}
+\textbf{Stage A (From ideal $f_{\mathrm{B3}}$ to keyed VIL oracle $\mathcal{O}$).} Consider how Construction 1 invokes $f_{\mathrm{B3}}$:
+\begin{itemize}
+  \item All nine fixed-input domains (\tg{01}, \tg{02}, \tg{04}--\tg{0A}) call $f_{\mathrm{B3}}(K, \mathrm{pad}(I), 0, |I|, 27)$ once (\tg{ROOT = 1}, \tg{CHUNK\_START = CHUNK\_END = KEYED\_HASH = 1}).
+  \item \tg{KDF\_SALT} (96 bytes) makes two calls under secret $S$: block 0 with flag \tg{17} (\tg{CHUNK\_START | KEYED\_HASH}, \tg{ROOT = 0}) yielding a hidden 256-bit intermediate chaining value $h_1$, and block 1 with flag \tg{26} (\tg{CHUNK\_END | ROOT | KEYED\_HASH}) on $h_1$.
+  \item Raw-message \tg{H\_SALT} (under $K_{\mathrm{salt}}$) and \tg{H\_MSG} (under $K_1$) execute BLAKE3's keyed binary Merkle-tree mode (\tg{KEYED\_HASH} set on every block and parent node; chunk blocks with \tg{ROOT = 0}, parent nodes with flag \tg{20} or root flag \tg{28}, single-chunk multi-block roots with flag \tg{26}, and single-block $|M| \le 64$ calls with flag \tg{27}).
+\end{itemize}
+
+By Bertoni, Daemen, Peeters, and Van Assche (IJIS 2014, verified for BLAKE3's tree mode in Section 5.1 of the BLAKE3 specification), BLAKE3's keyed mode satisfies \textbf{tree-decodability}, \textbf{message-completeness}, and \textbf{final-node separation}: the root flag (\tg{ROOT = 1}) appears exclusively at the final compression of a hash evaluation, every chunk length $b$, chunk counter $t$, and \tg{PARENT} / \tg{CHUNK\_START} / \tg{CHUNK\_END} flag encodes the tree geometry unambiguously, and no internal non-root compression can alias a root compression. Build the standard BDPA indifferentiability simulator $\mathcal{S}^{\mathcal{O}}$ answering direct $f_{\mathrm{B3}}(h, m, t, b, d)$ queries:
+\begin{itemize}
+  \item For any non-root query (\tg{ROOT = 0}), return a lazily sampled uniform 256-bit string and record the tree edge $(h, m, t, b, d) \mapsto h_{\mathrm{out}}$.
+  \item For any root query (\tg{ROOT = 1} with \tg{KEYED\_HASH = 1}), trace backward through recorded non-root edges to check whether the query decodes uniquely to a complete valid BLAKE3 keyed tree for some $(K, I)$ (for flag \tg{27} and $t = 0$, this decodes immediately to the single-block message $I = m[0:b)$ under key $K = h$). If it decodes uniquely, query $\mathcal{O}(K, I)$ (at most one query to $\mathcal{O}$ per direct query to $f_{\mathrm{B3}}$, so $q_h \le q_c$) and return the result; otherwise return a lazily sampled uniform 256-bit string.
+\end{itemize}
+
+The simulation deviates from the real ideal-$f_{\mathrm{B3}}$ experiment only if: (i) two distinct compression calls across the $\sigma$ total evaluations produce an internal 256-bit chaining-value collision (or an internal non-root output hits a root/key chaining value), probability at most $\binom{\sigma}{2} / 2^{256}$; or (ii) a direct adversary query guesses one of the at most $n$ hidden \tg{KDF\_SALT} intermediate chaining values $h_1$ or secret \tg{KDF\_SALT} / \tg{H\_SALT} keys before exposure, bounded conservatively by $(2n + 1) q_c / 2^{256}$ (including the \tg{KDF\_SALT} hidden block-1 state).
+
+\textbf{Stage B (Adaptive single-oracle bound on $\mathcal{O}$ with $h \le q_c$).} Conditioned on no Stage-A deviation, $\mathcal{A}$ interacts with a single keyed VIL random oracle $\mathcal{O}$ via at most $q_h \le q_c$ direct queries and $n = q_s$ adaptive signing queries:
 \begin{enumerate}
-  \item \textbf{Typed oracle separation and coupling:} Separate $\mathcal{O}$ into six independent lazy roles: secret tags (\tg{01}--\tg{03}), raw salt by \tg{opt\_rand} identity, public derivation (\tg{04}), one shared raw message table indexed by actual \tg{(K\_1, M)}, public subset (\tg{05}), and public trees (\tg{06}--\tg{0A}). An exact-byte dispatcher routes each direct query \tg{(K, I)} once: validly serialized public tags go to their roles (distinct tags cannot alias even if $v = P$ when $\mathrm{PK.root} = 0^n$; noncanonical encodings are rejected as unrecognized), secret-key hits stop coupling, and all other inputs share the consistent raw table with memoized high halves for truncated outputs. Accounting for seed-equals-public-key ($2$), direct hidden-key guesses ($(n+1)h$), new salt-identity collisions ($3n + \binom{n}{2}$), and derived message-key collisions tested at creation of the later key across honest signing, direct derivation, and final verification ($(h+n+1)(n+3)$) yields a coupling cost of $(2nh + 4h + \tfrac{3}{2}n^2 + \tfrac{13}{2}n + 5)/2^{256}$.
-  \item \textbf{Addressed merges (no virtual-tree setup loss):} Generate the honest public graph topologically, assigning an independent uniform 128-bit label $y_t$ at each tweak $t$ on its honest payload $a_t$, and an independent background table on all $a \neq a_t$. Even revealing the entire honest fixture for this comparison, each direct query or final-verifier call on $a \neq a_t$ specifies one tweak and hits $y_t$ with probability $2^{-128}$, costing at most $(h + C_{128})/2^{128}$.
-  \item \textbf{Hidden states below the disclosure boundary:} In separate comparison games keeping the fixture hidden (while honest internal signing and self-checks continue to read the honest fixture), sample unopened FORS secrets independently of their labels, and sample Winternitz strict-prefix states $z_0, \dots, z_{p_{\mathrm{cut}}-1}$ independently of the cut anchor $z_{p_{\mathrm{cut}}}$ (building suffixes and higher roots upward from anchors, so higher cuts do not depend on omitted strict prefixes). Answer external queries on unopened FORS leaves and strict-prefix positions from background and silently flag exact guesses. Counting $h$ direct queries plus $15$ final FORS secrets and $5 \cdot 24 = 120$ final chain starts yields $(2h + 135)/2^{128}$ (any verifier walk touching a strict prefix \emph{after} its start already triggered a chain merge in step 2).
-  \item \textbf{Padded novel-slot table, coverage, and message targets:} Pre-sample $n$ independent uniform pairs $(\widetilde{\mu}_i, \widetilde{X}_i)$ defining envelopes $\overline{C}_r(j)$ across all $n$ slots (including unused slots). Exact \tg{(opt\_rand, M)} replays consume no slot; each novel signing query programs $(d_i, M_i) \mapsto \widetilde{\mu}_i$ and $(\widetilde{J}_i, K_{\widetilde{J}_i}, \widetilde{\mu}_i) \mapsto \widetilde{X}_i$ unless a salt repeat ($\binom{n}{2}$), prior derivation query ($nh$), message-key conflict ($nh + \binom{n}{2}$), or subset-digest conflict ($nh + \binom{n}{2}$) occurs---total programming cost $(3nh + 3\binom{n}{2})/2^{256}$. Fixing the unconditioned iid padded table (for which $\alpha = 2^{-42}$ holds exactly), every first background subset evaluation hits its envelope with probability at most $p(\widetilde{M})$ regardless of whether it preceded the signing queries or the message query (costing $(h+1)B_{1,2^{-42}}$ after averaging), and every first background message evaluation on fresh $M^*$ hits a padded digest with probability at most $n/2^{256}$ (costing $(h+1)n/2^{256}$).
-  \item \textbf{Combining terms:} Summing the coupling ($2nh + 4h + \tfrac{3}{2}n^2 + \tfrac{13}{2}n + 5$), programming ($3nh + \tfrac{3}{2}n^2 - \tfrac{3}{2}n$), and message-target ($(h+1)n$) numerators gives exactly $6nh + 4h + 3n^2 + 6n + 5$ over $2^{256}$; adding steps 2--4 gives Theorem 2. $\square$
+  \item \emph{Typed separation \& coupling:} Partition $\mathcal{O}$ into six lazy roles---secret tags (\tg{01}--\tg{03}), raw salt by \tg{opt\_rand} identity, public derivation (\tg{04}), one shared raw message table indexed by actual \tg{(K\_1, M)}, public subset (\tg{05}), and public trees (\tg{06}--\tg{0A})---dispatched via an exact-byte parser (rejecting noncanonical encodings; distinct tags cannot alias even if $v = P$ when $\mathrm{PK.root} = 0^n$). Coupling costs $(2n q_c + 4 q_c + \tfrac{3}{2} n^2 + \tfrac{13}{2} n + 5) / 2^{256}$.
+  \item \emph{Addressed merges:} Construct the honest public graph topologically with independent uniform 128-bit labels on honest payloads and independent background off-payload. Even revealing the fixture for this comparison, each direct or final-verifier off-payload call targets one tweak, costing at most $(q_c + C_{128}) / 2^{128}$.
+  \item \emph{Hidden states below the disclosure boundary:} In separate comparisons keeping the fixture hidden (while honest internal signing and self-checks read the honest fixture), sample unopened FORS secrets independently of their labels and sample strict-prefix Winternitz states $z_0, \dots, z_{p_{\mathrm{cut}}-1}$ independently of cut anchors $z_{p_{\mathrm{cut}}}$ (so higher cuts do not depend on omitted strict prefixes). Silently flagging external guesses across $q_c$ direct queries, $15$ final FORS secrets, and $5 \cdot 24 = 120$ final chain starts costs at most $(2 q_c + 135) / 2^{128}$.
+  \item \emph{Padded novel-slot table, coverage, and message targets:} Pre-sample $n$ iid uniform pairs $(\widetilde{\mu}_i, \widetilde{X}_i)$ (for which $\alpha = 2^{-42}$ holds exactly) defining opening envelopes across all $n$ slots. Replays consume no slot; novel signing pairs program $(d_i, M_i) \mapsto \widetilde{\mu}_i$ and $(\widetilde{J}_i, K_{\widetilde{J}_i}, \widetilde{\mu}_i) \mapsto \widetilde{X}_i$ up to programming conflicts costing $(3n q_c + 3\binom{n}{2}) / 2^{256}$. Fixing the unconditioned padded table, every first background subset evaluation hits its envelope with probability at most $p(\widetilde{M})$ regardless of query order (costing $(q_c + 1) B_{1, 2^{-42}}$ after averaging), and every first background message evaluation on fresh $M^*$ hits a padded digest with probability at most $n / 2^{256}$ (costing $(q_c + 1) n / 2^{256}$).
 \end{enumerate}
 
-\emph{Numerical illustration.} At $n = 2^{40}$ signatures and $h = 2^{64}$ direct whole-hash queries, the leading term of Theorem 2 is $(3 + 2^{-2.04})\,2^{-64} \approx 2^{-62.30}$, while the fixed 128-bit term is $7{,}432/2^{128}$ and the 256-bit term is negligible.
+Summing Stage A and Stage B yields Theorem 2. $\square$
+
+\emph{Numerical illustration.} At $n = 2^{40}$ signatures and $q_c = 2^{64}$ direct compression-function queries (with $\sigma_{\mathrm{hon}} \approx 2^{60}$ honest signing compressions on 64-byte messages, so $\sigma \approx 2^{64}$), the leading term of Theorem 2 is $(3 + 2^{-2.04})\,2^{-64} \approx 2^{-62.30}$, the fixed 128-bit term is $7{,}432 / 2^{128}$, and the entire 256-bit term---including the $\binom{\sigma}{2}/2^{256} \approx 2^{-129}$ internal chaining-value collision term---is negligible.
 
 \subsection{Static Quantum Subset-Search Bound and Open Quantum Questions}
 
@@ -444,7 +438,7 @@ C_{128} = 15(1 + 12) + 15 + 5\cdot 23 + 42 + 5\cdot 1386 = 367 + 6930 = 7{,}297.
 
 \emph{Proof.} Condition on the classical transcript $T$, fixing $p_* = p(M_U)$ for $T$. If $p_* = 1$ the claim is trivial. Otherwise, for each fresh input $x$ at $(u, j)$, let $p_x \le p_*$ be the density of outputs landing in $\prod_{r=0}^{14} C_r(u, j)$. Sample independent $b_x \sim \mathrm{Bernoulli}(p_x)$ and independent unmarked $G(x)$; set $H(x) = G(x)$ if $b_x = 0$, and sample $H(x)$ uniformly from marked outputs if $b_x = 1$. Then $H$ has the exact random-function law and $G$ is independent of $\{b_x\}$ given $T$. Purifying the $Q$-query computation and telescoping one query at a time against the baseline $G$-computation (whose squared query amplitudes $w_x$ are independent of $\{b_x\}$ given $T, G$) gives squared single-step change at most $4\sum_x w_x b_x$, whose conditional expectation is at most $4p_*$. By Cauchy--Schwarz, $\mathbb{E}\bigl\||\psi_Q^H\rangle - |\psi_Q^G\rangle\bigr\|^2 \le 4Q^2 p_*$. Since the baseline state succeeds against $\{b_x\}$ with probability at most $p_*$, projecting onto marked outputs and applying the root-mean-square triangle inequality yields conditional success probability at most $(\sqrt{p_*} + 2Q\sqrt{p_*})^2 = (2Q + 1)^2 p_*$. Averaging over $T$ at the end and substituting $\mathbb{E}[p_*] \le B_{U,\alpha}$ completes the proof. $\square$
 
-At $n = 2^{40}, \alpha = 2^{-42}$, $(2Q + 1)^2 B_{U,\alpha}$ reaches unity at $2Q + 1 \approx 2^{65.02}$ for $U = 1$ and $2^{59.425}$ for $U = 2^{40}$. Extending Theorem 2 and Proposition 3 to a full \textbf{adaptive QROM} EU-CMA proof (where quantum queries are interleaved with adaptive classical signing queries) and to \textbf{multi-user EU-CMA} (accounting for cross-user raw keys and $\binom{U}{2}/2^{128}$ public-seed collisions) remains open.
+At $n = 2^{40}, \alpha = 2^{-42}$, $(2Q + 1)^2 B_{U,\alpha}$ reaches unity at $2Q + 1 \approx 2^{65.02}$ for $U = 1$ and $2^{59.425}$ for $U = 2^{40}$. Extending Theorem 2 and Proposition 3 to a full \textbf{adaptive QROM} EU-CMA proof (with quantum superposition access to $f_{\mathrm{B3}}$ interleaved with adaptive classical signing queries) and to \textbf{multi-user EU-CMA} (accounting for cross-user raw keys and $\binom{U}{2}/2^{128}$ public-seed collisions) remains open.
 
 
 \section*{References}
@@ -453,8 +447,9 @@ At $n = 2^{40}, \alpha = 2^{-42}$, $(2Q + 1)^2 B_{U,\alpha}$ reaches unity at $2
   \item D. J. Bernstein, A. Hülsing, S. Kölbl, R. Niederhagen, J. Rijneveld, and P. Schwabe. \emph{The SPHINCS+ Signature Framework}. CCS 2019 (full version: \url{https://sphincs.org/data/sphincs+-paper.pdf}).
   \item A. Hülsing and M. Kudinov. \emph{Recovering the Tight Security Proof of SPHINCS+}. ASIACRYPT 2022.
   \item A. Hülsing, J. Rijneveld, and F. Song. \emph{Mitigating Multi-target Attacks in Hash-Based Signatures}. PKC 2016.
+  \item G. Bertoni, J. Daemen, M. Peeters, and G. Van Assche. \emph{Sufficient Conditions for Sound Tree and Sequential Hashing Modes}. International Journal of Information Security, 13(4):335--353, 2014.
+  \item J. O'Connor, J.-P. Aumasson, S. Neves, and Z. Wilcox-O'Hearn. \emph{BLAKE3: One Function, Fast Everywhere}. 2021 specification (Section 5.1, Tree Hashing Indifferentiability).
   \item D. J. Bernstein, D. Hopwood, A. Hülsing, T. Lange, R. Niederhagen, L. Papachristodoulou, M. Schneider, P. Schwabe, and Z. Wilcox-O'Hearn. \emph{SPHINCS: Practical Stateless Hash-Based Signatures}. EUROCRYPT 2015.
   \item C. H. Bennett, E. Bernstein, G. Brassard, and U. Vazirani. \emph{Strengths and Weaknesses of Quantum Computing}. SIAM Journal on Computing, 26(5):1510--1523, 1997.
-  \item J. O'Connor, J.-P. Aumasson, S. Neves, and Z. Wilcox-O'Hearn. \emph{BLAKE3: One Function, Fast Everywhere}. 2021 specification.
 \end{itemize}
 \end{document}
