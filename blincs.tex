@@ -208,32 +208,40 @@ All five public 128-bit domains use one compression, counter zero, flags \tg{CHU
   tree/.style={box, fill=sagetint, draw=sage!85},
   arr/.style={->, thick, draw=ink!75}
 ]
+% Row 1: Secret signer derivation
 \node[sec, minimum width=26mm] (ksalt) {\textbf{KDF\_SALT} (\tg{03})\\[-1pt]\tiny $S$; $v$, \tg{opt\_rand}(32) (96\,B, 2c)};
 \node[sec, right=5.5mm of ksalt, minimum width=22mm] (hsalt) {\textbf{H\_SALT}\\[-1pt]\tiny $K_{\mathrm{salt}}$; raw $M$};
 \node[box, fill=white, draw=accent, thick, right=5mm of hsalt, minimum width=18mm] (Rbox) {\textbf{$R$ (32\,B)}\\[-1pt]\tiny wire $[0,32)$};
-\node[sec, right=5mm of Rbox, minimum width=27mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny $S$; $J \!\to\! K_J$ (16\,B)};
+\node[sec, right=7mm of Rbox, minimum width=27mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny $S$; $J \!\to\! K_J$ (16\,B)};
 
 \draw[arr] (ksalt) -- node[above]{\tiny $K_{\mathrm{salt}}$} (hsalt);
 \draw[arr] (hsalt) -- (Rbox);
 
-\node[pub, below=8.5mm of ksalt, xshift=3mm, minimum width=26mm] (kmsg) {\textbf{KDF\_MSG} (\tg{04})\\[-1pt]\tiny $v$; $R$ (40\,B, 1c)};
+% Row 2: One-pass streaming verifier preamble
+\node[pub, below=9.5mm of ksalt, xshift=3mm, minimum width=26mm] (kmsg) {\textbf{KDF\_MSG} (\tg{04})\\[-1pt]\tiny $v$; $R$ (40\,B, 1c)};
 \node[pub, right=6mm of kmsg, minimum width=27mm] (hmsg) {\textbf{H\_MSG} (1-pass)\\[-1pt]\tiny $K_1$; stream raw $M$};
-\node[pub, right=7mm of hmsg, minimum width=36mm] (hsub) {\textbf{H\_SUBSET} (\tg{05})\\[-1pt]\tiny $v$; $J, K_J, \mu$ (60\,B, 1c)};
+\node[pub, right=8.5mm of hmsg, minimum width=36mm] (hsub) {\textbf{H\_SUBSET} (\tg{05})\\[-1pt]\tiny $v$; $J, K_J, \mu$ (60\,B, 1c)};
 
-\draw[arr, accent] (Rbox.south) -- ++(0,-3.2mm) -| (kmsg.north);
+\draw[arr, accent] (Rbox.south) -- ++(0,-3.5mm) -| (kmsg.north);
 \draw[arr] (kmsg) -- node[above]{\tiny $K_1$} (hmsg);
 \draw[arr] (hmsg) -- node[above]{\tiny $\mu, J$} (hsub);
-\draw[arr, accent] (prfk.south) -- ++(0,-3.2mm) -| ([xshift=7mm]hsub.north);
+% J feeds PRF_KEY (signer)
+\draw[arr, link, densely dashed] ([xshift=6mm]hmsg.north) -- ++(0,3.2mm) -| node[pos=0.25,above]{\tiny $J$} ([xshift=-6mm]prfk.south);
+% K_J feeds H_SUBSET
+\draw[arr, accent] ([xshift=4mm]prfk.south) -- ++(0,-3.5mm) -| node[pos=0.75,right]{\tiny $K_J$} ([xshift=8mm]hsub.north);
 
 \node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=1.8pt, font=\tiny\bfseries,
-      text=accent, below=1.6mm of hsub, xshift=7mm] (nore) {$R$ excluded from \tg{H\_SUBSET}};
+      text=accent, below=1.8mm of hsub, xshift=8mm] (nore) {$R$ excluded from \tg{H\_SUBSET}};
 
-\node[tree, below=13mm of kmsg, xshift=-3mm, minimum width=24mm] (fors) {\textbf{FORS} $15\!\times\!2^{12}$\\[-1pt]\tiny \tg{06} leaf + 12 \tg{09}};
-\node[tree, right=9.5mm of fors, minimum width=25mm] (comm) {\textbf{H\_COMMIT} (\tg{0A})\\[-1pt]\tiny 16-leaf binary fold};
+% Row 3: Single-compression public tree recovery
+\node[tree, below=15mm of kmsg, xshift=-3mm, minimum width=24mm] (fors) {\textbf{FORS} $15\!\times\!2^{12}$\\[-1pt]\tiny \tg{06} leaf + 12 \tg{09}};
+\node[tree, right=9.5mm of fors, minimum width=27mm] (comm) {\textbf{H\_COMMIT} (\tg{0A})\\[-1pt]\tiny $(K_J, \mathrm{root}_{0..14})$};
 \node[tree, right=7.5mm of comm, minimum width=29mm] (ht) {\textbf{5-Layer HT} $[7^4,14]$\\[-1pt]\tiny W64 \tg{07}, \tg{08}, \tg{09}};
 \node[box, fill=white, draw=sage, thick, right=5.5mm of ht, minimum width=18mm] (acc) {\textbf{Accept?}\\[-1pt]\tiny $\mathrm{val}\stackrel{?}{=}\mathrm{root}$};
 
-\draw[arr] ([xshift=-12mm]hsub.south) -- ++(0,-5.8mm) -| node[pos=0.25,above]{\tiny $X \to 15\times 12$-b} (fors.north);
+\draw[arr] ([xshift=-12mm]hsub.south) -- ++(0,-6.5mm) -| node[pos=0.25,above]{\tiny $X \to 15\times 12$-b} (fors.north);
+% K_J also feeds H_COMMIT leaf 0 (central to Theorem 1!)
+\draw[arr, accent, densely dotted] ([xshift=-2mm]hsub.south) -- ++(0,-9.5mm) -| node[pos=0.28,below]{\tiny $K_J$ (leaf 0)} (comm.north);
 \draw[arr] (fors) -- node[above]{\tiny $\mathrm{root}_{0..14}$} (comm);
 \draw[arr] (comm) -- node[above]{\tiny $\mathrm{val}_0$} (ht);
 \draw[arr] (ht) -- (acc);
@@ -247,7 +255,7 @@ All five public 128-bit domains use one compression, counter zero, flags \tg{CHU
 \end{scope}
 \end{tikzpicture}%
 }
-\caption{BLINCS dataflow from salt derivation to root check. The signer executes the top secret row plus the verifier path (with mandatory verify-after-sign); the verifier executes only the dashed region in a single sequential pass over $M$ and $\sigma$.}
+\caption{BLINCS dataflow from salt derivation to root check. The signer executes the top secret row plus the verifier path (with mandatory verify-after-sign); $J$ feeds \tg{PRF\_KEY} to derive $K_J$, and $K_J$ enters both \tg{H\_SUBSET} and leaf~0 of \tg{H\_COMMIT\_NODE}.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -312,137 +320,6 @@ For a uniform target the first 21 digits are independent uniform six-bit digits 
 \setlength{\tabcolsep}{3.5pt}
 \renewcommand{\arraystretch}{1.14}
 \begin{tabularx}{\textwidth}{@{}Y Y@{}}
-\toprule
-\textbf{Signature interval, half-open} & \textbf{Contents} \\
-\midrule
-$[0,32)$ & $R$ \\
-$[32,48)$ & $K_J$ \\
-$[48,3168)$ & Fifteen records, each a 16-byte forest secret followed by twelve 16-byte siblings \\
-$[3168,5152)$ & Layers 0--3, each a 384-byte Winternitz signature immediately followed by a 112-byte path \\
-$[5152,5760)$ & Layer 4, a 384-byte Winternitz signature followed by a 224-byte path \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-
-There are no padding bits or optional fields.
-
-
-\begin{figure}[tbp]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-  >=Stealth, font=\scriptsize,
-  box/.style={draw=ink!70, rounded corners=2pt, inner sep=3.2pt, align=center, minimum height=7mm},
-  sec/.style={box, fill=tint, draw=accent!80},
-  pub/.style={box, fill=slatetint, draw=link!80},
-  tree/.style={box, fill=sagetint, draw=sage!85},
-  arr/.style={->, thick, draw=ink!75}
-]
-\node[sec, minimum width=26mm] (ksalt) {\textbf{KDF\_SALT} (\tg{03})\\[-1pt]\tiny $S$; $v$, \tg{opt\_rand}(32) (96\,B, 2c)};
-\node[sec, right=5.5mm of ksalt, minimum width=22mm] (hsalt) {\textbf{H\_SALT}\\[-1pt]\tiny $K_{\mathrm{salt}}$; raw $M$};
-\node[box, fill=white, draw=accent, thick, right=5mm of hsalt, minimum width=18mm] (Rbox) {\textbf{$R$ (32\,B)}\\[-1pt]\tiny wire $[0,32)$};
-\node[sec, right=5mm of Rbox, minimum width=27mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny $S$; $J \!\to\! K_J$ (16\,B)};
-
-\draw[arr] (ksalt) -- node[above]{\tiny $K_{\mathrm{salt}}$} (hsalt);
-\draw[arr] (hsalt) -- (Rbox);
-
-\node[pub, below=8.5mm of ksalt, xshift=3mm, minimum width=26mm] (kmsg) {\textbf{KDF\_MSG} (\tg{04})\\[-1pt]\tiny $v$; $R$ (40\,B, 1c)};
-\node[pub, right=6mm of kmsg, minimum width=27mm] (hmsg) {\textbf{H\_MSG} (1-pass)\\[-1pt]\tiny $K_1$; stream raw $M$};
-\node[pub, right=7mm of hmsg, minimum width=36mm] (hsub) {\textbf{H\_SUBSET} (\tg{05})\\[-1pt]\tiny $v$; $J, K_J, \mu$ (60\,B, 1c)};
-
-\draw[arr, accent] (Rbox.south) -- ++(0,-3.2mm) -| (kmsg.north);
-\draw[arr] (kmsg) -- node[above]{\tiny $K_1$} (hmsg);
-\draw[arr] (hmsg) -- node[above]{\tiny $\mu, J$} (hsub);
-\draw[arr, accent] (prfk.south) -- ++(0,-3.2mm) -| ([xshift=7mm]hsub.north);
-
-\node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=1.8pt, font=\tiny\bfseries,
-      text=accent, below=1.6mm of hsub, xshift=7mm] (nore) {$R$ excluded from \tg{H\_SUBSET}};
-
-\node[tree, below=13mm of kmsg, xshift=-3mm, minimum width=24mm] (fors) {\textbf{FORS} $15\!\times\!2^{12}$\\[-1pt]\tiny \tg{06} leaf + 12 \tg{09}};
-\node[tree, right=9.5mm of fors, minimum width=25mm] (comm) {\textbf{H\_COMMIT} (\tg{0A})\\[-1pt]\tiny 16-leaf binary fold};
-\node[tree, right=7.5mm of comm, minimum width=29mm] (ht) {\textbf{5-Layer HT} $[7^4,14]$\\[-1pt]\tiny W64 \tg{07}, \tg{08}, \tg{09}};
-\node[box, fill=white, draw=sage, thick, right=5.5mm of ht, minimum width=18mm] (acc) {\textbf{Accept?}\\[-1pt]\tiny $\mathrm{val}\stackrel{?}{=}\mathrm{root}$};
-
-\draw[arr] ([xshift=-12mm]hsub.south) -- ++(0,-5.8mm) -| node[pos=0.25,above]{\tiny $X \to 15\times 12$-b} (fors.north);
-\draw[arr] (fors) -- node[above]{\tiny $\mathrm{root}_{0..14}$} (comm);
-\draw[arr] (comm) -- node[above]{\tiny $\mathrm{val}_0$} (ht);
-\draw[arr] (ht) -- (acc);
-
-\begin{scope}[on background layer]
-  \node[draw=link!60, dashed, rounded corners=3pt, inner sep=4.5pt,
-        fit=(kmsg)(hmsg)(hsub)(nore)(fors)(comm)(ht)(acc)] (vbox) {};
-  \node[anchor=north west, font=\tiny\itshape, text=link, inner sep=0pt]
-        at ([yshift=-1.6mm]vbox.south west)
-        {Single-pass streaming verifier (no message rewind; every 128-bit public hash $\le 48$\,B, 1 compression)};
-\end{scope}
-\end{tikzpicture}%
-}
-\caption{BLINCS dataflow from salt derivation to root check. The signer executes the top secret row plus the verifier path (with mandatory verify-after-sign); the verifier executes only the dashed region in a single sequential pass over $M$ and $\sigma$.}
-\label{fig:pipeline}
-\end{figure}
-
-\subsection{Forest, commitment, and hypertree}
-
-\textbf{Forest.} Set $J=\operatorname{le64decode}(\mu[0:8])\bmod 2^{42}$, where the decoder reads the first eight bytes as an unsigned little-endian integer. Number the subset output bits from zero, least significant bit first in each byte. Bits $12t,\ldots,12t+11$, in increasing significance, give $x_t$ for $0\le t<15$. The global leaf number is $g=4096t+x_t$. Hash its secret with \tg{FORS\_LEAF}, layer byte \tg{00}. At child height $h=0,\ldots,11$ use \tg{NODE} with layer \tg{FF}, tree $J$, and parent index $g\mathbin{\gg}(h+1)$. The path bit $(g\mathbin{\gg}h)\bmod 2$ is zero for a left child.
-
-Build a complete ordered binary commitment tree on
-\[
-(K_J,\mathrm{root}_0,\ldots,\mathrm{root}_{14}).
-\]
-Use 15 \tg{H\_COMMIT\_NODE} calls with layer \tg{00}, child height starting at zero, and parent index within its level. Including $K_J$ as the first child, rather than merely transmitting it alongside the roots, is what lets equality of an honest opening force equality of the subset key.
-
-\textbf{Hypertree.} Write $h_\ell$ for layer $\ell$'s height and $i=J\mathbin{\gg}\sum_{d<\ell}h_d$. Use $i$ unchanged for Winternitz secret generation, chain steps, and endpoint folds. Its low $h_\ell$ bits select the local leaf; $i\mathbin{\gg}h_\ell$ identifies the tree. For \tg{NODE} use the layer, child height starting at zero, tree identifier, and parent index within the level of that tree. At every path, siblings are supplied bottom to top and ordered by the path bit.
-
-\textbf{Winternitz encoding.} For a target of 16 bytes $y$, let
-\[
-Y=\sum_{j=0}^{15}y[j]2^{8j},\qquad
-v_c=\lfloor Y/2^{6c}\rfloor\bmod64\quad(0\le c<22).
-\]
-In particular $v_{21}\in\{0,1,2,3\}$. Set
-\[
-s=\sum_{c=0}^{21}(63-v_c),\qquad
-v_{22}=s\bmod64,\qquad v_{23}=\lfloor s/64\rfloor .
-\]
-Here $60\le s\le1386$. Chain $c$ has states $z_0,\ldots,z_{63}$; \tg{PRF\_PAIR} supplies $z_0$ and \tg{CHAIN\_STEP} at position $p$ maps $z_p$ to $z_{p+1}$. Release $z_{63-v_c}$, not $z_{v_c}$. Verification takes $v_c$ steps.
-
-Fold the endpoints by ordered adjacent pairs using \tg{WOTS\_OTK\_NODE}, with child height and parent index within the level:
-\[
-24\longrightarrow12\longrightarrow6\longrightarrow3
-\longrightarrow2\longrightarrow1 .
-\]
-At child height 3 promote the singleton unchanged. There are 23 calls. There is no hash of a singleton with itself or with a zero child.
-
-We use two facts about the encoding. Increasing some message digits and decreasing none strictly decreases the checksum integer, so at least one checksum digit must decrease. Distinct valid encodings are incomparable in componentwise order. Also, the sum $V$ of all 24 digits satisfies
-\[
-V=1386-63\lfloor s/64\rfloor .
-\]
-For a uniform target the first 21 digits are independent uniform six-bit digits and the last message digit is uniform on $\{0,1,2,3\}$. The checksum residue modulo 64 is uniform. Substitution in $\mathbb E\lfloor s/64\rfloor=(\mathbb E s-\mathbb E(s\bmod64))/64$ gives
-\[
-\min V=63,\qquad \mathbb E V=90{,}279/128=705.3046875,\qquad \max V=1386.
-\]
-
-\subsection{Key generation, signing, and verification}
-
-\textbf{KeyGen.} Sample $S$ and \tg{pk\_seed} independently and uniformly. Compute all Winternitz public leaves of the layer-4 tree and its Merkle root. Publish $v=\mathrm{pk\_seed}\|\mathrm{root}$. The signer retains $S$ and the public parameters. Top internal nodes may be cached; integrity, not secrecy, is required of the cache.
-
-\textbf{Sign.}
-
-\begin{enumerate}
-  \item Derive $K_{\rm salt}$ by \tg{KDF\_SALT}, compute $R=H_{K_{\rm salt}}(M)$, and erase $K_{\rm salt}$. Derive $K_1$ by \tg{KDF\_MSG} on $R$, then $\mu=H_{K_1}(M)$. Extract $J$, derive $K_J$ by \tg{PRF\_KEY}, and obtain the indices by \tg{H\_SUBSET}.
-  \item Build the forest at $J$. Emit each selected secret followed by its twelve siblings. Compute the commitment to the subset key and forest roots.
-  \item Sign the commitment with the addressed layer-0 Winternitz key and emit its authentication path. The honest subtree root is the target for the next layer. Continue through layer 4.
-  \item Serialize as below. \textbf{Verify the complete candidate before release; release nothing on failure.} Salt hashing, message hashing, and verification after signing must read the same stable bytes.
-\end{enumerate}
-
-\textbf{Verify.} Reject lengths other than 5,760 bytes. Read $R$ and $K_J$, derive $K_1$, and stream raw $M$ from byte zero into \tg{H\_MSG}. Compute $J$ and the subset indices. Reconstruct the ordered forest roots and commitment. At each hypertree layer decode the running target, advance the supplied chain states to their endpoints, fold the endpoints, and follow the path. Accept exactly when the top root equals the last 16 bytes of $v$. Neither $J$ nor a target digit string is transmitted. Verification requires no message copy, rewind, or unkeyed prehash.
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\textwidth}{@{}l Y@{}}
 \toprule
 \textbf{Signature interval, half-open} & \textbf{Contents} \\
 \midrule
@@ -584,7 +461,7 @@ Write $p(M_U)$ as a sum of increments $p(r)-p(r-1)$ times the indicators of $M_U
 &+(1-p(c))U2^{42}\binom n{c+1}\alpha^{c+1}.
 \end{aligned}
 \]
-The last union bound need not be clipped for the inequality to hold. One may take $c=4096$, with zero remainder, or certify with a shorter cutoff and its stated remainder. Generate successive binomial-weight terms by multiplying by $(n-r+1)\alpha/r$. To certify a hundredths floor $m/100$ for $-\log_2 B$, test $B^{100}2^m\le1<B^{100}2^{m+1}$ by integer arithmetic.
+The last union bound need not be clipped for the inequality to hold. One may take $c=4096$, with zero remainder, or certify with a shorter cutoff and its stated remainder; our checker stops at the first $r$ whose unclipped union bound falls below $2^{-220}$ and sets $c=r-1$ (giving $c=43$ for the flagship row $U=1, n=2^{40}, \alpha=2^{-42}$). Generate successive binomial-weight terms by multiplying by $(n-r+1)\alpha/r$. To certify a hundredths floor $m/100$ for $-\log_2 B$, test $B^{100}2^m\le1<B^{100}2^{m+1}$ by integer arithmetic.
 
 \begin{table}[htbp]
 \centering
@@ -804,7 +681,7 @@ There are seven advantage terms, or six families if the two PRF uses are grouped
 \textbf{Surface or degradation} & \textbf{Consequence and residual boundary} \\
 \midrule
 Secret tagged PRF & Recovery of the seed permits universal signing. An arbitrary PRF distinguisher invalidates a hybrid estimate; it need not recover the seed or produce any forgery. \\
-Raw-salt PRF or hedging & Predictable routing can defeat honest load control. A stuck RNG alone does not remove the secret from the specified hedge. Repeated identical pairs replay; novel pairs are not guaranteed distinct salts. A reported unhedged overload scenario of about $2^{54}$ work in 4,000 queries is not an attack on the specified hedged signer. \\
+Raw-salt PRF or hedging & Predictable routing can defeat honest load control. A stuck RNG alone does not remove the secret from the specified hedge. Repeated identical pairs replay; novel pairs are not guaranteed distinct salts. A reported unhedged overload scenario with a work estimate of about $2^{54}$ in 4,000 queries is not an attack on the specified hedged signer. \\
 Message derivation and raw \tg{H\_MSG} & A reachable signed-digest match defeats digest freshness. The game includes the adversarial salt and its derived key; no independent-challenge eTCR premise or protective unkeyed prehash is being assumed. \\
 Public tags \tg{06}--\tg{0A} & A differing payload attaining an addressed honest output defeats a backward equality inference. A freely chosen collision between two nonhonest payloads does not. A local merge is not by itself a universal forgery. \\
 \tg{CHAIN\_STEP} hidden prefix & An exact earlier state crosses the disclosure boundary for that addressed chain. One inversion need not sign an arbitrary new target; the other digits and chains still constrain it. \\
@@ -820,7 +697,7 @@ The table describes which implication survives a failure, not an independent bac
 
 \section{Static quantum subset search}
 
-\textbf{Proposition 4.} Generate the honest records classically under the routing premise of §4, independently of the \textbf{unprogrammed background} subset oracle. Fix their covered sets $C_t(u,j)$. Restrict scoring to fresh inputs, excluding honest programmed inputs. Give the adversary $Q$ superposition queries to the XOR oracle for the independent 180-bit background output, with no prior quantum side information correlated with it. Then
+\textbf{Proposition 4.} Generate the honest records classically under the routing premise of §4, independently of the \textbf{unprogrammed background} subset oracle. Fix their covered sets $C_t(u,j)$. Restrict scoring to fresh inputs, excluding honest programmed inputs. Give the adversary $Q$ superposition queries to the XOR oracle for the independent 180-bit background output, with no prior quantum side information correlated with it conditional on the transcript. Then
 \[
 \Pr[\mathrm{static\ subset\ win}]
 \le \min\{1,(2Q+1)^2 B_{U,\alpha}\}.
@@ -851,7 +728,7 @@ The forest and four lower subtrees admit uniform construction work: compute ever
 
 \textbf{Faults: validity is not canonicality.} Changing a passed root without matching lower material creates an inconsistency detected by mandatory verification after signing. The more serious case, identified for the SPHINCS framework by Castelnovi, Martinelli and Prest, is a \emph{coherent} noncanonical subtree. Its lower material verifies to its noncanonical root. If the signer authenticates that root at the next Winternitz address, the signature can verify correctly. An honest use of the same address then authenticates a second target. This violates the honest signer's canonical-target invariant; it does not contradict Theorem 1.
 
-The relevant surface is the forest commitment \textbf{and all four lower hypertree layers}, together about 98\% of signing work. A noncanonical forest commitment changes the layer-0 target. Noncanonical subtree roots from layers 0, 1, 2, and 3 have scopes of $2^7,2^{14},2^{21},2^{28}$ bottom addresses respectively. The largest is $1/16{,}384$ of the bottom address space. Scope says what lies below an authenticated root, not that one fault enables forgery on every descendant.
+The relevant surface is the forest commitment \textbf{and all four lower hypertree layers}, together 99.34\% of model-mean cached signing compressions on 64 B ($(153{,}600+792{,}572)/952{,}441.2$). A noncanonical forest commitment changes the layer-0 target. Noncanonical subtree roots from layers 0, 1, 2, and 3 have scopes of $2^7,2^{14},2^{21},2^{28}$ bottom addresses respectively. The largest is $1/16{,}384$ of the bottom address space. Scope says what lies below an authenticated root, not that one fault enables forgery on every descendant.
 
 Mandatory verification costs about 0.4\% of signing work and catches nonverifying candidates. \textbf{Against active physical faults, additionally sign twice independently.} Sample \tg{opt\_rand} once; sign the same stable message twice with that same value; verify before release and compare \textbf{all} signature bytes with a glitch-hardened comparison. Release nothing on mismatch. Sharing \tg{opt\_rand} makes honest outputs comparable. Sharing a corrupted intermediate or an unverified mutable cache defeats the independence of the check. The cost is approximately twice normal signing; this is a defense under an independence condition, not a guarantee against correlated faults.
 
@@ -899,13 +776,13 @@ A BLAKE3 compression, SHA-256 compression, Keccak permutation, lattice operation
 \textbf{Scheme} & \textbf{Basis; budget} & \textbf{Verifying key / signature} & \textbf{Intrinsic work or distinguishing cost} \\
 \midrule
 BLINCS & Keyed BLAKE3; $2^{40}$ & 32 / 5,760 B & KG 25.36M; cached Sign 952.4k with self-check; Verify 3,896.5 model mean on 64 B \\
-SLH-DSA-B-128s & Experimental BLAKE3 substitution; $2^{64}$ & 32 / 7,856 B & KG 293k; Sign ~2.28M uncached, ~1.99M top-cached; Verify ~2,423 compressions \\
-SLH-DSA-B-128f & Same family; $2^{64}$ & 32 / 17,088 B & KG 4.6k; Sign ~103k; Verify ~6,669 compressions \\
-SLH-DSA-SHA2-128s & FIPS 205; $2^{64}$ & 32 / 7,856 B & KG ~382k; Sign ~3.8--4.6M; Verify ~2.5--3.5k compressions \\
-SLH-DSA-SHAKE-128s & FIPS 205; $2^{64}$ & 32 / 7,856 B & KG ~255k; Sign ~2.5--3.1M, ~1.91M cached lower+FORS; Verify ~2.4k permutations \\
+SLH-DSA-B-128s & Experimental BLAKE3 substitution; $2^{64}$ & 32 / 7,856 B & KG 293k; Sign $\approx$2.28M uncached, $\approx$1.99M top-cached; Verify $\approx$2,423 compressions \\
+SLH-DSA-B-128f & Same family; $2^{64}$ & 32 / 17,088 B & KG 4.6k; Sign $\approx$103k; Verify $\approx$6,669 compressions \\
+SLH-DSA-SHA2-128s & FIPS 205; $2^{64}$ & 32 / 7,856 B & KG $\approx$382k; Sign $\approx$3.8--4.6M; Verify $\approx$2.5--3.5k compressions \\
+SLH-DSA-SHAKE-128s & FIPS 205; $2^{64}$ & 32 / 7,856 B & KG $\approx$255k; Sign $\approx$2.5--3.1M, $\approx$1.91M cached lower+FORS; Verify $\approx$2.4k permutations \\
 ML-DSA-44 & FIPS 204, module lattices; no forest occupancy cap & 1,312 / 2,420 B & NTTs and rejection sampling; different reduction and secret-polynomial leakage considerations \\
 FAEST-EM-128s / 128s / 128f & AES or EM, VOLE-in-the-Head; no forest occupancy cap & 32 / 3,466, 4,066, 5,170 B & No Winternitz grafting surface; substantial verifier proof work \\
-leanSPHINCS literature line & Keccak-256, compressed/hypercube Winternitz and forced-pruning techniques; $2^{32}$ & 32 B / ~3.2--4.5 KiB by variant & Subset assumptions and grinding/pruning; no local timing reported \\
+leanSPHINCS literature line & Keccak-256, compressed/hypercube Winternitz and forced-pruning techniques; $2^{32}$ & 32 B / $\approx$3.2--4.5 KiB by variant & Subset assumptions and grinding/pruning; no local timing reported \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -962,16 +839,16 @@ At $q_s=2^{64}$ the sketches use a 66-bit address and widen the serialized index
 \toprule
 \textbf{Sketch} & \textbf{Heights; forest} & \textbf{Sig} & \textbf{Cached lower + FORS perms} & \textbf{Static floor} \\
 \midrule
-SHAKE128, $q_s=2^{64}$, base 16 & $[9^6,12]$; $16\times2^{12}$ & 8,352\,B & 1,939,450 & 130.93 \\
-SHAKE128, $q_s=2^{64}$, base 64 & $[7^6,10,14]$; $16\times2^{12}$ & 7,504\,B & 2,937,849 & 130.93 \\
-SHAKE128, $q_s=2^{64}$, base 64 & $[9^6,12]$; $16\times2^{12}$ & 7,120\,B & 4,919,290 & 130.93 \\
-Keccak-256, $q_s=2^{32}$, 35\,b, base 64 & $[7^3,14]$; $16\times2^{11}$ & 5,216\,B & 676,349 & 130.58 \\
+SHAKE128, $q_s=2^{64}$, base 16 & $[9^6,12]$; $16\times2^{12}$ & 8,352 B & 1,939,450 & 130.93 \\
+SHAKE128, $q_s=2^{64}$, base 64 & $[7^6,10,14]$; $16\times2^{12}$ & 7,504 B & 2,937,849 & 130.93 \\
+SHAKE128, $q_s=2^{64}$, base 64 & $[9^6,12]$; $16\times2^{12}$ & 7,120 B & 4,919,290 & 130.93 \\
+Keccak-256, $q_s=2^{32}$, 35 address bits, base 64 & $[7^3,14]$; $16\times2^{11}$ & 5,216 B & 676,349 & 130.58 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 
-An exponent inside a height list denotes repetition: $[9^6,12]$ has six height-9 layers followed by height 12. All sketches retain 32-byte salts. Relative to 7,856 B, the three $2^{64}$ signatures are 496 B larger, 352 B smaller, and 736 B smaller, respectively. The base-16 sketch is close to the cited ~1.91M cached lower+FORS permutations for SLH-DSA-SHAKE-128s; the $2^{32}$ sketch has model-mean verification of ~3,159 permutations. These counts are not timings, and the sketches are not alternative encodings of suite \tg{0x55}.
+An exponent inside a height list denotes repetition: $[9^6,12]$ has six height-9 layers followed by height 12. All sketches retain 32-byte salts. Relative to 7,856 B, the three $2^{64}$ signatures are 496 B larger, 352 B smaller, and 736 B smaller, respectively. The base-16 sketch is close to the cited $\approx$1.91M cached lower+FORS permutations for SLH-DSA-SHAKE-128s; the $2^{32}$ sketch has model-mean verification of $\approx$3,159 permutations. These counts are not timings, and the sketches are not alternative encodings of suite \tg{0x55}.
 
 \section{Conclusion}
 

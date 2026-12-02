@@ -214,7 +214,7 @@ Write $p(M_U)$ as a sum of increments $p(r)-p(r-1)$ times the indicators of $M_U
 &+(1-p(c))U2^{42}\binom n{c+1}\alpha^{c+1}.
 \end{aligned}
 \]
-The last union bound need not be clipped for the inequality to hold. One may take $c=4096$, with zero remainder, or certify with a shorter cutoff and its stated remainder. Generate successive binomial-weight terms by multiplying by $(n-r+1)\alpha/r$. To certify a hundredths floor $m/100$ for $-\log_2 B$, test $B^{100}2^m\le1<B^{100}2^{m+1}$ by integer arithmetic.
+The last union bound need not be clipped for the inequality to hold. One may take $c=4096$, with zero remainder, or certify with a shorter cutoff and its stated remainder; our checker stops at the first $r$ whose unclipped union bound falls below $2^{-220}$ and sets $c=r-1$ (giving $c=43$ for the flagship row $U=1, n=2^{40}, \alpha=2^{-42}$). Generate successive binomial-weight terms by multiplying by $(n-r+1)\alpha/r$. To certify a hundredths floor $m/100$ for $-\log_2 B$, test $B^{100}2^m\le1<B^{100}2^{m+1}$ by integer arithmetic.
 
 | Change from $U=1,\ n=2^{40},\ \alpha=2^{-42}$ | Certified hundredths floor, per trial |
 |---|---:|
@@ -392,7 +392,7 @@ There are seven advantage terms, or six families if the two PRF uses are grouped
 | Surface or degradation | Consequence and residual boundary |
 |---|---|
 | Secret tagged PRF | Recovery of the seed permits universal signing. An arbitrary PRF distinguisher invalidates a hybrid estimate; it need not recover the seed or produce any forgery. |
-| Raw-salt PRF or hedging | Predictable routing can defeat honest load control. A stuck RNG alone does not remove the secret from the specified hedge. Repeated identical pairs replay; novel pairs are not guaranteed distinct salts. A reported unhedged overload scenario of about $2^{54}$ work in 4,000 queries is not an attack on the specified hedged signer. |
+| Raw-salt PRF or hedging | Predictable routing can defeat honest load control. A stuck RNG alone does not remove the secret from the specified hedge. Repeated identical pairs replay; novel pairs are not guaranteed distinct salts. A reported unhedged overload scenario with a work estimate of about $2^{54}$ in 4,000 queries is not an attack on the specified hedged signer. |
 | Message derivation and raw `H_MSG` | A reachable signed-digest match defeats digest freshness. The game includes the adversarial salt and its derived key; no independent-challenge eTCR premise or protective unkeyed prehash is being assumed. |
 | Public tags `06`–`0A` | A differing payload attaining an addressed honest output defeats a backward equality inference. A freely chosen collision between two nonhonest payloads does not. A local merge is not by itself a universal forgery. |
 | `CHAIN_STEP` hidden prefix | An exact earlier state crosses the disclosure boundary for that addressed chain. One inversion need not sign an arbitrary new target; the other digits and chains still constrain it. |
@@ -404,7 +404,7 @@ The table describes which implication survives a failure, not an independent bac
 
 ## 7. Static quantum subset search
 
-**Proposition 4.** Generate the honest records classically under the routing premise of §4, independently of the **unprogrammed background** subset oracle. Fix their covered sets $C_t(u,j)$. Restrict scoring to fresh inputs, excluding honest programmed inputs. Give the adversary $Q$ superposition queries to the XOR oracle for the independent 180-bit background output, with no prior quantum side information correlated with it. Then
+**Proposition 4.** Generate the honest records classically under the routing premise of §4, independently of the **unprogrammed background** subset oracle. Fix their covered sets $C_t(u,j)$. Restrict scoring to fresh inputs, excluding honest programmed inputs. Give the adversary $Q$ superposition queries to the XOR oracle for the independent 180-bit background output, with no prior quantum side information correlated with it conditional on the transcript. Then
 \[
 \Pr[\mathrm{static\ subset\ win}]
 \le \min\{1,(2Q+1)^2 B_{U,\alpha}\}.
@@ -435,7 +435,7 @@ The forest and four lower subtrees admit uniform construction work: compute ever
 
 **Faults: validity is not canonicality.** Changing a passed root without matching lower material creates an inconsistency detected by mandatory verification after signing. The more serious case, identified for the SPHINCS framework by Castelnovi, Martinelli and Prest, is a *coherent* noncanonical subtree. Its lower material verifies to its noncanonical root. If the signer authenticates that root at the next Winternitz address, the signature can verify correctly. An honest use of the same address then authenticates a second target. This violates the honest signer's canonical-target invariant; it does not contradict Theorem 1.
 
-The relevant surface is the forest commitment **and all four lower hypertree layers**, together about 98% of signing work. A noncanonical forest commitment changes the layer-0 target. Noncanonical subtree roots from layers 0, 1, 2, and 3 have scopes of $2^7,2^{14},2^{21},2^{28}$ bottom addresses respectively. The largest is $1/16{,}384$ of the bottom address space. Scope says what lies below an authenticated root, not that one fault enables forgery on every descendant.
+The relevant surface is the forest commitment **and all four lower hypertree layers**, together 99.34% of model-mean cached signing compressions on 64 B ($(153{,}600+792{,}572)/952{,}441.2$). A noncanonical forest commitment changes the layer-0 target. Noncanonical subtree roots from layers 0, 1, 2, and 3 have scopes of $2^7,2^{14},2^{21},2^{28}$ bottom addresses respectively. The largest is $1/16{,}384$ of the bottom address space. Scope says what lies below an authenticated root, not that one fault enables forgery on every descendant.
 
 Mandatory verification costs about 0.4% of signing work and catches nonverifying candidates. **Against active physical faults, additionally sign twice independently.** Sample `opt_rand` once; sign the same stable message twice with that same value; verify before release and compare **all** signature bytes with a glitch-hardened comparison. Release nothing on mismatch. Sharing `opt_rand` makes honest outputs comparable. Sharing a corrupted intermediate or an unverified mutable cache defeats the independence of the check. The cost is approximately twice normal signing; this is a defense under an independence condition, not a guarantee against correlated faults.
 
