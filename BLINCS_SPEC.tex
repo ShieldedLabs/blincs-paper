@@ -1,0 +1,461 @@
+\documentclass[10pt]{article}
+
+\usepackage[paperwidth=170mm,paperheight=240mm,textwidth=128mm,textheight=196mm,
+            top=23mm,headheight=12pt,headsep=7mm,footskip=9mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,ItalicFont=*-italic,
+  BoldFont=*-bold,BoldItalicFont=*-bolditalic,Ligatures=TeX]
+\setmathfont{texgyrepagella-math.otf}
+\setmonofont{Inconsolatazi4}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,
+  ItalicFont=*-Regular,BoldItalicFont=*-Bold,Scale=MatchLowercase,HyphenChar=None]
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+
+\definecolor{accent}{HTML}{8C2F1B}
+\definecolor{sage}{HTML}{2B5B4C}
+\definecolor{link}{HTML}{2F4B6E}
+\definecolor{rulecol}{HTML}{8A7767}
+\definecolor{tint}{HTML}{F4EEE6}
+\definecolor{sagetint}{HTML}{EBF3F0}
+\definecolor{slatetint}{HTML}{EDF1F6}
+\definecolor{warnfill}{HTML}{FCECE8}
+\definecolor{ink}{HTML}{24201D}
+
+\urlstyle{same}
+\emergencystretch=2.5em
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{0pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrule}{{\color{rulecol}\hrule height 0.4pt}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrule}{}}
+\arrayrulecolor{rulecol}
+\setlength{\heavyrulewidth}{0.7pt}
+\setlength{\lightrulewidth}{0.4pt}
+
+\titleformat{\section}{\normalfont\large\bfseries}{\textcolor{accent}{\thesection}}{0.75em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\textcolor{accent}{\thesubsection}}{0.65em}{}
+\titlespacing*{\section}{0pt}{13pt plus 3pt minus 2pt}{5pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 1pt}{4pt plus 1pt}
+
+\captionsetup{font=small,labelfont={bf,color=accent},labelsep=period,skip=5pt}
+\setlist{leftmargin=1.4em,itemsep=1.8pt,topsep=3.5pt,parsep=0pt}
+\DeclareRobustCommand{\_}{\ifmmode\text{\textunderscore}\else\textunderscore\allowbreak\fi}
+\newcommand{\tg}[1]{\texttt{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\hypersetup{colorlinks=true,linkcolor=link,citecolor=link,urlcolor=link,pdftitle={BLINCS Specification (BLINCS-BLAKE3-q40-7-7-7-7-14)}}
+\fancyhead[L]{\small\itshape BLINCS Specification (BLINCS-BLAKE3-q40-7-7-7-7-14)}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\Large\bfseries BLINCS Specification (\tg{BLINCS-BLAKE3-q40-7-7-7-7-14}, \tg{PID = 0x55})\par}
+\vspace{7pt}
+{\small Normative Specification \textperiodcentered{} Suite \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} (\tg{PID = 0x55})\par}
+\vspace{8pt}
+\end{center}
+
+This document specifies the parameters, keyed BLAKE3 domains, tree geometry, Winternitz encoding, algorithms, wire format, exact compression counts, and known-answer serialization vectors for the stateless hash-based signature suite \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} (\tg{PID = 0x55}).
+
+
+\section{Parameters and Byte Conventions}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}p{56mm} Y@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Suite identifier & \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} \\
+Protocol identifier byte (\tg{PID}) & \tg{0x55} \\
+Maximum signing budget $q_s$ & $2^{40}$ signatures per key pair \\
+Public node, chain state, forest secret, subset key width ($n$) & 16 bytes (128 bits) \\
+Secret seed $S$, verifying key $v$, salt $R$, \tg{opt\_rand}, digest $\mu$ width ($\kappa$) & 32 bytes (256 bits) \\
+Public seed \tg{pk\_seed}, public root \tg{root} & 16 bytes each \\
+Verifying key $v$ & \tg{pk\_seed} $\parallel$ \tg{root} (32 bytes) \\
+Public compression key $P$ & \tg{pk\_seed} $\parallel 0^{16}$ (32 bytes) \\
+Bottom address width ($h$) & 42 bits ($J \in [0, 2^{42})$) \\
+FORS forest & $k = 15$ binary trees of height $a = 12$ ($t = 4{,}096$ leaves per tree) \\
+Hypertree layers ($d = 5$), bottom to top & Heights $(h_0, h_1, h_2, h_3, h_4) = (7, 7, 7, 7, 14)$ \\
+Winternitz base ($w$), chains ($\mathrm{len}$), max steps & $w = 64$, $\mathrm{len} = 24$ ($\mathrm{len}_1 = 22$, $\mathrm{len}_2 = 2$), $w - 1 = 63$ \\
+Fixed signature length & 5,760 bytes (5.625 KiB) \\
+Optional layer-4 internal-node signing cache & 16,383 nodes (262,128 bytes) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\textbf{Notation.} All multi-byte integers are unsigned little-endian. Write $\parallel$ for byte concatenation, $0^m$ for $m$ zero bytes, and $\operatorname{le}k(x)$ for the fixed-width $k$-bit little-endian encoding of $x$. Write $H_K(I)$ for keyed BLAKE3 on byte string $I$ under 32-byte key $K$; a 16-byte output is the \textbf{first} 16 bytes of the 32-byte digest. Hexadecimal tags are single bytes.
+
+
+\section{Keyed BLAKE3 Domains}
+
+Define the 12-byte structured prefix
+\[
+D(t, a, b, i) = \mathtt{55} \parallel t \parallel a \parallel b \parallel \operatorname{le64}(i),
+\]
+where $\mathtt{55}$, $t$, $a$, and $b$ are 1-byte fields. Let $L, R'$ denote ordered 16-byte children and $s', z$ denote 16-byte values.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l l Y r r r@{}}
+\toprule
+\textbf{Key (32 B)} & \textbf{Tag \& Domain} & \textbf{Input layout} & \textbf{Input B} & \textbf{Output B} & \textbf{Comps} \\
+\midrule
+$S$ & \tg{01 PRF\_PAIR} & $D(\mathtt{01}, \ell, \mathrm{role}, i) \parallel \operatorname{le32}(\mathrm{pair})$ & 16 & 32 & 1 \\
+$S$ & \tg{02 PRF\_KEY} & $D(\mathtt{02}, 0, 0, J) \parallel 0^4$ & 16 & 16 & 1 \\
+$S$ & \tg{03 KDF\_SALT} & $\mathtt{55\,03} \parallel 0^{30} \parallel v \parallel \mathrm{opt\_rand}$ & 96 & 32 & 2 \\
+$K_{\mathrm{salt}}$ & \tg{H\_SALT} (raw) & raw message $M$ & $|M|$ & 32 & $c(|M|)$ \\
+$v$ & \tg{04 KDF\_MSG} & $\mathtt{55\,04} \parallel 0^6 \parallel R$ & 40 & 32 & 1 \\
+$v$ & \tg{05 H\_SUBSET} & $\mathtt{55\,05} \parallel 0^2 \parallel \operatorname{le64}(J) \parallel K_J \parallel \mu$ & 60 & 32 & 1 \\
+$K_1$ & \tg{H\_MSG} (raw) & raw message $M$ & $|M|$ & 32 & $c(|M|)$ \\
+$P$ & \tg{06 FORS\_LEAF} & $D(\mathtt{06}, 0, 0, J) \parallel \operatorname{le32}(g) \parallel s'$ & 32 & 16 & 1 \\
+$P$ & \tg{07 CHAIN\_STEP} & $D(\mathtt{07}, \ell, c, i) \parallel \operatorname{le32}(p) \parallel z$ & 32 & 16 & 1 \\
+$P$ & \tg{08 WOTS\_OTK\_NODE} & $D(\mathtt{08}, \ell, h, i) \parallel \operatorname{le32}(u) \parallel L \parallel R'$ & 48 & 16 & 1 \\
+$P$ & \tg{09 NODE} & $D(\mathtt{09}, \ell, h, \mathrm{tree}) \parallel \operatorname{le32}(u) \parallel L \parallel R'$ & 48 & 16 & 1 \\
+$P$ & \tg{0A H\_COMMIT\_NODE} & $D(\mathtt{0A}, 0, h, J) \parallel \operatorname{le32}(u) \parallel L \parallel R'$ & 48 & 16 & 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+The two raw-message domains (\tg{H\_SALT} and \tg{H\_MSG}) carry no serialized prefix tag and hash $M$ directly from byte 0. For any $m$-byte message, the BLAKE3 compression count is
+\[
+c(m) = \begin{cases} 1, & m = 0, \\ \lceil m / 64 \rceil + \lceil m / 1024 \rceil - 1, & m > 0. \end{cases}
+\]
+All five public 128-bit domains (\tg{06}--\tg{0A}) fit within one 64-byte BLAKE3 block (32 or 48 bytes) and execute one compression with chunk counter \tg{0} and flags \tg{CHUNK\_START | CHUNK\_END | ROOT | KEYED\_HASH} (\tg{27}). \tg{PRF\_PAIR}, \tg{PRF\_KEY}, \tg{KDF\_MSG}, and \tg{H\_SUBSET} likewise execute one compression; \tg{KDF\_SALT} (96 bytes) executes two compressions.
+
+\textbf{Secret pair extraction.} \tg{PRF\_PAIR} outputs 32 bytes: bytes \tg{[0, 16)} give the even-indexed 16-byte secret, and bytes \tg{[16, 32)} give the odd-indexed 16-byte secret.
+\begin{itemize}
+  \item For FORS leaf $g \in [0, 61{,}440)$ at bottom address $J$: $(\ell, \mathrm{role}, i, \mathrm{pair}) = (\mathtt{FF}, 0, J, \lfloor g / 2 \rfloor)$.
+  \item For Winternitz chain $c \in [0, 24)$ at layer $\ell \in [0, 5)$ and global layer key index $i$: $(\ell, \mathrm{role}, i, \mathrm{pair}) = (\ell, 1, i, \lfloor c / 2 \rfloor)$.
+\end{itemize}
+
+
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth, font=\scriptsize,
+  box/.style={draw=ink!70, rounded corners=2pt, inner sep=3.2pt, align=center, minimum height=7mm},
+  sec/.style={box, fill=tint, draw=accent!80},
+  pub/.style={box, fill=slatetint, draw=link!80},
+  tree/.style={box, fill=sagetint, draw=sage!85},
+  arr/.style={->, thick, draw=ink!75}
+]
+\node[sec, minimum width=26mm] (ksalt) {\textbf{KDF\_SALT} (\tg{03})\\[-1pt]\tiny $S$; $v$, \tg{opt\_rand}(32) (96\,B, 2c)};
+\node[sec, right=5.5mm of ksalt, minimum width=22mm] (hsalt) {\textbf{H\_SALT}\\[-1pt]\tiny $K_{\mathrm{salt}}$; raw $M$};
+\node[box, fill=white, draw=accent, thick, right=5mm of hsalt, minimum width=18mm] (Rbox) {\textbf{$R$ (32\,B)}\\[-1pt]\tiny wire $[0,32)$};
+\node[sec, right=5.5mm of Rbox, minimum width=24mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny signer only: $S; J$};
+\node[box, fill=white, draw=accent, thick, right=4mm of prfk, minimum width=17mm] (KJbox) {\textbf{$K_J$ (16\,B)}\\[-1pt]\tiny wire $[32,48)$};
+
+\draw[arr] (ksalt) -- node[above]{\tiny $K_{\mathrm{salt}}$} (hsalt);
+\draw[arr] (hsalt) -- (Rbox);
+\draw[arr] (prfk) -- (KJbox);
+
+\node[pub, below=9.5mm of ksalt, xshift=3mm, minimum width=26mm] (kmsg) {\textbf{KDF\_MSG} (\tg{04})\\[-1pt]\tiny $v$; $R$ (40\,B, 1c)};
+\node[pub, right=6mm of kmsg, minimum width=27mm] (hmsg) {\textbf{H\_MSG} (1-pass)\\[-1pt]\tiny $K_1$; stream raw $M$};
+\node[pub, right=8.5mm of hmsg, minimum width=36mm] (hsub) {\textbf{H\_SUBSET} (\tg{05})\\[-1pt]\tiny $v$; $J, K_J, \mu$ (60\,B, 1c)};
+
+\draw[arr, accent] (Rbox.south) -- ++(0,-3.5mm) -| (kmsg.north);
+\draw[arr] (kmsg) -- node[above]{\tiny $K_1$} (hmsg);
+\draw[arr] (hmsg) -- node[above]{\tiny $\mu, J$} (hsub);
+\draw[arr, link, densely dashed] ([xshift=6mm]hmsg.north) -- ++(0,3.2mm) -| node[pos=0.25,above]{\tiny $J$} (prfk.south);
+\draw[arr, accent] (KJbox.south) -- ++(0,-3.5mm) -| node[pos=0.75,right]{\tiny $K_J$} ([xshift=8mm]hsub.north);
+
+\node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=1.8pt, font=\tiny\bfseries,
+      text=accent, anchor=north east] at ([yshift=-1.8mm,xshift=1mm]hsub.south east) (nore) {$R$ excluded from \tg{H\_SUBSET}};
+
+\node[tree, below=16mm of kmsg, xshift=-3mm, minimum width=24mm] (fors) {\textbf{FORS} $15\!\times\!2^{12}$\\[-1pt]\tiny \tg{06} leaf + 12 \tg{09}};
+\node[tree, right=9.5mm of fors, minimum width=27mm] (comm) {\textbf{H\_COMMIT} (\tg{0A})\\[-1pt]\tiny $(K_J, \mathrm{root}_{0..14})$};
+\node[tree, right=7.5mm of comm, minimum width=29mm] (ht) {\textbf{5-Layer HT} $[7^4,14]$\\[-1pt]\tiny W64 \tg{07}, \tg{08}, \tg{09}};
+\node[box, fill=white, draw=sage, thick, right=5.5mm of ht, minimum width=18mm] (acc) {\textbf{Accept?}\\[-1pt]\tiny $\mathrm{val}\stackrel{?}{=}\mathrm{root}$};
+
+\draw[arr] ([xshift=-15mm]hsub.south) -- ++(0,-6.2mm) -| node[pos=0.25,above]{\tiny $X \to 15\times 12$-b} (fors.north);
+\draw[arr, accent, densely dotted] ([xshift=-11mm]hsub.south) -- ++(0,-10.2mm) -| node[pos=0.26,below]{\tiny $K_J$ (child 0)} (comm.north);
+\draw[arr] (fors) -- node[above]{\tiny $\mathrm{root}_{0..14}$} (comm);
+\draw[arr] (comm) -- node[above]{\tiny $\mathrm{val}_0$} (ht);
+\draw[arr] (ht) -- (acc);
+
+\begin{scope}[on background layer]
+  \node[draw=link!60, dashed, rounded corners=3pt, inner sep=4.5pt,
+        fit=(kmsg)(hmsg)(hsub)(nore)(fors)(comm)(ht)(acc)] (vbox) {};
+  \node[anchor=north west, font=\tiny\itshape, text=link, inner sep=0pt]
+        at ([yshift=-1.6mm]vbox.south west)
+        {Verifier path (dashed box): reads $R, K_J$ from wire, streams raw $M$ once; every 128-bit public hash $\le 48$\,B (1 compression)};
+\end{scope}
+\end{tikzpicture}%
+}
+\caption{BLINCS dataflow across all twelve keyed BLAKE3 domains. Top row: secret-key signer derivations producing wire header $(R, K_J)$. Dashed box: single-pass verification path.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Forest, Commitment, Hypertree, and Winternitz Encoding}
+
+\subsection{Message Digestion, Bottom Address, and FORS Forest}
+
+\begin{enumerate}
+  \item \textbf{Bottom address $J$:} Decode the first 8 bytes of $\mu = H_{K_1}(M)$ as an unsigned little-endian 64-bit integer and take the low 42 bits: $J = \operatorname{le64decode}(\mu[0:8]) \bmod 2^{42}$.
+  \item \textbf{Subset indices:} Compute $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$ (32 bytes). Number the bits of $X$ from 0, least-significant bit first within each byte. For $r = 0, \dots, 14$, bits $12r, \dots, 12r + 11$ (in increasing significance) form the 12-bit leaf index $x_r \in [0, 4096)$ in tree $r$; the remaining 76 bits of $X$ are unused.
+  \item \textbf{FORS trees:} The global leaf index for tree $r$ and local index $x_r$ is $g = 4096r + x_r$. Hash the leaf secret $s'$ via \tg{FORS\_LEAF} (layer byte \tg{00}, \tg{tree} $= J$, index $= g$). Climb child heights $h = 0, \dots, 11$ using \tg{NODE} with layer byte \tg{FF}, \tg{tree} $= J$, and parent index $u = g \gg (h + 1)$. At height $h$, path bit $(g \gg h) \bmod 2 = 0$ places the running value as left child $L$ and the sibling as right child $R'$; path bit $1$ reverses their order.
+  \item \textbf{FORS commitment:} Form the 16-element leaf array $(K_J, \mathrm{root}_0, \dots, \mathrm{root}_{14})$ and fold it via a 4-level complete binary tree of 15 calls to \tg{H\_COMMIT\_NODE} (layer byte \tg{00}, child height $h \in \{0, 1, 2, 3\}$, \tg{tree} $= J$, parent index $u \in [0, 2^{3 - h})$). The resulting 16-byte root $\mathrm{val}_0$ is the layer-0 Winternitz target.
+\end{enumerate}
+
+\subsection{Base-64 Winternitz Encoding and Endpoint Fold}
+
+Given a 16-byte target $y = (y[0], \dots, y[15])$, interpret $y$ as a little-endian 128-bit integer $Y = \sum_{j=0}^{15} y[j]\, 2^{8j}$ and compute 24 base-64 digits $(v_0, \dots, v_{23})$:
+\[
+\begin{aligned}
+v_c &= \lfloor Y / 2^{6c} \rfloor \bmod 64 \quad (0 \le c < 22), &
+s &= \sum_{c=0}^{21} (63 - v_c) \in [60, 1386], \\
+v_{22} &= s \bmod 64, &
+v_{23} &= \lfloor s / 64 \rfloor \in [0, 21].
+\end{aligned}
+\]
+Note $v_{21} \in \{0, 1, 2, 3\}$. Chain $c \in [0, 24)$ has states $z_0, \dots, z_{63}$, where $z_0$ comes from \tg{PRF\_PAIR} and $z_{p+1} = \text{\texttt{CHAIN\_STEP}}(P; \ell, c, i, p, z_p)$ for $p = 0, \dots, 62$. Signing releases $z_{63 - v_c}$; verification executes $v_c$ steps from position $63 - v_c$ to $z_{63}$. The total verifier step sum $V = \sum_{c=0}^{23} v_c = 1386 - 63\lfloor s / 64 \rfloor$ satisfies
+\[
+\min V = 63, \qquad \mathbb{E}[V] = \frac{90{,}279}{128} = 705.3046875 \text{ (uniform } y\text{)}, \qquad \max V = 1{,}386.
+\]
+
+The 24 endpoints $z_{63}$ are folded into a 16-byte Winternitz public key using 23 calls to \tg{WOTS\_OTK\_NODE} by adjacent ordered pairs, with child height $h$ starting at 0 and parent index $u$ within each level:
+\[
+24 \xrightarrow[12\text{ calls}]{h=0} 12 \xrightarrow[6\text{ calls}]{h=1} 6 \xrightarrow[3\text{ calls}]{h=2} 3 \xrightarrow[1\text{ call + promote}]{h=3} 2 \xrightarrow[1\text{ call}]{h=4} 1.
+\]
+At child height $h = 3$, pair nodes 0 and 1 (yielding parent $(3, 0)$) and promote node 2 unchanged as the right child of the final pair at $h = 4, u = 0$ (no hash call is applied to the promoted singleton).
+
+\subsection{Five-Layer Hypertree Addressing}
+
+At layer $\ell \in \{0, 1, 2, 3, 4\}$ with cumulative shift $s_\ell = \sum_{j < \ell} h_j$ ($s_0 = 0, s_1 = 7, s_2 = 14, s_3 = 21, s_4 = 28$):
+\begin{itemize}
+  \item Global layer key index: $i = J \gg s_\ell$. Used directly in \tg{PRF\_PAIR}, \tg{CHAIN\_STEP}, and \tg{WOTS\_OTK\_NODE}.
+  \item Subtree identifier: $\mathrm{tree} = i \gg h_\ell$ ($\mathrm{tree} = 0$ at layer 4).
+  \item Local leaf index within subtree: $k_\ell = i \bmod 2^{h_\ell}$.
+  \item Hypertree Merkle climb: for child height $h = 0, \dots, h_\ell - 1$, invoke \tg{NODE} with layer $\ell$, child height $h$, \tg{tree}, and parent index $u = k_\ell \gg (h + 1)$, ordering left/right children by path bit $(k_\ell \gg h) \bmod 2$.
+\end{itemize}
+
+
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\scriptsize]
+  \begin{scope}[xshift=0mm]
+    \node[font=\scriptsize\bfseries, accent] at (23mm, 43mm) {Upward Hypertree $[7,7,7,7,14]$};
+    \node[draw=sage, fill=sagetint, rounded corners=2pt, minimum width=42mm, minimum height=5.5mm, align=center]
+      (fbase) at (23mm, 0mm) {\textbf{FORS} $15\times 2^{12}$ at $J$ (\tg{H\_COMMIT})};
+    \foreach \l/\y in {0/8.5, 1/15.5, 2/22.5, 3/29.5} {
+      \node[draw=link!80, fill=slatetint, rounded corners=1.5pt, minimum width=40mm, minimum height=4.8mm, align=center]
+        (L\l) at (23mm, \y mm) {Layer \l: height 7 (128 W64 keys)};
+    }
+    \node[draw=sage!90, fill=sagetint!85, thick, rounded corners=1.5pt, minimum width=44mm, minimum height=5.6mm, align=center]
+      (L4) at (23mm, 37.5mm) {\textbf{Layer 4: height 14} (16,384 keys)};
+    \draw[->, thick, ink!75] (fbase) -- (L0);
+    \draw[->, thick, ink!75] (L0) -- (L1);
+    \draw[->, thick, ink!75] (L1) -- (L2);
+    \draw[->, thick, ink!75] (L2) -- (L3);
+    \draw[->, thick, accent] (L3) -- (L4);
+  \end{scope}
+
+  \draw[rulecol!50, densely dotted] (53mm, -3mm) -- (53mm, 44mm);
+
+  \begin{scope}[xshift=57mm]
+    \node[font=\scriptsize\bfseries, accent] at (32mm, 43mm) {Single-Compression 48\,B Binary Folds};
+    \node[draw=sage!85, fill=sagetint, rounded corners=1.5pt, inner sep=2.5pt, font=\tiny\ttfamily]
+      (in48) at (32mm, 36mm) {D(12) | le32(u)(4) | L(16) | R'(16) = 48\,B (1c)};
+    \node[font=\tiny\bfseries, link] at (32mm, 29mm) {\tg{WOTS\_OTK\_NODE} (\tg{08}): 24 endpoints, 23 calls};
+    \foreach \x/\n in {5/24, 16/12, 27/6, 38/3, 49/2, 59/1} {
+      \node[draw=link!80, fill=slatetint, rounded corners=1.5pt, minimum width=6.5mm, minimum height=4.5mm, font=\tiny\bfseries]
+        (w\n) at (\x mm, 23mm) {\n};
+    }
+    \draw[->, ink!75] (w24) -- (w12);
+    \draw[->, ink!75] (w12) -- (w6);
+    \draw[->, ink!75] (w6) -- (w3);
+    \draw[->, accent, thick] (w3) -- (w2);
+    \draw[->, ink!75] (w2) -- (w1);
+    \node[font=\tiny, text=accent, align=center] at (43.5mm, 16.5mm) {node 2 promoted unchanged\\[-1pt]at $h=3$ ($3\!\to\!2$, no hash)};
+    \draw[->, thin, accent] (43.5mm, 19.3mm) -- (43.5mm, 22.3mm);
+
+    \node[font=\tiny\bfseries, sage] at (32mm, 10mm) {\tg{H\_COMMIT\_NODE} (\tg{0A}): $(K_J,\mathrm{root}_{0..14})$, 15 calls};
+    \foreach \x/\n in {10/16, 21/8, 32/4, 43/2, 54/1} {
+      \node[draw=sage!85, fill=sagetint, rounded corners=1.5pt, minimum width=6.5mm, minimum height=4.5mm, font=\tiny\bfseries]
+        (c\n) at (\x mm, 4mm) {\n};
+    }
+    \draw[->, ink!75] (c16) -- (c8);
+    \draw[->, ink!75] (c8) -- (c4);
+    \draw[->, ink!75] (c4) -- (c2);
+    \draw[->, ink!75] (c2) -- (c1);
+    \node[font=\tiny\itshape, ink!70] at (32mm, -1.5mm) {complete 4-level binary tree (zero promotions)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Five-layer hypertree hierarchy (left) and single-compression 48-byte binary fold schedules (right).}
+\label{fig:hypertree}
+\end{figure}
+
+\section{Algorithms, Wire Format, and Exact Compression Counts}
+
+\subsection{Key Generation, Signing, and Verification}
+
+\begin{itemize}
+  \item \textbf{\tg{KeyGen()}:} Sample independent uniform $S \in \{0,1\}^{256}$ and \tg{pk\_seed} $\in \{0,1\}^{128}$. Set $P = \text{\texttt{pk\_seed}} \parallel 0^{16}$. Compute all $2^{14} = 16{,}384$ layer-4 Winternitz public keys (per leaf: 12 \tg{PRF\_PAIR}, 1,512 \tg{CHAIN\_STEP}, 23 \tg{WOTS\_OTK\_NODE} $= 1{,}547$ compressions) and fold the height-14 Merkle tree (16,383 \tg{NODE}) to obtain \tg{root}. Output $v = \text{\texttt{pk\_seed}} \parallel \text{\texttt{root}}$ and retain $(S, v)$ plus the optional 16,383-node internal Merkle cache (262,128 bytes).
+  \item \textbf{\tg{Sign(S, v, cache?, M, opt\_rand)}:}
+  1. Compute $K_{\mathrm{salt}} = \text{\texttt{KDF\_SALT}}(S; v, \mathrm{opt\_rand})$ and $R = \text{\texttt{H\_SALT}}(K_{\mathrm{salt}}; M)$; erase $K_{\mathrm{salt}}$.
+  2. Compute $K_1 = \text{\texttt{KDF\_MSG}}(v; R)$, $\mu = \text{\texttt{H\_MSG}}(K_1; M)$, $J = \operatorname{low}_{42}(\mu)$, $K_J = \text{\texttt{PRF\_KEY}}(S; J)$, and $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$.
+  3. Build the 15 FORS trees at $J$, emit each selected leaf secret and its 12 siblings, and compute $\mathrm{val}_0$ via \tg{H\_COMMIT\_NODE}.
+  4. For $\ell = 0, 1, 2, 3$: build the height-7 subtree at $(\ell, \mathrm{tree})$, emit the active leaf's 24 states $z_{63 - v_c}$ followed by its 7 siblings, and set $\mathrm{val}_{\ell + 1}$ to the subtree root.
+  5. At layer 4: compute the active leaf's 24 states $z_{63 - v_c}$, compute the height-0 sibling leaf (if not cached), read the remaining 13 siblings from the 262,128-byte internal-node cache, and emit the 608-byte layer-4 record.
+  6. Execute \tg{Verify(v, M, sig)} before release; release nothing if verification fails.
+  \item \textbf{\tg{Verify(v, M, sig)}:}
+  1. Reject unless $|\mathrm{sig}| = 5{,}760$.
+  2. Read $R = \mathrm{sig}[0:32)$ and $K_J = \mathrm{sig}[32:48)$. Derive $K_1 = \text{\texttt{KDF\_MSG}}(v; R)$, stream raw $M$ once from byte 0 to compute $\mu = \text{\texttt{H\_MSG}}(K_1; M)$, extract $J = \operatorname{low}_{42}(\mu)$, and compute $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$.
+  3. Stream the 15 FORS records (\tg{[48, 3168)}) to recover $\mathrm{root}_0, \dots, \mathrm{root}_{14}$ and fold $(K_J, \mathrm{root}_0, \dots, \mathrm{root}_{14})$ into $\mathrm{val}_0$.
+  4. Stream hypertree layers $\ell = 0, \dots, 4$ (\tg{[3168, 5760)}): encode $\mathrm{val}_\ell$ into $(v_0, \dots, v_{23})$, advance each chain $c$ by $v_c$ steps from position $63 - v_c$, fold the 24 endpoints via \tg{WOTS\_OTK\_NODE}, and climb $h_\ell$ \tg{NODE} steps to obtain $\mathrm{val}_{\ell + 1}$.
+  5. Accept if and only if $\mathrm{val}_5 = v[16:32)$.
+\end{itemize}
+
+\subsection{Exact Wire Layout (5,760 Bytes, Zero Padding Bits)}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l r Y@{}}
+\toprule
+\textbf{Half-open byte interval} & \textbf{Length (B)} & \textbf{Contents} \\
+\midrule
+\tg{[0, 32)} & 32 & Salt $R$ \\
+\tg{[32, 48)} & 16 & Subset key $K_J$ \\
+\tg{[48, 3168)} & 3,120 & 15 FORS records in tree order $r = 0..14$, each 208 B: leaf secret (16 B) $\parallel$ 12 siblings bottom-to-top (192 B) \\
+\tg{[3168, 5152)} & 1,984 & Layers $\ell = 0..3$, each 496 B: 24 Winternitz states $z_{63-v_c}$ (384 B) $\parallel$ 7 siblings bottom-to-top (112 B) \\
+\tg{[5152, 5760)} & 608 & Layer 4: 24 Winternitz states $z_{63-v_c}$ (384 B) $\parallel$ 14 siblings bottom-to-top (224 B) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \def\ybar{0}
+  \def\hbar{8.5mm}
+  \draw[fill=tint, draw=accent!85, thick] (0,\ybar) rectangle (10mm,\hbar)
+    node[midway, align=center]{\textbf{$R$}\\[-1pt]\tiny 32\,B};
+  \draw[fill=warnfill, draw=accent!85, thick] (10mm,\ybar) rectangle (18mm,\hbar)
+    node[midway, align=center]{\textbf{$K_J$}\\[-1pt]\tiny 16\,B};
+  \draw[fill=sagetint, draw=sage!85, thick] (18mm,\ybar) rectangle (62mm,\hbar)
+    node[midway, align=center]{\textbf{FORS ($15 \times 208$\,B)}\\[-1pt]\tiny 3,120\,B};
+  \draw[fill=slatetint, draw=link!85, thick] (62mm,\ybar) rectangle (101mm,\hbar)
+    node[midway, align=center]{\textbf{HT Layers 0--3 ($4\times 496$\,B)}\\[-1pt]\tiny 1,984\,B};
+  \draw[fill=slatetint!60!sagetint, draw=link!90, thick] (101mm,\ybar) rectangle (122mm,\hbar)
+    node[midway, align=center]{\textbf{HT L4}\\[-1pt]\tiny 608\,B};
+
+  \foreach \x/\lbl in {0/0, 10mm/32, 18mm/48, 62mm/3168, 101mm/5152, 122mm/5760} {
+    \draw[ink!60] (\x,\hbar) -- (\x,\hbar+1.8mm);
+    \node[above, font=\tiny\ttfamily, ink] at (\x,\hbar+1.5mm) {\lbl};
+  }
+
+  \draw[ink!50, densely dashed] (22mm,0) -- (6mm,-5.5mm);
+  \draw[ink!50, densely dashed] (58mm,0) -- (54mm,-5.5mm);
+  \draw[fill=white, draw=sage!80] (6mm,-11.5mm) rectangle (18mm,-5.5mm)
+    node[midway, font=\tiny]{$s_r$ (16)};
+  \draw[fill=sagetint!60, draw=sage!80] (18mm,-11.5mm) rectangle (54mm,-5.5mm)
+    node[midway, font=\tiny]{12 FORS siblings ($12\times 16=192$\,B)};
+
+  \draw[ink!50, densely dashed] (66mm,0) -- (62mm,-5.5mm);
+  \draw[ink!50, densely dashed] (119mm,0) -- (120mm,-5.5mm);
+  \draw[fill=white, draw=link!80] (62mm,-11.5mm) rectangle (94mm,-5.5mm)
+    node[midway, font=\tiny]{24 WOTS states ($24\times 16=384$\,B)};
+  \draw[fill=slatetint, draw=link!80] (94mm,-11.5mm) rectangle (120mm,-5.5mm)
+    node[midway, font=\tiny]{$h_\ell$ siblings (112 / 224\,B)};
+
+  \node[below, font=\tiny\itshape, ink!75] at (30mm,-11.8mm) {FORS tree $r \in [0,15)$: 208\,B};
+  \node[below, font=\tiny\itshape, ink!75] at (91mm,-11.8mm) {Interleaved HT layer $\ell \in [0,5)$: 496\,B ($\ell<4$) or 608\,B ($\ell=4$)};
+\end{tikzpicture}
+\caption{Exact 5,760-byte wire layout (half-open byte ranges, zero padding bits).}
+\label{fig:wire}
+\end{figure}
+
+\subsection{Exact BLAKE3 Compression Counts}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}Y l >{\raggedleft\arraybackslash}p{28mm} >{\raggedleft\arraybackslash}p{22mm}@{}}
+\toprule
+\textbf{Operation} & \textbf{Exact formula ($c_M = c(|M|)$)} & \textbf{Min / mean / max (0 or 64 B)} & \textbf{Mean (1 KiB / 4 KiB)} \\
+\midrule
+\tg{KeyGen} & $16{,}384 \cdot 1{,}547 + 16{,}383$ & $25{,}362{,}431$ (exact) & $25{,}362{,}431$ \\
+\tg{Sign} (256 KiB cache + self-verify) & $949{,}617 + 3 c_M + \sum_{\ell=0}^3 V_\ell$ & $949{,}872$ / $952{,}441.2$ / $955{,}164$ & $952{,}486.2$ / $952{,}639.2$ \\
+\tg{Verify} & $369 + c_M + \sum_{\ell=0}^4 V_\ell$ & $685$ / $3{,}896.5$ / $7{,}300$ & $3{,}911.5$ / $3{,}962.5$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\emph{(Breakdown of \tg{Sign}: FORS build + commitment $= 153{,}600$; four lower height-7 subtrees $= 4 \times 198{,}143 = 792{,}572$; layer-4 active chains + height-0 sibling + self-verify cancels $V_4$ cleanly.)}
+
+
+\section{Known-Answer Serialization Vectors}
+
+The thirteen vectors below specify the exact \textbf{input bytes} passed to keyed BLAKE3 for each domain. Juxtapose hexadecimal groups in order (ignoring spaces). Define \tg{A = 00 01 ... 0f} (16 B), \tg{B = 10 11 ... 1f} (16 B), \tg{V = A B} (32 B), \tg{O = 20 21 ... 3f} (32 B), and \tg{Z(m)} $= m$ zero bytes. Set $v = \mathtt{V}$, \tg{opt\_rand} $= R = \mathtt{O}$, $K_J = \mathtt{A}$, $\mu = \mathtt{V}$, $M = \mathtt{00\,80\,ff}$, $J = \mathtt{0x12345}$ (\tg{j = 45 23 01 00 00 00 00 00}), FORS leaf $g = 4096\cdot 2 + 5 = \mathtt{0x2005}$, and layer-1 global key index $i = J \gg 7 = \mathtt{0x246}$ (\tg{i = 46 02 00 00 00 00 00 00}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}r p{45mm} Y@{}}
+\toprule
+\textbf{\#} & \textbf{Domain \& test case} & \textbf{Expected input bytes} \\
+\midrule
+1 & \tg{PRF\_PAIR}, FORS $g = \mathtt{0x2005}$ (odd half) & \tg{55 01 ff 00 j 02 10 00 00} \\
+2 & \tg{PRF\_PAIR}, Winternitz $\ell = 1$, chain 5 (odd half) & \tg{55 01 01 01 i 02 00 00 00} \\
+3 & \tg{PRF\_KEY}, $J = \mathtt{0x12345}$ & \tg{55 02 00 00 j 00 00 00 00} \\
+4 & \tg{KDF\_SALT} (96 B, 2 compressions) & \tg{55 03 Z(30) V O} \\
+5 & \tg{H\_SALT}, key $K_{\mathrm{salt}}$ & \tg{00 80 ff} \\
+6 & \tg{KDF\_MSG} (40 B) & \tg{55 04 Z(6) O} \\
+7 & \tg{H\_SUBSET} (60 B) & \tg{55 05 00 00 j A V} \\
+8 & \tg{H\_MSG}, key $K_1$ & \tg{00 80 ff} \\
+9 & \tg{FORS\_LEAF}, secret \tg{A} (32 B) & \tg{55 06 00 00 j 05 20 00 00 A} \\
+10 & \tg{CHAIN\_STEP}, $\ell = 1$, chain 5, position 9 (32 B) & \tg{55 07 01 05 i 09 00 00 00 A} \\
+11 & \tg{WOTS\_OTK\_NODE}, $\ell = 1$, final pair $h=4, u=0$ (48 B) & \tg{55 08 01 04 i 00 00 00 00 A B} \\
+12 & \tg{NODE}, FORS child height $h = 2$, $g \gg 3 = \mathtt{0x400}$ (48 B) & \tg{55 09 ff 02 j 00 04 00 00 A B} \\
+13 & \tg{H\_COMMIT\_NODE}, child height $h = 1$, parent $u = 2$ (48 B) & \tg{55 0a 00 01 j 02 00 00 00 A B} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+In case 11, node 2 at child height $h = 3$ (\tg{B}) is promoted unchanged into the right child of the $h = 4, u = 0$ call with no intervening hash.
+
+\textbf{Winternitz boundary digit vectors:}
+\begin{itemize}
+  \item Target $y = 0^{16}$: 22 zero message digits, $s = 1386$, checksum digits $(v_{22}, v_{23}) = (42, 21)$.
+  \item Target $y = \mathtt{ff}^{16}$: 21 digits of 63, $v_{21} = 3$, $s = 60$, checksum digits $(v_{22}, v_{23}) = (60, 0)$.
+\end{itemize}
+\end{document}
