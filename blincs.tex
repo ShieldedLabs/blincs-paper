@@ -139,10 +139,12 @@ Here is the path of one signature:
 \node[sec, minimum width=26mm] (ksalt) {\textbf{KDF\_SALT} (\tg{03})\\[-1pt]\tiny $S$; $v$, \tg{opt\_rand}(32) (96\,B, 2c)};
 \node[sec, right=5.5mm of ksalt, minimum width=22mm] (hsalt) {\textbf{H\_SALT}\\[-1pt]\tiny $K_{\mathrm{salt}}$; raw $M$};
 \node[box, fill=white, draw=accent, thick, right=5mm of hsalt, minimum width=18mm] (Rbox) {\textbf{$R$ (32\,B)}\\[-1pt]\tiny wire $[0,32)$};
-\node[sec, right=7mm of Rbox, minimum width=27mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny $S$; $J \!\to\! K_J$ (16\,B)};
+\node[sec, right=5.5mm of Rbox, minimum width=24mm] (prfk) {\textbf{PRF\_KEY} (\tg{02})\\[-1pt]\tiny signer only: $S; J$};
+\node[box, fill=white, draw=accent, thick, right=4mm of prfk, minimum width=17mm] (KJbox) {\textbf{$K_J$ (16\,B)}\\[-1pt]\tiny wire $[32,48)$};
 
 \draw[arr] (ksalt) -- node[above]{\tiny $K_{\mathrm{salt}}$} (hsalt);
 \draw[arr] (hsalt) -- (Rbox);
+\draw[arr] (prfk) -- (KJbox);
 
 \node[pub, below=9.5mm of ksalt, xshift=3mm, minimum width=26mm] (kmsg) {\textbf{KDF\_MSG} (\tg{04})\\[-1pt]\tiny $v$; $R$ (40\,B, 1c)};
 \node[pub, right=6mm of kmsg, minimum width=27mm] (hmsg) {\textbf{H\_MSG} (1-pass)\\[-1pt]\tiny $K_1$; stream raw $M$};
@@ -151,8 +153,8 @@ Here is the path of one signature:
 \draw[arr, accent] (Rbox.south) -- ++(0,-3.5mm) -| (kmsg.north);
 \draw[arr] (kmsg) -- node[above]{\tiny $K_1$} (hmsg);
 \draw[arr] (hmsg) -- node[above]{\tiny $\mu, J$} (hsub);
-\draw[arr, link, densely dashed] ([xshift=6mm]hmsg.north) -- ++(0,3.2mm) -| node[pos=0.25,above]{\tiny $J$} ([xshift=-6mm]prfk.south);
-\draw[arr, accent] ([xshift=4mm]prfk.south) -- ++(0,-3.5mm) -| node[pos=0.75,right]{\tiny $K_J$} ([xshift=8mm]hsub.north);
+\draw[arr, link, densely dashed] ([xshift=6mm]hmsg.north) -- ++(0,3.2mm) -| node[pos=0.25,above]{\tiny $J$} (prfk.south);
+\draw[arr, accent] (KJbox.south) -- ++(0,-3.5mm) -| node[pos=0.75,right]{\tiny $K_J$} ([xshift=8mm]hsub.north);
 
 \node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=1.8pt, font=\tiny\bfseries,
       text=accent, anchor=north east] at ([yshift=-1.8mm,xshift=1mm]hsub.south east) (nore) {$R$ excluded from \tg{H\_SUBSET}};
@@ -177,7 +179,7 @@ Here is the path of one signature:
 \end{scope}
 \end{tikzpicture}%
 }
-\caption{One signature from salt derivation to public root. The signer executes the top secret row plus the verifier path (with mandatory verify-after-sign); $J$ feeds \tg{PRF\_KEY} to derive $K_J$, and $K_J$ enters both \tg{H\_SUBSET} and child~0 of \tg{H\_COMMIT\_NODE}.}
+\caption{One signature from salt derivation to public root. The signer executes the top secret row (producing wire inputs $R$ and $K_J$) plus the verifier path (with mandatory verify-after-sign); the verifier reads $R$ and $K_J$ from the wire without executing \tg{PRF\_KEY}, and passes $K_J$ to both \tg{H\_SUBSET} and child~0 of \tg{H\_COMMIT\_NODE}.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -389,7 +391,7 @@ Malformed entries cannot win. None of the tests requires an accepting signature.
 
 In the last hybrid run public verification on the forgery. Report its salt and message, its short-call trace, its addressed chain starts, its addressed forest secrets, or its salt, message, and subset key, according to the game. Theorem 1 puts a winning submission in at least one game. The three list coefficients are \textbf{one because the challenger scores the list}. The verifier knows the calls it made; it need not know which entry is a witness. Selecting one entry uniformly from a padded list for a single-witness game can cost factors of 7,297, 120, and 15, respectively. $\square$
 
-\textbf{Reusable part: a distinct-tweak graph.} Fix a public key, a topological order, distinct tweaks assigned by the graph builder, and payload constructors using source values and earlier labels. Compute each label by the public function on its tweak and constructed payload. Specify a disclosure interface: it may return selected sources, labels, and paths as functions of the graph and public requests. Give the adversary the public key and that interface, not the hidden graph. Score a bounded list of tweak-payload pairs against that \emph{same graph}. For any authenticated descent starting at an honest label, a differing checked child implies a winning list entry: take the first call on the descent whose ordered payload differs. Identity edges, such as singleton promotion, preserve equality. This statement applies unchanged to the 24-endpoint fold. It says how to extract a list; estimating advantage requires the graph's actual input distribution and disclosures.
+\textbf{Reusable part: a distinct-tweak graph.} Fix a public key, a topological order, distinct tweaks assigned by the graph builder, and injective payload constructors (fixed-width ordered concatenation in BLINCS) that bind every source value and checked child. Compute each label by the public function on its tweak and constructed payload. Specify a disclosure interface: it may return selected sources, labels, and paths as functions of the graph and public requests. Give the adversary the public key and that interface, not the hidden graph. Score a bounded list of tweak-payload pairs against that \emph{same graph}. For any authenticated descent starting at an honest label, a differing checked child implies a winning list entry: because the payload constructor binds each child injectively, equality of payloads forces equality of every checked child, so we take the first call on the descent whose ordered payload differs. Identity edges, such as singleton promotion, preserve equality. This statement applies unchanged to the 24-endpoint fold. It says how to extract a list; estimating advantage requires the graph's actual input distribution and disclosures.
 
 Two other interfaces matter. A position-tweaked chain has a target-dependent cut, a public endpoint, and an optional disclosure of the cut anchor; its prefix test asks for an exact state strictly before the cut. BLINCS also discloses authentication material and signatures at related keys, and sets higher cuts using lower roots. A hedged router takes message and randomness, produces a salt and digest, and opens partitioned subsets at the derived address. Its coverage test asks for a reachable fresh pair; BLINCS additionally discloses $K_J$ at a visited address and authenticates the commitment above the openings. Dropping these surrounding disclosures requires a simulation argument.
 
@@ -786,7 +788,7 @@ final_verify(signature, M):
 \end{Verbatim}
 \end{codebox}
 
-Parsing uses Appendix A, including keys, constants, widths, and lengths. Unrecognized inputs receive consistent background answers. Distinct public tags cannot parse as one another, even if $v=P$. Secret tagged values are not returned via a secret oracle. In the typed comparison $S$ is independent of the fixture; also charge $S\in\{v,P\}$ at setup. Compare a salt key and a derived message key when the \textbf{later} one is created, including keys created after earlier direct guesses. Repeated derivations returning the same actual message key deliberately share \tg{raw}. In the absence of the charged equalities every entry can be filled from a single keyed random oracle.
+Parsing uses Appendix A, including keys, constants, widths, and lengths, with an \textbf{exact-byte parser}: noncanonical encodings or out-of-range field bits are rejected as unrecognized rather than masked into canonical queries. Unrecognized inputs receive consistent background answers. Distinct public tags cannot parse as one another, even if $v=P$. Secret tagged values are not returned via a secret oracle. In the typed comparison $S$ is independent of the fixture; also charge $S\in\{v,P\}$ at setup. Compare a salt key and a derived message key when the \textbf{later} one is created, including keys created after earlier direct guesses. Repeated derivations returning the same actual message key deliberately share \tg{raw}. In the absence of the charged equalities every entry can be filled from a single keyed random oracle.
 
 For the padded-slot comparison replace the novel-pair portion through \tg{X} by:
 
