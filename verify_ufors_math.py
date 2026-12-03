@@ -713,13 +713,16 @@ def run_all() -> None:
     for _name, _got, _exp in _kat:
         check(_got == _exp, f"KAT mismatch in {_name}: {_got.hex()} != {_exp.hex()}")
     _kat_json_path = pathlib.Path(__file__).with_name("blincs_0x56_kat.json")
-    if _kat_json_path.exists():
-        _jdata = json.loads(_kat_json_path.read_text())
-        check(_jdata["pid"] == "0x56", "blincs_0x56_kat.json pid mismatch")
-        _jrows = _jdata["domain_kats"]["rows"]
-        check(len(_jrows) == 13, f"expected 13 JSON domain rows, got {len(_jrows)}")
-        for (_name, _got, _), _jrow in zip(_kat, _jrows):
-            check(_got.hex() == _jrow["inp"], f"JSON KAT mismatch on {_name}")
+    check(_kat_json_path.exists(), f"required KAT JSON file missing: {_kat_json_path}")
+    _jdata = json.loads(_kat_json_path.read_text())
+    check(_jdata["pid"] == "0x56", "blincs_0x56_kat.json pid mismatch")
+    _jrows = _jdata["domain_kats"]["rows"]
+    check(len(_jrows) == 13, f"expected 13 JSON domain rows, got {len(_jrows)}")
+    for _idx, ((_name, _got, _), _jrow) in enumerate(_kat_zip := list(zip(_kat, _jrows)), start=1):
+        check(str(_jrow["num"]) == str(_idx), f"JSON KAT row index mismatch on {_name}")
+        check(_got.hex() == _jrow["inp"], f"JSON KAT input mismatch on {_name}")
+        check(len(bytes.fromhex(_jrow["key"])) == 32, f"JSON KAT key len mismatch on {_name}")
+        check(len(bytes.fromhex(_jrow["out"])) == _jrow["outlen"], f"JSON KAT outlen mismatch on {_name}")
     # Three Winternitz digit vectors (0^16, ff^16, and non-palindromic 00..0f endianness check)
     _d0 = encode_checksum(0)
     check(_d0 == [0] * 22 + [42, 21], f"WOTS 0^16 digits mismatch: {_d0}")
@@ -753,7 +756,7 @@ def run_all() -> None:
     )
     check(_trace == _exp_trace, f"23-call fold trace mismatch: len={len(_trace)}")
     print("  all 12 calls checked: 10 tagged domains disjoint, 4-byte aligned, every 128-bit public hash <= 48 B, H_SUBSET = 60 B (1 comp)")
-    print(f"  all {len(_kat)} PID = 0x56 KAT serialization vectors (cross-checked against blincs_0x56_kat.json), 3 WOTS encodings, and all 23 ordered fold calls verified")
+    print(f"  all {len(_kat)} PID = 0x56 domain-KAT serialized inputs & metadata (cross-checked against blincs_0x56_kat.json), 3 WOTS encodings, and all 23 ordered fold calls verified")
     print("  KDF_SALT = 128 B (2 comp, incl. ctx32); KDF_MSG = 96 B (2 comp, incl. ctx32); H_SALT and H_MSG hash raw M from offset 0")
 
     print("\n== 3. BLINCS-BLAKE3-q40-7-7-7-7-14 exact parameters, counts, and static occupancy floors ==")
