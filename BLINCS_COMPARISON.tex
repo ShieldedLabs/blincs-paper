@@ -107,26 +107,26 @@ Three trade-offs define its position:
 \textbf{Scheme} & \textbf{Hardness Family} & \textbf{Cap / State} & \textbf{VK} & \textbf{Sig} & \textbf{VK+Sig} & \textbf{Security Target} \\
 \midrule
 \hlrow
-\textbf{BLINCS} & Hash (BLAKE3) & $2^{40}$ / no & 32 & 5,760 & 5,792 & Cat~1 (AES-128) \\
-\textbf{SLH-DSA-SHA2-128s} & Hash (SHA-256) & $2^{64}$ / no & 32 & 7,856 & 7,888 & Cat~1 (AES-128) \\
-\textbf{SLH-DSA-B-128s} & Hash (BLAKE3) & $2^{64}$ / no & 32 & 7,856 & 7,888 & Cat~1 (AES-128) \\
-\textbf{SLH-DSA-128f} & Hash (SHA-2/SHAKE) & $2^{64}$ / no & 32 & 17,088 & 17,120 & Cat~1 (AES-128) \\
+\textbf{BLINCS} & Hash (BLAKE3) & $2^{40}$ / no & 32 & 5,760 & 5,792 & 128-bit (AES-128) \\
+\textbf{SLH-DSA-SHA2-128s} & Hash (SHA-256) & $2^{64}$ / no & 32 & 7,856 & 7,888 & 128-bit (AES-128) \\
+\textbf{SLH-DSA-B-128s} & Hash (BLAKE3) & $2^{64}$ / no & 32 & 7,856 & 7,888 & 128-bit (AES-128) \\
+\textbf{SLH-DSA-128f} & Hash (SHA-2/SHAKE) & $2^{64}$ / no & 32 & 17,088 & 17,120 & 128-bit (AES-128) \\
 \textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & Hash (SHA-256/512) & $2^{21}$--$2^{28}$ / no* & 40 & 7,812 & 7,852 & 160-bit classical* \\
-\textbf{SP~800-230} ($q{=}2^{24}$) & Hash (SHA-2/SHAKE) & $2^{24}$ / no & 32 & 3,856 & 3,888 & Cat~1 (AES-128) \\
-\textbf{leanSPHINCS} line & Hash (Keccak-256) & $2^{32}$ / no & 32 & $\approx$3,300--4,600\textsuperscript{\dag} & $\approx$3,330--4,640 & Cat~1 (AES-128) \\
-\textbf{HSS/LMS} ($20{+}20$) & Hash (SHA-256) & $2^{40}$ / \textbf{yes} & 60 & 3,604 & 3,664 & Cat~1 (AES-128) \\
+\textbf{SP~800-230} ($q{=}2^{24}$) & Hash (SHA-2/SHAKE) & $2^{24}$ / no & 32 & 3,856 & 3,888 & 128-bit (AES-128) \\
+\textbf{leanSPHINCS} line & Hash (Keccak-256) & $2^{32}$ / no & 32 & $\approx$3,300--4,600\textsuperscript{\dag} & $\approx$3,330--4,640 & 128-bit (AES-128) \\
+\textbf{HSS/LMS} ($20{+}20$) & Hash (SHA-256) & $2^{40}$ / \textbf{yes} & 60 & 3,604 & 3,664 & 128-bit (AES-128) \\
 \midrule
-\textbf{FAEST-EM-128s} (v3) & AES-EM + VOLE-ZK & --- / no & 32 & 3,466 & 3,498 & Cat~1 (AES-128) \\
-\textbf{FAEST-128s} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 4,066 & 4,098 & Cat~1 (AES-128) \\
-\textbf{FAEST-128f} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 5,170 & 5,202 & Cat~1 (AES-128) \\
+\textbf{FAEST-EM-128s} (v3) & AES-EM + VOLE-ZK & --- / no & 32 & 3,466 & 3,498 & 128-bit (AES-128) \\
+\textbf{FAEST-128s} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 4,066 & 4,098 & 128-bit (AES-128) \\
+\textbf{FAEST-128f} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 5,170 & 5,202 & 128-bit (AES-128) \\
 \midrule
-\textbf{ML-DSA-44} & Module lattice & --- / no & 1,312 & 2,420 & 3,732 & Cat~2 (SHA-256 CR) \\
-\textbf{FN-DSA-512} & NTRU lattice & --- / no & 897 & 666\textsuperscript{\ddag} & \textbf{1,563} & Cat~1 (AES-128) \\
+\textbf{ML-DSA-44} & Module lattice & --- / no & 1,312 & 2,420 & 3,732 & 128-bit+ (SHA-256 CR) \\
+\textbf{FN-DSA-512} & NTRU lattice & --- / no & 897 & 666\textsuperscript{\ddag} & \textbf{1,563} & 128-bit (AES-128) \\
 \bottomrule
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-NIST Categories~1/2 target AES-128 key-search / SHA-256 collision-search work (ML-DSA-44 is the smallest ML-DSA parameter set). ``--- / no'' indicates no analogous few-time tree signing cap. *Bonsai~\cite{bonsai2026} targets 160-bit classical hash preimage resistance with Regular ($2^{21}$ cap) and Custody ($2^{28}$ cap) modes sharing one verifier. \textsuperscript{\dag}Published WOTS+C / hypercube / PORS+FP variants~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}. \textsuperscript{\ddag}Falcon-512 fixed-length padded encoding~\cite{prest2020falcon}.
+All ``128-bit (AES-128)'' rows target AES-128 key-search work; ML-DSA-44 targets SHA-256 collision-search work (the smallest ML-DSA parameter set). ``--- / no'' indicates no analogous few-time tree signing cap. *Bonsai~\cite{bonsai2026} targets 160-bit classical hash preimage resistance with Regular ($2^{21}$ cap) and Custody ($2^{28}$ cap) modes sharing one verifier. \textsuperscript{\dag}Published WOTS+C / hypercube / PORS+FP variants~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}. \textsuperscript{\ddag}Falcon-512 fixed-length padded encoding~\cite{prest2020falcon}.
 \end{minipage}
 \end{table}
 
@@ -268,7 +268,7 @@ Four concrete trade-offs emerge directly from the counts:
 \begin{enumerate}
   \item \textbf{Exact BLAKE3-to-BLAKE3 trade-off (BLINCS vs.\ SLH-DSA-B-128s).} Holding the hash fixed at BLAKE3: BLINCS saves \textbf{2,096\,B ($-$26.7\%)} on signatures (5,760 vs.\ 7,856\,B) and cuts \emph{warm-cache} signing compressions by \textbf{52\%} (948.5k normatively, or 952.4k with recommended pre-release self-verify, vs.\ 1.99M top-cached). In return, BLINCS requires \textbf{11.5$\times$ more} \emph{uncached} signing work (26.3M vs.\ 2.28M), \textbf{1.61$\times$ more} verification compressions (3,897.5 vs.\ 2,422.9, from $w{=}64$ vs.\ $w{=}16$), \textbf{86.6$\times$ more} key-generation compressions (25.36M vs.\ 292.9k, from its height-14 top tree), and \textbf{16$\times$ more} public top-tree cache (256\,KiB vs.\ 16\,KiB).
   \item \textbf{Bonsai's opposite trade-off (light constant SHA-2 verify vs.\ larger signatures and grinding).} Using base-8 ($w{=}8$) WOTS+C chains with fixed digit sum 232 and 3 layers, Bonsai verifies any valid 64\,B message in an \textbf{exact constant 688 midstate SHA-2 compressions} (3.2$\times$ fewer than SLH-DSA-SHA2-128s). Its dual-mode tree lets a hardware wallet prune to 512 top leaves (10\,KiB cache; $\approx 24$\,s p90 signing on a Ledger Nano S Plus in pre-final tests~\cite{bonsai2026}), while a custody server builds all 65,536 leaves (1.25\,MiB internal-node cache). The price is 7,812\,B signatures (2,052\,B larger than BLINCS, reflecting 160-bit nodes and $w{=}8$), tighter $2^{21}$/$2^{28}$ caps, and $\approx 4{,}141$ counter-grinding trials per layer (plus $\approx 512$ randomizer trials in regular mode).
-  \item \textbf{Embedded profile, required signing cache, and multi-key RAM.} BLINCS is strongly asymmetric on constrained devices: \textbf{verification} is highly embedded-friendly (32\,B VK, 1-pass streaming, minimal RAM, pure integer ARX with zero floating point), whereas practical \textbf{signing} requires its 256\,KiB layer-4 cache (without it, BLINCS rebuilds layer~4 per signature at $\approx 26.3\text{M}$ compressions, 27.6$\times$ more work). Because the cache is strictly \textbf{public}, constrained signers can store it in untrusted flash or external memory without confidentiality risk; however, holding \textbf{1,024} warm BLINCS signing keys needs \textbf{256\,MiB} of cache RAM, versus \textbf{16\,MiB} for 1,024 top-cached SLH-DSA-128s keys (or 64\,KiB for uncached 64\,B SLH-DSA secret keys) and \textbf{2.5\,MiB} for 1,024 standard-encoded 2,560\,B ML-DSA-44 secret keys (32\,KiB as seeds).
+  \item \textbf{Embedded profile, required signing cache, and multi-key RAM.} BLINCS is strongly asymmetric on constrained devices: \textbf{verification} is highly embedded-friendly (32\,B VK, 1-pass streaming, minimal RAM, pure integer ARX with zero floating point), whereas practical \textbf{signing} requires its 256\,KiB layer-4 cache (without it, BLINCS rebuilds layer~4 per signature at $\approx 26.3\text{M}$ compressions, 27.6$\times$ more work). Because the cache is strictly \textbf{public}, constrained signers can store it in non-secret external flash or memory without confidentiality risk; however, holding \textbf{1,024} warm BLINCS signing keys needs \textbf{256\,MiB} of cache RAM, versus \textbf{16\,MiB} for 1,024 top-cached SLH-DSA-128s keys (or 64\,KiB for uncached 64\,B SLH-DSA secret keys) and \textbf{2.5\,MiB} for 1,024 standard-encoded 2,560\,B ML-DSA-44 secret keys (32\,KiB as seeds).
   \item \textbf{Streaming passes and HSS/LMS tree setup.} BLINCS, SLH-DSA, and Bonsai all verify in \textbf{1 pass} over the payload; BLINCS signs in \textbf{2 passes} normatively (salt derivation and salted message digest; \textbf{3 passes} with recommended pre-release self-verify), whereas ML-DSA hashes $M$ once on sign. Bonsai targets short Zcash transaction digests (32\,B), though signing arbitrary large messages in regular mode re-hashes $M$ across $\approx 512$ randomizer candidates. For stateful \textbf{HSS/LMS} ($h{=}20{+}20, w{=}8$), compact 3,604\,B signatures come with extreme tree-build work ($\approx 18.2\times 10^9$ LM-OTS SHA-256 chain steps to initialize both trees; Table~\ref{tab:intrinsic}).
 \end{enumerate}
 
