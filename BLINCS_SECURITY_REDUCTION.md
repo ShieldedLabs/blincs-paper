@@ -126,7 +126,7 @@ We now prove the concrete standard-model reduction for BLINCS, requiring **zero*
 & + \mathrm{InSec}^{\mathrm{m\text{-}etcr}}(H_{\mathrm{msg}}; \xi_3, q_s)
   + \mathrm{InSec}^{\mathrm{u\text{-}tsr}}(H_{\mathrm{msg}}, H_{\mathrm{sub}}; \xi_4, q_s) \\
 & + \mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(\mathrm{Th}; \xi_5, q_2)
-  + d(w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_6, q_{3,\mathrm{wots}}) \\
+  + (w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_6, q_{3,\mathrm{step}}) \\
 & + \mathrm{InSec}^{\mathrm{sm\text{-}ow}}(F; \xi_{7a}, q_{3,\mathrm{wots}})
   + \mathrm{InSec}^{\mathrm{sm\text{-}ow\text{-}open}}(F; \xi_{7b}, q_{3,\mathrm{fors}}, 15 q_s),
 \end{aligned}
@@ -136,11 +136,11 @@ where:
   \[
   \begin{aligned}
   q_1 &\le 2^h(kt/2 + 1) + N_{\mathrm{wots}}\cdot \mathrm{len}/2 + q_s, \\
-  q_{3,\mathrm{fors}} &= 2^h kt, \qquad q_{3,\mathrm{wots}} = N_{\mathrm{wots}}\cdot \mathrm{len}(w - 1), \\
+  q_{3,\mathrm{fors}} &= 2^h kt, \qquad q_{3,\mathrm{step}} = N_{\mathrm{wots}}\cdot \mathrm{len}, \qquad q_{3,\mathrm{wots}} = q_{3,\mathrm{step}}\cdot (w - 1), \\
   q_2 &< q_{3,\mathrm{fors}} + q_{3,\mathrm{wots}} + 2^h\bigl(k(t-1) + 15\bigr) + 24 N_{\mathrm{wots}};
   \end{aligned}
   \]
-- each reduction running time is $\xi_i = \xi + \tau_i$, where $\tau_1, \tau_2, \tau_3$ bound normal key-generation, $q_s$-query signing simulation, and verification work (the short-message estimate excludes general message processing, oracle I/O, table operations and extraction; all must be included in the time budgets), $\tau_4$ additionally includes representing and evaluating the frozen map $K : \{0,1\}^h \to \{0,1\}^n$ ($\tau_4 = O(2^h)$ for an explicit table), and $\tau_5, \tau_6, \tau_{7a}, \tau_{7b}$ include constructing and storing the virtual $F/H$ structure of size $q_2$ (on the order of $2^{59}$ public primitive evaluations for $h = 42$; for Claim 6, $\tau_6 = \max_{\ell, r} \tau_{\ell, r}$).
+- each reduction running time is $\xi_i = \xi + \tau_i$, where $\tau_1, \tau_2, \tau_3$ bound normal key-generation, $q_s$-query signing simulation, and verification work (the short-message estimate excludes general message processing, oracle I/O, table operations and extraction; all must be included in the time budgets), $\tau_4$ additionally includes representing and evaluating the frozen map $K : \{0,1\}^h \to \{0,1\}^n$ ($\tau_4 = O(2^h)$ for an explicit table), and $\tau_5, \tau_6, \tau_{7a}, \tau_{7b}$ include constructing and storing the virtual $F/H$ structure of size $q_2$ (on the order of $2^{59}$ public primitive evaluations for $h = 42$; for Claim 6, $\tau_6 = \max_{r} \tau_{6, r}$).
 
 *Remark on virtual-tree time vs. visited-only descent.* Just as in Theorem 17 of SPHINCS+ (CCS 2019), the two-stage non-adaptive games `sm-tcr`, `sm-ud`, `sm-ow`, and `sm-ow-open` require stage 1 to commit to tweaks before learning $P$, yielding concrete virtual-structure times $\xi_5, \xi_6, \xi_{7a}, \xi_{7b} = \xi + O(2^{59})$ for fixed $h = 42$. Section 3.1 also states the **top-down visited-only** variant of Lemma 1, proving that any forgery touching an unused Winternitz key stops immediately at that visited layer (never descending into unvisited subtrees), which locates a witness but does not lower the simulator cost in Theorem 1. An endpoint fixed at key generation may belong to a key that is subsequently asked to sign; online tweak registration alone does not simulate that release.
 
@@ -166,15 +166,19 @@ If instead $x_S = x_{\mathrm{can}}$ at every layer $\ell = 4, 3, 2, 1, 0$, then 
 
 ### 3.2 Sequence of Games and Proof of Theorem 1
 
-We bound the EU-CMA success probability of any time-$\xi$ adversary $\mathcal{A}$ making at most $q_s$ signing queries via the following sequence of games:
+We bound the EU-CMA success probability of any time-$\xi$ adversary $\mathcal{A}$ making at most $q_s$ signing queries via the following sequence of games. After the two PRF replacements (`GAME.1` and `GAME.2`), `GAME.3`–`GAME.5` keep the exact same signing experiment and add three cumulative final winning exclusions corresponding to the trace branches of Lemma 1: first excluding digest reuse (`msgTarget`) and subset coverage (`subsetCover`), then excluding any differing-payload merge into an honest $H$-node or Winternitz suffix $F$-call ($p \ge p_{\mathrm{cut}}$), leaving only missing preimages (`GAME.6`):
 
 - **`GAME.0`:** The real EU-CMA experiment for BLINCS.
 - **`GAME.1`:** Identical to `GAME.0`, except that all outputs of the joint $\kappa$-bit-output $\mathrm{PRF}(\mathrm{SK.seed}, \cdot)$ are replaced by truly random independent $\kappa$-bit strings (split into two independent $n$-bit halves for `PRF_PAIR`, truncated to $n$ bits for `PRF_KEY`, and used in full for `KDF_SALT`).
 - **`GAME.2`:** Identical to `GAME.1`, except that the salt-hash collection $\mathrm{PRF}_{\mathrm{salt}}$ is replaced by independent random functions per distinct $\mathrm{opt\_rand}$ label (consistent on repeated `(opt_rand, M)` queries).
-- **`GAME.3`:** Identical to `GAME.2`, except that $\mathcal{A}$ is declared lost if its accepted fresh-message forgery triggers `msgTarget` ($\mu^* \in \{\mu_1, \dots, \mu_{q_s}\}$).
-- **`GAME.4`:** Identical to `GAME.3`, except that $\mathcal{A}$ is declared lost if its accepted fresh-message forgery triggers `subsetCover` (fresh $\mu^*$, honest $K^* = K_{J^*}$, and all 15 selected FORS leaves previously opened at $J^*$).
-- **`GAME.5`:** Identical to `GAME.4`, except that $\mathcal{A}$ is declared lost if the verification trace of $(M^*, \sigma^*)$ contains any second preimage for an honest virtual-tree input to $H$ (`NODE`, `WOTS_OTK_NODE`, `H_COMMIT_NODE`) or to $F$ at a Winternitz suffix position $p \ge p_{\mathrm{cut}}$.
-- **`GAME.5`$(\ell, r)$** ($\ell = 0, \dots, d-1$ bottom-up; $r = 0, \dots, w - 2$): Define `GAME.5`$(0, 0) :=$ `GAME.5` and `GAME.5`$(\ell, 0) :=$ `GAME.5`$(\ell - 1, w - 2)$ for $\ell > 0$. For each layer $\ell$ and step $r \in \{1, \dots, w - 2\}$, `GAME.5`$(\ell, r)$ modifies `GAME.5`$(\ell, r-1)$ by replacing, for every layer-$\ell$ Winternitz chain with $p_{\mathrm{cut}} \ge r + 1$, the state $z_r = F_{P, T_{r-1}}(z_{r-1})$ with a fresh uniform string $z_r \leftarrow_R \{0,1\}^n$ (computing $z_{r+1}, \dots, z_{63}$ forward from $z_r$; chains with $p_{\mathrm{cut}} \le r$ keep their `GAME.5`$(\ell, r-1)$ law). The winning predicate is the `GAME.5` predicate evaluated against the current hybrid's simulated fixture. At the end of layer $\ell$ (`GAME.5`$(\ell, w-2)$), every layer-$\ell$ chain with $p_{\mathrm{cut}} \ge 1$ has a freshly uniform, never-revealed cut predecessor $z_{p_{\mathrm{cut}}-1} \leftarrow_R \{0,1\}^n$ with cut anchor $z_{p_{\mathrm{cut}}} = F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1})$ (and every chain with $p_{\mathrm{cut}} = 0$ has uniform $z_0$ and its full real suffix). Set `GAME.6` $:=$ `GAME.5`$(d-1, w-2)$.
+- **`GAME.3`:** Identical to `GAME.2` (same signing experiment), except that $\mathcal{A}$ is declared lost if its accepted fresh-message forgery triggers `msgTarget` ($\mu^* \in \{\mu_1, \dots, \mu_{q_s}\}$).
+- **`GAME.4`:** Identical to `GAME.3` (same `GAME.2` signing experiment, retaining `GAME.3`'s winning exclusion), except that $\mathcal{A}$ is additionally declared lost if its accepted fresh-message forgery triggers `subsetCover` (fresh $\mu^*$, honest $K^* = K_{J^*}$, and all 15 selected FORS leaves previously opened at $J^*$).
+- **`GAME.5`:** Identical to `GAME.4` (same `GAME.2` signing experiment, retaining `GAME.4`'s winning exclusions), except that $\mathcal{A}$ is additionally declared lost if the verification trace of $(M^*, \sigma^*)$ contains any second preimage for an honest virtual-tree input to $H$ (`NODE`, `WOTS_OTK_NODE`, `H_COMMIT_NODE`) or to $F$ at a Winternitz suffix position $p \ge p_{\mathrm{cut}}$.
+- **`GAME.5`$(r)$** ($r = 0, 1, \dots, w - 2$, batched across all five layers by chain step): Define `GAME.5`$(0) :=$ `GAME.5`. For each $r \in \{0, \dots, w - 2\}$, construct the virtual fixture bottom-up: sample $P \leftarrow_R \mathcal{P}$, all FORS leaf secrets, and all address keys $K_J$, and compute all FORS trees and commitments to fix every layer-0 canonical target and cut. Then, inductively for $\ell = 0, \dots, d - 1$, knowing every layer-$\ell$ canonical target $x_{\mathrm{can}}^{(\ell)}$ and cut $p_{\mathrm{cut}} = 63 - v_c(x_{\mathrm{can}}^{(\ell)})$, start each layer-$\ell$ chain $(\ell, i, c)$ with an independent uniform state $z_{p_{\mathrm{init}}} \leftarrow_R \{0,1\}^n$ at position
+  \[
+  p_{\mathrm{init}}(r, p_{\mathrm{cut}}) := \min\!\bigl(r,\, \max(p_{\mathrm{cut}} - 1, 0)\bigr),
+  \]
+  and compute $z_{p_{\mathrm{init}}+1}, \dots, z_{63}$ forward via $F_{P, \cdot}$ (strict-prefix states below $p_{\mathrm{init}}$ are never used by signing, verification, or the `GAME.5` exclusion test). Fold the 24 endpoints and climb the layer-$\ell$ Merkle trees to fix layer $\ell + 1$'s canonical targets and cuts. The winning predicate is the `GAME.5` predicate evaluated against the current hybrid's simulated fixture. For $r = 0$, $p_{\mathrm{init}} = 0$ on every chain, matching `GAME.5` identically. For $r = w - 2 = 62$, since $p_{\mathrm{cut}} \le 63$, every chain across all five layers with $p_{\mathrm{cut}} \ge 1$ has $p_{\mathrm{init}} = p_{\mathrm{cut}} - 1$, hence a freshly uniform, never-revealed cut predecessor $z_{p_{\mathrm{cut}}-1} \leftarrow_R \{0,1\}^n$ with cut anchor $z_{p_{\mathrm{cut}}} = F_{P, T_{p_{\mathrm{cut}}-1}}(z_{p_{\mathrm{cut}}-1})$ (and every chain with $p_{\mathrm{cut}} = 0$ has uniform $z_0$ and its full real suffix). Set `GAME.6` $:=$ `GAME.5`$(w - 2)$.
 
 **Claim 1.** $\bigl|\mathrm{Succ}^{\mathrm{GAME.1}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.0}}(\mathcal{A})\bigr| \le \mathrm{InSec}^{\mathrm{prf}}(\mathrm{PRF}; \xi_1, q_1)$.
 
@@ -196,15 +200,18 @@ We bound the EU-CMA success probability of any time-$\xi$ adversary $\mathcal{A}
 
 *Proof.* Construct an `sm-tcr` adversary $M_5^{\mathcal{A}} = (\mathcal{A}_1, \mathcal{A}_2)$ running in time $\xi_5 = \xi + \tau_5$ against typed $\mathrm{Th}$ (under $P \leftarrow_R \mathcal{P}$). In stage 1 ($\mathcal{A}_1$), sample random FORS leaf secrets, WOTS chain starts, and address keys $K_J$, construct the entire virtual structure bottom-up using the oracle $\mathrm{Th}(P, \cdot, \cdot)$ on all $q_2$ distinct tweaks of $\mathcal{T}_F \sqcup \mathcal{T}_H$, and record every queried $(T_j, M_j)$ and its output. In stage 2 ($\mathcal{A}_2$), receive $P$, form $v$, run $\mathcal{A}(v)$, and answer signing queries identically to `GAME.4`. On output $(M^*, \sigma^*)$, run verification, inspect every call to $H$ and every suffix call to $F$ ($p \ge p_{\mathrm{cut}}$) against the recorded table, and output the first differing $(j, M)$ producing the honest output. Whenever the difference event occurs, $M_5^{\mathcal{A}}$ wins `sm-tcr`. $\square$
 
-**Claim 6.** $\bigl|\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.5}}(\mathcal{A})\bigr| \le d(w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_6, q_{3,\mathrm{wots}})$.
+**Claim 6.** $\bigl|\mathrm{Succ}^{\mathrm{GAME.6}}(\mathcal{A}) - \mathrm{Succ}^{\mathrm{GAME.5}}(\mathcal{A})\bigr| \le (w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_6, q_{3,\mathrm{step}})$.
 
-*Proof.* For adjacent hybrids `GAME.5`$(\ell, r-1)$ and `GAME.5`$(\ell, r)$ ($\ell \in [0, d-1]$, $r \in [1, w-2]$), construct an `sm-ud` distinguisher $M_{\ell, r}^{\mathcal{A}}$ against $F$ running in time $\xi_{\ell, r} \le \xi_6$:
-1. In stage 1 (before learning $P$), submit all distinct tweaks for layer $\ell$, chain position $p = r - 1$ (at most $q_{3,\mathrm{wots}}$ tweaks in $\mathcal{T}_F$). Receive $P \in \mathcal{P}$ and challenge outputs $\{y_{\ell, i, c}\}$.
-2. Using $P$, build FORS trees, commitments, and lower layers $0, \dots, \ell - 1$ according to `GAME.5`$(\ell, 0)$, fixing every layer-$\ell$ canonical target $x_{\mathrm{can}}^{(\ell)}$ and cut $p_{\mathrm{cut}}$ (conditionally independent of the hidden layer-$\ell$ `sm-ud` inputs given $P$).
-3. For each layer-$\ell$ chain $(\ell, i, c)$: if $p_{\mathrm{cut}} \le r$, ignore $y_{\ell, i, c}$ and generate the chain identically to `GAME.5`$(\ell, r-1)$; if $p_{\mathrm{cut}} \ge r + 1$, set $z_r := y_{\ell, i, c}$ and compute $z_{r+1}, \dots, z_{63}$ using $P$. Finish layers $\ell, \dots, d-1$, form $v$, run $\mathcal{A}(v)$, and answer signing queries (signing never requires $z_{r-1}$ when $p_{\mathrm{cut}} \ge r + 1$).
-4. Evaluate the `GAME.5` winning predicate **on the simulated fixture** and output 1 iff $\mathcal{A}$ wins.
+*Proof.* For each step $r \in \{1, \dots, w - 2\}$, construct an `sm-ud` distinguisher $M_r^{\mathcal{A}}$ against $F$ running in time $\xi_{6, r} \le \xi_6$ that bridges `GAME.5`$(r - 1)$ and `GAME.5`$(r)$ across all $d = 5$ layers simultaneously:
+1. In stage 1 (before learning $P$), submit the $q_{3,\mathrm{step}} = N_{\mathrm{wots}}\cdot \mathrm{len}$ distinct tweaks $T_{\ell, i, c, r - 1} \in \mathcal{T}_F$ for chain position $p = r - 1$ across all layers $\ell \in \{0, \dots, d - 1\}$, keys $i$, and chains $c \in \{0, \dots, \mathrm{len} - 1\}$. Receive $P \in \mathcal{P}$ and challenge outputs $Y = \{y_{\ell, i, c}\}_{\ell, i, c}$ generated independently across all $(\ell, i, c)$ conditional on $(P, b)$.
+2. Using $P$, sample all FORS leaf secrets and address keys $K_J$ independently uniformly and build all FORS trees and commitments, fixing every layer-0 canonical target $x_{\mathrm{can}}^{(0)}$ and cut $p_{\mathrm{cut}}(0, i, c)$ independently of $Y$ given $(P, b)$.
+3. Inductively for $\ell = 0, \dots, d - 1$: the lower-layer construction uses only $P$, local randomness for layers $< \ell$, and the challenge outputs $Y_{<\ell} = \{y_{\ell', i', c'}\}_{\ell' < \ell}$. Hence all layer-$\ell$ canonical targets $x_{\mathrm{can}}^{(\ell)}$ and cuts $p_{\mathrm{cut}}(\ell, i, c)$ are deterministic functions of $(P, \text{local coins}_{<\ell}, Y_{<\ell})$ and are conditionally independent of layer $\ell$'s challenge block $Y_\ell = \{y_{\ell, i, c}\}_{i, c}$ given $(P, b)$ and layers $0, \dots, \ell - 1$. For each layer-$\ell$ chain $(\ell, i, c)$:
+   - if $p_{\mathrm{cut}} \le r$, ignore $y_{\ell, i, c}$, set $p_{\mathrm{init}} = \max(p_{\mathrm{cut}} - 1, 0) \le r - 1$ (identical in `GAME.5`$(r - 1)$ and `GAME.5`$(r)$), sample a fresh local $z_{p_{\mathrm{init}}} \leftarrow_R \{0,1\}^n$, and compute $z_{p_{\mathrm{init}}+1}, \dots, z_{63}$ using $P$;
+   - if $p_{\mathrm{cut}} \ge r + 1$, set $z_r := y_{\ell, i, c}$ and compute $z_{r+1}, \dots, z_{63}$ using $P$.
+   Fold the 24 endpoints and climb the layer-$\ell$ Merkle trees using $P$ to fix layer $\ell + 1$'s canonical targets and cuts.
+4. Form $v = (\mathrm{PK.seed} \parallel \mathrm{PK.root})$, run $\mathcal{A}(v)$, and answer every signing query using the simulated fixture (every chain has $p_{\mathrm{init}} \le p_{\mathrm{cut}}$, so its released cut anchor $z_{p_{\mathrm{cut}}}$ and full suffix $z_{p_{\mathrm{cut}}}, \dots, z_{63}$ are always available). Evaluate the `GAME.5` winning predicate **on the simulated fixture** (which inspects only FORS values, $K_J$, $H$-nodes, and suffix $F$-positions $p \ge p_{\mathrm{cut}}$, never any strict-prefix state below $p_{\mathrm{cut}}$) and output 1 iff $\mathcal{A}$ wins.
 
-When $b = 0$, $M_{\ell, r}^{\mathcal{A}}$ simulates `GAME.5`$(\ell, r-1)$; when $b = 1$, it simulates `GAME.5`$(\ell, r)$. Summing over all $d(w - 2)$ transitions proves the claim. $\square$
+By induction on $\ell = 0, \dots, d - 1$, conditional on $(P, b)$ and layers $0, \dots, \ell - 1$: when $b = 0$, every chain with $p_{\mathrm{cut}} \ge r + 1$ receives $z_r = F(P, T_{\ell, i, c, r-1}, x_{\ell, i, c})$ for an independent uniform $x_{\ell, i, c}$, matching `GAME.5`$(r - 1)$'s conditional law identically; when $b = 1$, every such chain receives an independent uniform $z_r = y_{\ell, i, c}$, matching `GAME.5`$(r)$'s conditional law identically; and chains with $p_{\mathrm{cut}} \le r$ match both games identically. Therefore $M_r^{\mathcal{A}}$ simulates `GAME.5`$(r - 1)$ identically when $b = 0$ and `GAME.5`$(r)$ identically when $b = 1$. Summing over all $w - 2 = 62$ transitions proves the claim. $\square$
 
 **Claim 7 (Direct one-wayness bound for `GAME.6`).**
 \[
@@ -362,10 +369,18 @@ L&=4q^2/N+(2q+\sqrt C)^2/N+4q^2 B, & e_0&=4\sqrt{T^3/D}.
 
 **Theorem 5 (adaptive multi-user EU-CMA, ideal compression QROM).** In the experiment above the forgery probability is at most
 \[
-\min\left\{1,\quad a+\frac{400(T+1)^3}{D}
-       +\left(\sqrt{\min(1,L+b)}+e_0\right)^2\right\}.
+\min\left\{1,\quad
+  \frac{\binom U2 + 10 q^2}{2^{128}}
+  + 5 q^2 B
+  + \frac{512 (T + 1)^3}{2^{256}}
+\right\}.
 \]
-This includes single-user adaptive EU-CMA by setting $U=1$. It is neither a quantum indifferentiability theorem for BLAKE3 nor a bound against the concrete seven-round primitive.
+More sharply, in terms of $a, b, L, e_0$ defined above, the proof establishes the upper bound
+\[
+\min\left\{1,\quad a+\frac{400(T+1)^3}{D}
+       +\left(\sqrt{\min(1,L+b)}+e_0\right)^2\right\},
+\]
+from which the displayed three-term summary bound follows algebraically (losing at most a factor of $1.25$). This includes single-user adaptive EU-CMA by setting $U=1$. It is neither a quantum indifferentiability theorem for BLAKE3 nor a bound against the concrete seven-round primitive.
 
 ### 5.1 Two events in the real game
 
@@ -414,9 +429,19 @@ Now, **after** the comparison, presample all $n$ iid slots per user, including u
 
 **Coverage.** Fix the padded slots and tree labels, not the transcript chosen by the forger. Write $E_{u,J,r}$ for the padded set in FORS tree $r$. A uniform 05 answer at $(u,J)$ has conditional coverage density $d_{u,J}=\prod_{r=0}^{14} (|E_{u,J,r}|/4096)$. If $m$ is the maximum load over all keys and addresses then every $|E_{u,J,r}|\le\min(m,4096)$, so $d_*:=\max_{u,J}d_{u,J}\le p(m)$. Section 4.1 gives $\mathbb E d_*\le B$. Mask the **fallback** at every eligible canonical 05 input to exclude covered answers, including future-slot coordinates before consumption. Couple with independent marks of the corresponding densities; use identical installed patches at consumed slots in both computations. If $d_*=1$ the conditional bound below is trivial. Otherwise a final nonrepeat digest cannot use a consumed 05 patch for that user. Other users' verifying keys differ, and the sanitized raw patches cannot override this cell. Hence the recorded nonrepeat coverage event is impossible in the masked computation. Telescoping and projecting cost at most $4q^2d_*$ in probability. Average this squared estimate to get $4q^2 B$. No independence of the adversary's adaptive signing transcript and its earlier quantum queries is presumed.
 
-By Lemma 1, absent an addressed equality a changed WOTS target forces verification through a strict-prefix edge; a valid preimage there must be the omitted input. Otherwise commitment equality forces the true $K_J$ and all the honest selected leaf images. Either a selected leaf lies outside the envelope and its honest input was guessed, or all selections are covered. This exhausts fresh nonrepeat acceptance in the reference. The three probabilities sum to $L$, so stopped reference success is at most $\min(1,b+L)$. Substitute in the norm inequality and add the two real-game charges of Section 5.1. This proves Theorem 5. $\square$
+By Lemma 1, absent an addressed equality a changed WOTS target forces verification through a strict-prefix edge; a valid preimage there must be the omitted input. Otherwise commitment equality forces the true $K_J$ and all the honest selected leaf images. Either a selected leaf lies outside the envelope and its honest input was guessed, or all selections are covered. This exhausts fresh nonrepeat acceptance in the reference. The three probabilities sum to $L$, so stopped reference success is at most $\min(1,b+L)$. Substituting into the norm inequality and adding the two real-game charges of Section 5.1 establishes the sharp bound of Theorem 5.
 
-**Scale of the bound.** For messages of at most one compression in the raw hash, $s=n=2^{40}$ and $Q=2^{40}$, the displayed upper bound is at most $2^{-44.83}$ for one key and $2^{-43.85}$ for $U=1024$ keys with the same **total** signing budget. If all 1024 keys instead sign $2^{40}$ times, it gives $2^{-28.70}$ at that $Q$. For one key at $Q=2^{64}$ it gives only one. These are upper bounds on success at specified budgets, not estimates of an attack cost. The total-compression cubic term can render the theorem vacuous for large populations or long messages.
+To obtain the three-term summary bound, apply $(x+y)^2 \le \frac{7}{6}x^2 + 7y^2$ (Young's inequality with parameter $1/6$) to $(\sqrt{\min(1,L+b)} + e_0)^2$, giving at most $\frac{7}{6}(L+b) + 7 e_0^2$. Since $q = Q + 7{,}299 + c_{\max} \ge 7{,}300$ and $C = 7{,}297$, we have $\sqrt{C} < q/16$, whence
+\[
+\frac{7}{6}\!\left(4 q^2 + (2q + \sqrt{C})^2\right) \le \frac{7}{6}\!\left(4 + \Bigl(2 + \frac{1}{16}\Bigr)^2\right) q^2 = \frac{14{,}791}{1{,}536}\,q^2 < 10 q^2,
+\]
+and $\frac{7}{6}\cdot 4 q^2 B = \frac{14}{3} q^2 B \le 5 q^2 B$. Finally, $U \le T$ implies $\binom{T}{2} + 2UT \le \frac{5}{2} T^2$, so
+\[
+\frac{7}{6}\bigl(\tbinom{T}{2} + 2UT\bigr) + 7\cdot 16 T^3 \le \frac{35}{12} T^2 + 112 T^3 < 112 (T + 1)^3,
+\]
+and adding $400(T + 1)^3$ gives $512(T + 1)^3$. Combining with $a = \binom{U}{2}/2^{128}$ proves the displayed three-term bound. Moreover, whenever $L + b \le 1$, we have $10q^2/N + 5q^2 B \le \frac{5}{4}L \le \frac{5}{4}(L+b)$, $a \le \frac{5}{4}a$, and $512(T+1)^3 \le \frac{5}{4}\bigl(400(T+1)^3 + 16T^3\bigr)$ (as $12(T+1)^3 \le 20T^3$ for all $T \ge 6$), while $L+b > 1$ makes both bounds equal $1$; hence the three-term bound never exceeds $1.25$ times the sharp bound. This completes the proof of Theorem 5. $\square$
+
+**Scale of the bound.** For messages of at most one compression in the raw hash, $s=n=2^{40}$ and $Q=2^{40}$, the sharp upper bound is at most $2^{-44.83}$ for one key and $2^{-43.85}$ for $U=1024$ keys with the same **total** signing budget (the three-term summary bound gives $2^{-44.51}$ and $2^{-43.53}$, respectively). If all 1024 keys instead sign $2^{40}$ times, the sharp bound gives $2^{-28.70}$ ($2^{-28.40}$ in the three-term form) at that $Q$. For one key at $Q=2^{64}$ both bounds give only one. These are upper bounds on success at specified budgets, not estimates of an attack cost. The total-compression cubic term can render the theorem vacuous for large populations or long messages.
 
 ## References
 
