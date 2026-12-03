@@ -2,7 +2,8 @@
 # BLINCS (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`) — Structural Forgery Classification in Lean 4
 
 Standalone Lean 4.36.0 formalization (core `Init` only; zero external dependencies, zero `sorry`).
-Matches the exact `PID = 0x56` BLINCS specification (`BLINCS_SPEC.tex` v1.0 with fixed 32-byte `ctx32`):
+Models the `PID = 0x56` BLINCS specification (`BLINCS_SPEC.tex` v1.0 with fixed 32-byte `ctx32`,
+abstracting 32-byte digests/contexts as `Hash32 := Nat` and proving layout injectivity over `List Nat`):
 - `b = 42`, FORS `15 × 2^12`, 5 uniform W64 hypertree layers `[7, 7, 7, 7, 14]`.
 - Classic base-64 Winternitz checksum encoding (`L = 24`: 22 six-bit message digits + 2 checksum digits),
   with executable `encodeChecksum`, kernel-checked `encodeChecksum_antichain`, exact verifier step-sum
@@ -14,12 +15,12 @@ Matches the exact `PID = 0x56` BLINCS specification (`BLINCS_SPEC.tex` v1.0 with
 - Single-pass message pipeline keyed by the full verifying key `vk` over message–context pairs `CtxMsg := (ctx32, M)`:
     Message hash: `mu = hMsg(vk, R, (ctx32, M))`, `J = mu % 2^b` (`J` omitted from `Signature`, derived by verifier).
     Subset: `S = hSubset(vk, J, K_J, mu)` (`R` is excluded from `hSubset`).
-- Universal `PID = 0x56` byte-serializer injectivity (`packHdr16_injective`, `packKdfSalt128_injective`,
-  `packKdfMsg96_injective`, `packHSubset60_injective`, `fors_parent_idx_injective`, `tag_groups_disjoint`,
-  `kdfSalt_kdfMsg_hSubset_disjoint`).
+- Standalone `PID = 0x56` layout injectivity and tag disjointness (`packHdr16_injective`,
+  `packKdfSalt128_injective`, `packKdfMsg96_injective`, `packHSubset60_injective`,
+  `fors_parent_idx_injective`, `tag_groups_disjoint`, `kdfSalt_kdfMsg_hSubset_disjoint`).
 - Deterministic `EUF-CMA` and `SUF-CMA` forgery classification (`ufors_forgery_classification`,
-  `ufors_fresh_message_classification`, `ctx_separation_fresh`), BUFF `MBS`/`DEO` structural lemmas
-  (`blincs56_mbs_structural`, `blincs56_deo_structural`), honest completeness (`honestSig_verifies`,
+  `ufors_fresh_message_classification`, `ctx_separation_fresh`), `MBS` distinct-input collision
+  classification (`blincs56_mbs_collision`), honest completeness (`honestSig_verifies`,
   `honest_record_valid`), and concrete non-vacuity (`classification_hypotheses_satisfiable`,
   `paramsUfors42_classification_inhabited`).
 -/
@@ -2394,7 +2395,7 @@ theorem packHSubset60_injective (idx1 idx2 : Nat) (k1 m1 k2 m2 : List Nat)
   have hkm := List.append_inj hsplit.2 (by omega)
   exact ⟨hidx, hkm.1, hkm.2⟩
 
-/-- `03 KDF_SALT`, `04 KDF_MSG`, and `05 H_SUBSET` are pairwise disjoint by tag byte (and length). -/
+/-- `03 KDF_SALT`, `04 KDF_MSG`, and `05 H_SUBSET` are pairwise disjoint by tag byte (`0x03`, `0x04`, `0x05`). -/
 theorem kdfSalt_kdfMsg_hSubset_disjoint
     (v optRand r c1 c2 kJ mu : List Nat) (J : Nat) :
     packKdfSalt128 v optRand c1 ≠ packKdfMsg96 r c2 ∧
@@ -2464,44 +2465,44 @@ theorem tag_groups_disjoint (tSk tVk tPk : Nat)
     tSk ≠ tVk ∧ tSk ≠ tPk ∧ tVk ≠ tPk := by
   omega
 
-/-! ## Section 14: BUFF (`MBS` / `DEO`) Structural Dichotomies -/
+/-! ## Section 14: Message-Bound Signatures (`MBS`) Distinct-Input Collision Classification -/
 
-/-- **BUFF `MBS` structural dichotomy (`BLINCS_SECURITY_REDUCTION` App. B.2):**
-    If one signature `sig` verifies under `(pkKey, vk, root)` on two distinct message–context
-    pairs `m1 ≠ m2`, then either `hMsg` collides directly (`mu1 = mu2`), OR `mu1 ≠ mu2` while
-    both verification traces share the same `sig` and still climb to the same top `root`. -/
-theorem blincs56_mbs_structural (P : Params) (O : Oracles)
+/-- **Explicit distinct-input collision classification for `MBS` (`BLINCS_SECURITY_REDUCTION` App. B.2):**
+    Given two *distinct* message–context pairs `m1 ≠ m2` that both verify under the same verifying
+    key `(pkKey, vk, root)` and the same signature `sig`, at least one explicit distinct-input
+    collision occurs along the verification pipeline:
+    1. **`hMsg` collision:** `m1 ≠ m2` yet `hMsg(vk, R, m1) = hMsg(vk, R, m2)`; or
+    2. **`hSubset` collision:** `mu1 ≠ mu2` at the same leaf `J1 = J2` yet `S1 = S2`; or
+    3. **FORS / `H_COMMIT` collision:** `S1 ≠ S2` at the same leaf `J1 = J2` yet `commit1 = commit2`; or
+    4. **Hypertree collision:** `(J1, commit1) ≠ (J2, commit2)` yet `verifyHypertree` climbs to the
+       exact same top `root` using the identical `sig.htWots` and `sig.htAuth`. -/
+theorem blincs56_mbs_collision (P : Params) (O : Oracles)
     (pkKey vk : Hash32) (root : Hash16) (m1 m2 : CtxMsg) (sig : Signature)
+    (hm : m1 ≠ m2)
     (h1 : VerifySpec P O pkKey vk root m1 sig)
     (h2 : VerifySpec P O pkKey vk root m2 sig) :
-    sigMu O vk m1 sig = sigMu O vk m2 sig ∨
+    (m1 ≠ m2 ∧ sigMu O vk m1 sig = sigMu O vk m2 sig) ∨
     (sigMu O vk m1 sig ≠ sigMu O vk m2 sig ∧
+      sigLeafJ P O vk m1 sig = sigLeafJ P O vk m2 sig ∧
+      sigSubset P O vk m1 sig = sigSubset P O vk m2 sig) ∨
+    (sigLeafJ P O vk m1 sig = sigLeafJ P O vk m2 sig ∧
+      sigSubset P O vk m1 sig ≠ sigSubset P O vk m2 sig ∧
+      sigCommit P O pkKey vk m1 sig = sigCommit P O pkKey vk m2 sig) ∨
+    ((sigLeafJ P O vk m1 sig ≠ sigLeafJ P O vk m2 sig ∨
+        sigCommit P O pkKey vk m1 sig ≠ sigCommit P O pkKey vk m2 sig) ∧
       verifyHypertree P O pkKey (sigLeafJ P O vk m1 sig) (sigCommit P O pkKey vk m1 sig)
         sig.htWots sig.htAuth P.d 0 =
       verifyHypertree P O pkKey (sigLeafJ P O vk m2 sig) (sigCommit P O pkKey vk m2 sig)
         sig.htWots sig.htAuth P.d 0) := by
   by_cases hmu : sigMu O vk m1 sig = sigMu O vk m2 sig
-  · exact Or.inl hmu
-  · exact Or.inr ⟨hmu, h1.root_ok.trans h2.root_ok.symm⟩
-
-/-- **BUFF `DEO` structural dichotomy (`BLINCS_SECURITY_REDUCTION` App. B.1):**
-    If one signature `sig` verifies under two distinct verifying keys `(pkKey1, vk1, root1)` and
-    `(pkKey2, vk2, root2)`, then either `hMsg` collides across the two keys, or the two distinct
-    digests yield valid hypertree roots `root1` and `root2` from the exact same `sig`. -/
-theorem blincs56_deo_structural (P : Params) (O : Oracles)
-    (pkKey1 vk1 pkKey2 vk2 : Hash32) (root1 root2 : Hash16)
-    (m1 m2 : CtxMsg) (sig : Signature)
-    (h1 : VerifySpec P O pkKey1 vk1 root1 m1 sig)
-    (h2 : VerifySpec P O pkKey2 vk2 root2 m2 sig) :
-    sigMu O vk1 m1 sig = sigMu O vk2 m2 sig ∨
-    (sigMu O vk1 m1 sig ≠ sigMu O vk2 m2 sig ∧
-      verifyHypertree P O pkKey1 (sigLeafJ P O vk1 m1 sig) (sigCommit P O pkKey1 vk1 m1 sig)
-        sig.htWots sig.htAuth P.d 0 = root1 ∧
-      verifyHypertree P O pkKey2 (sigLeafJ P O vk2 m2 sig) (sigCommit P O pkKey2 vk2 m2 sig)
-        sig.htWots sig.htAuth P.d 0 = root2) := by
-  by_cases hmu : sigMu O vk1 m1 sig = sigMu O vk2 m2 sig
-  · exact Or.inl hmu
-  · exact Or.inr ⟨hmu, h1.root_ok, h2.root_ok⟩
+  · exact Or.inl ⟨hm, hmu⟩
+  · by_cases hJ : sigLeafJ P O vk m1 sig = sigLeafJ P O vk m2 sig
+    · by_cases hS : sigSubset P O vk m1 sig = sigSubset P O vk m2 sig
+      · exact Or.inr (Or.inl ⟨hmu, hJ, hS⟩)
+      · by_cases hC : sigCommit P O pkKey vk m1 sig = sigCommit P O pkKey vk m2 sig
+        · exact Or.inr (Or.inr (Or.inl ⟨hJ, hS, hC⟩))
+        · exact Or.inr (Or.inr (Or.inr ⟨Or.inr hC, h1.root_ok.trans h2.root_ok.symm⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨Or.inl hJ, h1.root_ok.trans h2.root_ok.symm⟩))
 
 #print axioms msgDigits22_last_le
 #print axioms checksumVal_ge
@@ -2521,7 +2522,6 @@ theorem blincs56_deo_structural (P : Params) (O : Oracles)
 #print axioms kdfSalt_kdfMsg_hSubset_disjoint
 #print axioms fors_parent_idx_injective
 #print axioms tag_groups_disjoint
-#print axioms blincs56_mbs_structural
-#print axioms blincs56_deo_structural
+#print axioms blincs56_mbs_collision
 
 end Ufors
