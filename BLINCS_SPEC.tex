@@ -95,7 +95,7 @@
 \vspace{7pt}
 \end{center}
 
-This document is the self-contained normative specification for \tg{BLINCS-\allowbreak BLAKE3-\allowbreak q40-\allowbreak 7-7-7-7-14} (\tg{PID = 0x56}), a stateless hash-based signature suite built on keyed BLAKE3. It defines the parameters, notation, keyed BLAKE3 domains, tree geometry, base-64 Winternitz encoding, algorithms, wire and cache layouts, operational security requirements, exact compression counts, and end-to-end conformance test vectors.
+This document is the self-contained specification for \tg{BLINCS-\allowbreak BLAKE3-\allowbreak q40-\allowbreak 7-7-7-7-14} (\tg{PID = 0x56}), a stateless hash-based signature suite built on keyed BLAKE3. Sections~1--6 define the parameters, notation, keyed BLAKE3 domains, tree geometry, base-64 Winternitz encoding, algorithms, wire and cache layouts, operational security requirements, exact compression counts, and end-to-end conformance test vectors; Section~7 gives non-binding, non-normative implementation recommendations for hedged signing and signer randomness.
 
 \section{Parameters, Notation, and Primitive}
 
@@ -139,7 +139,7 @@ Optional layer-4 internal-node cache & 16,383 nodes (262,128 bytes $= 256\,\text
 \]
 Wrapper APIs \textsc{must} reject $|\tg{ctx}| > 255$; applications using variable-length contexts \textsc{should} not mix raw \tg{ctx32} and $\operatorname{CtxHash}$ under one key.
 
-\noindent\textbf{Randomizer input (\tgu{opt_rand}).} Hedged signing (the default) \textsc{must} draw fresh uniform $\tgu{opt_rand} \in \BY^{[32]}$ from an operating-system or hardware CSPRNG and abort ($\bot$) on RNG failure. If an application explicitly selects deterministic signing, it \textsc{must} set $\tgu{opt_rand} = 0^{32}$.
+\noindent\textbf{Randomizer input (\tgu{opt_rand}).} Core signing accepts an arbitrary 32-byte value $\tgu{opt_rand} \in \BY^{[32]}$ as input to \tgu{KDF_SALT} (using $0^{32}$ for deterministic signing and known-answer test vectors). Non-binding recommendations for hedged signing and host randomness generation are given in Section~7.
 
 \section{Keyed BLAKE3 Domains}
 
@@ -359,13 +359,12 @@ Fixed-width byte arguments \textsc{must} have exact length ($|S| = |v| = |\tg{ct
 
 \begin{algbox}{Algorithm 2: \tgu{Sign_internal}$(S, v, \mathrm{cache?}, \tg{ctx32}, M, \tgu{opt_rand})$ and \tg{Sign}}
 \begin{enumerate}[leftmargin=1.5em,itemsep=1.2pt,topsep=1pt]
-  \item \textbf{Wrapper \tg{Sign}:} Draw fresh uniform $\tgu{opt_rand} \in \BY^{[32]}$ from a CSPRNG (or $0^{32}$ only if deterministic mode is explicitly requested); abort ($\bot$) on RNG failure. If $\mathrm{cache}$ is supplied, verify $\mathrm{cache}[1] = v[16:32)$ before use (abort on mismatch).
-  \item Compute $K_{\mathrm{salt}} \leftarrow \tgu{KDF_SALT}(S; v, \tgu{opt_rand}, \tg{ctx32})$ and $R \leftarrow \tgu{H_SALT}(K_{\mathrm{salt}}; M)$; immediately erase $K_{\mathrm{salt}}$.
+  \item \textbf{Wrapper \tg{Sign}:} Choose a 32-byte $\tgu{opt_rand} \in \BY^{[32]}$ (see Section~7 for non-binding hedged-signing and fresh-RNG recommendations; deterministic signing uses $\tgu{opt_rand} = 0^{32}$). If $\mathrm{cache}$ is supplied, verify $\mathrm{cache}[1] = v[16:32)$ before use (abort on mismatch).
+  \item Compute $K_{\mathrm{salt}} \leftarrow \tgu{KDF_SALT}(S; v, \tgu{opt_rand}, \tg{ctx32})$ and $R \leftarrow \tgu{H_SALT}(K_{\mathrm{salt}}; M)$.
   \item Compute $K_1 \leftarrow \tgu{KDF_MSG}(v; R, \tg{ctx32})$, $\mu \leftarrow \tgu{H_MSG}(K_1; M)$, $J \leftarrow \operatorname{le64decode}(\mu[0:8)) \bmod 2^{42}$, $K_J \leftarrow \tgu{PRF_KEY}(S; J)$, and $X \leftarrow \tgu{H_SUBSET}(v; J, K_J, \mu)$. Emit $R \parallel K_J$.
   \item Build the 15 FORS trees at $J$. For $r = 0, \dots, 14$, emit leaf secret $s'_{4096r + x_r}$ followed by its 12 siblings bottom-to-top. Compute $\mathrm{val}_0$ from $(K_J, \mathrm{root}_0, \dots, \mathrm{root}_{14})$ via \tgu{H_COMMIT_NODE}.
   \item For $\ell = 0, 1, 2, 3$: build the height-7 subtree at $(\ell, \mathrm{tree})$, emit the active leaf's 24 Winternitz states $z_{63 - v_c}$ ($c = 0..23$) followed by its 7 siblings bottom-to-top, and set $\mathrm{val}_{\ell+1}$ to the subtree root.
-  \item At layer~4 ($k_4 = J \gg 28$): compute the active leaf's 24 states $z_{63 - v_c}$ ($c = 0..23$). If the internal-node cache is present, compute the height-0 sibling leaf at index $k_4 \oplus 1$ (unless an implementation optionally caches height-0 leaves separately) and read the 13 siblings at heights $h = 1..13$ from $\mathrm{cache}[2^{14-h} + ((k_4 \gg h) \oplus 1)]$. If no cache is present, recompute the layer-4 tree to obtain all 14 siblings (identical wire output). Emit the 608-byte layer-4 record.
-  \item Execute $\tg{Verify}(v, \tg{ctx32}, M, \mathrm{sig})$ on the serialized 5,760-byte buffer before release; if verification fails, erase all temporary buffers and abort ($\bot$) without emitting any bytes.
+  \item At layer~4 ($k_4 = J \gg 28$): compute the active leaf's 24 states $z_{63 - v_c}$ ($c = 0..23$). If the internal-node cache is present, compute the height-0 sibling leaf at index $k_4 \oplus 1$ (unless an implementation optionally caches height-0 leaves separately) and read the 13 siblings at heights $h = 1..13$ from $\mathrm{cache}[2^{14-h} + ((k_4 \gg h) \oplus 1)]$. If no cache is present, recompute the layer-4 tree to obtain all 14 siblings (identical wire output). Emit the 608-byte layer-4 record and output the 5,760-byte signature $\mathrm{sig}$ (for recommended pre-release self-verification, see Section~7.3).
 \end{enumerate}
 \end{algbox}
 
@@ -460,23 +459,24 @@ Fixed-width byte arguments \textsc{must} have exact length ($|S| = |v| = |\tg{ct
 \textbf{Operation} & \textbf{Exact formula ($c_M = c(|M|)$)} & \textbf{Min / mean / max (0 or 64\,B)} & \textbf{Mean (1\,KiB / 4\,KiB)} \\
 \midrule
 \tg{KeyGen} & $16{,}384 \cdot 1{,}547 + 16{,}383$ & $25{,}362{,}431$ (exact) & $25{,}362{,}431$ \\
+\tg{Sign} (cache) & $949{,}249 + 2 c_M - V_4$ & $947{,}865$ / $948{,}545.7$ / $949{,}188$ & $948{,}575.7$ / $948{,}677.7$ \\
 \tg{Sign} (cache + self-verify) & $949{,}619 + 3 c_M + \sum_{\ell=0}^3 V_\ell$ & $949{,}874$ / $952{,}443.2$ / $955{,}166$ & $952{,}488.2$ / $952{,}641.2$ \\
 \tg{Verify} & $370 + c_M + \sum_{\ell=0}^4 V_\ell$ & $686$ / $3{,}897.5$ / $7{,}301$ & $3{,}912.5$ / $3{,}963.5$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\noindent\emph{Breakdown of cached \tg{Sign}: preamble $= 6 + 2 c_M$; FORS build + commitment $= 153{,}600$; four lower height-7 subtrees $= 4 \times 198{,}143 = 792{,}572$; layer-4 active chains + height-0 sibling + self-verify cancels $V_4$ cleanly.}
+\noindent\emph{Breakdown of cached \tg{Sign}: preamble $= 6 + 2 c_M$; FORS build + commitment $= 153{,}600$; four lower height-7 subtrees $= 4 \times 198{,}143 = 792{,}572$; layer-4 active chains ($1{,}524 - V_4$) + height-0 sibling ($1{,}547$). Adding recommended pre-release \tg{Verify} cancels $V_4$ cleanly.}
 
 \section{Security and Operational Requirements}
 
 \begin{enumerate}
   \item \textbf{Security target and reduction scope.} \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} targets 128-bit classical EU-CMA security and bounded-query post-quantum security up to $q_s = 2^{40}$ signatures per key pair, relying solely on keyed BLAKE3 properties (no \tg{sm-dspr}, no ITSR, no multi-block 128-bit tree hashes; see~\cite{blincs_sec}). The suite is currently an experimental research specification awaiting independent human cryptographic audit.
-  \item \textbf{Per-key budget enforcement ($q_s \le 2^{40}$).} Stateless address selection derives $J$ from $\mu$ and does \emph{not} count signatures. Verifiers cannot detect budget exhaustion from a signature. Operators \textsc{must} track aggregate signing counts out of band across replicas, VM clones, backups, and restarts, and retire each key pair well below $2^{40}$ signatures (for example, rotating at $2^{36}$--$2^{38}$).
-  \item \textbf{Entropy and RNG failure.} \tg{KeyGen} \textsc{must} draw independent uniform $S$ and \tgu{pk_seed} from a CSPRNG. Hedged \tg{Sign} \textsc{must} draw fresh uniform \tgu{opt_rand} per signature. Any RNG failure \textsc{must} abort ($\bot$) rather than silently falling back to deterministic or weak bytes.
-  \item \textbf{Message immutability during signing.} \tg{Sign} reads $M$ up to three times (\tgu{H_SALT}, \tgu{H_MSG}, and pre-release \tg{Verify}). Implementations \textsc{must} ensure $M$ cannot change between passes (e.g.\ immutable slice/snapshot or fail-closed digest check). \tg{Verify} reads raw $M$ strictly once from byte~0.
-  \item \textbf{Hardware fault protection and release discipline.} Mandatory pre-release \tg{Verify} over the final serialized 5,760-byte buffer catches corrupted or invalid signatures, \emph{not} coherent grafting-tree faults during FORS or layers $0..3$ (99.34\% of short-message cached signing compressions). Signers deployed on fault-exposed hardware \textsc{must} perform \textbf{independent double signing}: sample \tgu{opt_rand} once, run two independent signing passes over the stable message with no shared mutable intermediates or unverified cache, and release only after a glitch-hardened full-byte equality check. Loaders \textsc{must} verify $\mathrm{cache}[1] = v[16:32)$ before using any persisted cache. Any verification or comparison failure \textsc{must} abort without emitting bytes.
-  \item \textbf{Zeroization and side-channel boundary.} Implementations \textsc{must} perform non-elidable zeroization, on both normal return and error paths, of $K_{\mathrm{salt}}$, all \tgu{PRF_PAIR} outputs (including unused even/odd halves), all unreleased FORS leaf secrets, all unreleased Winternitz chain states $z_0 \dots z_{62 - v_c}$, secret hash states, and stack/register/SIMD temporaries; $S$ \textsc{must} be zeroized on key retirement. Secret-keyed operations (\tg{01}--\tg{03}, \tgu{H_SALT}) and secret-indexed accesses \textsc{must} avoid secret-dependent branches and memory-access timing leaks. Public verifier operations (\tg{04}--\tg{0A}, \tgu{H_MSG}, including $K_1$) operate strictly on public wire values.
+  \item \textbf{Per-key budget enforcement ($q_s \le 2^{40}$).} Stateless address selection derives $J$ from $\mu$ and does \emph{not} count signatures. Verifiers cannot detect budget exhaustion from a signature. Operators \textsc{must} track approximate aggregate signing counts out of band across replicas, VM clones, backups, and restarts, and retire each key pair before $2^{40}$ signatures.
+  \item \textbf{Entropy and RNG failure.} \tg{KeyGen} \textsc{must} draw independent uniform $S$ and \tgu{pk_seed} from a CSPRNG (for example, the initialized in-memory fresh-RNG generator of Section~7.2 or an OS/hardware CSPRNG), aborting ($\bot$) on RNG failure rather than silently falling back to deterministic or weak bytes. Non-binding recommendations for hedged \tgu{opt_rand} generation and host randomness appear in Section~7.
+  \item \textbf{Message immutability during signing.} \tg{Sign} reads $M$ at least twice (\tgu{H_SALT} and \tgu{H_MSG}, plus a third pass when performing pre-release \tg{Verify}). Implementations \textsc{must} ensure $M$ cannot change between passes (e.g.\ immutable slice/snapshot or fail-closed digest check). \tg{Verify} reads raw $M$ strictly once from byte~0.
+  \item \textbf{Cache root binding.} Loaders \textsc{must} verify $\mathrm{cache}[1] = v[16:32)$ before using any persisted layer-4 cache, discarding and rebuilding on mismatch. Non-binding recommendations for pre-release self-verification and optional hardware fault hardening appear in Section~7.3.
+  \item \textbf{Side-channel boundary.} Secret-keyed operations (\tg{01}--\tg{03}, \tgu{H_SALT}) and secret-indexed accesses \textsc{must} avoid secret-dependent branches and memory-access timing leaks. Public verifier operations (\tg{04}--\tg{0A}, \tgu{H_MSG}, including $K_1$) operate strictly on public wire values.
 \end{enumerate}
 
 \section{Conformance Test Vectors}
@@ -592,6 +592,70 @@ $\mathrm{sig}[48:64)$ / $[5744:5760)$ & \hx{891eb2f7 b326cbfa b1bd5a78 c49f004c}
   \item $y = \mathtt{ff}^{16}$: $v_{0..20} = 63$, $v_{21} = 3$, $s = 60$, $(v_{22}, v_{23}) = (60, 0)$, $V = 1{,}386$.
   \item $y = \tg{00\,01\,02}\dots\tg{0f}$ (non-palindromic endianness check):
     $v_{0..23} = (${\fontsize{7.2}{8.4}\selectfont\texttt{0, 4, 32, 0, 3, 16, 16, 1, 6, 28, 0, 2, 9, 40, 48, 2, 12, 52, 32, 3, 15, 0, 41, 16}}$)$, $s = 1{,}065$, $V = 378$.
+\end{itemize}
+
+\section{Informative Recommendations (Non-Normative)}
+
+\noindent\fcolorbox{rulecol!60}{tint}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{\small
+  \textbf{\textcolor{accent}{Non-normative scope.}} This section is informative only. Verification inspects only the 5,760-byte wire signature and cannot observe how the signer chose \tgu{opt_rand}, generated random bytes, or checked outputs prior to release; conformant signers are not required to adopt these measures. Within this section, general defaults are labeled \textsc{should} (recommended) and specialized, deployment-specific options are labeled \textsc{may} (optional).}}
+
+\subsection{Hedged Signing vs.\ Deterministic Signing (\tgu{opt_rand})}
+
+In \tg{Sign} (Section~4.1), the per-signature salt is derived as
+\[
+K_{\mathrm{salt}} = \tgu{KDF_SALT}(S;\, v,\, \tgu{opt_rand},\, \tg{ctx32}),
+\qquad
+R = \tgu{H_SALT}(K_{\mathrm{salt}};\, M).
+\]
+This construction supports both \textbf{hedged} and \textbf{deterministic} signing without any wire-format or verifier change:
+
+\begin{itemize}
+  \item \textbf{Hedged signing (recommended, \textsc{should}):} Signers \textsc{should} supply a fresh, unpredictable 32-byte \tgu{opt_rand} on every invocation of \tg{Sign} (for example, drawn from the fresh-RNG generator in Section~7.2 or directly from the platform CSPRNG).
+  \begin{itemize}
+    \item \emph{When the RNG is healthy:} Every signature---including repeated signatures over the same $(\tg{ctx32}, M)$---receives a fresh independent 256-bit salt $R$, diversifying the FORS address $J$, subset $X$, and Winternitz cuts across calls. This mitigates differential side-channel and fault-injection attacks that rely on re-executing identical signing traces on a chosen message, and prevents linking repeated signatures of the same message by identical $R$.
+    \item \emph{When the RNG fails, repeats, or is biased:} Because \tgu{opt_rand} is combined with the secret seed $S$, verifying key $v$, \tg{ctx32}, and raw message $M$ via \tgu{KDF_SALT} and \tgu{H_SALT}, signing degrades smoothly to secret-keyed deterministic randomization. All provable EU-CMA, SUF-CMA, and adaptive QROM bounds in~\cite{blincs_sec} hold unconditionally for arbitrary public-history-chosen, frozen, or repeating \tgu{opt_rand}.
+    \item \emph{Budget note:} Under hedged signing, signing the same $(\tg{ctx32}, M)$ multiple times produces distinct randomizers $R$ and consumes distinct slots of the $q_s \le 2^{40}$ per-key budget.
+  \end{itemize}
+  \item \textbf{Deterministic signing (permitted opt-out):} Pass \tgu{opt_rand} $= 0^{32}$ (or a fixed application-defined 32-byte constant). Legitimate reasons to select deterministic signing include reproducible known-answer tests, deterministic build or audit pipelines, hardware enclaves or constrained devices without a trusted entropy source, and protocols requiring canonical deduplication when signing the same $(\tg{ctx32}, M)$ repeatedly. Deterministic mode retains full provable unforgeability while foregoing fresh-trace diversification against repeated-message fault or side-channel attacks.
+\end{itemize}
+
+\subsection{Recommended Fresh-RNG Construction (Signet-Style Persisted Pool)}
+
+On general-purpose hosts with private local storage (such as Linux and macOS), relying solely on bare OS randomness can remain vulnerable to early-boot entropy weakness or repeated VM/container boot states. As a non-binding host-level default (\textsc{should}) for generating per-signature \tgu{opt_rand} and key-generation entropy, implementors \textsc{should} consider adopting the lock-free persisted-pool construction used in \textbf{Signet}:
+
+\begin{enumerate}
+  \item \textbf{Private 32-byte state file:} Provision a dedicated regular file storing exactly 32 bytes with owner-only permissions (\tg{0600} on Unix) inside a private directory writable only by the signing user or administrator.
+  \begin{itemize}
+    \item \emph{Initial provisioning (\tg{create}):} Fail if the target path already exists (never overwriting an existing state file). Sample 32 bytes from the OS CSPRNG (\tg{getrandom(2)} on Linux, \tg{getentropy} on macOS), read the 32-bit little-endian process ID \tg{pid} and local monotonic clock bytes \tg{clock}, compute
+    \[
+    \tg{pool} = \tgu{BLAKE3_derive_key}\bigl(C_{\mathrm{mix}},\; \mathtt{00} \parallel \tgu{os_rand} \parallel \operatorname{le32}(\tg{pid}) \parallel \tg{clock}\bigr),
+    \]
+    derive \mbox{$\tgu{next_seed} = \tgu{BLAKE3_derive_key}(C_{\mathrm{next}},\, \tg{pool})$}, write \tgu{next_seed} to a \tg{0600} sibling temporary file, call \tg{fsync}, publish atomically via no-replace \tgu{hard_link}, unlink the staging path, and \tg{fsync} the parent directory.
+  \end{itemize}
+  \item \textbf{Lock-free startup rotation (\tg{initialize}):} Reject missing paths, symlinks, non-regular files, files with group or world permission bits (\mbox{\tg{mode \& 0o077 != 0}}), and files whose byte length is not exactly 32. Read the 32-byte \tg{prior} seed, collect fresh \tgu{os_rand} (32\,B), \tg{pid} (4\,B), and \tg{clock}, and compute
+  \[
+  \tg{pool} = \tgu{BLAKE3_derive_key}\bigl(C_{\mathrm{mix}},\; \mathtt{20} \parallel \tg{prior} \parallel \tgu{os_rand} \parallel \operatorname{le32}(\tg{pid}) \parallel \tg{clock}\bigr),
+  \]
+  then expand \tg{pool} under three distinct \tgu{BLAKE3_derive_key} context strings ($C_{\mathrm{next}}$, $C_{\mathrm{run}}$, $C_{\mathrm{keygen}}$, each distinct from $C_{\mathrm{mix}}$) into three independent 32-byte values:
+  \begin{itemize}
+    \item \tgu{next_seed}: staged in a \tg{0600} sibling temporary file and atomically published over the state file via POSIX \tg{rename} (no file locks, no blocking, no torn reads; forward-secret on disk because \tgu{next_seed} does not reveal \tgu{run_key} or \tgu{keygen_key}; on crash before rename, the intact prior seed is re-mixed with fresh OS entropy on the next startup).
+    \item \tgu{run_key} and \tgu{keygen_key}: retained in memory alongside a 64-bit atomic draw counter \tg{ctr} initialized to \tg{0}.
+  \end{itemize}
+  \item \textbf{Zero-syscall per-call draws:} After initialization, draw each fresh 32-byte \tgu{opt_rand} purely in memory by atomically incrementing \tg{ctr} (halting rather than wrapping on \tg{u64} overflow) and computing
+  \[
+  \tgu{opt_rand} = H_{\tgu{run_key}}\bigl(\operatorname{le64}(\tg{ctr})\bigr).
+  \]
+  Once initialized, draw domain-separated 32-byte key-generation randomness for $(S, \tgu{pk_seed})$ in \tg{KeyGen} directly via \mbox{$H_{\tgu{keygen_key}}(\operatorname{le64}(\tg{ctr}))$} (which itself satisfies the CSPRNG requirement of Section~5).
+  \item \textbf{Process cloning (\tg{fork}) and VM snapshots:} Never reuse an inherited live $(\tgu{run_key}, \tgu{keygen_key}, \tg{ctr})$ handle across \tg{fork()} or after restoring a live VM snapshot, because cloned processes would produce identical counter outputs. Re-initialize from the state file with fresh unshared OS entropy in each child process (after \tg{exec()} in multithreaded POSIX processes) or after snapshot restore.
+  \item \textbf{Environments without writable local storage:} In read-only containers or serverless functions, hardware security modules, embedded \tgu{no_std} targets, or WASM environments where a local state file is impractical or undesirable, draw fresh 32-byte \tgu{opt_rand} directly from the platform CSPRNG or hardware TRNG, accept an explicit caller-supplied 32-byte randomness parameter, or use deterministic mode (\mbox{\tgu{opt_rand} $= 0^{32}$}) as appropriate to the deployment's threat model.
+\end{enumerate}
+
+\subsection{Pre-Release Self-Verification and Optional Fault Hardening}
+
+\begin{itemize}
+  \item \textbf{Pre-release \tg{Verify} (recommended, \textsc{should}):} Signers \textsc{should} execute $\tg{Verify}(v, \tg{ctx32}, M, \mathrm{sig})$ on the serialized 5,760-byte signature buffer before releasing it, aborting ($\bot$) without emitting bytes if verification fails. Self-verification adds roughly 3,898 compressions ($\approx 0.4\%$ of cached \tg{Sign}) and catches transient computation errors, memory corruption, or a corrupted layer-4 cache before invalid bytes leave the signer. Note that pre-release \tg{Verify} does \emph{not} catch coherent grafting-tree faults injected during FORS or layers $0..3$, because a faulted subtree still signs consistently under the uncorrupted layers above it.
+  \item \textbf{Independent double signing (optional, \textsc{may}):} In specialized deployments where physical hardware fault injection (such as voltage or clock glitching or laser fault injection) is explicitly within the threat model, signers \textsc{may} optionally sample \tgu{opt_rand} once, run two independent signing passes over the stable message with no shared mutable intermediates or unverified cache, and release the signature only if both 5,760-byte outputs match identically (at $2\times$ signing cost). This is strictly optional (\textsc{may}) rather than a general recommendation (\textsc{should}); most general-purpose software signers cannot know whether their host is fault-exposed and need not incur the complexity or $2\times$ latency penalty.
 \end{itemize}
 
 \begin{thebibliography}{9}\footnotesize\raggedright
