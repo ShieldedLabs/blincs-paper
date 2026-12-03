@@ -1,26 +1,27 @@
 /-!
-# BLINCS (`BLINCS-BLAKE3-q40-7-7-7-7-14`, One-Pass) — Structural Forgery Classification in Lean 4
+# BLINCS (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`) — Structural Forgery Classification in Lean 4
 
 Standalone Lean 4.36.0 formalization (core `Init` only; zero external dependencies, zero `sorry`).
-Matches the exact One-Pass BLINCS specification (`PID = 0x55`):
+Matches the exact `PID = 0x56` BLINCS specification (`BLINCS_SPEC.tex` v1.0 with fixed 32-byte `ctx32`):
 - `b = 42`, FORS `15 × 2^12`, 5 uniform W64 hypertree layers `[7, 7, 7, 7, 14]`.
 - Classic base-64 Winternitz checksum encoding (`L = 24`: 22 six-bit message digits + 2 checksum digits),
-  with a concrete executable definition `encodeChecksum` and kernel-checked `encodeChecksum_antichain`.
+  with executable `encodeChecksum`, kernel-checked `encodeChecksum_antichain`, exact verifier step-sum
+  identity `encodeChecksum_sum_formula` (`V = 1386 - 63 * (s / 64)`), exact bounds `63 ≤ V ≤ 1386`,
+  and exact boundary vectors (`encodeChecksum_zero`, `encodeChecksum_max`).
 - Single-compression 128-bit binary tree folds (`foldTree` / `FoldTreeMerge`) for BOTH
   `WOTS_OTK` (24-leaf L-tree over `wotsOtkNode`) and `H_COMMIT` (16-leaf 4-level tree over `commitNode`),
   so every 128-bit public hash in the model is a single compression.
-- Single-pass message pipeline keyed by the full verifying key `vk`:
-    Message hash: `mu = hMsg(vk, R, M)`, `J = mu % 2^b` (`J` omitted from `Signature`, derived by verifier).
+- Single-pass message pipeline keyed by the full verifying key `vk` over message–context pairs `CtxMsg := (ctx32, M)`:
+    Message hash: `mu = hMsg(vk, R, (ctx32, M))`, `J = mu % 2^b` (`J` omitted from `Signature`, derived by verifier).
     Subset: `S = hSubset(vk, J, K_J, mu)` (`R` is excluded from `hSubset`).
-- Universal byte-serializer injectivity (`packHdr16_injective`, `fors_parent_idx_injective`,
-  `tag_groups_disjoint`) for all 16-byte tagged tweak headers (`PID = 0x55`, tags `0x01..0x0A`).
-- Definite-valued failure events tied directly to honest fixtures (`honestHtOfSecrets`,
-  `honestForsOfSecrets`), localized single-step `ChainMerge` and named `EarlierHonestState`,
-  local honest-false regression theorems for every structural comparison predicate
-  (`FoldStepMerge`, `FoldTreeMerge`, `ChainMerge`, `ClimbMerge`, `EarlierHonestState`, `WotsEvent`,
-  `HtEvent`, `ForsTreeEvent`), used-vs-unused WOTS signing-address tag (`htAddrUsed`), honest
-  completeness (`honestSig_verifies`, `honest_record_valid`), and concrete non-vacuity
-  (`classification_hypotheses_satisfiable`, `paramsUfors42_classification_inhabited`).
+- Universal `PID = 0x56` byte-serializer injectivity (`packHdr16_injective`, `packKdfSalt128_injective`,
+  `packKdfMsg96_injective`, `packHSubset60_injective`, `fors_parent_idx_injective`, `tag_groups_disjoint`,
+  `kdfSalt_kdfMsg_hSubset_disjoint`).
+- Deterministic `EUF-CMA` and `SUF-CMA` forgery classification (`ufors_forgery_classification`,
+  `ufors_fresh_message_classification`, `ctx_separation_fresh`), BUFF `MBS`/`DEO` structural lemmas
+  (`blincs56_mbs_structural`, `blincs56_deo_structural`), honest completeness (`honestSig_verifies`,
+  `honest_record_valid`), and concrete non-vacuity (`classification_hypotheses_satisfiable`,
+  `paramsUfors42_classification_inhabited`).
 -/
 
 namespace Ufors
@@ -28,6 +29,12 @@ namespace Ufors
 abbrev Hash16 := Fin (2 ^ 128)
 abbrev Salt32 := Fin (2 ^ 256)
 abbrev Hash32 := Nat
+
+/-- Message–context pair `(ctx32, M)` authenticated by BLINCS (`PID = 0x56`). -/
+structure CtxMsg where
+  ctx32 : Hash32
+  msg   : Nat
+  deriving DecidableEq
 
 /-! ## Section 1: Classic Base-64 Winternitz Checksum Encoding (`L = 24`) and Antichain -/
 
@@ -131,6 +138,65 @@ theorem checksumVal_add_msgSum (y : Nat) :
 theorem checksumVal_le (y : Nat) : checksumVal y ≤ 22 * 63 := by
   have h := checksumVal_add_msgSum y
   omega
+
+/-- Because `x < 2^128 = 4 * 64^21`, the top message digit `v_21` satisfies `v_21 ≤ 3`. -/
+theorem msgDigits22_last_le (x : Hash16) :
+    (msgDigits22 x.val)[21]'(by rw [msgDigits22_length]; decide) ≤ 3 := by
+  rw [msgDigits22_get x.val 21 (by decide)]
+  have hdiv : x.val / 64 ^ 21 < 4 := by
+    have hpow : 2 ^ 128 = 4 * 64 ^ 21 := by decide
+    have hx' : x.val < 4 * 64 ^ 21 := Nat.lt_of_lt_of_eq x.isLt hpow
+    exact (Nat.div_lt_iff_lt_mul (by decide : 0 < 64 ^ 21)).mpr (by omega)
+  have hmod : (x.val / 64 ^ 21) % 64 = x.val / 64 ^ 21 := Nat.mod_eq_of_lt (by omega)
+  omega
+
+/-- Helper: any single element of a list is at most its `listSum`. -/
+theorem getElem_le_listSum : ∀ (l : List Nat) (i : Nat) (hi : i < l.length),
+    l[i]'hi ≤ listSum l
+  | [], _, hi => absurd hi (Nat.not_lt_zero _)
+  | a :: xs, 0, _ => by simp [listSum]
+  | a :: xs, i + 1, hi => by
+      have hi' : i < xs.length := Nat.lt_of_succ_lt_succ hi
+      have h := getElem_le_listSum xs i hi'
+      simp only [List.getElem_cons_succ, listSum]
+      omega
+
+/-- Since `v_21 ≤ 3`, the checksum `s = ∑ (63 - v_c)` is always at least `63 - 3 = 60`. -/
+theorem checksumVal_ge (x : Hash16) : 60 ≤ checksumVal x.val := by
+  unfold checksumVal
+  have hlen : 21 < ((msgDigits22 x.val).map (fun d => 63 - d)).length := by
+    rw [List.length_map, msgDigits22_length]; decide
+  have hmem := getElem_le_listSum ((msgDigits22 x.val).map (fun d => 63 - d)) 21 hlen
+  rw [List.getElem_map] at hmem
+  have hlast := msgDigits22_last_le x
+  omega
+
+/-- Exact base-64 Winternitz verifier step-sum identity: `V(y) = 1386 - 63 * (s(y) / 64)`. -/
+theorem encodeChecksum_sum_formula (x : Hash16) :
+    listSum (encodeChecksum x) = 1386 - 63 * (checksumVal x.val / 64) := by
+  unfold encodeChecksum
+  rw [listSum_append]
+  simp only [listSum, Nat.add_zero]
+  have hsum := checksumVal_add_msgSum x.val
+  have hmod := Nat.div_add_mod (checksumVal x.val) 64
+  omega
+
+/-- Machine-checked exact verifier chain-step bounds per layer: `63 ≤ V(y) ≤ 1386`. -/
+theorem encodeChecksum_sum_bounds (x : Hash16) :
+    63 ≤ listSum (encodeChecksum x) ∧ listSum (encodeChecksum x) ≤ 1386 := by
+  rw [encodeChecksum_sum_formula]
+  have hle := checksumVal_le x.val
+  have hge := checksumVal_ge x
+  omega
+
+/-- Exact Winternitz boundary vectors from `BLINCS_SPEC.tex` §6.3. -/
+theorem encodeChecksum_zero :
+    encodeChecksum ⟨0, by decide⟩ = List.replicate 22 0 ++ [42, 21] := by
+  decide
+
+theorem encodeChecksum_max :
+    encodeChecksum ⟨2 ^ 128 - 1, by decide⟩ = List.replicate 21 63 ++ [3, 60, 0] := by
+  decide
 
 theorem encodeChecksum_bound (x : Hash16) (i : Nat) (hi : i < (encodeChecksum x).length) :
     (encodeChecksum x)[i]'hi ≤ 63 := by
@@ -492,7 +558,7 @@ structure Oracles where
   wotsOtkNode : Hash32 → Nat → Nat → Nat → Nat → Nat → Hash16 → Hash16 → Hash16     -- (pkKey, layer, height, tr, lf, idx, l, r)
   node        : Hash32 → Nat → Nat → Nat → Nat → Hash16 → Hash16 → Hash16           -- (pkKey, layer, height, tree, idx, l, r)
   commitNode  : Hash32 → Nat → Nat → Nat → Hash16 → Hash16 → Hash16                 -- (pkKey, height, J, idx, l, r)
-  hMsg        : Hash32 → Salt32 → Nat → Hash32                                      -- (vk, R, M) -> mu
+  hMsg        : Hash32 → Salt32 → CtxMsg → Hash32                                   -- (vk, R, (ctx32, M)) -> mu
   hSubset     : Hash32 → Nat → Hash16 → Hash32 → List Nat                           -- (vk, J, K_J, mu) -> k FORS indices
 
 /-- Concrete Change-2 L-tree fold for a Winternitz public key (`L = 24` chain tops). -/
@@ -1492,29 +1558,29 @@ theorem layerIdx_eq (P : Params) (J l : Nat) :
   unfold layerIdx
   rw [h0, hfun]
 
-/-- Single-pass message digest `mu = hMsg(vk, R, M)`. -/
-abbrev sigMu (O : Oracles) (vk : Hash32) (msg : Nat) (sig : Signature) : Hash32 :=
+/-- Single-pass message digest `mu = hMsg(vk, R, (ctx32, M))`. -/
+abbrev sigMu (O : Oracles) (vk : Hash32) (msg : CtxMsg) (sig : Signature) : Hash32 :=
   O.hMsg vk sig.saltR msg
 
-/-- Derived leaf index `J = hMsg(vk, R, M) % 2^b`. Automatically satisfies `J < 2^b`. -/
-abbrev sigLeafJ (P : Params) (O : Oracles) (vk : Hash32) (msg : Nat) (sig : Signature) : Nat :=
+/-- Derived leaf index `J = hMsg(vk, R, (ctx32, M)) % 2^b`. Automatically satisfies `J < 2^b`. -/
+abbrev sigLeafJ (P : Params) (O : Oracles) (vk : Hash32) (msg : CtxMsg) (sig : Signature) : Nat :=
   (sigMu O vk msg sig) % (2 ^ P.b)
 
-theorem sigLeafJ_lt (P : Params) (O : Oracles) (vk : Hash32) (msg : Nat) (sig : Signature) :
+theorem sigLeafJ_lt (P : Params) (O : Oracles) (vk : Hash32) (msg : CtxMsg) (sig : Signature) :
     sigLeafJ P O vk msg sig < 2 ^ P.b :=
   Nat.mod_lt _ (Nat.two_pow_pos P.b)
 
 /-- FORS indices `S = hSubset(vk, J, K_J, mu)` (`R` never enters `hSubset`). -/
-abbrev sigSubset (P : Params) (O : Oracles) (vk : Hash32) (msg : Nat) (sig : Signature) : List Nat :=
+abbrev sigSubset (P : Params) (O : Oracles) (vk : Hash32) (msg : CtxMsg) (sig : Signature) : List Nat :=
   O.hSubset vk (sigLeafJ P O vk msg sig) sig.keyKJ (sigMu O vk msg sig)
 
 /-- FORS roots recomputed from a signature. -/
-abbrev sigForsRoots (P : Params) (O : Oracles) (pkKey vk : Hash32) (msg : Nat) (sig : Signature) :
+abbrev sigForsRoots (P : Params) (O : Oracles) (pkKey vk : Hash32) (msg : CtxMsg) (sig : Signature) :
     List Hash16 :=
   forsRoots P O pkKey (sigLeafJ P O vk msg sig) (sigSubset P O vk msg sig) sig.forsSk sig.forsAuth
 
-/-- Leaf commitment recomputed via the Change-2 binary tree fold `H_COMMIT_NODE`. -/
-abbrev sigCommit (P : Params) (O : Oracles) (pkKey vk : Hash32) (msg : Nat) (sig : Signature) :
+/-- Leaf commitment recomputed via the binary tree fold `H_COMMIT_NODE`. -/
+abbrev sigCommit (P : Params) (O : Oracles) (pkKey vk : Hash32) (msg : CtxMsg) (sig : Signature) :
     Hash16 :=
   hCommit O pkKey (sigLeafJ P O vk msg sig) sig.keyKJ (sigForsRoots P O pkKey vk msg sig)
 
@@ -1523,10 +1589,10 @@ abbrev honCommit (P : Params) (O : Oracles) (pkKey : Hash32) (HF : HonestFors P 
     (honKeyKJ : Nat → Hash16) (J : Nat) : Hash16 :=
   hCommit O pkKey J (honKeyKJ J) (honForsRoots P O pkKey HF J)
 
-/-- Draft 5.0 verification predicate. Note `leafJ < 2^b` holds automatically by construction of
+/-- `PID = 0x56` verification predicate. Note `leafJ < 2^b` holds automatically by construction of
     `sigLeafJ` (`% 2^b`), with zero unverified padding bits in `Signature`. -/
 structure VerifySpec (P : Params) (O : Oracles)
-    (pkKey vk : Hash32) (root : Hash16) (msg : Nat) (sig : Signature) : Prop where
+    (pkKey vk : Hash32) (root : Hash16) (msg : CtxMsg) (sig : Signature) : Prop where
   fors_sk_len   : sig.forsSk.length = P.k
   fors_au_len   : sig.forsAuth.length = P.k
   fors_path_len : ∀ t, t < P.k → (sig.forsAuth[t]?.getD []).length = P.a
@@ -1541,7 +1607,7 @@ structure VerifySpec (P : Params) (O : Oracles)
       sig.htWots sig.htAuth P.d 0 = root
 
 structure SignRecord where
-  msg    : Nat
+  msg    : CtxMsg
   saltR  : Salt32
   mu     : Hash32
   leafJ  : Nat
@@ -1640,7 +1706,7 @@ def ValidTranscript (P : Params) (O : Oracles) (pkKey vk : Hash32)
     distinguished explicitly because they can occur without any compression collision. -/
 inductive ForgeryEvent (P : Params) (O : Oracles) (pkKey vk : Hash32)
     (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
-    (transcript : List SignRecord) (mStar : Nat) (sigStar : Signature) : Prop where
+    (transcript : List SignRecord) (mStar : CtxMsg) (sigStar : Signature) : Prop where
   /-- (1) Standalone 256-bit message-digest target collision (M-eTCR of `hMsg`):
       `mu* = rec.mu` (which automatically forces `J* = rec.leafJ`) although `(msg, R)` differs.
       Completely decoupled from `K_J` and hypertree soundness. -/
@@ -1691,7 +1757,7 @@ theorem ufors_forgery_classification
     (pkKey vk : Hash32) (root : Hash16)
     (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
     (transcript : List SignRecord)
-    (mStar : Nat) (sigStar : Signature)
+    (mStar : CtxMsg) (sigStar : Signature)
     (hd1 : 1 ≤ P.d)
     (hk1 : 1 ≤ P.k)
     (hRoot : ∀ leafJ, leafJ < 2 ^ P.b →
@@ -1962,7 +2028,7 @@ theorem ufors_fresh_message_classification
     (pkKey vk : Hash32) (root : Hash16)
     (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
     (transcript : List SignRecord)
-    (mStar : Nat) (sigStar : Signature)
+    (mStar : CtxMsg) (sigStar : Signature)
     (hd1 : 1 ≤ P.d) (hk1 : 1 ≤ P.k)
     (hRoot : ∀ leafJ, leafJ < 2 ^ P.b →
         H.treeRoot (P.d - 1) (leafJ / (2 ^ ((List.range P.d).foldl (fun acc j => acc + P.hL j) 0))) = root)
@@ -1973,14 +2039,32 @@ theorem ufors_fresh_message_classification
   ufors_forgery_classification P O pkKey vk root H HF honKeyKJ transcript mStar sigStar
     hd1 hk1 hRoot hValidTr hVer (fun rec hmem => Or.inl (hFresh rec hmem))
 
+/-- Corollary for context separation (`PID = 0x56`): signing under a distinct 32-byte `ctx32`
+    always yields a fresh message–context pair even for identical raw messages. -/
+theorem ctx_separation_fresh
+    (P : Params) (O : Oracles)
+    (pkKey vk : Hash32) (root : Hash16)
+    (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
+    (transcript : List SignRecord)
+    (mStar : CtxMsg) (sigStar : Signature)
+    (hd1 : 1 ≤ P.d) (hk1 : 1 ≤ P.k)
+    (hRoot : ∀ leafJ, leafJ < 2 ^ P.b →
+        H.treeRoot (P.d - 1) (leafJ / (2 ^ ((List.range P.d).foldl (fun acc j => acc + P.hL j) 0))) = root)
+    (hValidTr : ValidTranscript P O pkKey vk H HF honKeyKJ transcript)
+    (hVer : VerifySpec P O pkKey vk root mStar sigStar)
+    (hCtxFresh : ∀ rec ∈ transcript, mStar.ctx32 ≠ rec.msg.ctx32) :
+    ForgeryEvent P O pkKey vk H HF honKeyKJ transcript mStar sigStar :=
+  ufors_fresh_message_classification P O pkKey vk root H HF honKeyKJ transcript mStar sigStar
+    hd1 hk1 hRoot hValidTr hVer (fun rec hmem heq => hCtxFresh rec hmem (congrArg CtxMsg.ctx32 heq))
+
 /-! ## Section 8: Honest Signing Completeness, Valid Records, and Satisfiability -/
 
-/-- One-Pass BLINCS honest signature on `msg` with salt `R`: derives `mu = hMsg(vk, R, M)`,
-    `J = mu % 2^b`, `S = hSubset(vk, J, K_J, mu)`, and opens the honest FORS and hypertree data
-    at leaf `J`. -/
+/-- `PID = 0x56` BLINCS honest signature on `msg = (ctx32, M)` with salt `R`: derives
+    `mu = hMsg(vk, R, (ctx32, M))`, `J = mu % 2^b`, `S = hSubset(vk, J, K_J, mu)`, and opens the
+    honest FORS and hypertree data at leaf `J`. -/
 def honestSig (P : Params) (O : Oracles) (pkKey vk : Hash32)
     (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
-    (msg : Nat) (R : Salt32) : Signature :=
+    (msg : CtxMsg) (R : Salt32) : Signature :=
   let mu := O.hMsg vk R msg
   let J  := mu % (2 ^ P.b)
   let S  := O.hSubset vk J (honKeyKJ J) mu
@@ -1997,7 +2081,7 @@ def honestSig (P : Params) (O : Oracles) (pkKey vk : Hash32)
 
 theorem honestSig_htAuth (P : Params) (O : Oracles) (pkKey vk : Hash32)
     (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
-    (msg : Nat) (R : Salt32) (l : Nat) (hl : l < P.d) :
+    (msg : CtxMsg) (R : Salt32) (l : Nat) (hl : l < P.d) :
     let J := (O.hMsg vk R msg) % (2 ^ P.b)
     (honestSig P O pkKey vk H HF honKeyKJ msg R).htAuth[l]?.getD [] =
       H.authPath l (layerIdx P J l / 2 ^ P.hL l) (layerIdx P J l % 2 ^ P.hL l) := by
@@ -2005,7 +2089,7 @@ theorem honestSig_htAuth (P : Params) (O : Oracles) (pkKey vk : Hash32)
 
 theorem honestSig_htWots (P : Params) (O : Oracles) (pkKey vk : Hash32)
     (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
-    (msg : Nat) (R : Salt32) (l : Nat) (hl : l < P.d) :
+    (msg : CtxMsg) (R : Salt32) (l : Nat) (hl : l < P.d) :
     let J := (O.hMsg vk R msg) % (2 ^ P.b)
     (honestSig P O pkKey vk H HF honKeyKJ msg R).htWots[l]?.getD [] =
       wotsSignElems O pkKey l (layerIdx P J l / 2 ^ P.hL l) (layerIdx P J l % 2 ^ P.hL l)
@@ -2013,11 +2097,11 @@ theorem honestSig_htWots (P : Params) (O : Oracles) (pkKey vk : Hash32)
         (H.wotsSk l (layerIdx P J l / 2 ^ P.hL l) (layerIdx P J l % 2 ^ P.hL l)) := by
   simp only [honestSig, List.getElem?_map, List.getElem?_range hl, Option.map_some, Option.getD_some]
 
-/-- **Completeness.** The One-Pass BLINCS honest signature always verifies. -/
+/-- **Completeness.** The `PID = 0x56` BLINCS honest signature always verifies. -/
 theorem honestSig_verifies (P : Params) (O : Oracles)
     (pkKey vk : Hash32) (root : Hash16)
     (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
-    (msg : Nat) (R : Salt32)
+    (msg : CtxMsg) (R : Salt32)
     (hd1 : 1 ≤ P.d)
     (hRoot : ∀ leafJ, leafJ < 2 ^ P.b →
         H.treeRoot (P.d - 1) (leafJ / (2 ^ ((List.range P.d).foldl (fun acc j => acc + P.hL j) 0))) = root)
@@ -2139,7 +2223,7 @@ theorem topRoot_of_height_sum (P : Params) (O : Oracles) (pkKey : Hash32) (H : H
 theorem classification_hypotheses_satisfiable (P : Params) (O : Oracles)
     (pkKey vk : Hash32) (root : Hash16)
     (H : HonestHt P O pkKey) (HF : HonestFors P O pkKey) (honKeyKJ : Nat → Hash16)
-    (msg : Nat) (R : Salt32)
+    (msg : CtxMsg) (R : Salt32)
     (hd1 : 1 ≤ P.d) (hk1 : 1 ≤ P.k)
     (hRoot : ∀ leafJ, leafJ < 2 ^ P.b →
         H.treeRoot (P.d - 1) (leafJ / (2 ^ ((List.range P.d).foldl (fun acc j => acc + P.hL j) 0))) = root)
@@ -2172,13 +2256,13 @@ theorem paramsUfors42_classification_inhabited :
     let O := dummyOracles42
     let H := honestHtOfSecrets paramsUfors42 O 0 (fun _ _ _ _ => 0)
     let HF := honestForsOfSecrets paramsUfors42 O 0 (fun _ _ => 0)
-    ForgeryEvent paramsUfors42 O 0 0 H HF (fun _ => 0) [] 0
-      (honestSig paramsUfors42 O 0 0 H HF (fun _ => 0) 0 0) :=
+    ForgeryEvent paramsUfors42 O 0 0 H HF (fun _ => 0) [] ⟨0, 0⟩
+      (honestSig paramsUfors42 O 0 0 H HF (fun _ => 0) ⟨0, 0⟩ 0) :=
   classification_hypotheses_satisfiable paramsUfors42 dummyOracles42 0 0
     ((honestHtOfSecrets paramsUfors42 dummyOracles42 0 (fun _ _ _ _ => 0)).treeRoot 4 0)
     (honestHtOfSecrets paramsUfors42 dummyOracles42 0 (fun _ _ _ _ => 0))
     (honestForsOfSecrets paramsUfors42 dummyOracles42 0 (fun _ _ => 0))
-    (fun _ => 0) 0 0 (by decide) (by decide)
+    (fun _ => 0) ⟨0, 0⟩ 0 (by decide) (by decide)
     (topRoot_of_height_sum paramsUfors42 dummyOracles42 0 _ paramsUfors42_height_sum)
     (by decide)
     (by
@@ -2226,18 +2310,97 @@ theorem paramsUfors42_classification_inhabited :
 #print axioms classification_hypotheses_satisfiable
 #print axioms paramsUfors42_classification_inhabited
 
-/-! ## Section 13: Universal Byte-Serializer and FORS-Parent Address Injectivity -/
+/-! ## Section 13: Universal `PID = 0x56` Byte-Serializer and FORS-Parent Address Injectivity -/
 
-/-- Exact 16-byte little-endian tweak header serialization:
-    `0x55 || tag || a || b || le64(idx) || le32(w3)` (used by tags `0x01`, `0x02`, `0x06..0x0A`). -/
+/-- Exact 16-byte little-endian tweak header serialization (`PID = 0x56`):
+    `0x56 || tag || a || b || le64(idx) || le32(w3)` (used by tags `0x01`, `0x02`, `0x06..0x0A`). -/
 def packHdr16 (tag a b idx w3 : Nat) : List Nat :=
-  [ 0x55, tag, a, b,
+  [ 0x56, tag, a, b,
     idx % 256, (idx / 2 ^ 8) % 256, (idx / 2 ^ 16) % 256, (idx / 2 ^ 24) % 256,
     (idx / 2 ^ 32) % 256, (idx / 2 ^ 40) % 256, (idx / 2 ^ 48) % 256, (idx / 2 ^ 56) % 256,
     w3 % 256, (w3 / 2 ^ 8) % 256, (w3 / 2 ^ 16) % 256, (w3 / 2 ^ 24) % 256 ]
 
 theorem packHdr16_length (tag a b idx w3 : Nat) :
     (packHdr16 tag a b idx w3).length = 16 := rfl
+
+/-- Exact 128-byte `03 KDF_SALT` input layout (`PID = 0x56`):
+    `0x56 || 0x03 || 0^30 || v(32) || opt_rand(32) || ctx32(32)`. -/
+def packKdfSalt128 (v optRand ctx32 : List Nat) : List Nat :=
+  [0x56, 0x03] ++ List.replicate 30 0 ++ v ++ optRand ++ ctx32
+
+theorem packKdfSalt128_length (v optRand ctx32 : List Nat)
+    (hv : v.length = 32) (ho : optRand.length = 32) (hc : ctx32.length = 32) :
+    (packKdfSalt128 v optRand ctx32).length = 128 := by
+  simp [packKdfSalt128, hv, ho, hc]
+
+theorem packKdfSalt128_injective (v1 o1 c1 v2 o2 c2 : List Nat)
+    (hv1 : v1.length = 32) (ho1 : o1.length = 32) (_hc1 : c1.length = 32)
+    (hv2 : v2.length = 32) (ho2 : o2.length = 32) (_hc2 : c2.length = 32)
+    (heq : packKdfSalt128 v1 o1 c1 = packKdfSalt128 v2 o2 c2) :
+    v1 = v2 ∧ o1 = o2 ∧ c1 = c2 := by
+  unfold packKdfSalt128 at heq
+  simp only [List.append_assoc] at heq
+  have h1 := List.append_cancel_left heq
+  have h2 := List.append_cancel_left h1
+  have hvo := List.append_inj h2 (by omega)
+  have hoc := List.append_inj hvo.2 (by omega)
+  exact ⟨hvo.1, hoc.1, hoc.2⟩
+
+/-- Exact 96-byte `04 KDF_MSG` input layout (`PID = 0x56`):
+    `0x56 || 0x04 || 0^30 || R(32) || ctx32(32)`. -/
+def packKdfMsg96 (saltR ctx32 : List Nat) : List Nat :=
+  [0x56, 0x04] ++ List.replicate 30 0 ++ saltR ++ ctx32
+
+theorem packKdfMsg96_length (saltR ctx32 : List Nat)
+    (hr : saltR.length = 32) (hc : ctx32.length = 32) :
+    (packKdfMsg96 saltR ctx32).length = 96 := by
+  simp [packKdfMsg96, hr, hc]
+
+theorem packKdfMsg96_injective (r1 c1 r2 c2 : List Nat)
+    (hr1 : r1.length = 32) (_hc1 : c1.length = 32)
+    (hr2 : r2.length = 32) (_hc2 : c2.length = 32)
+    (heq : packKdfMsg96 r1 c1 = packKdfMsg96 r2 c2) :
+    r1 = r2 ∧ c1 = c2 := by
+  unfold packKdfMsg96 at heq
+  simp only [List.append_assoc] at heq
+  have h1 := List.append_cancel_left heq
+  have h2 := List.append_cancel_left h1
+  exact List.append_inj h2 (by omega)
+
+/-- Exact 60-byte `05 H_SUBSET` input layout (`PID = 0x56`):
+    `0x56 || 0x05 || 0^2 || le64(J) || K_J(16) || mu(32)`. -/
+def packHSubset60 (idx : Nat) (kJ mu : List Nat) : List Nat :=
+  [ 0x56, 0x05, 0x00, 0x00,
+    idx % 256, (idx / 2 ^ 8) % 256, (idx / 2 ^ 16) % 256, (idx / 2 ^ 24) % 256,
+    (idx / 2 ^ 32) % 256, (idx / 2 ^ 40) % 256, (idx / 2 ^ 48) % 256, (idx / 2 ^ 56) % 256 ] ++ kJ ++ mu
+
+theorem packHSubset60_length (idx : Nat) (kJ mu : List Nat)
+    (hk : kJ.length = 16) (hm : mu.length = 32) :
+    (packHSubset60 idx kJ mu).length = 60 := by
+  simp [packHSubset60, hk, hm]
+
+theorem packHSubset60_injective (idx1 idx2 : Nat) (k1 m1 k2 m2 : List Nat)
+    (hi1 : idx1 < 2 ^ 64) (hi2 : idx2 < 2 ^ 64)
+    (hk1 : k1.length = 16) (hk2 : k2.length = 16)
+    (_hm1 : m1.length = 32) (_hm2 : m2.length = 32)
+    (heq : packHSubset60 idx1 k1 m1 = packHSubset60 idx2 k2 m2) :
+    idx1 = idx2 ∧ k1 = k2 ∧ m1 = m2 := by
+  unfold packHSubset60 at heq
+  simp only [List.append_assoc] at heq
+  have hsplit := List.append_inj heq (by simp : (12 : Nat) = 12)
+  have hhdr := hsplit.1
+  simp only [List.cons.injEq, and_true] at hhdr
+  have hidx : idx1 = idx2 := by omega
+  have hkm := List.append_inj hsplit.2 (by omega)
+  exact ⟨hidx, hkm.1, hkm.2⟩
+
+/-- `03 KDF_SALT`, `04 KDF_MSG`, and `05 H_SUBSET` are pairwise disjoint by tag byte (and length). -/
+theorem kdfSalt_kdfMsg_hSubset_disjoint
+    (v optRand r c1 c2 kJ mu : List Nat) (J : Nat) :
+    packKdfSalt128 v optRand c1 ≠ packKdfMsg96 r c2 ∧
+    packKdfSalt128 v optRand c1 ≠ packHSubset60 J kJ mu ∧
+    packKdfMsg96 r c2 ≠ packHSubset60 J kJ mu := by
+  refine ⟨?_, ?_, ?_⟩ <;> intro h <;> simp [packKdfSalt128, packKdfMsg96, packHSubset60] at h
 
 /-- Universal injectivity of the 16-byte little-endian tweak header over all valid field widths. -/
 theorem packHdr16_injective
@@ -2301,9 +2464,64 @@ theorem tag_groups_disjoint (tSk tVk tPk : Nat)
     tSk ≠ tVk ∧ tSk ≠ tPk ∧ tVk ≠ tPk := by
   omega
 
+/-! ## Section 14: BUFF (`MBS` / `DEO`) Structural Dichotomies -/
+
+/-- **BUFF `MBS` structural dichotomy (`BLINCS_SECURITY_REDUCTION` App. B.2):**
+    If one signature `sig` verifies under `(pkKey, vk, root)` on two distinct message–context
+    pairs `m1 ≠ m2`, then either `hMsg` collides directly (`mu1 = mu2`), OR `mu1 ≠ mu2` while
+    both verification traces share the same `sig` and still climb to the same top `root`. -/
+theorem blincs56_mbs_structural (P : Params) (O : Oracles)
+    (pkKey vk : Hash32) (root : Hash16) (m1 m2 : CtxMsg) (sig : Signature)
+    (h1 : VerifySpec P O pkKey vk root m1 sig)
+    (h2 : VerifySpec P O pkKey vk root m2 sig) :
+    sigMu O vk m1 sig = sigMu O vk m2 sig ∨
+    (sigMu O vk m1 sig ≠ sigMu O vk m2 sig ∧
+      verifyHypertree P O pkKey (sigLeafJ P O vk m1 sig) (sigCommit P O pkKey vk m1 sig)
+        sig.htWots sig.htAuth P.d 0 =
+      verifyHypertree P O pkKey (sigLeafJ P O vk m2 sig) (sigCommit P O pkKey vk m2 sig)
+        sig.htWots sig.htAuth P.d 0) := by
+  by_cases hmu : sigMu O vk m1 sig = sigMu O vk m2 sig
+  · exact Or.inl hmu
+  · exact Or.inr ⟨hmu, h1.root_ok.trans h2.root_ok.symm⟩
+
+/-- **BUFF `DEO` structural dichotomy (`BLINCS_SECURITY_REDUCTION` App. B.1):**
+    If one signature `sig` verifies under two distinct verifying keys `(pkKey1, vk1, root1)` and
+    `(pkKey2, vk2, root2)`, then either `hMsg` collides across the two keys, or the two distinct
+    digests yield valid hypertree roots `root1` and `root2` from the exact same `sig`. -/
+theorem blincs56_deo_structural (P : Params) (O : Oracles)
+    (pkKey1 vk1 pkKey2 vk2 : Hash32) (root1 root2 : Hash16)
+    (m1 m2 : CtxMsg) (sig : Signature)
+    (h1 : VerifySpec P O pkKey1 vk1 root1 m1 sig)
+    (h2 : VerifySpec P O pkKey2 vk2 root2 m2 sig) :
+    sigMu O vk1 m1 sig = sigMu O vk2 m2 sig ∨
+    (sigMu O vk1 m1 sig ≠ sigMu O vk2 m2 sig ∧
+      verifyHypertree P O pkKey1 (sigLeafJ P O vk1 m1 sig) (sigCommit P O pkKey1 vk1 m1 sig)
+        sig.htWots sig.htAuth P.d 0 = root1 ∧
+      verifyHypertree P O pkKey2 (sigLeafJ P O vk2 m2 sig) (sigCommit P O pkKey2 vk2 m2 sig)
+        sig.htWots sig.htAuth P.d 0 = root2) := by
+  by_cases hmu : sigMu O vk1 m1 sig = sigMu O vk2 m2 sig
+  · exact Or.inl hmu
+  · exact Or.inr ⟨hmu, h1.root_ok, h2.root_ok⟩
+
+#print axioms msgDigits22_last_le
+#print axioms checksumVal_ge
+#print axioms encodeChecksum_sum_formula
+#print axioms encodeChecksum_sum_bounds
+#print axioms encodeChecksum_zero
+#print axioms encodeChecksum_max
+#print axioms ctx_separation_fresh
 #print axioms packHdr16_length
 #print axioms packHdr16_injective
+#print axioms packKdfSalt128_length
+#print axioms packKdfSalt128_injective
+#print axioms packKdfMsg96_length
+#print axioms packKdfMsg96_injective
+#print axioms packHSubset60_length
+#print axioms packHSubset60_injective
+#print axioms kdfSalt_kdfMsg_hSubset_disjoint
 #print axioms fors_parent_idx_injective
 #print axioms tag_groups_disjoint
+#print axioms blincs56_mbs_structural
+#print axioms blincs56_deo_structural
 
 end Ufors

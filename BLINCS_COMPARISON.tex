@@ -45,6 +45,10 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{2.5pt}
 \setlength{\emergencystretch}{2em}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.88}
 
 \titleformat{\section}{\large\bfseries\color{accent}}{\thesection}{0.6em}{}[\vspace{1.5pt}\titlerule]
 \titlespacing*{\section}{0pt}{6pt}{3pt}
@@ -254,7 +258,6 @@ Table~\ref{tab:failures} isolates the concrete state, randomness, fault, and imp
 \end{tabularx}
 \end{table}
 
-\FloatBarrier
 \section{Relative Efficiency}
 \label{sec:efficiency}
 
@@ -278,7 +281,7 @@ Four concrete trade-offs emerge directly from the counts:
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
 \renewcommand{\arraystretch}{1.10}
-\caption{Platform-independent hash operation counts (64\,B messages, derived from each specification's exact tree/chain formulas; native units comparable within each hash group only) and persistent top-tree caches. KeyGen counts are fixed formulas (except HSS partial chain-step count); Sign and Verify are model means (Bonsai Verify is exact constant for fixed 64\,B length; HSS Verify is a rough approximation).}
+\caption{Platform-independent hash operation counts (64\,B messages, verified by \tg{check\_comparison\_counts.py} from each specification's exact tree/chain formulas; native units comparable within each hash group only) and persistent top-tree caches. KeyGen counts are fixed formulas (except HSS partial chain-step count); Sign and Verify are model means (Bonsai Verify is exact constant for fixed 64\,B length; HSS Verify is a rough approximation).}
 \label{tab:intrinsic}
 \begin{tabularx}{\textwidth}{L{31.5mm} L{8mm} r r r r r Y}
 \toprule
@@ -303,7 +306,7 @@ Four concrete trade-offs emerge directly from the counts:
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-*BLINCS Sign uses its 262,128\,B (16,383-node, 1-indexed) internal-node cache, recomputing the height-0 sibling leaf: 948.5k model mean without self-verify (2-pass), or 952.4k (3-pass) with recommended pre-release self-verify ($+3.9\text{k}$, benchmarked in Signet); Verify $= 370 + c_M + {\textstyle\sum_{\ell=0}^4} V_\ell$ where $V_\ell = 1{,}386 - 63\lfloor s_\ell/64\rfloor$ with layer checksum $s_\ell = \sum_{c=0}^{21}(63 - v_c)$ ($\mathbb{E}[V_\ell] = 705.30$ for uniform 16\,B targets $\Rightarrow 3{,}897.5$ at 64\,B). Cached SLH-DSA Sign reflects a full top-tree cache (16\,KiB for \tg{-128s}) omitting leaf recomputation.\\
+*BLINCS Sign uses its 262,128\,B (16,383-node, 1-indexed) internal-node cache, recomputing the height-0 sibling leaf: 948.5k model mean without self-verify (2-pass), or 952.4k (3-pass) with recommended pre-release self-verify ($+3.9\text{k}$, benchmarked in Signet); Verify $= 370 + c_M + {\textstyle\sum_{\ell=0}^4} V_\ell$ where $V_\ell = 1{,}386 - 63\lfloor s_\ell/64\rfloor$ with layer checksum $s_\ell = {\textstyle\sum_{c=0}^{21}}(63 - v_c)$ ($\mathbb{E}[V_\ell] = 705.30$ for uniform 16\,B targets $\Rightarrow 3{,}897.5$ at 64\,B). Cached SLH-DSA Sign reflects a full top-tree cache (16\,KiB for \tg{-128s}) omitting leaf recomputation.\\
 \textsuperscript{\dag}Bonsai sums SHA-256 + SHA-512 compressions with $S$-midstate (Verify is 1,339 without midstate; signing excludes $2\times$ double-sign mitigation).\\
 \textsuperscript{\ddag}HSS/LMS ($h{=}20{+}20, w{=}8$): $2 \times 2^{20}\cdot 34\cdot 255 \approx 18.2\times 10^9$ LM-OTS chain steps before internal hashing; 2-level verify $\approx 2\times 34\times 127.5 + 40 \approx 8.7\text{k}$. FAEST and ML-DSA are compared by wall-clock speed in \S\ref{sec:bench}.
 \end{minipage}
@@ -313,39 +316,42 @@ Four concrete trade-offs emerge directly from the counts:
 \label{sec:controlled}
 
 Does BLINCS's structure shrink signatures on its own, or do its parameter choices do the work?
-Table~\ref{tab:matched} tests \emph{unproved illustrative sponge sketches} of BLINCS's layout matched on budget ($2^{64}$ or $2^{32}$) and primitive family (Keccak/SHAKE).
-The controlled result is candid: \textbf{between the two tabulated $q_s{=}2^{64}, w{=}16$ profiles, the BLINCS sketch costs $+496$\,B}.
-Within the $2^{64}$ sketch series, widening $w$ from 16 to 64 isolates a 1,232\,B saving (8,352 $\to$ 7,120\,B, 736\,B below \mbox{SLH-DSA-SHAKE-128s}) at the cost of $1.94\times$ higher partial signing work (3.74M vs.\ 1.93M for the $w{=}16$ sketch) and $1.81\times$ higher verify permutations (3,995 vs.\ 2,213); moving from that $2^{64}$ SHAKE sketch to the actual $2^{40}$ BLAKE3 profile accounts for the remaining 1,360\,B difference (7,120 $\to$ 5,760\,B).
-At $2^{32}$, the non-grinding sketch remains $\approx 0.6$--$1.9$\,KiB larger than grinding \mbox{leanSPHINCS} designs.
+Table~\ref{tab:matched} compares exact-rational parameter controls (verified in \tg{check\_comparison\_counts.py} and \tg{verify\_ufors\_math.py}) matched on budget ($2^{64}$, $2^{40}$, or $2^{32}$) and primitive family.
+Three results stand out:
+(1)~\textbf{At $q_s{=}2^{64}, w{=}16$ (SHAKE), the BLINCS sketch costs $+496$\,B} over FIPS~205 (8,352 vs.\ 7,856\,B); switching to $w{=}64$ saves 1,232\,B at 7 layers (7,120\,B, $-736$\,B vs.\ FIPS~205) at $2.54\times$ higher partial signing work (4.92M vs.\ 1.94M) and $2.31\times$ higher verify permutations (5,391 vs.\ 2,336), or 848\,B at 8 layers (7,504\,B, 2.94M partial sign).
+(2)~\textbf{At BLINCS's native $q_s{=}2^{40}$ and $[7^4,14]$ BLAKE3 geometry}, a matched unkeyed SLH-DSA-B profile with $w{=}64$ (5,728\,B) is just 32\,B smaller (BLINCS's $+16$\,B longer salt and $+16$\,B $K_J$) while requiring $9.5\%$ more cached signing compressions (1.04M vs.\ 948.5k) and $3.3\%$ more verify compressions (4,028 vs.\ 3,897.5) due to 2-compression 80\,B internal nodes; at $w{=}16$, SLH-DSA-B-q40 is 848\,B larger (6,608\,B) with roughly half the verify and cached-sign work.
+(3)~At $2^{32}$, the non-grinding Keccak-256 sketch remains $\approx 0.6$--$1.9$\,KiB larger than grinding \mbox{leanSPHINCS} designs.
 
 \begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\renewcommand{\arraystretch}{1.10}
-\caption{Matched-budget, matched-family \textbf{unproved architecture sketches} (prefixed sponge \tg{key32||input}, 32\,B salt). ``Partial sign'' reports lower-tree and FORS permutations for the sketches (excluding top-layer signing, message hashing, and self-check), alongside Table~\ref{tab:intrinsic}'s cached-sign reference for SLH-DSA-SHAKE-128s.}
+\setlength{\tabcolsep}{2.7pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{Matched-budget, matched-family controls (verified in \tg{check\_comparison\_counts.py}; sponge sketches are unproved). ``Sign work'' reports cached lower-tree+FORS permutations for $q{=}2^{64}/2^{32}$ sketches alongside cached Sign for SLH-DSA-SHAKE-128s and BLAKE3 $q{=}2^{40}$ profiles.}
 \label{tab:matched}
-\begin{tabularx}{\textwidth}{@{}Y L{11mm} R{19mm} R{20.5mm} R{16.5mm} R{14.5mm} R{13mm}@{}}
+\begin{tabularx}{\textwidth}{@{}Y L{10mm} R{18mm} R{19.5mm} R{16mm} R{14mm} R{12.5mm}@{}}
 \toprule
-\textbf{Parameterization} & \textbf{Budget} & \textbf{Sig (B)} & \textbf{$\Delta$ vs.\ Base} & \textbf{Partial sign} & \textbf{Ver Mean} & \textbf{FORS*} \\
+\textbf{Parameterization} & \textbf{Budget} & \textbf{Sig (B)} & \textbf{$\Delta$ vs.\ Base} & \textbf{Sign work} & \textbf{Ver Mean} & \textbf{FORS*} \\
 \midrule
 \textbf{SLH-DSA-SHAKE-128s} (FIPS~205 base) & $2^{64}$ & 7,856 & 0\,B & 1.91M & 2,154 & --- \\
-BLINCS-style sketch ($w{=}16$, SHAKE128) & $2^{64}$ & 8,352 & $+496$\,B & 1.93M & 2,213 & 130.93 \\
-BLINCS-style sketch ($w{=}32$, SHAKE128) & $2^{64}$ & 7,504 & $-352$\,B & 2.50M & 2,756 & 130.93 \\
-BLINCS-style sketch ($w{=}48$, SHAKE128) & $2^{64}$ & 7,264 & $-592$\,B & 3.09M & 3,347 & 130.93 \\
-BLINCS-style sketch ($w{=}64$, SHAKE128) & $2^{64}$ & 7,120 & $-736$\,B & 3.74M & 3,995 & 130.93 \\
+BLINCS sketch ($w{=}16$, $[9^6,12]$, SHAKE128) & $2^{64}$ & 8,352 & $+496$\,B & 1.94M & 2,336 & 130.93 \\
+BLINCS sketch ($w{=}64$, $[7^6,10,14]$, SHAKE128) & $2^{64}$ & 7,504 & $-352$\,B & 2.94M & 6,119 & 130.93 \\
+BLINCS sketch ($w{=}64$, $[9^6,12]$, SHAKE128) & $2^{64}$ & 7,120 & $-736$\,B & 4.92M & 5,391 & 130.93 \\
+\midrule
+\textbf{BLINCS} ($w{=}64$, $[7^4,14]$, BLAKE3 base) & $2^{40}$ & 5,760 & 0\,B & 948.5k & 3,898 & 130.04 \\
+SLH-DSA-B-q40 ($w{=}16$, $[7^4,14]$, $15{\times}2^{12}$) & $2^{40}$ & 6,608 & $+848$\,B & 539.2k & 1,852 & --- \\
+SLH-DSA-B-q40 ($w{=}64$, $[7^4,14]$, $15{\times}2^{12}$) & $2^{40}$ & 5,728 & $-32$\,B & 1.04M & 4,028 & --- \\
 \midrule
 \textbf{leanSPHINCS} line (grinding base) & $2^{32}$ & $\approx$3,300--4,600 & --- & grinding & variable & --- \\
-BLINCS-style sketch ($w{=}64$, Keccak-256) & $2^{32}$ & 5,216 & $+0.6$--$1.9$\,KiB & 676k & 3,159 & 130.58 \\
+BLINCS sketch ($w{=}64$, $[7^3,14]$, Keccak-256) & $2^{32}$ & 5,216 & $+0.6$--$1.9$\,KiB & 676k & 3,159 & 130.58 \\
 \bottomrule
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-*Lower bound on $-\log_2 B$ per fresh-message FORS subset trial for the sketch (not a full forgery bound; baselines use different subset games). Caveats: SHAKE128 has a 168\,B rate (versus 136\,B for FIPS~205's SHAKE256), and BLINCS's ideal-compression proof does not automatically transfer to sponges.
+*Certified lower bound on $-\log_2 B$ per fresh FORS subset trial (not a whole-scheme forgery bound; SLH-DSA rows use ITSR). Caveats: SHAKE128 has a 168\,B rate (versus 136\,B for SHAKE256), and BLINCS's ideal-compression proof does not transfer automatically to sponges.
 \end{minipage}
 \end{table}
 
-\FloatBarrier
 \subsection{Single-Core Multi-Host Benchmarks (Short vs.\ Large Payloads)}
 \label{sec:bench}
 
@@ -498,7 +504,7 @@ BLINCS KeyGen builds the 262,128\,B cache (106--318\,ms bare-metal; 825\,ms VM);
 \label{fig:crossover}
 \end{figure}
 
-\paragraph{Reading the benchmarks.}
+\par\needspace{5\baselineskip}\noindent\textbf{Reading the benchmarks.}
 \begin{enumerate}
   \item \textbf{Stack-to-stack comparisons conflate hash choice, caching, and SIMD.} On the four x86-64 hosts, both BLINCS (AVX-512/AVX2 BLAKE3) and the SLH-DSA-SHA2-128s proxy (8-way AVX2 SHA-256) use wide SIMD: BLINCS signs \textbf{11.3--18.6$\times$ faster} and verifies \textbf{3.4--4.1$\times$ faster} at 64\,B---combining BLAKE3 throughput, the 256\,KiB cache (which accelerates signing, not verification), and the $2^{40}$ budget. (No SIMD SLH-DSA-B benchmark is included here, so hash choice and construction are not separated in wall-clock time.) On x86-64, \tg{sphincsplus}'s \tg{sha2-avx2} also hashes long messages in scalar C without \tg{SHA-NI}, inflating its 1\,MiB/16\,MiB times (ARM64 fallback noted in Table~\ref{tab:bench7}).
   \item \textbf{Opposite sign/verify split against FAEST-EM-128s.} Across the six bare-metal hosts, FAEST-EM-128s signs 64\,B messages \textbf{2.9--4.0$\times$ faster} than warm-cache BLINCS (4.4$\times$ on the VM), while BLINCS verifies \textbf{$\approx$31--41$\times$ faster} at 64\,B across all seven hosts and \textbf{12.0--27.8$\times$ faster} at 1\,MiB on bare metal (11.0$\times$ on the VM).
@@ -526,7 +532,7 @@ The relative security and efficiency evidence maps onto seven deployment profile
 Servil Software Factory, \emph{BLINCS Specification: \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} (\tg{PID = 0x56})}, Version~1.0, Dec.\ 3, 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SPEC.pdf}, BLAKE3: \tg{549c94fabe72f3ef606c6fbdaa162448f79c67f68f4a65410adf398910ca312d}).
 
 \bibitem{blincs_sec}
-J.~Hadler, \emph{Security Analysis of BLINCS (\tg{PID = 0x56}, \tg{ctx32})}, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{58ae683aee6b98a89dba3b7c3940d94849424f3c35791c7ec33735038535cf35}).
+J.~Hadler, \emph{Security Analysis of BLINCS (\tg{PID = 0x56}, \tg{ctx32})}, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{107e37d9f6323d4eae9410f3c0ae6fedc07d652c21e2301eae0707c7166dc186}).
 
 \bibitem{benchsigs2026}
 D.~Jonte, \emph{\tg{bench-sigs}: Multi-Host Post-Quantum Signature Benchmarks}, commit \tg{bec79c7c}, Dec.\ 2026, \url{https://devonjonte.github.io/bench-sigs/}.

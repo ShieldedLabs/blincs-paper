@@ -164,7 +164,7 @@ if __name__ == '__main__':
             f'Thm5 {fmt_prob(sh):>11}/{fmt_prob(st):>11}  Corr {fmt_prob(ch):>11}/{fmt_prob(ct):>11}'
         )
 
-    # Table-regression assertions against displayed values in BLINCS_SECURITY_REDUCTION.md
+    # Table-regression assertions against displayed values in BLINCS_SECURITY_REDUCTION.tex
     expected_thm5 = [
         ((1, 40, 2**40, 0, 1), ('2^(-99.15)', '2^(-98.84)')),
         ((1, 40, 2**40, 2**40, 1), ('2^(-44.83)', '2^(-44.51)')),

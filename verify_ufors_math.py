@@ -185,9 +185,9 @@ def b3comp_any(n: int) -> int:
 CALLS = {
     "PRF_PAIR":      (0x01, "sk_seed",  [1, 1, 1, 1, 8, 4],          16, 256, False),
     "PRF_KEY":       (0x02, "sk_seed",  [1, 1, 2, 8, 4],             16, 128, False),
-    "KDF_SALT":      (0x03, "sk_seed",  [1, 1, 30, 32, 32],          96, 256, False),
+    "KDF_SALT":      (0x03, "sk_seed",  [1, 1, 30, 32, 32, 32],      128, 256, False),  # 2 comps (incl. ctx32)
     "H_SALT":        (None, "K_salt",   [],                           0, 256, False),  # raw M -> full 32 B R
-    "KDF_MSG":       (0x04, "vk",       [1, 1, 6, 32],               40, 256, False),  # 1 comp
+    "KDF_MSG":       (0x04, "vk",       [1, 1, 30, 32, 32],           96, 256, False),  # 2 comps (incl. ctx32)
     "H_MSG":         (None, "K_1",      [],                           0, 256, False),  # raw M -> 32 B mu
     "H_SUBSET":      (0x05, "vk",       [1, 1, 2, 8, 16, 32],        60, 256, False),  # 1 comp, R excluded!
     "FORS_LEAF":     (0x06, "pk_key32", [1, 1, 1, 1, 8, 4, 16],      32, 128, True),
@@ -212,11 +212,14 @@ def check_layouts() -> None:
             check(exp_len <= 48 and b3comp_any(exp_len) == 1,
                   f"{name}: 128-bit public hash is not a single <=48B compression")
             check(key_name == "pk_key32", f"{name}: 128-bit public hash key {key_name} != pk_key32")
-    # Verify tags are exact contiguous 0x01..0x0A and all fixed public calls are 1 compression <= 60 B!
+    # Verify tags are exact contiguous 0x01..0x0A, H_SUBSET is 1 comp <= 60 B, and KDF_SALT/KDF_MSG are 2 comps!
     check(seen_tags == set(range(1, 11)), f"tags not contiguous 0x01..0x0A: {sorted(seen_tags)}")
-    check(b3comp_any(CALLS["H_SUBSET"][3]) == 1 and b3comp_any(CALLS["KDF_MSG"][3]) == 1, "public preamble call > 1 comp")
-    # KDF_SALT static prefix (pid, tag, zeros, vk) is exactly one 64-byte block before opt_rand
+    check(b3comp_any(CALLS["H_SUBSET"][3]) == 1, "H_SUBSET > 1 comp")
+    check(b3comp_any(CALLS["KDF_SALT"][3]) == 2 and b3comp_any(CALLS["KDF_MSG"][3]) == 2, "KDF_SALT/KDF_MSG != 2 comps")
+    # KDF_SALT static prefix (pid, tag, zeros, vk) is exactly one 64-byte block before (opt_rand, ctx32)
     check(sum(CALLS["KDF_SALT"][2][:4]) == 64, "KDF_SALT static prefix is not 64 bytes")
+    # KDF_MSG block 0 is (pid, tag, 0^30, R) = 64 bytes before ctx32 (block 1 = 32 bytes)
+    check(sum(CALLS["KDF_MSG"][2][:4]) == 64, "KDF_MSG block 0 is not 64 bytes")
     # Both message calls hash raw M from offset 0 (zero header copy)
     for mcall in ("H_SALT", "H_MSG"):
         check(CALLS[mcall][3] == 0, f"{mcall} has non-zero header")
@@ -259,10 +262,10 @@ def verify_ufors5_suite(step_stats: dict[str, object]) -> dict[str, object]:
     check(cache == 262128, f"cache {cache} != 262128")
 
     # Fixed (message-length-independent) verification compressions excluding WOTS chains and H_MSG:
-    # KDF_MSG(1) + H_SUBSET(1) + FORS_LEAF(15) + FORS NODE(15*12=180)
-    # + H_COMMIT_NODE(15) + 5 * WOTS_OTK_NODE(5*23=115) + HT NODE(42) = 369
-    ver_fixed = 1 + 1 + k + k * a + commit_comp + d * otk_comp + b
-    check(ver_fixed == 369, f"ver_fixed {ver_fixed} != 369")
+    # KDF_MSG(2) + H_SUBSET(1) + FORS_LEAF(15) + FORS NODE(15*12=180)
+    # + H_COMMIT_NODE(15) + 5 * WOTS_OTK_NODE(5*23=115) + HT NODE(42) = 370
+    ver_fixed = 2 + 1 + k + k * a + commit_comp + d * otk_comp + b
+    check(ver_fixed == 370, f"ver_fixed {ver_fixed} != 370")
 
     # Exact verify min/mean/max for a given message length mlen:
     # ver = ver_fixed + b3comp_any(mlen) + sum_{layer=0..4} steps_layer
@@ -274,27 +277,35 @@ def verify_ufors5_suite(step_stats: dict[str, object]) -> dict[str, object]:
         vmax = ver_fixed + mc + d * step_stats["max"]
         ver_stats[mlen] = (vmin, vmean, vmax)
 
-    # Signing compressions BEFORE self-verify (for a given mlen):
-    # Preamble: KDF_SALT(2) + H_SALT(mc) + KDF_MSG(1) + H_MSG(mc) + PRF_KEY(1) + H_SUBSET(1) = 5 + 2*mc
+    # Signing compressions BEFORE optional pre-release self-verify (for a given mlen):
+    # Preamble: KDF_SALT(2) + H_SALT(mc) + KDF_MSG(2) + H_MSG(mc) + PRF_KEY(1) + H_SUBSET(1) = 6 + 2*mc
     # FORS build: 15 * (2048 PRF_PAIR + 4096 FORS_LEAF + 4095 NODE) = 153,585
     # H_COMMIT: 15
     # Lower 4 layers (each h=7): 4 * (128 * 1547 + 127) = 792,572
     # Top layer: 24 PRF_PAIR (leaf + sib) + (L*(w-1) - v_top) active chain steps + L*(w-1) sib chain steps + 23 sib OTK
     #            = 24 + 2*1512 - v_top + 23 = 3071 - v_top
-    # Self-verify adds: ver_fixed + mc + (v_low_sum + v_top)
+    # Core cached Sign (2-pass, without self-verify): 949,249 + 2*mc - v_top
+    # Optional pre-release self-verify adds: ver_fixed + mc + (v_low_sum + v_top)
     # Notice v_top CANCELS between top_active and self-verify!
-    # So total sign compressions = (5 + 2*mc) + 153585 + 15 + 792572 + 3071 + ver_fixed + mc + v_low_sum
-    #                            = 949617 + 3*mc + sum_{layer=0..3} v_layer!
+    # So total sign+self-verify compressions = 949,619 + 3*mc + sum_{layer=0..3} v_layer!
     fors_build = k * (D // 2 + D + (D - 1))
     lower_build = sum((1 << h) * pk_comp + ((1 << h) - 1) for h in heights[:-1])
     check(fors_build == 153585, f"fors_build {fors_build} != 153585")
     check(lower_build == 792572, f"lower_build {lower_build} != 792572")
-    sign_base = 5 + fors_build + commit_comp + lower_build + (2 * (L // 2) + 2 * L * (w - 1) + otk_comp) + ver_fixed
-    check(sign_base == 949617, f"sign_base {sign_base} != 949617")
+    sign_nosv_base = 6 + fors_build + commit_comp + lower_build + (2 * (L // 2) + 2 * L * (w - 1) + otk_comp)
+    check(sign_nosv_base == 949249, f"sign_nosv_base {sign_nosv_base} != 949249")
+    sign_base = sign_nosv_base + ver_fixed
+    check(sign_base == 949619, f"sign_base {sign_base} != 949619")
 
+    sign_nosv_stats = {}
     sign_stats = {}
     for mlen in (0, 64, 1024, 4096):
         mc = b3comp_any(mlen)
+        sign_nosv_stats[mlen] = (
+            sign_nosv_base + 2 * mc - step_stats["max"],
+            Fraction(sign_nosv_base + 2 * mc) - step_stats["mean"],
+            sign_nosv_base + 2 * mc - step_stats["min"],
+        )
         smin = sign_base + 3 * mc + (d - 1) * step_stats["min"]
         smean = Fraction(sign_base + 3 * mc) + (d - 1) * step_stats["mean"]
         smax = sign_base + 3 * mc + (d - 1) * step_stats["max"]
@@ -356,7 +367,7 @@ def verify_ufors5_suite(step_stats: dict[str, object]) -> dict[str, object]:
     return {
         "wire": wire, "kg": kg, "cache": cache, "pk_comp": pk_comp,
         "fors_build": fors_build, "lower_build": lower_build, "lower_chains": lower_chains,
-        "ver_fixed": ver_fixed, "ver_stats": ver_stats, "sign_stats": sign_stats,
+        "ver_fixed": ver_fixed, "ver_stats": ver_stats, "sign_nosv_stats": sign_nosv_stats, "sign_stats": sign_stats,
         "u_table": u_table, "over": over, "bias_floors": bias_floors,
         "wots_addrs": wots_addrs, "chain_inputs": chain_inputs,
         "fors_leaves_total": fors_leaves_total,
@@ -407,7 +418,7 @@ def print_orientation(b: int, k: int, a: int) -> None:
         tot = math.log2(2.0 ** (e + c) + 2.0 ** (lq + 2))
         print(f"    signer query cost 2^{c} c: ~2^{e} sigs, ~2^{lq:.0f} trials, total ~2^{tot:.0f}")
 
-    print("\n  Stuck-RNG attack on an UNHEDGED signer (why hedged signing is mandatory):")
+    print("\n  Stuck-RNG attack on an UNHEDGED signer (why hedged signing is recommended):")
     for r in (500, 2000, 4000):
         frac = 1.0 - (1.0 - 1.0 / D) ** r
         prep = math.log2(r) + b
@@ -425,7 +436,7 @@ def check_address_encodings() -> None:
     def hdr_bytes(tag: int, a: int, b: int, idx: int) -> bytes:
         check(0 <= tag < 256 and 0 <= a < 256 and 0 <= b < 256, "header byte overflow")
         check(0 <= idx < (1 << 64), "header idx64 overflow")
-        return bytes([0x55, tag, a, b]) + idx.to_bytes(8, "little")
+        return bytes([0x56, tag, a, b]) + idx.to_bytes(8, "little")
 
     J_max = (1 << 42) - 1
     # 1. FORS parent heights: verify global injectivity across (t, h, parent_idx) and root recovery at h=11
@@ -623,15 +634,16 @@ def run_all() -> None:
     print("\n== 2. BLINCS One-Pass hash-call layouts, tags, alignment, address encodings, 1-block invariant ==")
     check_layouts()
     check_address_encodings()
-    # Executable byte-for-byte §2.5 / Appendix A known-answer serialization & singleton-promotion trace check
-    # Uses check() (never stripped under python3 -O) against independently hard-coded hex vectors.
-    import struct
+    # Executable byte-for-byte PID = 0x56 (ctx32) known-answer serialization & singleton-promotion trace check
+    # Uses check() (never stripped under python3 -O) and cross-checks blincs_0x56_kat.json directly.
+    import json, pathlib, struct
     def _hdr(tag, a, b, idx):
-        return bytes([0x55, tag, a, b]) + struct.pack("<Q", idx)
+        return bytes([0x56, tag, a, b]) + struct.pack("<Q", idx)
     _A = bytes(range(0x00, 0x10))
     _B = bytes(range(0x10, 0x20))
     _V = _A + _B
     _O = bytes(range(0x20, 0x40))
+    _C = bytes(range(0x40, 0x60))
     _M = bytes([0x00, 0x80, 0xff])
     _J = 0x12345
     _g = 0x2005
@@ -639,30 +651,34 @@ def run_all() -> None:
     _kat = [
         ("PRF_PAIR FORS g=0x2005",
          _hdr(0x01, 0xff, 0x00, _J) + struct.pack("<I", _g >> 1),
-         bytes.fromhex("5501ff00452301000000000002100000")),
+         bytes.fromhex("5601ff00452301000000000002100000")),
         ("PRF_PAIR WOTS chain 5",
          _hdr(0x01, 0x01, 0x01, _i_l1) + struct.pack("<I", 5 >> 1),
-         bytes.fromhex("55010101460200000000000002000000")),
+         bytes.fromhex("56010101460200000000000002000000")),
         ("PRF_KEY",
          _hdr(0x02, 0x00, 0x00, _J) + b"\x00" * 4,
-         bytes.fromhex("55020000452301000000000000000000")),
+         bytes.fromhex("56020000452301000000000000000000")),
         ("KDF_SALT",
-         bytes([0x55, 0x03]) + b"\x00" * 30 + _V + _O,
-         bytes.fromhex("5503" + "00" * 30 + "000102030405060708090a0b0c0d0e0f"
+         bytes([0x56, 0x03]) + b"\x00" * 30 + _V + _O + _C,
+         bytes.fromhex("5603" + "00" * 30 + "000102030405060708090a0b0c0d0e0f"
                        "101112131415161718191a1b1c1d1e1f"
                        "202122232425262728292a2b2c2d2e2f"
-                       "303132333435363738393a3b3c3d3e3f")),
+                       "303132333435363738393a3b3c3d3e3f"
+                       "404142434445464748494a4b4c4d4e4f"
+                       "505152535455565758595a5b5c5d5e5f")),
         ("H_SALT raw M",
          _M,
          bytes.fromhex("0080ff")),
         ("KDF_MSG",
-         bytes([0x55, 0x04]) + b"\x00" * 6 + _O,
-         bytes.fromhex("5504000000000000"
-                       "202122232425262728292a2b2c2d2e2f"
-                       "303132333435363738393a3b3c3d3e3f")),
+         bytes([0x56, 0x04]) + b"\x00" * 30 + _O + _C,
+         bytes.fromhex("5604" + "00" * 30
+                       + "202122232425262728292a2b2c2d2e2f"
+                       + "303132333435363738393a3b3c3d3e3f"
+                       + "404142434445464748494a4b4c4d4e4f"
+                       + "505152535455565758595a5b5c5d5e5f")),
         ("H_SUBSET",
-         bytes([0x55, 0x05, 0x00, 0x00]) + struct.pack("<Q", _J) + _A + _V,
-         bytes.fromhex("550500004523010000000000"
+         bytes([0x56, 0x05, 0x00, 0x00]) + struct.pack("<Q", _J) + _A + _V,
+         bytes.fromhex("560500004523010000000000"
                        "000102030405060708090a0b0c0d0e0f"
                        "000102030405060708090a0b0c0d0e0f"
                        "101112131415161718191a1b1c1d1e1f")),
@@ -671,36 +687,48 @@ def run_all() -> None:
          bytes.fromhex("0080ff")),
         ("FORS_LEAF",
          _hdr(0x06, 0x00, 0x00, _J) + struct.pack("<I", _g) + _A,
-         bytes.fromhex("55060000452301000000000005200000"
+         bytes.fromhex("56060000452301000000000005200000"
                        "000102030405060708090a0b0c0d0e0f")),
         ("CHAIN_STEP c=5 p=9",
          _hdr(0x07, 0x01, 0x05, _i_l1) + struct.pack("<I", 9) + _A,
-         bytes.fromhex("55070105460200000000000009000000"
+         bytes.fromhex("56070105460200000000000009000000"
                        "000102030405060708090a0b0c0d0e0f")),
         ("WOTS_OTK_NODE final pair",
          _hdr(0x08, 0x01, 0x04, _i_l1) + struct.pack("<I", 0) + _A + _B,
-         bytes.fromhex("55080104460200000000000000000000"
+         bytes.fromhex("56080104460200000000000000000000"
                        "000102030405060708090a0b0c0d0e0f"
                        "101112131415161718191a1b1c1d1e1f")),
         ("NODE FORS h=2",
          _hdr(0x09, 0xff, 0x02, _J) + struct.pack("<I", _g >> 3) + _A + _B,
-         bytes.fromhex("5509ff02452301000000000000040000"
+         bytes.fromhex("5609ff02452301000000000000040000"
                        "000102030405060708090a0b0c0d0e0f"
                        "101112131415161718191a1b1c1d1e1f")),
         ("H_COMMIT_NODE h=1 u=2",
          _hdr(0x0a, 0x00, 0x01, _J) + struct.pack("<I", 2) + _A + _B,
-         bytes.fromhex("550a0001452301000000000002000000"
+         bytes.fromhex("560a0001452301000000000002000000"
                        "000102030405060708090a0b0c0d0e0f"
                        "101112131415161718191a1b1c1d1e1f")),
     ]
     check(len(_kat) == 13, f"expected 13 KAT entries, got {len(_kat)}")
     for _name, _got, _exp in _kat:
         check(_got == _exp, f"KAT mismatch in {_name}: {_got.hex()} != {_exp.hex()}")
-    # Two Winternitz digit-boundary tests (0^16 and ff^16)
+    _kat_json_path = pathlib.Path(__file__).with_name("blincs_0x56_kat.json")
+    if _kat_json_path.exists():
+        _jdata = json.loads(_kat_json_path.read_text())
+        check(_jdata["pid"] == "0x56", "blincs_0x56_kat.json pid mismatch")
+        _jrows = _jdata["domain_kats"]["rows"]
+        check(len(_jrows) == 13, f"expected 13 JSON domain rows, got {len(_jrows)}")
+        for (_name, _got, _), _jrow in zip(_kat, _jrows):
+            check(_got.hex() == _jrow["inp"], f"JSON KAT mismatch on {_name}")
+    # Three Winternitz digit vectors (0^16, ff^16, and non-palindromic 00..0f endianness check)
     _d0 = encode_checksum(0)
     check(_d0 == [0] * 22 + [42, 21], f"WOTS 0^16 digits mismatch: {_d0}")
     _df = encode_checksum((1 << 128) - 1)
     check(_df == [63] * 21 + [3, 60, 0], f"WOTS ff^16 digits mismatch: {_df}")
+    _dend = encode_checksum(int.from_bytes(bytes(range(16)), "little"))
+    check(_dend == [0, 4, 32, 0, 3, 16, 16, 1, 6, 28, 0, 2, 9, 40, 48, 2, 12, 52, 32, 3, 15, 0, 41, 16],
+          f"WOTS endianness vector mismatch: {_dend}")
+    check(sum(_dend) == 378, f"WOTS endianness V != 378: {sum(_dend)}")
     # Explicit ordered check of all 23 WOTS fold calls (24->12->6->3->2->1, promoting H(2,2) unchanged at h=3)
     _nodes = [f"n{k}".encode() for k in range(24)]
     _trace = []
@@ -724,9 +752,9 @@ def run_all() -> None:
         + [(4, 0, b"H(3,0)", b"H(2,2)")]
     )
     check(_trace == _exp_trace, f"23-call fold trace mismatch: len={len(_trace)}")
-    print("  all 12 calls checked: 10 tagged domains disjoint, 4-byte aligned, every 128-bit public hash <= 48 B, every fixed public call <= 60 B (1 comp)")
-    print(f"  all {len(_kat)} independently hard-coded KAT serialization vectors, 2 WOTS boundary encodings, and all 23 ordered fold calls verified (no assert)")
-    print("  KDF_SALT = 96 B (2 comp); H_SALT and H_MSG hash raw M from offset 0")
+    print("  all 12 calls checked: 10 tagged domains disjoint, 4-byte aligned, every 128-bit public hash <= 48 B, H_SUBSET = 60 B (1 comp)")
+    print(f"  all {len(_kat)} PID = 0x56 KAT serialization vectors (cross-checked against blincs_0x56_kat.json), 3 WOTS encodings, and all 23 ordered fold calls verified")
+    print("  KDF_SALT = 128 B (2 comp, incl. ctx32); KDF_MSG = 96 B (2 comp, incl. ctx32); H_SALT and H_MSG hash raw M from offset 0")
 
     print("\n== 3. BLINCS-BLAKE3-q40-7-7-7-7-14 exact parameters, counts, and static occupancy floors ==")
     s = verify_ufors5_suite(stats)
@@ -734,8 +762,9 @@ def run_all() -> None:
     print(f"  WOTS pk={s['pk_comp']} c (12 PRF + 1512 chain + 23 L-tree) | FORS build={s['fors_build']:,d} c | lower 4 layers={s['lower_build']:,d} c (chains={s['lower_chains']:,d}, {s['lower_chains']/float(s['sign_stats'][64][1])*100:.2f}% of mean sign)")
     for ml in (0, 64, 1024, 4096):
         vmin, vmean, vmax = s["ver_stats"][ml]
+        nmin, nmean, nmax = s["sign_nosv_stats"][ml]
         smin, smean, smax = s["sign_stats"][ml]
-        print(f"  msg={ml:4d} B: verify min/mean/max = {vmin}/{float(vmean):.1f}/{vmax} c | sign min/mean/max = {smin:,d}/{float(smean):,.1f}/{smax:,d} c")
+        print(f"  msg={ml:4d} B: verify={vmin}/{float(vmean):.1f}/{vmax} | sign(2-pass)={nmin:,d}/{float(nmean):,.1f}/{nmax:,d} | sign+ver(3-pass)={smin:,d}/{float(smean):,.1f}/{smax:,d} c")
     print("  unrouted static occupancy floors (exact rational UB, U=1..2^40, q_s=2^40): " +
           "  ".join(f"U=2^{e}: {fmt_x100(s['u_table'][e])}" for e in (0, 10, 20, 30, 40)))
     print("  routing-bias sensitivity (U=1, q_s=2^40, alpha=(1+eps)*2^-42): " +
