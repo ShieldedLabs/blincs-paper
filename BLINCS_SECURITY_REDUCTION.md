@@ -1,5 +1,7 @@
 # Security Analysis of BLINCS
 
+*Normative specification:* *BLINCS Specification* (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`), **Version 1.0**, **2026-12-03** (December 3, 2026), `BLINCS_SPEC.pdf` (`BLAKE3: 549c94fabe72f3ef606c6fbdaa162448f79c67f68f4a65410adf398910ca312d`).
+
 ## Abstract
 
 We present a complete security reduction for BLINCS (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`), a stateless hash-based signature scheme built from keyed BLAKE3 for keys limited to at most $q_s \le 2^{40}$ signatures on message–context pairs $(\mathrm{ctx32}, M) \in \{0,1\}^{256} \times (\{0,1\}^8)^*$ (supported byte strings). Following the tweakable-hash-function framework of SPHINCS+, we separate the structural security reduction of the signature scheme from the analysis of the underlying keyed hash calls. Every public 128-bit tree, commitment, leaf, and Winternitz chain evaluation in BLINCS reduces to a single call to BLAKE3's 64-byte compression function $f_{\mathrm{B3}}$ acting as a typed tweakable hash function $\mathrm{Th}$ on 128-bit inputs ($F$) and 256-bit inputs ($H$), eliminating multi-block 128-bit tree hashes altogether. Omitting the message randomizer $R$ from the FORS subset hash and committing to a per-address subset key $K_J$ replaces interleaved target subset resilience (ITSR) with an unrouted target subset resilience notion (`u-tsr`).
@@ -12,7 +14,7 @@ The appendices at the end are segregated from the core EU-CMA proof and cover fi
 
 ## 1. Functional Abstraction of BLINCS
 
-To keep the security reduction independent of low-level serialization details, we describe BLINCS in terms of five abstract cryptographic components, mirroring the presentation of SPHINCS+ (Bernstein et al., CCS 2019).
+This security analysis proves the security of `BLINCS-BLAKE3-q40-7-7-7-7-14` (`PID = 0x56`) as normatively defined in *BLINCS Specification*, Version 1.0 (December 3, 2026), `BLINCS_SPEC.pdf` (`BLAKE3: 549c94fabe72f3ef606c6fbdaa162448f79c67f68f4a65410adf398910ca312d`). To keep the security reduction independent of low-level serialization details, we describe BLINCS in terms of five abstract cryptographic components, mirroring the presentation of SPHINCS+ (Bernstein et al., CCS 2019).
 
 ### 1.1 Parameters and Key Structure
 
@@ -849,7 +851,7 @@ where $q'_1 \le 196{,}609 + 36{,}889 q_s$, and **every** simulator time satisfie
 
 ## References
 
-- BLINCS Specification: *BLINCS Specification (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`)*, release `v2026.12`.
+- BLINCS Specification: *BLINCS Specification (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`)*, Version 1.0, December 3, 2026 (`2026-12-03`), `BLINCS_SPEC.pdf`, `BLAKE3: 549c94fabe72f3ef606c6fbdaa162448f79c67f68f4a65410adf398910ca312d`.
 - D. J. Bernstein, A. Hülsing, S. Kölbl, R. Niederhagen, J. Rijneveld, and P. Schwabe. *The SPHINCS+ Signature Framework*. CCS 2019 (full version: https://sphincs.org/data/sphincs+-paper.pdf).
 - A. Hülsing and M. Kudinov. *Recovering the Tight Security Proof of SPHINCS+*. ASIACRYPT 2022.
 - A. Hülsing, J. Rijneveld, and F. Song. *Mitigating Multi-target Attacks in Hash-Based Signatures*. PKC 2016.
