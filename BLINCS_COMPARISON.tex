@@ -203,25 +203,9 @@ Conditional honest routing cap $\alpha$ &
 \end{tabularx}
 \end{table}
 
-\noindent\textbf{Reduced-round cryptanalysis.} Li, Liu, and Wang~\cite{li2024sha2} give a 38-step SHA-256 collision attack and a 39-step differential characteristic. Porechna et al.~\cite{porechna2026sha256} (Nov.\ 2026) describe a heuristic, unexecuted two-block collision attack on 39 of 64 SHA-256 steps at $\approx 2^{98.7}$ compression-equivalents in 1\,MiB. Song, Liao, and Guo~\cite{song2017keccak} reach 5 of 24 rounds for classical SHA3-256 collisions. HashSmash~\cite{hashsmash2026} lists exploratory 1--2/7-round BLAKE3 collision targets; reduced-round BLAKE2/BLAKE3 compression-function distinguishers and preimage studies reach about 3--4 rounds. These are different kinds of results on different primitives, so their round counts do not rank the primitives, and none targets a known-public-key, fixed-flag, truncated-output BLINCS call. SHA-256 and SHAKE256 also carry decades of public scrutiny that no signature proof replaces.
+\noindent\textbf{Reduced-round cryptanalysis.} Li, Liu, and Wang~\cite{li2024sha2} give a 38-step SHA-256 collision attack and a 39-step differential characteristic. Porechna et al.~\cite{porechna2026sha256} (Nov.\ 2026) describe a heuristic, unexecuted two-block collision attack on 39 of 64 SHA-256 steps at $\approx 2^{98.7}$ compression-equivalents in 1\,MiB. Song, Liao, and Guo~\cite{song2017keccak} reach 5 of 24 rounds for classical SHA3-256 collisions. HashSmash~\cite{hashsmash2026} lists exploratory 1--2/7-round BLAKE3 collision targets; reduced-round BLAKE2/BLAKE3 compression-function distinguishers and preimage studies reach about 3--4 rounds. These are different kinds of results on different primitives, so their round counts do not rank the primitives, and none targets a known-public-key, fixed-flag, truncated-output BLINCS call.
 
-\subsection{Quantum Search Under Realistic Memory and Communication}
-
-Query-model bounds (Theorem~5, Proposition~3) charge one unit per oracle call and price memory and communication at zero. Bernstein's SHARCS~'09 cost analysis~\cite{bernstein2009sharcs} replaces query count with \emph{hardware area times time} ($A \cdot T$) on a physical two-dimensional layout, where storing $M$ entries takes area $\Omega(M)$ and routing a lookup across a $\sqrt{M}\times\sqrt{M}$ grid takes time $\Omega(\sqrt{M})$. Under that physical cost metric, a Grover-based CRQC is typically \emph{less} cost-efficient than classical parallel hardware:
-
-\begin{itemize}
-  \item \textbf{256-bit \tg{H\_MSG} collisions (SHARCS~'09):} With free memory and communication, BHT quantum collision search finds an $n$-bit collision in $O(2^{n/3})$ queries ($2^{85.3}$ for $n=256$) using $M = 2^{n/3}$ memory, beating classical $O(2^{n/2})$ ($2^{128}$). On a 2D mesh of total area $A \ge \max(M, P)$ holding copies of an $M$-entry table and $P$ parallel Grover searchers, each Grover step pays $\Omega(\sqrt{M})$ communication latency to query a table copy, while $P$ searchers need $\Omega\bigl(\sqrt{2^n / (M P)}\bigr)$ iterations. The $\sqrt{M}$ factors cancel in wall-clock time, giving $T = \Omega\bigl(\sqrt{2^n / P}\bigr)$ and total hardware-time cost
-  \[
-  A \cdot T \;=\; \Omega\!\left(\frac{A}{\sqrt{P}}\, 2^{n/2}\right)
-  \;\ge\; \Omega\!\left(\sqrt{A}\, 2^{n/2}\right)
-  \;\ge\; \Omega\!\left(\sqrt{M}\, 2^{n/2}\right),
-  \]
-  times the quantum-over-classical area-time overhead $C_Q \gg 1$ per hash evaluation. Classical parallel van~Oorschot--Wiener collision search uses distinguished points to keep communication rare and achieves $A \cdot T = O(2^{n/2})$ without $C_Q$. Even at $M=1$ (no table), the quantum machine pays $C_Q \cdot 2^{n/2}$; for any $M > 1$, it loses an extra factor of $\sqrt{M}$ on top of $C_Q$.
-  \item \textbf{Multi-target Grover across a BLINCS transcript:} In the free-memory query model, checking $M$ observed honest nodes or $M$ opened FORS addresses simultaneously cuts Grover queries by $\sqrt{M}$ to $O(\sqrt{N / M})$. On a 2D mesh, querying an $M$-entry table in superposition slows every Grover step by the same $\Omega(\sqrt{M})$, so wall-clock time stays $T = \Omega\bigl(\sqrt{N / P}\bigr)$ and area-time cost obeys both $A \cdot T \ge \Omega(N / T) \cdot C_Q$ and $A \cdot T \ge \Omega(\sqrt{M}\, N^{1/2}) \cdot C_Q$. The query-model $\sqrt{M}$ multi-target speedup vanishes.
-  \item \textbf{Depth-limited single-target Grover (128-bit node or busiest FORS address):} Even when the attacker isolates a single target requiring negligible memory---one WOTS/FORS leaf ($N = 2^{128}$) or the single heaviest FORS address ($\approx 150$ opened leaves, $N \approx 2^{130}$)---Grover parallelizes only quadratically. Reaching constant success probability within wall-clock sequential depth $T$ requires $P \approx N / T^2$ parallel quantum machines, for combined area-time cost $(N / T) \cdot C_Q$ versus $N$ for classical parallel search. A quantum machine beats classical hardware in $A \cdot T$ only when achievable sequential depth $T$ exceeds the physical area-time ratio $C_Q$ of a fault-tolerant logical-qubit BLAKE3 circuit (physical qubits per logical qubit, magic-state factories, internal 2D routing, and logical clock slowdown) to a classical BLAKE3 ASIC. At bounded realistic depths such as $T = 2^{40}$ sequential evaluations, $C_Q$ can exceed $T$, leaving even memory-free Grover search less cost-efficient than classical hardware.
-\end{itemize}
-
-Because query-only QROM bounds (Theorem~5, Proposition~3) set memory cost, communication latency, and $C_Q$ to zero, they give a strictly conservative picture of quantum attacks against BLINCS.
+\noindent\textbf{Physical quantum search cost (SHARCS~'09).} Query-only QROM bounds (Theorem~5, Proposition~3) price memory and communication at zero. Under Bernstein's physical hardware-area-times-time ($A\cdot T$) cost model on a 2D mesh~\cite{bernstein2009sharcs}, storing $M$ entries takes area $\Omega(M)$ and routing a lookup takes time $\Omega(\sqrt{M})$. For both 256-bit \tg{H\_MSG} collisions (BHT) and $M$-target Grover searches over a BLINCS transcript, the $\sqrt{M}$ communication slowdown cancels the $\sqrt{M}$ query gain, leaving a quantum machine less cost-efficient than classical parallel hardware; even single-target Grover beats classical hardware only if coherent sequential depth exceeds the physical fault-tolerant circuit overhead $C_Q$. The full derivation is in the standalone security analysis~\cite{blincs_sec}.
 
 \section{Usage Limits and Key Lifecycle}
 
@@ -255,44 +239,41 @@ Table~\ref{tab:intrinsic} gives sizes, caches, streaming interfaces, and exact o
 \begin{table}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.5pt}
+\setlength{\tabcolsep}{2.2pt}
 \renewcommand{\arraystretch}{1.16}
-\caption{Platform-independent properties. Sizes in bytes; primitive counts on 64-byte messages in native units (BLAKE3 compressions, SHA-256 compressions, Keccak-f[1600] permutations).}
+\caption{Platform-independent sizes (bytes) and operation counts on 64-byte messages, grouped by primitive family. Each hash group reports counts in that primitive's native unit.}
 \label{tab:intrinsic}
-\begin{tabularx}{\textwidth}{@{}L{25.5mm} L{10.5mm} r L{14.5mm} L{12.5mm} Y@{}}
+\begin{tabularx}{\textwidth}{@{}L{23mm} L{9.5mm} r R{12mm} r r r Y@{}}
 \toprule
-\textbf{Scheme} & \textbf{Limit} & \textbf{VK} & \textbf{Sig (B)} & \textbf{Cache} & \textbf{Streaming, tables, and intrinsic work (64\,B msg)} \\
+\textbf{Scheme} & \textbf{Limit} & \textbf{VK} & \textbf{Sig} & \textbf{KeyGen} & \textbf{Sign} & \textbf{Verify} & \textbf{Cache, streaming \& notes} \\
 \midrule
+\multicolumn{8}{@{}l}{\cellcolor{slatetint}\textbf{\textcolor{link}{Hash-Based: BLAKE3}} \textit{(counts in BLAKE3 compressions)}} \\
 \rowcolor{tint}
-\textbf{BLINCS} (B3, \tg{0x55}) & $2^{40}$ & 32 & \textbf{5,760} & 256\,KiB (opt.) &
-  1-pass raw $M$ verify (byte~0); 0\,B tables. B3 comps: KG $25.36\text{M}$ (exact); cached Sign $952.4\text{k}$ (incl.\ self-verify); Verify $3{,}896.5$ mean ($685$--$7{,}300$). \\
-\textbf{SLH-DSA-B-128s} & $2^{64}$ & 32 & 7,856 & 0 (16\,KiB*) &
-  1-pass verify (48\,B prefix); 0\,B tables. B3 comps: KG $292.9\text{k}$; Sign $2.28\text{M}$ uncached ($1.99\text{M}$ top-cached); Verify $2{,}422.9$ mean. \\
-\textbf{SLH-DSA-B-128f} & $2^{64}$ & 32 & 17,088 & 0 &
-  1-pass verify (48\,B prefix). B3 comps: KG $4.57\text{k}$; Sign $109.0\text{k}$ uncached; Verify $6{,}668.7$ mean. \\
-\textbf{SLH-DSA-\mbox{SHA2-128s}} & $2^{64}$ & 32 & 7,856 & 0 (16\,KiB*) &
-  1-pass verify (48\,B prefix). SHA-256 comps with \tg{PK.seed} midstate: KG $292.4\text{k}$, Sign $\approx 2.22\text{M}$, Ver $\approx 2{,}192$ (no midstate: $580\text{k} / 4.40\text{M} / 4{,}317$). \\
-\textbf{SLH-DSA-\mbox{SHAKE-128s}} & $2^{64}$ & 32 & 7,856 & 0 (16\,KiB*) &
-  1-pass verify (48\,B prefix). Keccak perms (SHAKE256): KG $289.8\text{k}$; Sign $2.20\text{M}$ uncached ($1.91\text{M}$ cached lower+FORS); Verify $2{,}153.9$ mean. \\
-\textbf{SLH-DSA-\mbox{SHAKE-128f}} & $2^{64}$ & 32 & 17,088 & 0 &
-  1-pass verify (48\,B prefix). Keccak perms: KG $4.53\text{k}$; Sign $105.9\text{k}$ uncached; Verify $6{,}289.7$ mean. \\
-\textbf{SP~800-230} ($2^{24}$) & $2^{24}$ & 32 & 3,856 & 0 &
-  Draft NIST limited-budget SLH-DSA; budget $2^{16}\times$ smaller than BLINCS; FIPS~205 structure. \\
-\textbf{leanSPHINCS} line & $2^{32}$ & 32 & $\approx 3.2$--$4.5$\,KiB & 0 &
-  Keccak-256; WOTS+C / hypercube chains + PORS+FP forced pruning; sign/verify cost depends on grinding cap and table choices. \\
-\textbf{HSS/LMS} (RFC~8554) & $2^{40}$ (state.) & 60 & 3,604 & Tree state &
-  $L=2$, $h=20+20$, SHA-256 ($M=32$, $w=8$); full 32-B nodes; smallest $2^{40}$ hash-only signature, paid for with strict monotonic state. \\
-\textbf{ML-DSA-44} (FIPS~204) & --- & 1,312 & 2,420 & 0 &
-  1-pass with cached \tg{tr}; NTT polynomial arithmetic + rejection sampling; expanded SK 2,560\,B (32\,B seed). \\
-\textbf{FAEST~v3.0} (EM-s/s/f) & --- & 32 & 3,466 /\newline 4,066 /\newline 5,170 & 0 &
-  VOLE-in-the-Head ZK over AES-128/EM; tiny keygen; heavy verifier proof checking; no WOTS/FORS tree. \\
-\textbf{FN-DSA-512} (draft) & --- & 897 & $\approx 666$ & 0 &
-  NTRU FFT / discrete Gaussian sampling (binary64 or experimental fixed-point); compact wire size. \\
+\textbf{BLINCS} (\tg{0x55}) & $2^{40}$ & 32 & \textbf{5,760} & 25.36M & 952.4k* & 3,897 & 256\,KiB cache*; 1-pass byte~0; 0\,B tables \\
+\textbf{SLH-DSA-B-128s} & $2^{64}$ & 32 & 7,856 & 292.9k & 2.28M\textsuperscript{\dag} & 2,423 & 0\,B cache (16\,KiB\textsuperscript{\ddag}); 48\,B prefix \\
+\textbf{SLH-DSA-B-128f} & $2^{64}$ & 32 & 17,088 & 4.57k & 109.0k & 6,669 & Uncached; 48\,B prefix \\
+\midrule
+\multicolumn{8}{@{}l}{\cellcolor{slatetint}\textbf{\textcolor{link}{Hash-Based: SHA-256}} \textit{(counts in SHA-256 compressions)}} \\
+\textbf{SLH-DSA-SHA2-128s} & $2^{64}$ & 32 & 7,856 & 292.4k & 2.22M & 2,192 & \tg{PK.seed} midstate (none: 580k / 4.40M / 4,317) \\
+\textbf{HSS/LMS} (RFC~8554) & $2^{40}$\newline(state.) & 60 & 3,604 & --- & --- & --- & $L=2, h=20+20, w=8$, 32-B nodes; stateful \\
+\midrule
+\multicolumn{8}{@{}l}{\cellcolor{slatetint}\textbf{\textcolor{link}{Hash-Based: Keccak / SHAKE}} \textit{(counts in Keccak-f[1600] permutations)}} \\
+\textbf{SLH-DSA-SHAKE-128s} & $2^{64}$ & 32 & 7,856 & 289.8k & 2.20M\textsuperscript{\dag} & 2,154 & SHAKE256; 48\,B prefix (16\,KiB\textsuperscript{\ddag}) \\
+\textbf{SLH-DSA-SHAKE-128f} & $2^{64}$ & 32 & 17,088 & 4.53k & 105.9k & 6,290 & SHAKE256; fast-sign profile \\
+\textbf{SP~800-230} ($2^{24}$) & $2^{24}$ & 32 & 3,856 & --- & --- & --- & Draft NIST limited-budget SLH-DSA \\
+\textbf{leanSPHINCS} line & $2^{32}$ & 32 & 3.2--4.5k & --- & grind & var. & Keccak-256; WOTS+C/hypercube + PORS+FP \\
+\midrule
+\multicolumn{8}{@{}l}{\cellcolor{sagetint}\textbf{\textcolor{sage}{Symmetric Cipher + ZK: AES-128 / EM + VOLE-in-the-Head}}} \\
+\textbf{FAEST~v3.0} (EM-s/s/f) & --- & 32 & 3,466 /\newline 4,066 /\newline 5,170 & 1 AES & VOLE & VOLE & Tiny keygen; heavy ZK verify; no trees \\
+\midrule
+\multicolumn{8}{@{}l}{\cellcolor{tint}\textbf{\textcolor{accent}{Structured Lattices: Module-LWE/SIS \& NTRU}}} \\
+\textbf{ML-DSA-44} (FIPS~204) & --- & 1,312 & 2,420 & NTT & NTT+r & NTT & SK 2,560\,B (32\,B seed); 1-pass w/ \tg{tr} \\
+\textbf{FN-DSA-512} (draft) & --- & 897 & $\approx 666$ & NTRU & FFT+G & NTT & Compact wire; binary64 or fixed-point \\
 \bottomrule
 \end{tabularx}
 \par\vspace{3pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright
-*A full top-tree cache for height-9 SLH-DSA-128s takes $1{,}023 \times 16 = 16{,}368$\,B ($\approx 16$\,KiB). Standard OpenSSL and RustCrypto implementations do not ship one.
+*BLINCS Sign uses the optional 256\,KiB top cache and includes mandatory self-verification (Verify range 685--7,300, model mean 3,896.5). \textsuperscript{\dag}Top-cached Sign: 1.99M compressions for \mbox{SLH-DSA-B-128s}; 1.91M cached lower+FORS permutations for \mbox{SLH-DSA-SHAKE-128s}. \textsuperscript{\ddag}A full height-9 top-tree cache for SLH-DSA-128s takes $1{,}023\times 16 \approx 16$\,KiB (not shipped in OpenSSL/RustCrypto).
 \end{minipage}
 \end{table}
 
@@ -485,7 +466,7 @@ Table~\ref{tab:m6} gives single-thread timings on one Apple~M6 host (12 CPUs, 16
 \label{fig:m6_bars}
 \end{figure}
 
-\noindent\textbf{Where the BLINCS speedup comes from.} SIMD BLINCS signs $17.7\times$ faster ($6.71$ vs.\ $118.6$\,ms) and verifies $2.6\times$ faster ($48.0$ vs.\ $123.9$\,\textmu s) than scalar \mbox{SLH-DSA-B-128s}. Four factors contribute: (1)~18-lane SME2 / 11-lane NEON fused chain kernels versus scalar \tg{blake3}; (2)~a 256\,KiB top cache versus uncached signing; (3)~$q_s = 2^{40}$ versus $2^{64}$; and (4)~single-compression 128-bit co-design. Scalar against scalar isolates the construction. BLINCS's portable scalar C verifier takes $174.8$\,\textmu s on a 4,087-compression vector ($\approx 167$\,\textmu s scaled to the 3,896.5 model mean), about $1.35\times$ \emph{slower} than scalar \mbox{SLH-DSA-B-128s} ($123.9$\,\textmu s), because its $w=64$ chains are longer. Wide-SIMD batching of variable-length chains reverses the order.
+\noindent\textbf{Where the BLINCS speedup comes from.} SIMD BLINCS signs $17.7\times$ faster ($6.71$ vs.\ $118.6$\,ms) and verifies $2.6\times$ faster ($48.0$ vs.\ $123.9$\,\textmu s) than scalar \mbox{SLH-DSA-B-128s}. Four factors contribute: (1)~18-lane SME2 / 11-lane NEON fused chain kernels versus scalar \tg{blake3}; (2)~a 256\,KiB top cache versus uncached signing; (3)~$q_s = 2^{40}$ versus $2^{64}$; and (4)~single-compression 128-bit co-design. Scalar against scalar isolates the construction. BLINCS's portable scalar C verifier takes $174.8$\,\textmu s on a 4,087-compression vector ($\approx 167$\,\textmu s scaled to the 3,896.5 model mean, about $1.35\times$ \emph{slower} than scalar \mbox{SLH-DSA-B-128s}'s $123.9$\,\textmu s), because its $w=64$ chains are longer. Wide-SIMD batching of variable-length chains reverses the order.
 
 \noindent\textbf{Cortex-M33 (pre-final build, QEMU).} These numbers come from a bare-metal QEMU~11.1.3 Thumb-2 run of the pre-final 13-call, 5,752-byte verifier, before \mbox{\tg{KDF\_SUB}} was merged and $R$ widened to 32\,B. The final 5,760-byte verifier executes 1 fewer compression with the same stack layout. No physical Cortex-M33 silicon was measured, and \tg{qemu-system-arm} is not available on the current build host. Across 0--4,096-byte messages, the hand-scheduled Thumb-2 assembly build retired \textbf{2.37--2.95\,million instructions} ($\approx 2.71\text{M}$ scaled to the 3,896.5 mean). It used \textbf{1,064--1,120\,B} of verifier stack on single-chunk messages ($\le 1{,}024$\,B) and \textbf{2,080\,B} on multi-chunk messages, with \textbf{10.7--11.4\,KiB} \tg{.text} (\textbf{6.2\,KiB} in portable C) and \textbf{0\,B} lookup tables. Retired instructions are not cycles. At 100\,MHz, real Cortex-M33 hardware runs at roughly 1.2--1.6~CPI from zero-wait-state SRAM or cached flash ($\approx 33$--$43$\,ms) and 1.5--2.0+~CPI from uncached wait-state flash ($\approx 40$--$55$\,ms).
 
