@@ -112,8 +112,7 @@ At layer $\ell \in \{0, 1, 2, 3, 4\}$ with cumulative shift $s_\ell = \sum_{j < 
   2. Compute $K_1 = \text{\texttt{KDF\_MSG}}(v; R, \mathrm{ctx32})$, $\mu = \text{\texttt{H\_MSG}}(K_1; M)$, $J = \operatorname{low}_{42}(\mu)$, $K_J = \text{\texttt{PRF\_KEY}}(S; J)$, and $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$.
   3. Build the 15 FORS trees at $J$, emit each selected leaf secret and its 12 siblings, and compute $\mathrm{val}_0$ via `H_COMMIT_NODE`.
   4. For $\ell = 0, 1, 2, 3$: build the height-7 subtree at $(\ell, \mathrm{tree})$, emit the active leaf's 24 states $z_{63 - v_c}$ followed by its 7 siblings, and set $\mathrm{val}_{\ell + 1}$ to the subtree root.
-  5. At layer 4: compute the active leaf's 24 states $z_{63 - v_c}$, compute the height-0 sibling leaf (if not cached), read the remaining 13 siblings from the 262,128-byte internal-node cache, and emit the 608-byte layer-4 record.
-  6. Execute `Verify(v, ctx32, M, sig)` before release; release nothing if verification fails.
+  5. At layer 4: compute the active leaf's 24 states $z_{63 - v_c}$, compute the height-0 sibling leaf (if not cached), read the remaining 13 siblings from the 262,128-byte internal-node cache, and emit the 608-byte layer-4 record (for recommended pre-release self-verification, see Section 6.3).
 - **`Verify(v, ctx32, M, sig)`:**
   1. Reject unless $|\mathrm{sig}| = 5{,}760$.
   2. Read $R = \mathrm{sig}[0:32)$ and $K_J = \mathrm{sig}[32:48)$. Derive $K_1 = \text{\texttt{KDF\_MSG}}(v; R, \mathrm{ctx32})$, stream raw $M$ once from byte 0 to compute $\mu = \text{\texttt{H\_MSG}}(K_1; M)$, extract $J = \operatorname{low}_{42}(\mu)$, and compute $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$.
@@ -136,10 +135,11 @@ At layer $\ell \in \{0, 1, 2, 3, 4\}$ with cumulative shift $s_\ell = \sum_{j < 
 | Operation | Exact formula ($c_M = c(|M|)$) | Min / mean / max (0 or 64 B) | Mean (1 KiB / 4 KiB) |
 |---|---|---:|---:|
 | `KeyGen` | $16{,}384 \cdot 1{,}547 + 16{,}383$ | $25{,}362{,}431$ (exact) | $25{,}362{,}431$ |
-| `Sign` (256 KiB cache + self-verify) | $949{,}619 + 3 c_M + \sum_{\ell=0}^3 V_\ell$ | $949{,}874$ / $952{,}443.2$ / $955{,}166$ | $952{,}488.2$ / $952{,}641.2$ |
+| `Sign` (256 KiB cache) | $949{,}249 + 2 c_M - V_4$ | $947{,}865$ / $948{,}545.7$ / $949{,}188$ | $948{,}575.7$ / $948{,}677.7$ |
+| `Sign` (cache + self-verify) | $949{,}619 + 3 c_M + \sum_{\ell=0}^3 V_\ell$ | $949{,}874$ / $952{,}443.2$ / $955{,}166$ | $952{,}488.2$ / $952{,}641.2$ |
 | `Verify` | $370 + c_M + \sum_{\ell=0}^4 V_\ell$ | $686$ / $3{,}897.5$ / $7{,}301$ | $3{,}912.5$ / $3{,}963.5$ |
 
-*(Breakdown of `Sign`: preamble $= 6 + 2 c_M$; FORS build + commitment $= 153{,}600$; four lower height-7 subtrees $= 4 \times 198{,}143 = 792{,}572$; layer-4 active chains + height-0 sibling + self-verify cancels $V_4$ cleanly.)*
+*(Breakdown of cached `Sign`: preamble $= 6 + 2 c_M$; FORS build + commitment $= 153{,}600$; four lower height-7 subtrees $= 4 \times 198{,}143 = 792{,}572$; layer-4 active chains ($1{,}524 - V_4$) + height-0 sibling ($1{,}547$). Adding recommended pre-release `Verify` cancels $V_4$ cleanly.)*
 
 ---
 
@@ -173,7 +173,7 @@ In case 11, node 2 at child height $h = 3$ (`B`) is promoted unchanged into the 
 
 ## 6. Informative Recommendations (Non-Normative)
 
-This section is **non-normative**. Verification inspects only the 32-byte wire salt $R$ and cannot observe how the signer chose `opt_rand` or generated random bytes; conformant signers are not required to adopt these recommendations, and specific deployments may have legitimate operational reasons to choose different policies.
+This section is **non-normative**. Verification inspects only the 5,760-byte wire signature and cannot observe how the signer chose `opt_rand`, generated random bytes, or checked outputs prior to release; conformant signers are not required to adopt these measures. Within this section, general defaults are labeled **SHOULD** (recommended) and specialized, deployment-specific options are labeled **MAY** (optional).
 
 ### 6.1 Hedged Signing vs. Deterministic Signing (`opt_rand`)
 
@@ -185,7 +185,7 @@ R = \text{\texttt{H\_SALT}}(K_{\mathrm{salt}};\, M).
 \]
 This construction supports both **hedged** and **deterministic** signing without any wire-format or verifier change:
 
-- **Hedged signing (recommended default):** Supply a fresh, unpredictable 32-byte `opt_rand` on every invocation of `Sign` (for example, drawn from the fresh-RNG generator in Section 6.2 or directly from the platform CSPRNG).
+- **Hedged signing (recommended, SHOULD):** Signers SHOULD supply a fresh, unpredictable 32-byte `opt_rand` on every invocation of `Sign` (for example, drawn from the fresh-RNG generator in Section 6.2 or directly from the platform CSPRNG).
   - *When the RNG is healthy:* Every signature—including repeated signatures over the same `(ctx32, M)`—receives a fresh independent 256-bit salt $R$, diversifying the FORS address $J$, subset $X$, and Winternitz cuts across calls. This mitigates differential side-channel and fault-injection attacks that rely on re-executing identical signing traces on a chosen message, and prevents linking repeated signatures of the same message by identical $R$.
   - *When the RNG fails, repeats, or is biased:* Because `opt_rand` is combined with the secret seed $S$, verifying key $v$, `ctx32`, and raw message $M$ via `KDF_SALT` and `H_SALT`, signing degrades smoothly to secret-keyed deterministic randomization. All provable EU-CMA, SUF-CMA, and adaptive QROM bounds in `BLINCS_SECURITY_REDUCTION` hold unconditionally for arbitrary public-history-chosen, frozen, or repeating `opt_rand`.
   - *Budget note:* Under hedged signing, signing the same `(ctx32, M)` multiple times produces distinct randomizers $R$ and consumes distinct slots of the $q_s \le 2^{40}$ per-key budget.
@@ -212,6 +212,11 @@ On general-purpose hosts with private local storage (such as Linux and macOS), r
    \[
    \mathrm{opt\_rand} = H_{\mathrm{run\_key}}\bigl(\operatorname{le64}(\mathrm{ctr})\bigr).
    \]
-   Draw domain-separated 32-byte key-generation randomness similarly via $H_{\mathrm{keygen\_key}}(\operatorname{le64}(\mathrm{ctr}))$ (which may be combined with fresh OS entropy when sampling $(S, \text{\texttt{pk\_seed}})$ in `KeyGen`).
+   Once initialized, draw domain-separated 32-byte key-generation randomness for $(S, \text{\texttt{pk\_seed}})$ in `KeyGen` directly via $H_{\mathrm{keygen\_key}}(\operatorname{le64}(\mathrm{ctr}))$.
 4. **Process cloning (`fork`) and VM snapshots:** Never reuse an inherited live `(run_key, keygen_key, ctr)` handle across `fork()` or after restoring a live VM snapshot, because cloned processes would produce identical counter outputs. Re-initialize from the state file with fresh unshared OS entropy in each child process (after `exec()` in multithreaded POSIX processes) or after snapshot restore.
 5. **Environments without writable local storage:** In read-only containers/serverless functions, hardware security modules, embedded `no_std` targets, or WASM environments where a local state file is impractical or undesirable, draw fresh 32-byte `opt_rand` directly from the platform CSPRNG or hardware TRNG, accept an explicit caller-supplied 32-byte randomness parameter, or use deterministic mode (`opt_rand` $= 0^{32}$) as appropriate to the deployment's threat model.
+
+### 6.3 Pre-Release Self-Verification and Optional Fault Hardening
+
+- **Pre-release `Verify` (recommended, SHOULD):** Signers SHOULD execute `Verify(v, ctx32, M, sig)` on the serialized 5,760-byte signature buffer before releasing it, aborting without emitting bytes if verification fails. Self-verification adds roughly 3,898 compressions ($\approx 0.4\%$ of cached `Sign`) and catches transient computation errors, memory corruption, or a corrupted layer-4 cache before invalid bytes leave the signer. Note that pre-release `Verify` does *not* catch coherent grafting-tree faults injected during FORS or layers 0–3, because a faulted subtree still signs consistently under the uncorrupted layers above it.
+- **Independent double signing (optional, MAY):** In specialized deployments where physical hardware fault injection (such as voltage or clock glitching or laser fault injection) is explicitly within the threat model, signers MAY optionally sample `opt_rand` once, run two independent signing passes over the stable message with no shared mutable intermediates or unverified cache, and release the signature only if both 5,760-byte outputs match identically (at $2\times$ signing cost). This is strictly optional (MAY) rather than a general recommendation (SHOULD); most general-purpose software signers cannot know whether their host is fault-exposed and need not incur the complexity or $2\times$ latency penalty.
