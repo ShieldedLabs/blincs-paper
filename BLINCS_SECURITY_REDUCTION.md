@@ -1,6 +1,6 @@
 # Security Analysis of BLINCS
 
-*Normative specification:* *BLINCS Specification* (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`), **Version 1.0**, **2026-12-03** (December 3, 2026), `BLINCS_SPEC.pdf` (`BLAKE3: ff96f8f8d74a308967ddf70f3e95e32560fc0ff7602cf14dcf13b93eb5c17288`).
+*Normative specification:* *BLINCS Specification* (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`), **Version 1.0**, **2026-12-03** (December 3, 2026), `BLINCS_SPEC.pdf` (`BLAKE3: 6d42d0bf306ccd11560373bc3e6666d1148a74868cf740cc2a2f7272b393202a`).
 
 ## Abstract
 
@@ -14,7 +14,7 @@ The appendices at the end are segregated from the core EU-CMA proof and cover fi
 
 ## 1. Functional Abstraction of BLINCS
 
-This security analysis proves the security of `BLINCS-BLAKE3-q40-7-7-7-7-14` (`PID = 0x56`) as normatively defined in *BLINCS Specification*, Version 1.0 (December 3, 2026), `BLINCS_SPEC.pdf` (`BLAKE3: ff96f8f8d74a308967ddf70f3e95e32560fc0ff7602cf14dcf13b93eb5c17288`). To keep the security reduction independent of low-level serialization details, we describe BLINCS in terms of five abstract cryptographic components, mirroring the presentation of SPHINCS+ (Bernstein et al., CCS 2019).
+This security analysis proves the security of `BLINCS-BLAKE3-q40-7-7-7-7-14` (`PID = 0x56`) as normatively defined in *BLINCS Specification*, Version 1.0 (December 3, 2026), `BLINCS_SPEC.pdf` (`BLAKE3: 6d42d0bf306ccd11560373bc3e6666d1148a74868cf740cc2a2f7272b393202a`). To keep the security reduction independent of low-level serialization details, we describe BLINCS in terms of five abstract cryptographic components, mirroring the presentation of SPHINCS+ (Bernstein et al., CCS 2019).
 
 ### 1.1 Parameters and Key Structure
 
@@ -851,7 +851,7 @@ where $q'_1 \le 196{,}609 + 36{,}889 q_s$, and **every** simulator time satisfie
 
 ## References
 
-- BLINCS Specification: *BLINCS Specification (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`)*, Version 1.0, December 3, 2026 (`2026-12-03`), `BLINCS_SPEC.pdf`, `BLAKE3: ff96f8f8d74a308967ddf70f3e95e32560fc0ff7602cf14dcf13b93eb5c17288`.
+- BLINCS Specification: *BLINCS Specification (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`)*, Version 1.0, December 3, 2026 (`2026-12-03`), `BLINCS_SPEC.pdf`, `BLAKE3: 6d42d0bf306ccd11560373bc3e6666d1148a74868cf740cc2a2f7272b393202a`.
 - D. J. Bernstein, A. Hülsing, S. Kölbl, R. Niederhagen, J. Rijneveld, and P. Schwabe. *The SPHINCS+ Signature Framework*. CCS 2019 (full version: https://sphincs.org/data/sphincs+-paper.pdf).
 - A. Hülsing and M. Kudinov. *Recovering the Tight Security Proof of SPHINCS+*. ASIACRYPT 2022.
 - A. Hülsing, J. Rijneveld, and F. Song. *Mitigating Multi-target Attacks in Hash-Based Signatures*. PKC 2016.
