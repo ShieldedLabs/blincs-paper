@@ -1,6 +1,6 @@
-# BLINCS Specification (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x55`)
+# BLINCS Specification (`BLINCS-BLAKE3-q40-7-7-7-7-14`, `PID = 0x56`)
 
-This document specifies the parameters, keyed BLAKE3 domains, tree geometry, Winternitz encoding, algorithms, wire format, exact compression counts, and known-answer serialization vectors for the stateless hash-based signature suite `BLINCS-BLAKE3-q40-7-7-7-7-14` (`PID = 0x55`).
+This document specifies the parameters, keyed BLAKE3 domains, tree geometry, Winternitz encoding, algorithms, wire format, exact compression counts, and known-answer serialization vectors for the stateless hash-based signature suite `BLINCS-BLAKE3-q40-7-7-7-7-14` (`PID = 0x56`).
 
 ---
 
@@ -9,10 +9,10 @@ This document specifies the parameters, keyed BLAKE3 domains, tree geometry, Win
 | Parameter | Value |
 |---|---|
 | Suite identifier | `BLINCS-BLAKE3-q40-7-7-7-7-14` |
-| Protocol identifier byte (`PID`) | `0x55` |
+| Protocol identifier byte (`PID`) | `0x56` |
 | Maximum signing budget $q_s$ | $2^{40}$ signatures per key pair |
 | Public node, chain state, forest secret, subset key width ($n$) | 16 bytes (128 bits) |
-| Secret seed $S$, verifying key $v$, salt $R$, `opt_rand`, digest $\mu$ width ($\kappa$) | 32 bytes (256 bits) |
+| Secret seed $S$, verifying key $v$, salt $R$, `opt_rand`, context `ctx32`, digest $\mu$ width ($\kappa$) | 32 bytes (256 bits) |
 | Public seed `pk_seed`, public root `root` | 16 bytes each |
 | Verifying key $v$ | `pk_seed` $\parallel$ `root` (32 bytes) |
 | Public compression key $P$ | `pk_seed` $\parallel 0^{16}$ (32 bytes) |
@@ -25,24 +25,26 @@ This document specifies the parameters, keyed BLAKE3 domains, tree geometry, Win
 
 **Notation.** All multi-byte integers are unsigned little-endian. Write $\parallel$ for byte concatenation, $0^m$ for $m$ zero bytes, and $\operatorname{le}k(x)$ for the fixed-width $k$-bit little-endian encoding of $x$. Write $H_K(I)$ for keyed BLAKE3 on byte string $I$ under 32-byte key $K$; a 16-byte output is the **first** 16 bytes of the 32-byte digest. Hexadecimal tags are single bytes.
 
+**Application context (`ctx32`).** Signing and verification take a fixed 32-byte context string `ctx32` alongside the message $M$ (supply $0^{32}$ when no context is used). Callers requiring FIPS 204/205–style variable-length contexts (0–255 bytes) map the raw context bytes to `ctx32` externally via a fixed domain-separated 32-byte hash (for example, `BLAKE3_derive_key("BLINCS-ctx32-v1", ctx)`).
+
 ---
 
 ## 2. Keyed BLAKE3 Domains
 
 Define the 12-byte structured prefix
 \[
-D(t, a, b, i) = \mathtt{55} \parallel t \parallel a \parallel b \parallel \operatorname{le64}(i),
+D(t, a, b, i) = \mathtt{56} \parallel t \parallel a \parallel b \parallel \operatorname{le64}(i),
 \]
-where $\mathtt{55}$, $t$, $a$, and $b$ are 1-byte fields. Let $L, R'$ denote ordered 16-byte children and $s', z$ denote 16-byte values.
+where $\mathtt{56}$, $t$, $a$, and $b$ are 1-byte fields. Let $L, R'$ denote ordered 16-byte children and $s', z$ denote 16-byte values.
 
 | Key (32 B) | Tag & Domain | Input layout | Input B | Output B | Comps |
 |---|---|---|---:|---:|---:|
 | $S$ | `01 PRF_PAIR` | $D(\mathtt{01}, \ell, \mathrm{role}, i) \parallel \operatorname{le32}(\mathrm{pair})$ | 16 | 32 | 1 |
 | $S$ | `02 PRF_KEY` | $D(\mathtt{02}, 0, 0, J) \parallel 0^4$ | 16 | 16 | 1 |
-| $S$ | `03 KDF_SALT` | $\mathtt{55\,03} \parallel 0^{30} \parallel v \parallel \mathrm{opt\_rand}$ | 96 | 32 | 2 |
+| $S$ | `03 KDF_SALT` | $\mathtt{56\,03} \parallel 0^{30} \parallel v \parallel \mathrm{opt\_rand} \parallel \mathrm{ctx32}$ | 128 | 32 | 2 |
 | $K_{\mathrm{salt}}$ | `H_SALT` (raw) | raw message $M$ | $|M|$ | 32 | $c(|M|)$ |
-| $v$ | `04 KDF_MSG` | $\mathtt{55\,04} \parallel 0^6 \parallel R$ | 40 | 32 | 1 |
-| $v$ | `05 H_SUBSET` | $\mathtt{55\,05} \parallel 0^2 \parallel \operatorname{le64}(J) \parallel K_J \parallel \mu$ | 60 | 32 | 1 |
+| $v$ | `04 KDF_MSG` | $\mathtt{56\,04} \parallel 0^{30} \parallel R \parallel \mathrm{ctx32}$ | 96 | 32 | 2 |
+| $v$ | `05 H_SUBSET` | $\mathtt{56\,05} \parallel 0^2 \parallel \operatorname{le64}(J) \parallel K_J \parallel \mu$ | 60 | 32 | 1 |
 | $K_1$ | `H_MSG` (raw) | raw message $M$ | $|M|$ | 32 | $c(|M|)$ |
 | $P$ | `06 FORS_LEAF` | $D(\mathtt{06}, 0, 0, J) \parallel \operatorname{le32}(g) \parallel s'$ | 32 | 16 | 1 |
 | $P$ | `07 CHAIN_STEP` | $D(\mathtt{07}, \ell, c, i) \parallel \operatorname{le32}(p) \parallel z$ | 32 | 16 | 1 |
@@ -54,7 +56,7 @@ The two raw-message domains (`H_SALT` and `H_MSG`) carry no serialized prefix ta
 \[
 c(m) = \begin{cases} 1, & m = 0, \\ \lceil m / 64 \rceil + \lceil m / 1024 \rceil - 1, & m > 0. \end{cases}
 \]
-All five public 128-bit domains (`06`–`0A`) fit within one 64-byte BLAKE3 block (32 or 48 bytes) and execute one compression with chunk counter `0` and flags `CHUNK_START | CHUNK_END | ROOT | KEYED_HASH` (`27`). `PRF_PAIR`, `PRF_KEY`, `KDF_MSG`, and `H_SUBSET` likewise execute one compression; `KDF_SALT` (96 bytes) executes two compressions.
+All five public 128-bit domains (`06`–`0A`) fit within one 64-byte BLAKE3 block (32 or 48 bytes) and execute one compression with chunk counter `0` and flags `CHUNK_START | CHUNK_END | ROOT | KEYED_HASH` (`27`). `PRF_PAIR`, `PRF_KEY`, and `H_SUBSET` likewise execute one compression; `KDF_SALT` (128 bytes) and `KDF_MSG` (96 bytes) each execute two sequential compressions inside a single chunk (`CHUNK_START | KEYED_HASH` $= 17$ on bytes `[0, 64)`, followed by `CHUNK_END | ROOT | KEYED_HASH` $= 26$ on the second block).
 
 **Secret pair extraction.** `PRF_PAIR` outputs 32 bytes: bytes `[0, 16)` give the even-indexed 16-byte secret, and bytes `[16, 32)` give the odd-indexed 16-byte secret.
 - For FORS leaf $g \in [0, 61{,}440)$ at bottom address $J$: $(\ell, \mathrm{role}, i, \mathrm{pair}) = (\mathtt{FF}, 0, J, \lfloor g / 2 \rfloor)$.
@@ -105,16 +107,16 @@ At layer $\ell \in \{0, 1, 2, 3, 4\}$ with cumulative shift $s_\ell = \sum_{j < 
 ### 4.1 Key Generation, Signing, and Verification
 
 - **`KeyGen()`:** Sample independent uniform $S \in \{0,1\}^{256}$ and `pk_seed` $\in \{0,1\}^{128}$. Set $P = \text{\texttt{pk\_seed}} \parallel 0^{16}$. Compute all $2^{14} = 16{,}384$ layer-4 Winternitz public keys (per leaf: 12 `PRF_PAIR`, 1,512 `CHAIN_STEP`, 23 `WOTS_OTK_NODE` $= 1{,}547$ compressions) and fold the height-14 Merkle tree (16,383 `NODE`) to obtain `root`. Output $v = \text{\texttt{pk\_seed}} \parallel \text{\texttt{root}}$ and retain $(S, v)$ plus the optional 16,383-node internal Merkle cache (262,128 bytes).
-- **`Sign(S, v, cache?, M, opt_rand)`:**
-  1. Compute $K_{\mathrm{salt}} = \text{\texttt{KDF\_SALT}}(S; v, \mathrm{opt\_rand})$ and $R = \text{\texttt{H\_SALT}}(K_{\mathrm{salt}}; M)$; erase $K_{\mathrm{salt}}$.
-  2. Compute $K_1 = \text{\texttt{KDF\_MSG}}(v; R)$, $\mu = \text{\texttt{H\_MSG}}(K_1; M)$, $J = \operatorname{low}_{42}(\mu)$, $K_J = \text{\texttt{PRF\_KEY}}(S; J)$, and $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$.
+- **`Sign(S, v, cache?, ctx32, M, opt_rand)`:**
+  1. Compute $K_{\mathrm{salt}} = \text{\texttt{KDF\_SALT}}(S; v, \mathrm{opt\_rand}, \mathrm{ctx32})$ and $R = \text{\texttt{H\_SALT}}(K_{\mathrm{salt}}; M)$; erase $K_{\mathrm{salt}}$.
+  2. Compute $K_1 = \text{\texttt{KDF\_MSG}}(v; R, \mathrm{ctx32})$, $\mu = \text{\texttt{H\_MSG}}(K_1; M)$, $J = \operatorname{low}_{42}(\mu)$, $K_J = \text{\texttt{PRF\_KEY}}(S; J)$, and $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$.
   3. Build the 15 FORS trees at $J$, emit each selected leaf secret and its 12 siblings, and compute $\mathrm{val}_0$ via `H_COMMIT_NODE`.
   4. For $\ell = 0, 1, 2, 3$: build the height-7 subtree at $(\ell, \mathrm{tree})$, emit the active leaf's 24 states $z_{63 - v_c}$ followed by its 7 siblings, and set $\mathrm{val}_{\ell + 1}$ to the subtree root.
   5. At layer 4: compute the active leaf's 24 states $z_{63 - v_c}$, compute the height-0 sibling leaf (if not cached), read the remaining 13 siblings from the 262,128-byte internal-node cache, and emit the 608-byte layer-4 record.
-  6. Execute `Verify(v, M, sig)` before release; release nothing if verification fails.
-- **`Verify(v, M, sig)`:**
+  6. Execute `Verify(v, ctx32, M, sig)` before release; release nothing if verification fails.
+- **`Verify(v, ctx32, M, sig)`:**
   1. Reject unless $|\mathrm{sig}| = 5{,}760$.
-  2. Read $R = \mathrm{sig}[0:32)$ and $K_J = \mathrm{sig}[32:48)$. Derive $K_1 = \text{\texttt{KDF\_MSG}}(v; R)$, stream raw $M$ once from byte 0 to compute $\mu = \text{\texttt{H\_MSG}}(K_1; M)$, extract $J = \operatorname{low}_{42}(\mu)$, and compute $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$.
+  2. Read $R = \mathrm{sig}[0:32)$ and $K_J = \mathrm{sig}[32:48)$. Derive $K_1 = \text{\texttt{KDF\_MSG}}(v; R, \mathrm{ctx32})$, stream raw $M$ once from byte 0 to compute $\mu = \text{\texttt{H\_MSG}}(K_1; M)$, extract $J = \operatorname{low}_{42}(\mu)$, and compute $X = \text{\texttt{H\_SUBSET}}(v; J, K_J, \mu)$.
   3. Stream the 15 FORS records (`[48, 3168)`) to recover $\mathrm{root}_0, \dots, \mathrm{root}_{14}$ and fold $(K_J, \mathrm{root}_0, \dots, \mathrm{root}_{14})$ into $\mathrm{val}_0$.
   4. Stream hypertree layers $\ell = 0, \dots, 4$ (`[3168, 5760)`): encode $\mathrm{val}_\ell$ into $(v_0, \dots, v_{23})$, advance each chain $c$ by $v_c$ steps from position $63 - v_c$, fold the 24 endpoints via `WOTS_OTK_NODE`, and climb $h_\ell$ `NODE` steps to obtain $\mathrm{val}_{\ell + 1}$.
   5. Accept if and only if $\mathrm{val}_5 = v[16:32)$.
@@ -134,32 +136,32 @@ At layer $\ell \in \{0, 1, 2, 3, 4\}$ with cumulative shift $s_\ell = \sum_{j < 
 | Operation | Exact formula ($c_M = c(|M|)$) | Min / mean / max (0 or 64 B) | Mean (1 KiB / 4 KiB) |
 |---|---|---:|---:|
 | `KeyGen` | $16{,}384 \cdot 1{,}547 + 16{,}383$ | $25{,}362{,}431$ (exact) | $25{,}362{,}431$ |
-| `Sign` (256 KiB cache + self-verify) | $949{,}617 + 3 c_M + \sum_{\ell=0}^3 V_\ell$ | $949{,}872$ / $952{,}441.2$ / $955{,}164$ | $952{,}486.2$ / $952{,}639.2$ |
-| `Verify` | $369 + c_M + \sum_{\ell=0}^4 V_\ell$ | $685$ / $3{,}896.5$ / $7{,}300$ | $3{,}911.5$ / $3{,}962.5$ |
+| `Sign` (256 KiB cache + self-verify) | $949{,}619 + 3 c_M + \sum_{\ell=0}^3 V_\ell$ | $949{,}874$ / $952{,}443.2$ / $955{,}166$ | $952{,}488.2$ / $952{,}641.2$ |
+| `Verify` | $370 + c_M + \sum_{\ell=0}^4 V_\ell$ | $686$ / $3{,}897.5$ / $7{,}301$ | $3{,}912.5$ / $3{,}963.5$ |
 
-*(Breakdown of `Sign`: FORS build + commitment $= 153{,}600$; four lower height-7 subtrees $= 4 \times 198{,}143 = 792{,}572$; layer-4 active chains + height-0 sibling + self-verify cancels $V_4$ cleanly.)*
+*(Breakdown of `Sign`: preamble $= 6 + 2 c_M$; FORS build + commitment $= 153{,}600$; four lower height-7 subtrees $= 4 \times 198{,}143 = 792{,}572$; layer-4 active chains + height-0 sibling + self-verify cancels $V_4$ cleanly.)*
 
 ---
 
 ## 5. Known-Answer Serialization Vectors
 
-The thirteen vectors below specify the exact **input bytes** passed to keyed BLAKE3 for each domain. Juxtapose hexadecimal groups in order (ignoring spaces). Define `A = 00 01 ... 0f` (16 B), `B = 10 11 ... 1f` (16 B), `V = A B` (32 B), `O = 20 21 ... 3f` (32 B), and `Z(m)` $= m$ zero bytes. Set $v = \mathtt{V}$, `opt_rand` $= R = \mathtt{O}$, $K_J = \mathtt{A}$, $\mu = \mathtt{V}$, $M = \mathtt{00\,80\,ff}$, $J = \mathtt{0x12345}$ (`j = 45 23 01 00 00 00 00 00`), FORS leaf $g = 4096\cdot 2 + 5 = \mathtt{0x2005}$, and layer-1 global key index $i = J \gg 7 = \mathtt{0x246}$ (`i = 46 02 00 00 00 00 00 00`).
+The thirteen vectors below specify the exact **input bytes** passed to keyed BLAKE3 for each domain. Juxtapose hexadecimal groups in order (ignoring spaces). Define `A = 00 01 ... 0f` (16 B), `B = 10 11 ... 1f` (16 B), `V = A B` (32 B), `O = 20 21 ... 3f` (32 B), `C = 40 41 ... 5f` (32 B), and `Z(m)` $= m$ zero bytes. Set $v = \mathtt{V}$, `opt_rand` $= R = \mathtt{O}$, `ctx32` $= \mathtt{C}$, $K_J = \mathtt{A}$, $\mu = \mathtt{V}$, $M = \mathtt{00\,80\,ff}$, $J = \mathtt{0x12345}$ (`j = 45 23 01 00 00 00 00 00`), FORS leaf $g = 4096\cdot 2 + 5 = \mathtt{0x2005}$, and layer-1 global key index $i = J \gg 7 = \mathtt{0x246}$ (`i = 46 02 00 00 00 00 00 00`).
 
 | # | Domain & test case | Expected input bytes |
 |---:|---|---|
-| 1 | `PRF_PAIR`, FORS $g = \mathtt{0x2005}$ (odd half) | `55 01 ff 00 j 02 10 00 00` |
-| 2 | `PRF_PAIR`, Winternitz $\ell = 1$, chain 5 (odd half) | `55 01 01 01 i 02 00 00 00` |
-| 3 | `PRF_KEY`, $J = \mathtt{0x12345}$ | `55 02 00 00 j 00 00 00 00` |
-| 4 | `KDF_SALT` (96 B, 2 compressions) | `55 03 Z(30) V O` |
+| 1 | `PRF_PAIR`, FORS $g = \mathtt{0x2005}$ (odd half) | `56 01 ff 00 j 02 10 00 00` |
+| 2 | `PRF_PAIR`, Winternitz $\ell = 1$, chain 5 (odd half) | `56 01 01 01 i 02 00 00 00` |
+| 3 | `PRF_KEY`, $J = \mathtt{0x12345}$ | `56 02 00 00 j 00 00 00 00` |
+| 4 | `KDF_SALT` (128 B, 2 compressions) | `56 03 Z(30) V O C` |
 | 5 | `H_SALT`, key $K_{\mathrm{salt}}$ | `00 80 ff` |
-| 6 | `KDF_MSG` (40 B) | `55 04 Z(6) O` |
-| 7 | `H_SUBSET` (60 B) | `55 05 00 00 j A V` |
+| 6 | `KDF_MSG` (96 B, 2 compressions) | `56 04 Z(30) O C` |
+| 7 | `H_SUBSET` (60 B) | `56 05 00 00 j A V` |
 | 8 | `H_MSG`, key $K_1$ | `00 80 ff` |
-| 9 | `FORS_LEAF`, secret `A` (32 B) | `55 06 00 00 j 05 20 00 00 A` |
-| 10 | `CHAIN_STEP`, $\ell = 1$, chain 5, position 9 (32 B) | `55 07 01 05 i 09 00 00 00 A` |
-| 11 | `WOTS_OTK_NODE`, $\ell = 1$, final pair $h=4, u=0$ (48 B) | `55 08 01 04 i 00 00 00 00 A B` |
-| 12 | `NODE`, FORS child height $h = 2$, $g \gg 3 = \mathtt{0x400}$ (48 B) | `55 09 ff 02 j 00 04 00 00 A B` |
-| 13 | `H_COMMIT_NODE`, child height $h = 1$, parent $u = 2$ (48 B) | `55 0a 00 01 j 02 00 00 00 A B` |
+| 9 | `FORS_LEAF`, secret `A` (32 B) | `56 06 00 00 j 05 20 00 00 A` |
+| 10 | `CHAIN_STEP`, $\ell = 1$, chain 5, position 9 (32 B) | `56 07 01 05 i 09 00 00 00 A` |
+| 11 | `WOTS_OTK_NODE`, $\ell = 1$, final pair $h=4, u=0$ (48 B) | `56 08 01 04 i 00 00 00 00 A B` |
+| 12 | `NODE`, FORS child height $h = 2$, $g \gg 3 = \mathtt{0x400}$ (48 B) | `56 09 ff 02 j 00 04 00 00 A B` |
+| 13 | `H_COMMIT_NODE`, child height $h = 1$, parent $u = 2$ (48 B) | `56 0a 00 01 j 02 00 00 00 A B` |
 
 In case 11, node 2 at child height $h = 3$ (`B`) is promoted unchanged into the right child of the $h = 4, u = 0$ call with no intervening hash.
 
