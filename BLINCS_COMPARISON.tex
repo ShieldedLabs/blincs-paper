@@ -314,7 +314,7 @@ Four concrete trade-offs emerge directly from the counts:
 Does BLINCS's structure shrink signatures on its own, or do its parameter choices do the work?
 Table~\ref{tab:matched} tests \emph{unproved illustrative sponge sketches} of BLINCS's layout matched on budget ($2^{64}$ or $2^{32}$) and primitive family (Keccak/SHAKE).
 The controlled result is candid: \textbf{the BLINCS structure alone costs $+496$\,B} at fixed $w{=}16$ and $q_s{=}2^{64}$.
-Within the $2^{64}$ sketch series, widening $w$ from 16 to 64 isolates a 1,232\,B saving (8,352 $\to$ 7,120\,B, 736\,B below SLH-DSA-SHAKE-128s) at the cost of nearly $2\times$ higher partial signing work (3.74M vs.\ 1.91M) and $1.85\times$ higher verify permutations; moving from that $2^{64}$ SHAKE sketch to the actual $2^{40}$ BLAKE3 profile accounts for the remaining 1,360\,B difference (7,120 $\to$ 5,760\,B).
+Within the $2^{64}$ sketch series, widening $w$ from 16 to 64 isolates a 1,232\,B saving (8,352 $\to$ 7,120\,B, 736\,B below \mbox{SLH-DSA-SHAKE-128s}) at the cost of nearly $2\times$ higher partial signing work (3.74M vs.\ 1.91M) and $1.85\times$ higher verify permutations; moving from that $2^{64}$ SHAKE sketch to the actual $2^{40}$ BLAKE3 profile accounts for the remaining 1,360\,B difference (7,120 $\to$ 5,760\,B).
 At $2^{32}$, the non-grinding sketch remains $\approx 0.6$--$1.9$\,KiB larger than grinding leanSPHINCS designs.
 
 \begin{table}[!htbp]
@@ -516,7 +516,7 @@ The relative security and efficiency evidence maps onto seven deployment profile
   \item \textbf{Minimum wire size ($<$2\,KiB) with a hardened signing environment:} Choose \textbf{\mbox{FN-DSA-512} / \mbox{Falcon-512}}~\cite{prest2020falcon} (1,563\,B VK+Sig; NTRU lattice; demanding constant-time Gaussian signer).
   \item \textbf{Symmetric-only assumptions, no signing cap, microsecond keygen, fast signing:} Choose \textbf{FAEST~v3}~\cite{faest2026spec} (\mbox{3,498--5,202\,B} VK+Sig; millisecond verification).
   \item \textbf{Non-clonable, non-rollbackable hardware state feasible and tiny hash-only signatures needed:} Choose \textbf{HSS/LMS}~\cite{mcgrew2019lms} (3,664\,B VK+Sig; heavy tree generation).
-  \item \textbf{Stateless hash-only keys optimizing for smaller signatures or specialized signers (pending independent review):} Evaluate \textbf{BLINCS}~\cite{blincs_spec} (up to $2^{40}$ signs/key, 5,760\,B signatures, fast SIMD and pure-mode large-payload verification, requiring slow keygen and a 256\,KiB public signing cache; author-reported proofs awaiting external peer review) or \textbf{Bonsai}~\cite{bonsai2026} (hardware-wallet-oriented SHA-2 design targeting 160-bit classical preimages and 688-comp constant verification, currently lacking a whole-scheme proof and requiring double signing against counter-skip faults).
+  \item \textbf{Stateless hash-only keys optimizing for smaller signatures or specialized signers (pending independent \mbox{review}):} Evaluate \textbf{BLINCS}~\cite{blincs_spec} (up to $2^{40}$ signs/key, 5,760\,B signatures, fast SIMD and pure-mode large-payload verification, requiring slow keygen and a 256\,KiB public signing cache; author-reported proofs awaiting external peer review) or \textbf{Bonsai}~\cite{bonsai2026} (hardware-wallet-oriented SHA-2 design targeting 160-bit classical preimages and 688-comp constant verification, currently lacking a whole-scheme proof and requiring double signing against counter-skip faults).
 \end{itemize}
 
 {\raggedright
