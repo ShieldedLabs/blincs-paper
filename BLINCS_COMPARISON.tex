@@ -21,6 +21,7 @@
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage{float}
+\usepackage{placeins}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,patterns}
 \usepackage[hyphens]{url}
@@ -81,32 +82,32 @@ ML-DSA, FAEST, leanSPHINCS, FN-DSA, and HSS/LMS\par}
 \end{center}
 
 \begin{quote}\small
-\noindent\textbf{\textcolor{accent}{Abstract.}}\;This document evaluates the stateless hash-based signature suite \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} (\tg{PID = 0x55}; 32-byte verifying key, 5,760-byte signature, $q_s \le 2^{40}$ signatures per key) alongside standardized, experimental, and research post-quantum signature designs: NIST FIPS~205 \mbox{SLH-DSA} (SHA2 and SHAKE variants), experimental BLAKE3-based \mbox{SLH-DSA-B}, draft NIST SP~800-230 limited-budget \mbox{SLH-DSA}, NIST FIPS~204 \mbox{ML-DSA-44}, \mbox{FAEST~v3.0}, the Keccak-256 \mbox{leanSPHINCS} literature line ($q_s = 2^{32}$), draft FIPS~206 \mbox{FN-DSA}, and stateful RFC~8554 \mbox{HSS/LMS} at the matched $2^{40}$ budget. Comparisons are structured along five axes: (1)~security assumptions and formal proof status, including a complete breakdown of the keyed BLAKE3 properties relied on by BLINCS; (2)~per-key usage limits and key-lifecycle risks; (3)~platform-independent intrinsic byte and primitive-operation costs, strictly separated from same-host Apple~M6 and emulated Cortex-M33 measurements and from matched-budget parameter sketches; (4)~resilience to misuse, hardware faults, side channels, and partial primitive failure; and (5)~objective algorithmic complexity versus security-proof complexity. Throughout, measured prototypes, standardized libraries, exact rational sketches, and formal model boundaries are kept strictly separate.
+\noindent\textbf{\textcolor{accent}{Abstract.}}\;\tg{BLINCS-BLAKE3-q40-7-7-7-7-14} (\tg{PID = 0x55}) is a stateless hash-based signature suite built on keyed BLAKE3, with a 32-byte verifying key, a 5,760-byte signature, and at most $q_s = 2^{40}$ signatures per key. We compare it with NIST FIPS~205 \mbox{SLH-DSA} (SHA2 and SHAKE), the experimental BLAKE3-based \mbox{SLH-DSA-B}, draft NIST SP~800-230 limited-budget \mbox{SLH-DSA}, NIST FIPS~204 \mbox{ML-DSA-44}, \mbox{FAEST~v3.0}, the Keccak-256 \mbox{leanSPHINCS} line ($q_s = 2^{32}$), draft FIPS~206 \mbox{FN-DSA}, and stateful RFC~8554 \mbox{HSS/LMS} at the same $2^{40}$ budget. We cover five axes: (1)~security assumptions and proof status, including every keyed BLAKE3 property BLINCS relies on; (2)~per-key usage limits and key lifecycle; (3)~platform-independent byte and primitive-operation counts, Apple~M6 and emulated Cortex-M33 measurements, and matched-budget parameter sketches; (4)~behavior under misuse, hardware faults, side channels, and partial primitive failure; and (5)~algorithmic complexity versus proof complexity.
 \end{quote}
 
-\section{Scope, Comparators, and Methodological Rules}
+\section{Scope and Comparators}
 
-Comparing post-quantum signature schemes invites false precision when signature budgets, primitives, caching policies, SIMD backends, and security models vary simultaneously. Subtracting BLINCS's 5,760-byte signature from SLH-DSA-128s's 7,856-byte signature (2,096 bytes saved) or from ML-DSA-44's 2,420-byte signature (3,340 bytes added) does not by itself isolate what the construction buys or gives up. This evaluation compares \textbf{BLINCS} (\tg{BLINCS-BLAKE3-q40-7-7-7-7-14}, \tg{PID = 0x55}) against seven reference families:
+A BLINCS signature is 5,760 bytes: 2,096 bytes smaller than SLH-DSA-128s (7,856 bytes) and 3,340 bytes larger than ML-DSA-44 (2,420 bytes). This document explains where those bytes go and what they cost. We compare \textbf{BLINCS} (\tg{BLINCS-BLAKE3-q40-7-7-7-7-14}, \tg{PID = 0x55}) against seven families:
 
 \begin{enumerate}
-  \item \textbf{SLH-DSA (NIST FIPS~205)}~\cite{nist2024fips205}: standardized stateless hash-based signatures at $q_s = 2^{64}$ (\mbox{SHA2-128s}, \mbox{SHAKE-128s}, and \mbox{128f}), plus draft \textbf{NIST SP~800-230~ipd}~\cite{nist2026sp800230} for limited-signature \mbox{SLH-DSA} sets (e.g.\ $q_s = 2^{24}$).
-  \item \textbf{SLH-DSA-B (PQC Suite~B, 2025)}~\cite{deegan2025slhdsab}: experimental drop-in unkeyed-BLAKE3 instantiation of FIPS~205 (\mbox{128s} and \mbox{128f}), the closest primitive-matched comparator to BLINCS.
-  \item \textbf{ML-DSA-44 (NIST FIPS~204)}~\cite{nist2024fips204}: standardized Module-LWE/Module-SIS lattice signature (NIST Category~2), the baseline general-purpose post-quantum default.
-  \item \textbf{FAEST~v3.0}~\cite{baum2023faest,faest2025spec}: symmetric-primitive VOLE-in-the-Head signatures (\mbox{EM-128s}, \mbox{128s}, \mbox{128f}) built from AES-128/Even--Mansour and SHAKE.
-  \item \textbf{leanSPHINCS line ($q_s = 2^{32}$, Keccak-256)}~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}: research hash-based designs combining WOTS+C/hypercube constant-sum chains and PORS+FP forced pruning to shrink signatures to roughly 3.2--4.5\,KiB.
-  \item \textbf{HSS/LMS (RFC~8554)}~\cite{mcgrew2019lms} (alongside XMSS, RFC~8391~\cite{buchmann2011xmss}): stateful hash-based baseline at the identical $q_s = 2^{40}$ budget (two-level $h = 20 + 20$, SHA-256, $w=8$, 32-byte nodes), isolating the byte cost of statelessness.
-  \item \textbf{FN-DSA / Falcon (draft FIPS~206)}: NTRU/discrete-Gaussian lattice signature targeting compact signatures ($\approx 666$\,B padded at Category~1), included for landscape context.
+  \item \textbf{SLH-DSA (NIST FIPS~205)}~\cite{nist2024fips205}: standardized stateless hash-based signatures at $q_s = 2^{64}$ (\mbox{SHA2-128s}, \mbox{SHAKE-128s}, and \mbox{128f}), plus draft \textbf{NIST SP~800-230~ipd}~\cite{nist2026sp800230} limited-signature \mbox{SLH-DSA} sets (e.g.\ $q_s = 2^{24}$).
+  \item \textbf{SLH-DSA-B (PQC Suite~B, 2025)}~\cite{deegan2025slhdsab}: experimental drop-in unkeyed-BLAKE3 instantiation of FIPS~205 (\mbox{128s} and \mbox{128f}); the closest primitive match to BLINCS.
+  \item \textbf{ML-DSA-44 (NIST FIPS~204)}~\cite{nist2024fips204}: standardized Module-LWE/Module-SIS lattice signature (NIST Category~2); the general-purpose post-quantum default.
+  \item \textbf{FAEST~v3.0}~\cite{baum2023faest,faest2025spec}: VOLE-in-the-Head signatures from symmetric primitives (\mbox{EM-128s}, \mbox{128s}, \mbox{128f}), built on AES-128/Even--Mansour and SHAKE.
+  \item \textbf{leanSPHINCS line ($q_s = 2^{32}$, Keccak-256)}~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}: research hash-based designs that combine WOTS+C/hypercube constant-sum chains with PORS+FP forced pruning for roughly 3.2--4.5\,KiB signatures.
+  \item \textbf{HSS/LMS (RFC~8554)}~\cite{mcgrew2019lms} (with XMSS, RFC~8391~\cite{buchmann2011xmss}): stateful hash-based baseline at the same $q_s = 2^{40}$ budget (two-level $h = 20 + 20$, SHA-256, $w=8$, 32-byte nodes). It measures the byte cost of statelessness.
+  \item \textbf{FN-DSA / Falcon (draft FIPS~206)}: NTRU/discrete-Gaussian lattice signature with compact signatures ($\approx 666$\,B padded at Category~1), included for context.
 \end{enumerate}
 
-\noindent\textbf{Four methodological rules.} (i)~\emph{Platform-independent intrinsic metrics} (key, signature, and cache bytes, streaming passes, lookup tables, and exact hash compression or permutation counts) are never mixed into the same table as \emph{platform-specific timings}. (ii)~\emph{Heterogeneous primitive operations} (BLAKE3 compressions, SHA-256 compressions, Keccak-f[1600] permutations, NTT polynomial arithmetic, and VOLE proofs) are never converted into a fictitious common unit. (iii)~\emph{Unbenchmarked schemes} (\mbox{leanSPHINCS}, \mbox{SP~800-230}, \mbox{HSS/LMS}, and \mbox{FN-DSA}) receive no invented timings. (iv)~\emph{Status and model boundaries} stay explicit: BLINCS is an unstandardized, unaudited research suite with a standalone normative specification and model-refereed security reductions, not a human-certified production standard.
+\noindent\textbf{Conventions.} Intrinsic counts (key, signature, and cache bytes; streaming passes; lookup tables; exact hash compression or permutation counts) and measured timings appear in separate tables. Work stays in native units: BLAKE3 compressions, SHA-256 compressions, Keccak-f[1600] permutations, NTT polynomial arithmetic, and VOLE proofs. \mbox{leanSPHINCS}, \mbox{SP~800-230}, \mbox{HSS/LMS}, and \mbox{FN-DSA} have no local timings. BLINCS is an unstandardized, unaudited research suite with a standalone normative specification and model-refereed security reductions.
 
 \section{Security Assumptions, Proof Status, and Cryptanalytic Surface}
 
-BLINCS is designed to narrow what the security proof asks of the underlying hash function. Its standalone security analysis~\cite{blincs_sec} separates three distinct proof layers:
+BLINCS is built to ask less of its hash function. Its security analysis~\cite{blincs_sec} has three proof layers:
 \begin{itemize}
-  \item \textbf{Standard-model conditional EU-CMA (Theorem~1):} reduces EU-CMA to a joint 256-bit secret \tg{PRF}, the salt-hash collection \tg{PRF\_salt}, chosen-key \tg{m-etcr} of $H_{\mathrm{msg}}$, chosen-setup \tg{u-tsr} of $(H_{\mathrm{msg}}, H_{\mathrm{sub}})$, typed single-function multi-target collision resistance \tg{sm-tcr}$(\mathrm{Th})$ across $F$ and $H$, $w-2=62$ step-batched \tg{sm-ud}$(F)$ chain hybrids across all five layers (with target count $q_{3,\mathrm{step}} = N_{\mathrm{wots}}\cdot\mathrm{len}$), and one coefficient-1 term each for \tg{sm-ow}$(F)$ (Winternitz) and \tg{sm-ow-open}$(F)$ (FORS, at most $15 q_s$ classical openings). It requires \textbf{zero} free 128-bit collision resistance, \textbf{zero} decisional second-preimage assumption (\tg{sm-dspr}), and \textbf{zero} interleaved target subset resilience (ITSR). Like SPHINCS+ (CCS~2019, Theorem~17)~\cite{bernstein2019sphincsplus}, its two-stage standard-model simulators pay $O(2^{59})$ virtual public evaluations for fixed $h=42$.
-  \item \textbf{Adaptive classical ideal 64-byte compression proof (Theorem~2):} models only BLAKE3's fixed-input 64-byte compression function $f_{\mathrm{B3}}$ as a random function, transferring the raw message hashes via classical parameterized tree-mode soundness (Daemen--Mennink--Van Assche, ToSC~2018, Theorem~1/Algorithm~2)~\cite{dmv2018} and charging the $\binom{\sigma}{2}/2^{256}$ internal chaining collision term explicitly. Combined with exact-rational maximum-load Abel summation, this yields $-\log_2 B_{1,2^{-42}} \ge 130.04$ \emph{per fresh granted-address subset trial} (not whole-scheme security bits).
-  \item \textbf{Adaptive multi-user ideal-compression QROM (Theorem~5):} allows $Q$ quantum XOR queries to a single shared 256-bit ideal compression function interleaved with adaptive classical signing across $U \ge 1$ users (at most $s$ total requests, $n \le 2^{40}$ per user), without assuming quantum tree-mode indifferentiability. It covers neither quantum signing, corruptions, oracle-dependent advice, nor concrete seven-round BLAKE3. Because total honest plus adversarial compression work $T$ enters through a $400(T+1)^3/2^{256}$ collision term (Chung--Fehr--Huang--Liao~\cite{cfhl2021}), the bound gives $2^{-44.83}$ at $U=1, Q=n=s=2^{40}, c_{\max}=1$ (and $2^{-43.85}$ at $U=1{,}024, s=2^{40}$; $2^{-28.70}$ at $U=1{,}024, s=2^{50}$), while becoming vacuous at $Q=2^{64}$ or very large populations. Separately, static Proposition~3 bounds offline post-transcript quantum subset search by $(2Q+1)^2 B_{U,\alpha}$ (reaching 1 at $2Q+1 \approx 2^{65.02}$ for $U=1$), and Lean~4.36.0 machine-checks the 58 deterministic classification and addressing theorems (not the probabilistic proofs).
+  \item \textbf{Theorem~1: standard-model conditional EU-CMA.} EU-CMA reduces to a joint 256-bit secret \tg{PRF}; the salt-hash collection \tg{PRF\_salt}; chosen-key \tg{m-etcr} of $H_{\mathrm{msg}}$; chosen-setup \tg{u-tsr} of $(H_{\mathrm{msg}}, H_{\mathrm{sub}})$; typed single-function multi-target collision resistance \tg{sm-tcr}$(\mathrm{Th})$ across $F$ and $H$; $w-2=62$ step-batched \tg{sm-ud}$(F)$ chain hybrids across all five layers (target count $q_{3,\mathrm{step}} = N_{\mathrm{wots}}\cdot\mathrm{len}$); and one coefficient-1 term each for \tg{sm-ow}$(F)$ (Winternitz) and \tg{sm-ow-open}$(F)$ (FORS, at most $15 q_s$ classical openings). It uses \textbf{no} free 128-bit collision resistance, \textbf{no} decisional second-preimage assumption (\tg{sm-dspr}), and \textbf{no} interleaved target subset resilience (ITSR). As in SPHINCS+ (CCS~2019, Theorem~17)~\cite{bernstein2019sphincsplus}, the two-stage standard-model simulators pay $O(2^{59})$ virtual public evaluations for fixed $h=42$.
+  \item \textbf{Theorem~2: adaptive classical ideal 64-byte compression.} Only BLAKE3's fixed-input 64-byte compression function $f_{\mathrm{B3}}$ is modeled as a random function. Raw message hashes transfer through classical parameterized tree-mode soundness (Daemen--Mennink--Van Assche, ToSC~2018, Theorem~1/Algorithm~2)~\cite{dmv2018}, and the $\binom{\sigma}{2}/2^{256}$ internal chaining collision term is charged explicitly. With exact-rational maximum-load Abel summation, the worst-leaf subset-coverage bound is $-\log_2 B_{1,2^{-42}} \ge 130.04$ \emph{per fresh granted-address subset trial}.
+  \item \textbf{Theorem~5: adaptive multi-user ideal-compression QROM.} The adversary makes $Q$ quantum XOR queries to one shared 256-bit ideal compression function, interleaved with adaptive classical signing across $U \ge 1$ users (at most $s$ total requests, $n \le 2^{40}$ per user). No quantum tree-mode indifferentiability is assumed. Quantum signing, corruptions, oracle-dependent advice, and concrete seven-round BLAKE3 are out of scope. Total honest plus adversarial compression work $T$ enters through a $400(T+1)^3/2^{256}$ collision term (Chung--Fehr--Huang--Liao~\cite{cfhl2021}). The bound is $2^{-44.83}$ at $U=1, Q=n=s=2^{40}, c_{\max}=1$; $2^{-43.85}$ at $U=1{,}024, s=2^{40}$; and $2^{-28.70}$ at $U=1{,}024, s=2^{50}$. It is vacuous at $Q=2^{64}$ or for very large populations. Static Proposition~3 bounds offline post-transcript quantum subset search by $(2Q+1)^2 B_{U,\alpha}$, which reaches 1 at $2Q+1 \approx 2^{65.02}$ for $U=1$. Lean~4.36.0 machine-checks the 58 deterministic classification and addressing theorems; the probabilistic proofs are checked by hand.
 \end{itemize}
 
 \begin{table}[H]
@@ -114,7 +115,7 @@ BLINCS is designed to narrow what the security proof asks of the underlying hash
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
 \renewcommand{\arraystretch}{1.18}
-\caption{Security assumptions, formal proof status, and maturity across comparator families.}
+\caption{Security assumptions, proof status, and maturity.}
 \label{tab:assumptions}
 \begin{tabularx}{\textwidth}{@{}L{23mm} L{22mm} Y L{27mm}@{}}
 \toprule
@@ -123,28 +124,28 @@ BLINCS is designed to narrow what the security proof asks of the underlying hash
 \rowcolor{tint}
 \textbf{BLINCS} ($q_s \le 2^{40}$) &
   Keyed BLAKE3 ($f_{\mathrm{B3}}$, 128/256-b) &
-  Thm~1 standard-model: \tg{PRF}, \tg{PRF\_salt}, \tg{m-etcr}, \tg{u-tsr}, \tg{sm-tcr}, \tg{sm-ud}, \tg{sm-ow}, \tg{sm-ow-open}. No free 128-b CR, no \tg{sm-dspr}, no ITSR, no multi-block 128-b hashes. Lean~4 classification. &
+  Thm~1 standard model: \tg{PRF}, \tg{PRF\_salt}, \tg{m-etcr}, \tg{u-tsr}, \tg{sm-tcr}, \tg{sm-ud}, \tg{sm-ow}, \tg{sm-ow-open}. No free 128-b CR, no \tg{sm-dspr}, no ITSR, no multi-block 128-b hashes. Lean~4 classification. &
   Adaptive multi-user ideal-$f_{\mathrm{B3}}$ QROM (Thm~5; cubic-$T$ ceiling). Unstandardized, unaudited research suite. \\
 \textbf{SLH-DSA} (FIPS~205, $2^{64}$) &
   SHA-256 or SHAKE256 &
-  CCS~2019 + ASIACRYPT~2022~\cite{hulsing2022sphincsplus}: \tg{PRF}, \mbox{\tg{PRF\_msg}}, \tg{sm-tcr}, \tg{sm-ud}, \tg{sm-dspr} (multi-target quantum conjecture noted in CCS~2019), ITSR; multi-block $T_\ell$. &
-  Mature peer-reviewed standard-model \& PQ-ITSR analysis. Standardized FIPS~205; audited libraries. \\
+  CCS~2019 + ASIACRYPT~2022~\cite{hulsing2022sphincsplus}: \tg{PRF}, \mbox{\tg{PRF\_msg}}, \tg{sm-tcr}, \tg{sm-ud}, \tg{sm-dspr} (multi-target quantum conjecture in CCS~2019), ITSR; multi-block $T_\ell$. &
+  Mature peer-reviewed standard-model \& PQ-ITSR analysis. FIPS~205; audited libraries. \\
 \textbf{SLH-DSA-B} (Suite~B, $2^{64}$) &
   Unkeyed addressed BLAKE3 &
-  Inherits FIPS~205 structure and ITSR; uses unkeyed BLAKE3 with FIPS~205 \tg{ADRS.type} inside trees and multi-block $H$ (80\,B), $T_{35}$ (608\,B), $T_{14}$ (272\,B). &
-  Inherits SPHINCS+ framework; no dedicated BLAKE3-mode proof. Experimental (2025). \\
+  FIPS~205 structure and ITSR; unkeyed BLAKE3 with FIPS~205 \tg{ADRS.type} inside trees; multi-block $H$ (80\,B), $T_{35}$ (608\,B), $T_{14}$ (272\,B). &
+  SPHINCS+ framework; no dedicated BLAKE3-mode proof. Experimental (2025). \\
 \textbf{leanSPHINCS} line ($2^{32}$) &
   Keccak-256 &
-  Tweaked hash properties + ITSR + counter-grinding and forced-pruning (PORS+FP) / hypercube WOTS distributions~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}. &
-  Active research literature; proofs vary by variant; no finalized standard. \\
+  Tweaked-hash properties + ITSR + counter grinding and forced pruning (PORS+FP) / hypercube WOTS distributions~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}. &
+  Active research; proofs vary by variant; no finalized standard. \\
 \textbf{ML-DSA-44} (FIPS~204) &
   Module-LWE \& Module-SIS + SHAKE &
-  Structured algebraic lattice assumptions + Fiat--Shamir with aborts; distinct attack surface from symmetric hashes. &
-  QROM Fiat--Shamir proofs (with tightness caveats). Standardized FIPS~204; widely deployed. \\
+  Structured algebraic lattice assumptions + Fiat--Shamir with aborts; attack surface distinct from symmetric hashes. &
+  QROM Fiat--Shamir proofs (with tightness caveats). FIPS~204; widely deployed. \\
 \textbf{FAEST~v3.0} &
   AES-128 / EM + SHAKE &
-  AES/EM one-wayness (no algebraic trapdoor) + VOLE-in-the-Head ZK proof + Fiat--Shamir; no FORS/WOTS tree structure. &
-  QROM Fiat--Shamir / VOLE soundness analysis. NIST additional-signatures Round~2 candidate. \\
+  AES/EM one-wayness (no algebraic trapdoor) + VOLE-in-the-Head ZK proof + Fiat--Shamir; no FORS/WOTS trees. &
+  QROM Fiat--Shamir / VOLE soundness. NIST additional-signatures Round~2 candidate. \\
 \textbf{FN-DSA} (draft FIPS~206) &
   NTRU lattices + SHAKE &
   NTRU short-vector hardness + GPV hash-and-sign with discrete Gaussian sampling. &
@@ -157,88 +158,106 @@ BLINCS is designed to narrow what the security proof asks of the underlying hash
 \end{tabularx}
 \end{table}
 
-\subsection{Properties of Keyed BLAKE3 Relied On by BLINCS and Failure Modes}
+\subsection{Keyed BLAKE3 Properties and Failure Modes}
 
-Table~\ref{tab:b3props} itemizes every security property of keyed BLAKE3 that enters the BLINCS reduction and isolates what fails---and what survives---if each degrades.
+Table~\ref{tab:b3props} lists every keyed BLAKE3 property in the BLINCS reduction, what breaks if it degrades, and what survives.
 
 \begin{table}[H]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
 \renewcommand{\arraystretch}{1.18}
-\caption{Keyed BLAKE3 properties relied on by BLINCS (\tg{PID = 0x55}), their scope, and failure impact.}
+\caption{Keyed BLAKE3 properties used by BLINCS (\tg{PID = 0x55}), their scope, and failure impact.}
 \label{tab:b3props}
 \begin{tabularx}{\textwidth}{@{}L{26mm} L{26mm} Y@{}}
 \toprule
-\textbf{Relied-on property} & \textbf{Domains \& block count} & \textbf{Consequence if degraded / what survives} \\
+\textbf{Property} & \textbf{Domains \& block count} & \textbf{If degraded / what survives} \\
 \midrule
 Secret-key \tg{PRF} under $S$ &
   \tg{01}, \tg{02} (1\,c); \tg{03} \mbox{\tg{KDF\_SALT}} (2\,c, 96\,B) &
-  Seed recovery enables universal forgery. A distinguisher alone breaks the hybrid bound without automatically producing a signature. \\
+  Seed recovery gives universal forgery. A distinguisher alone breaks the hybrid bound but does not by itself produce a signature. \\
 Salt collection \mbox{\tg{PRF\_salt}} under $K_{\mathrm{salt}}$ &
   Raw \mbox{\tg{H\_SALT}} ($c(|M|)$\,c, 256-b out) &
-  Predictable $R$ weakens load control (stuck unhedged RNG allows $\approx 2^{54}$-work targeted leaf overload in 4,000 queries). Fixed \mbox{\tg{opt\_rand}} still mixes $S$ and $M$, replaying cleanly. \\
+  Predictable $R$ weakens load control (a stuck unhedged RNG allows $\approx 2^{54}$-work targeted leaf overload in 4,000 queries). Fixed \mbox{\tg{opt\_rand}} still mixes $S$ and $M$ and replays cleanly. \\
 256-bit keyed \tg{m-etcr} &
   \tg{04} \mbox{\tg{KDF\_MSG}} (1\,c) + raw \mbox{\tg{H\_MSG}} ($c(|M|)$\,c) &
   A \emph{reachable} fresh-message match $\mu^* = \mu_i$ defeats digest freshness. No unkeyed pre-hash collision path exists. \\
 128-bit single-block \tg{sm-tcr}$(\mathrm{Th})$ &
   \tg{06}--\tg{0A} ($\le 48$\,B, 1\,c, flags~27) &
-  An addressed honest-output second preimage bypasses that single node/fold step. Arbitrary collisions between non-honest inputs do not; one local merge need not yield a full forgery. \\
+  An addressed second preimage of an honest output bypasses that one node/fold step. Collisions between non-honest inputs do not; one local merge need not give a full forgery. \\
 128-bit single-block \tg{sm-ud}, \tg{sm-ow}, \tg{sm-ow-open} &
   \tg{06} \mbox{\tg{FORS\_LEAF}}, \tg{07} \mbox{\tg{CHAIN\_STEP}} (32\,B, 1\,c) &
-  Inverting a strict WOTS prefix crosses that one chain's cut; inverting an unopened FORS leaf opens that one leaf. Other chains and the other 14 trees remain constrained. \\
+  Inverting a strict WOTS prefix crosses that one chain's cut; inverting an unopened FORS leaf opens that one leaf. Other chains and the other 14 trees stay constrained. \\
 60-B \tg{u-tsr} \& commitment binding &
   \tg{05} \mbox{\tg{H\_SUBSET}} (1\,c, $R$ omitted); \tg{0A} binds $K_J$ &
-  Reachable coverage eliminates the need for a new FORS opening. Omitting $R$ removes rerolling at fixed $(J, K_J, \mu)$. Binding $K_J$ in \tg{0A} forces $K^* = K_{J^*}$; secrecy of already-opened $K_J$ is unnecessary. \\
+  Reachable coverage removes the need for a new FORS opening. Omitting $R$ removes rerolling at fixed $(J, K_J, \mu)$. Binding $K_J$ in \tg{0A} forces $K^* = K_{J^*}$; already-opened $K_J$ need not stay secret. \\
 Conditional honest routing cap $\alpha$ &
   $\operatorname{low}_{42}(\mu)$ on novel draws &
-  Governs maximum-load occupancy: $1\%$ / $10\%$ bias moves $-\log_2 B_{1,\alpha}$ from $130.04$ to $130.03$ / $129.83$. Losing \emph{forger-side} routing costs 0 bits in $B_{U,\alpha}$ (worst address already granted). \\
+  Sets maximum-load occupancy: $1\%$ / $10\%$ bias moves $-\log_2 B_{1,\alpha}$ from $130.04$ to $130.03$ / $129.83$. Losing \emph{forger-side} routing costs 0 bits in $B_{U,\alpha}$ (worst address already granted). \\
 \midrule
 \rowcolor{sagetint}
-\textbf{Not required by proof} &
+\textbf{Not used by the proof} &
   Free 128-b CR; multi-block 128-b mode; \tg{sm-dspr}; ITSR; grinding/pruning &
-  None of these enter Theorem~1, Theorem~2, or Theorem~5. Multi-block BLAKE3 tree mode is invoked \emph{only} on 256-bit \tg{H\_SALT} and \tg{H\_MSG} (and 2-block \tg{KDF\_SALT}). \\
+  None enter Theorem~1, Theorem~2, or Theorem~5. Multi-block BLAKE3 tree mode runs \emph{only} on 256-bit \tg{H\_SALT} and \tg{H\_MSG} (and 2-block \tg{KDF\_SALT}). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\noindent\textbf{Interpreting primitive cryptanalysis honestly.} Published reduced-round studies examine heterogeneous primitives and interfaces: Li, Liu, and Wang~\cite{li2024sha2} report a 38-step SHA-256 collision attack and a 39-step differential characteristic; Porechna et al.~\cite{porechna2026sha256} (Nov.\ 2026) describe a heuristic, unexecuted two-block collision attack on 39 of 64 SHA-256 steps estimated at $\approx 2^{98.7}$ compression-equivalents in 1\,MiB; Song, Liao, and Guo~\cite{song2017keccak} reach 5 of 24 rounds for classical SHA3-256 collisions; and HashSmash~\cite{hashsmash2026} lists exploratory 1--2/7-round BLAKE3 collision targets (while reduced-round BLAKE2/BLAKE3 compression-function distinguisher and preimage studies sit around 3--4 rounds). \emph{We explicitly avoid turning raw round counts or untouched-round fractions into a comparative security ranking}: an exploratory target, a differential characteristic, an unexecuted collision estimate, and a compression-function distinguisher are different kinds of evidence on structurally distinct primitives, and none directly prices a known-public-key, fixed-flag, truncated-output BLINCS call. Standardized primitives (SHA-256, SHAKE256) also carry decades of independent public scrutiny that a signature proof alone cannot replace.
+\noindent\textbf{Reduced-round cryptanalysis.} Li, Liu, and Wang~\cite{li2024sha2} give a 38-step SHA-256 collision attack and a 39-step differential characteristic. Porechna et al.~\cite{porechna2026sha256} (Nov.\ 2026) describe a heuristic, unexecuted two-block collision attack on 39 of 64 SHA-256 steps at $\approx 2^{98.7}$ compression-equivalents in 1\,MiB. Song, Liao, and Guo~\cite{song2017keccak} reach 5 of 24 rounds for classical SHA3-256 collisions. HashSmash~\cite{hashsmash2026} lists exploratory 1--2/7-round BLAKE3 collision targets; reduced-round BLAKE2/BLAKE3 compression-function distinguishers and preimage studies reach about 3--4 rounds. These are different kinds of results on different primitives, so their round counts do not rank the primitives, and none targets a known-public-key, fixed-flag, truncated-output BLINCS call. SHA-256 and SHAKE256 also carry decades of public scrutiny that no signature proof replaces.
 
-\section{Usage Limits and Key-Lifecycle Risk}
+\subsection{Quantum Search Under Realistic Memory and Communication}
 
-BLINCS's largest operational concession relative to FIPS~205 \mbox{SLH-DSA} is its lifetime cap of $q_s \le 2^{40}$ signatures per key---a factor of $2^{24}$ lower than SLH-DSA's $2^{64}$, though $2^{8}$ times higher than \mbox{leanSPHINCS}'s $2^{32}$ and $2^{16}$ times higher than the $2^{24}$ draft sets in NIST SP~800-230~\cite{nist2026sp800230}. Table~\ref{tab:limits} summarizes how BLINCS's exact-rational maximum-load occupancy certificate $B_{U,\alpha}$ behaves under multi-user fleets, over-budget use, and honest routing bias (verified via integer arithmetic in \tg{verify\_ufors\_math.py}).
+Query-model bounds (Theorem~5, Proposition~3) charge one unit per oracle call and price memory and communication at zero. Bernstein's SHARCS~'09 cost analysis~\cite{bernstein2009sharcs} replaces query count with \emph{hardware area times time} ($A \cdot T$) on a physical two-dimensional layout, where storing $M$ entries takes area $\Omega(M)$ and routing a lookup across a $\sqrt{M}\times\sqrt{M}$ grid takes time $\Omega(\sqrt{M})$. Under that physical cost metric, a Grover-based CRQC is typically \emph{less} cost-efficient than classical parallel hardware:
+
+\begin{itemize}
+  \item \textbf{256-bit \tg{H\_MSG} collisions (SHARCS~'09):} With free memory and communication, BHT quantum collision search finds an $n$-bit collision in $O(2^{n/3})$ queries ($2^{85.3}$ for $n=256$) using $M = 2^{n/3}$ memory, beating classical $O(2^{n/2})$ ($2^{128}$). On a 2D mesh of total area $A \ge \max(M, P)$ holding copies of an $M$-entry table and $P$ parallel Grover searchers, each Grover step pays $\Omega(\sqrt{M})$ communication latency to query a table copy, while $P$ searchers need $\Omega\bigl(\sqrt{2^n / (M P)}\bigr)$ iterations. The $\sqrt{M}$ factors cancel in wall-clock time, giving $T = \Omega\bigl(\sqrt{2^n / P}\bigr)$ and total hardware-time cost
+  \[
+  A \cdot T \;=\; \Omega\!\left(\frac{A}{\sqrt{P}}\, 2^{n/2}\right)
+  \;\ge\; \Omega\!\left(\sqrt{A}\, 2^{n/2}\right)
+  \;\ge\; \Omega\!\left(\sqrt{M}\, 2^{n/2}\right),
+  \]
+  times the quantum-over-classical area-time overhead $C_Q \gg 1$ per hash evaluation. Classical parallel van~Oorschot--Wiener collision search uses distinguished points to keep communication rare and achieves $A \cdot T = O(2^{n/2})$ without $C_Q$. Even at $M=1$ (no table), the quantum machine pays $C_Q \cdot 2^{n/2}$; for any $M > 1$, it loses an extra factor of $\sqrt{M}$ on top of $C_Q$.
+  \item \textbf{Multi-target Grover across a BLINCS transcript:} In the free-memory query model, checking $M$ observed honest nodes or $M$ opened FORS addresses simultaneously cuts Grover queries by $\sqrt{M}$ to $O(\sqrt{N / M})$. On a 2D mesh, querying an $M$-entry table in superposition slows every Grover step by the same $\Omega(\sqrt{M})$, so wall-clock time stays $T = \Omega\bigl(\sqrt{N / P}\bigr)$ and area-time cost obeys both $A \cdot T \ge \Omega(N / T) \cdot C_Q$ and $A \cdot T \ge \Omega(\sqrt{M}\, N^{1/2}) \cdot C_Q$. The query-model $\sqrt{M}$ multi-target speedup vanishes.
+  \item \textbf{Depth-limited single-target Grover (128-bit node or busiest FORS address):} Even when the attacker isolates a single target requiring negligible memory---one WOTS/FORS leaf ($N = 2^{128}$) or the single heaviest FORS address ($\approx 150$ opened leaves, $N \approx 2^{130}$)---Grover parallelizes only quadratically. Reaching constant success probability within wall-clock sequential depth $T$ requires $P \approx N / T^2$ parallel quantum machines, for combined area-time cost $(N / T) \cdot C_Q$ versus $N$ for classical parallel search. A quantum machine beats classical hardware in $A \cdot T$ only when achievable sequential depth $T$ exceeds the physical area-time ratio $C_Q$ of a fault-tolerant logical-qubit BLAKE3 circuit (physical qubits per logical qubit, magic-state factories, internal 2D routing, and logical clock slowdown) to a classical BLAKE3 ASIC. At bounded realistic depths such as $T = 2^{40}$ sequential evaluations, $C_Q$ can exceed $T$, leaving even memory-free Grover search less cost-efficient than classical hardware.
+\end{itemize}
+
+Because query-only QROM bounds (Theorem~5, Proposition~3) set memory cost, communication latency, and $C_Q$ to zero, they give a strictly conservative picture of quantum attacks against BLINCS.
+
+\section{Usage Limits and Key Lifecycle}
+
+BLINCS caps each key at $q_s \le 2^{40}$ signatures. That is $2^{24}$ times fewer than SLH-DSA's $2^{64}$, $2^{8}$ times more than \mbox{leanSPHINCS}'s $2^{32}$, and $2^{16}$ times more than the $2^{24}$ draft sets in NIST SP~800-230~\cite{nist2026sp800230}. It is BLINCS's largest operational concession against FIPS~205 \mbox{SLH-DSA}. Table~\ref{tab:limits} shows the exact-rational maximum-load occupancy certificate $B_{U,\alpha}$ under multi-user fleets, over-budget use, and honest routing bias, computed in integer arithmetic by \tg{verify\_ufors\_math.py}.
 
 \begin{table}[H]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4.0pt}
 \renewcommand{\arraystretch}{1.15}
-\caption{BLINCS occupancy sensitivity (certified integer floors of $-\log_2 B_{U,\alpha}$ per fresh granted-address subset trial; not whole-scheme security bits) and lifecycle comparison.}
+\caption{BLINCS occupancy certificate: certified integer floors of $-\log_2 B_{U,\alpha}$ per fresh granted-address subset trial.}
 \label{tab:limits}
 \begin{tabularx}{\textwidth}{@{}L{41mm} L{38mm} Y@{}}
 \toprule
 \textbf{Regime / parameter} & \textbf{Certified $-\log_2 B_{U,\alpha}$ floor} & \textbf{Operational implication} \\
 \midrule
-Single key, $n = 2^{40}$, $\alpha = 2^{-42}$ & \textbf{130.04} & Baseline per-trial ceiling (worst address granted). \\
-Multi-user, $n = 2^{40}$/key ($U = 2^{10}, 2^{20}, 2^{30}, 2^{40}$) & 126.72, 123.98, 121.27, 118.85 & Fleet occupancy degrades slowly; separately add $\binom{U}{2}/2^{128}$ for \tg{pk\_seed} collision ($\approx 2^{-49}$ at $U=2^{40}$). \\
-Honest routing bias $\alpha = (1+\varepsilon)2^{-42}$ & 130.03 (1\%), 129.83 (10\%) & Graceful sensitivity to small honest skew. \\
-Over-budget ($U=1$, $n = 2^{41}, 2^{42}, 2^{44}$) & 125.93, 120.91, 107.71 & No single-use cliff, unlike stateful OTS, but keys must rotate well below $2^{40}$. \\
+Single key, $n = 2^{40}$, $\alpha = 2^{-42}$ & \textbf{130.04} & Baseline per-trial bound (worst address granted). \\
+Multi-user, $n = 2^{40}$/key ($U = 2^{10}, 2^{20}, 2^{30}, 2^{40}$) & 126.72, 123.98, 121.27, 118.85 & Slow fleet degradation; add $\binom{U}{2}/2^{128}$ for \tg{pk\_seed} collision ($\approx 2^{-49}$ at $U=2^{40}$). \\
+Honest routing bias $\alpha = (1+\varepsilon)2^{-42}$ & 130.03 (1\%), 129.83 (10\%) & Small honest skew costs little. \\
+Over-budget ($U=1$, $n = 2^{41}, 2^{42}, 2^{44}$) & 125.93, 120.91, 107.71 & No single-use cliff (unlike stateful OTS); rotate keys well below $2^{40}$. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Stateless address selection does \emph{not} enforce a fleet-wide signing counter across replicas, VM snapshots, or restored backups: operators deploying BLINCS (or \mbox{leanSPHINCS} or SP~800-230) must track aggregate key usage out of band and retire keys before reaching $q_s$. By contrast, \mbox{HSS/LMS} at $2^{40}$ suffers \emph{catastrophic} one-time key exposure on even a single index rollback, whereas \mbox{ML-DSA}, \mbox{FAEST}, and \mbox{FN-DSA} impose no analogous FORS occupancy ceiling (though key rotation remains prudent for side-channel trace limits).
+Stateless address selection does \emph{not} count signatures across replicas, VM snapshots, or restored backups. Operators of BLINCS, \mbox{leanSPHINCS}, or SP~800-230 track aggregate key usage out of band and retire keys before $q_s$. \mbox{HSS/LMS} at $2^{40}$ exposes one-time keys \emph{catastrophically} on a single index rollback. \mbox{ML-DSA}, \mbox{FAEST}, and \mbox{FN-DSA} have no FORS occupancy ceiling; rotating keys is still prudent for side-channel trace limits.
 
 \section{Platform-Independent Intrinsic Properties}
 
-Table~\ref{tab:intrinsic} compares platform-independent sizes, caching requirements, streaming interfaces, and exact or model-mean primitive counts. For \mbox{SLH-DSA} and \mbox{SLH-DSA-B}, counts are exact from the FIPS~205 / Suite~B specifications for 64-byte messages (using the exact FIPS~205 $w=16$ mean of $267.1229$ verifier chain steps per layer); lattice and VOLE schemes have no comparable hash-count column and are summarized by their native workload.
+Table~\ref{tab:intrinsic} gives sizes, caches, streaming interfaces, and exact or model-mean primitive counts. \mbox{SLH-DSA} and \mbox{SLH-DSA-B} counts are exact from the FIPS~205 / Suite~B specifications for 64-byte messages, using the exact FIPS~205 $w=16$ mean of $267.1229$ verifier chain steps per layer. Lattice and VOLE schemes are described by their native workload.
 
-\begin{table}[tbp]
+\begin{table}[!t]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
 \renewcommand{\arraystretch}{1.16}
-\caption{Platform-independent intrinsic properties (sizes in bytes; primitive counts on 64-byte messages where defined). BLAKE3 compressions, SHA-256 compressions, Keccak-f[1600] permutations, NTTs, and VOLE proofs are \emph{not} interchangeable units.}
+\caption{Platform-independent properties. Sizes in bytes; primitive counts on 64-byte messages in native units (BLAKE3 compressions, SHA-256 compressions, Keccak-f[1600] permutations).}
 \label{tab:intrinsic}
 \begin{tabularx}{\textwidth}{@{}L{25.5mm} L{10.5mm} r L{14.5mm} L{12.5mm} Y@{}}
 \toprule
@@ -258,11 +277,11 @@ Table~\ref{tab:intrinsic} compares platform-independent sizes, caching requireme
 \textbf{SLH-DSA-\mbox{SHAKE-128f}} & $2^{64}$ & 32 & 17,088 & 0 &
   1-pass verify (48\,B prefix). Keccak perms: KG $4.53\text{k}$; Sign $105.9\text{k}$ uncached; Verify $6{,}289.7$ mean. \\
 \textbf{SP~800-230} ($2^{24}$) & $2^{24}$ & 32 & 3,856 & 0 &
-  Draft NIST limited-budget SLH-DSA; $2^{16}\times$ smaller budget than BLINCS; inherits FIPS~205 structure. \\
+  Draft NIST limited-budget SLH-DSA; budget $2^{16}\times$ smaller than BLINCS; FIPS~205 structure. \\
 \textbf{leanSPHINCS} line & $2^{32}$ & 32 & $\approx 3.2$--$4.5$\,KiB & 0 &
-  Keccak-256; WOTS+C / hypercube chains + PORS+FP forced pruning; signing/verify cost depends on grinding cap and table choices. \\
+  Keccak-256; WOTS+C / hypercube chains + PORS+FP forced pruning; sign/verify cost depends on grinding cap and table choices. \\
 \textbf{HSS/LMS} (RFC~8554) & $2^{40}$ (state.) & 60 & 3,604 & Tree state &
-  $L=2$, $h=20+20$, SHA-256 ($M=32$, $w=8$); full 32-B nodes; smallest $2^{40}$ hash-only sig at the price of strict monotonic state. \\
+  $L=2$, $h=20+20$, SHA-256 ($M=32$, $w=8$); full 32-B nodes; smallest $2^{40}$ hash-only signature, paid for with strict monotonic state. \\
 \textbf{ML-DSA-44} (FIPS~204) & --- & 1,312 & 2,420 & 0 &
   1-pass with cached \tg{tr}; NTT polynomial arithmetic + rejection sampling; expanded SK 2,560\,B (32\,B seed). \\
 \textbf{FAEST~v3.0} (EM-s/s/f) & --- & 32 & 3,466 /\newline 4,066 /\newline 5,170 & 0 &
@@ -273,7 +292,7 @@ Table~\ref{tab:intrinsic} compares platform-independent sizes, caching requireme
 \end{tabularx}
 \par\vspace{3pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright
-*An analogous full top-tree cache for height-9 SLH-DSA-128s occupies only $1{,}023 \times 16 = 16{,}368$\,B ($\approx 16$\,KiB), though standard OpenSSL and RustCrypto implementations do not ship one.
+*A full top-tree cache for height-9 SLH-DSA-128s takes $1{,}023 \times 16 = 16{,}368$\,B ($\approx 16$\,KiB). Standard OpenSSL and RustCrypto implementations do not ship one.
 \end{minipage}
 \end{table}
 
@@ -324,15 +343,15 @@ Table~\ref{tab:intrinsic} compares platform-independent sizes, caching requireme
   \node[above,font=\scriptsize\bfseries,text=accent] at (71,31.8) {BLINCS (5,760)};
 
   % BLINCS-SHAKE128-q64 sketches (2^64: 7120 -> 33.73, 7504 -> 35.01, 8352 -> 37.84)
-  \draw[accent,line width=0.75pt,fill=white] (92.2,33.73) circle (1.4);
-  \draw[accent,line width=0.75pt,fill=white] (92.2,35.01) circle (1.4);
-  \draw[accent,line width=0.75pt,fill=white] (92.2,37.84) circle (1.4);
-  \draw[accent!70,line width=0.45pt] (85.0,43.0) -- (90.9,39.0);
+  \draw[accent,line width=0.7pt,fill=white] (90.5,33.73) circle (1.1);
+  \draw[accent,line width=0.7pt,fill=white] (92.3,35.01) circle (1.1);
+  \draw[accent,line width=0.7pt,fill=white] (91.4,37.84) circle (1.1);
+  \draw[accent!70,line width=0.45pt] (85.0,43.0) -- (90.4,38.8);
   \node[above,font=\fontsize{6.5}{7.5}\selectfont,text=accent,align=center] at (81.5,43.2) {BLINCS-SHAKE-q64*\\[-1pt](7,120 / 7,504 / 8,352)};
 
   % SLH-DSA-128s & SLH-DSA-B-128s (2^64, 7856 B -> y=36.19)
-  \fill[link] (95.5,36.19) circle (1.7);
-  \node[right,font=\fontsize{6.5}{7.5}\selectfont,text=link,align=left] at (97.5,36.5) {SLH-DSA-128s /\\[-1pt]B-128s (7,856)};
+  \fill[link] (95.8,36.19) circle (1.65);
+  \node[right,font=\fontsize{6.5}{7.5}\selectfont,text=link,align=left] at (97.8,36.5) {SLH-DSA-128s /\\[-1pt]B-128s (7,856)};
 
   % SLH-DSA-128f & SLH-DSA-B-128f (2^64, 17088 B -> y=66.96)
   \fill[link] (94,66.96) circle (1.7);
@@ -361,22 +380,22 @@ Table~\ref{tab:intrinsic} compares platform-independent sizes, caching requireme
   \fill[sage] (20.1,52.2) rectangle ++(2.8,2.8); \node[right,font=\fontsize{6.5}{7.5}\selectfont] at (24,53.6) {Stateful (HSS/LMS)};
   \fill[ochre] (51.5,53.6) circle (1.5); \node[right,font=\fontsize{6.5}{7.5}\selectfont] at (53.8,53.6) {Research / R2};
 \end{tikzpicture}
-\caption{Signature size versus per-key signing budget across post-quantum families. Open circles mark unimplemented exact-rational parameter sketches (Section~\ref{sec:sketches}), not benchmarked suites.}
+\caption{Signature size versus per-key signing budget. Open circles are unimplemented exact-rational parameter sketches (Section~\ref{sec:sketches}).}
 \label{fig:size_budget}
 \end{figure}
 
-\noindent\textbf{Closest primitive-level contrast: BLINCS versus SLH-DSA-B-128s.} Both schemes use BLAKE3, but their compression geometry differs sharply. \mbox{SLH-DSA-B-128s} uses \emph{addressed}, unkeyed BLAKE3: its 64-byte $F$ and $\mathrm{PRF}_{\mathrm{sk}}$ calls take 1 compression, but its 80-byte binary node $H$ takes 2 compressions, its 608-byte endpoint hash $T_{35}$ takes 10, and its 272-byte forest hash $T_{14}$ takes 5. BLINCS uses keyed BLAKE3 so every 128-bit public call (\tg{06}--\tg{0A}) is at most 48 bytes and executes exactly 1 compression, replacing multi-block $T_\ell$ with 23-call \tg{WOTS\_OTK\_NODE} and 15-call \tg{H\_COMMIT\_NODE} binary folds. Because BLINCS uses base-64 chains (mean 705.3 steps/layer vs.\ 267.1 for $w=16$) and a height-14 top tree (vs.\ height-9), BLINCS pays \textbf{1.61$\times$ more verification compressions} ($3{,}896.5$ vs.\ $2{,}422.9$) and \textbf{86.6$\times$ more keygen compressions} ($25.36\text{M}$ vs.\ $292.9\text{k}$), in exchange for \textbf{2,096 fewer signature bytes} ($-26.7\%$), \textbf{2.09$\times$ fewer top-cached signing compressions} ($952.4\text{k}$ incl.\ self-verify vs.\ $1.99\text{M}$), and single-compression 128-bit tree hashes---at a $2^{24}\times$ smaller budget and a 256\,KiB optional top cache.
+\noindent\textbf{BLINCS versus SLH-DSA-B-128s.} Both use BLAKE3; their compression geometry differs. \mbox{SLH-DSA-B-128s} uses \emph{addressed}, unkeyed BLAKE3: its 64-byte $F$ and $\mathrm{PRF}_{\mathrm{sk}}$ calls take 1 compression, its 80-byte binary node $H$ takes 2, its 608-byte endpoint hash $T_{35}$ takes 10, and its 272-byte forest hash $T_{14}$ takes 5. BLINCS keys BLAKE3, so every 128-bit public call (\tg{06}--\tg{0A}) is at most 48 bytes and takes exactly 1 compression; multi-block $T_\ell$ becomes 23-call \tg{WOTS\_OTK\_NODE} and 15-call \tg{H\_COMMIT\_NODE} binary folds. With base-64 chains (mean 705.3 steps/layer vs.\ 267.1 for $w=16$) and a height-14 top tree (vs.\ height 9), BLINCS spends \textbf{1.61$\times$ more verification compressions} ($3{,}896.5$ vs.\ $2{,}422.9$) and \textbf{86.6$\times$ more keygen compressions} ($25.36\text{M}$ vs.\ $292.9\text{k}$). It gains \textbf{2,096 fewer signature bytes} ($-26.7\%$), \textbf{2.09$\times$ fewer top-cached signing compressions} ($952.4\text{k}$ incl.\ self-verify vs.\ $1.99\text{M}$), and single-compression 128-bit tree hashes. It pays with a $2^{24}\times$ smaller budget and a 256\,KiB optional top cache.
 
-\section{Platform-Specific Measurements (Apple M6 \& Cortex-M33)}
+\section{Measurements: Apple M6 and Cortex-M33}
 
-Table~\ref{tab:m6} gathers single-thread timings measured on the same Apple~M6 host (12 CPUs, 16\,GB, macOS~27.2). Methods differ across libraries: BLINCS, \mbox{SLH-DSA-B}, \mbox{FAEST}, and scalar Rust references timed 64-byte messages (BLINCS SIMD: $n=5$ keygen, $n=200$ sign/verify, \tg{blake3-servil-core~0.12.0} with 18-lane SME2 / 11-lane NEON fused chain kernels, 256\,KiB top cache, mandatory verify-after-sign); OpenSSL~4.1.0 rows pool three runs on 32-byte messages with ARMv8 cryptographic extensions where available. The BLINCS code is an unaudited research prototype.
+Table~\ref{tab:m6} gives single-thread timings on one Apple~M6 host (12 CPUs, 16\,GB, macOS~27.2). BLINCS, \mbox{SLH-DSA-B}, \mbox{FAEST}, and the scalar Rust references use 64-byte messages. BLINCS SIMD uses $n=5$ keygen and $n=200$ sign/verify runs, \tg{blake3-servil-core~0.12.0} with 18-lane SME2 / 11-lane NEON fused chain kernels, a 256\,KiB top cache, and mandatory verify-after-sign. OpenSSL~4.1.0 rows pool three runs on 32-byte messages, with ARMv8 cryptographic extensions where available. The BLINCS code is an unaudited research prototype.
 
 \begin{table}[H]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4.0pt}
 \renewcommand{\arraystretch}{1.16}
-\caption{Same-host Apple~M6 single-thread timings. These measure specific implementations with different caches, SIMD utilization, primitives, and budgets---not controlled construction-only speedups.}
+\caption{Apple~M6 single-thread timings of specific implementations. Caches, SIMD use, primitives, and budgets differ by row.}
 \label{tab:m6}
 \begin{tabularx}{\textwidth}{@{}Y r r r@{}}
 \toprule
@@ -400,7 +419,7 @@ Table~\ref{tab:m6} gathers single-thread timings measured on the same Apple~M6 h
 \end{tabularx}
 \par\vspace{3pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright
-*BLINCS SIMD P99: 6.79\,ms sign, 52.9\,\textmu s verify (min 41.2\,\textmu s); 12-thread KeyGen: 36.3\,ms. Scalar C verify ran a 4,087-compression vector; proportional scaling to the 3,896.5 model mean estimates $\approx 167$\,\textmu s. No local timings exist for \mbox{leanSPHINCS}, \mbox{SP~800-230}, \mbox{HSS/LMS}, or \mbox{FN-DSA}.
+*BLINCS SIMD P99: 6.79\,ms sign, 52.9\,\textmu s verify (min 41.2\,\textmu s); 12-thread KeyGen: 36.3\,ms. The scalar C verifier ran a 4,087-compression vector; scaling to the 3,896.5 model mean gives $\approx 167$\,\textmu s. \mbox{leanSPHINCS}, \mbox{SP~800-230}, \mbox{HSS/LMS}, and \mbox{FN-DSA} have no local timings.
 \end{minipage}
 \end{table}
 
@@ -462,25 +481,25 @@ Table~\ref{tab:m6} gathers single-thread timings measured on the same Apple~M6 h
     \node[right,font=\fontsize{6.5}{7.5}\selectfont,text=ink] at (85+\vl+0.6,\yy+1.5) {\vt};
   }
 \end{tikzpicture}
-\caption{Measured Apple~M6 single-thread signing (ms) and verification (\textmu s) latencies on logarithmic scales. Bars reflect full shipped/prototype stacks, including SIMD vs.\ scalar backends and caching.}
+\caption{Apple~M6 single-thread signing (ms) and verification (\textmu s) latencies, log scale. Bars are full implementation stacks, including SIMD or scalar backends and caching.}
 \label{fig:m6_bars}
 \end{figure}
 
-\noindent\textbf{Deconfounding BLINCS vs.\ SLH-DSA-B-128s.} The observed $17.7\times$ signing ($6.71$ vs.\ $118.6$\,ms) and $2.6\times$ verification ($48.0$ vs.\ $123.9$\,\textmu s) speedups of SIMD BLINCS over scalar \mbox{SLH-DSA-B-128s} combine four distinct factors: (1)~18-lane SME2 / 11-lane NEON fused chain kernels versus scalar \tg{blake3}; (2)~a 256\,KiB top cache versus uncached signing; (3)~$q_s = 2^{40}$ versus $2^{64}$; and (4)~single-compression 128-bit co-design. Comparing scalar-to-scalar verification exposes the construction trade cleanly: BLINCS's portable scalar C verifier takes $174.8$\,\textmu s on a 4,087-compression vector ($\approx 167$\,\textmu s scaled to the 3,896.5 model mean), roughly $1.35\times$ \emph{slower} than scalar \mbox{SLH-DSA-B-128s} ($123.9$\,\textmu s) because of its $w=64$ chains; wide-SIMD variable-length chain batching is what reverses that ordering.
+\noindent\textbf{Where the BLINCS speedup comes from.} SIMD BLINCS signs $17.7\times$ faster ($6.71$ vs.\ $118.6$\,ms) and verifies $2.6\times$ faster ($48.0$ vs.\ $123.9$\,\textmu s) than scalar \mbox{SLH-DSA-B-128s}. Four factors contribute: (1)~18-lane SME2 / 11-lane NEON fused chain kernels versus scalar \tg{blake3}; (2)~a 256\,KiB top cache versus uncached signing; (3)~$q_s = 2^{40}$ versus $2^{64}$; and (4)~single-compression 128-bit co-design. Scalar against scalar isolates the construction. BLINCS's portable scalar C verifier takes $174.8$\,\textmu s on a 4,087-compression vector ($\approx 167$\,\textmu s scaled to the 3,896.5 model mean), about $1.35\times$ \emph{slower} than scalar \mbox{SLH-DSA-B-128s} ($123.9$\,\textmu s), because its $w=64$ chains are longer. Wide-SIMD batching of variable-length chains reverses the order.
 
-\noindent\textbf{Embedded Cortex-M33 evidence (scoped to pre-final build).} No physical Cortex-M33 silicon was measured, and \tg{qemu-system-arm} is not available on the current build host; we therefore preserve the prior bare-metal QEMU~11.1.3 Thumb-2 baseline measured on the pre-final 13-call / 5,752-byte verifier (before merging \tg{KDF\_SUB} and widening $R$ to 32\,B; the final 5,760-byte verifier executes 1 fewer compression with identical stack layout). Across 0--4,096-byte messages, the hand-scheduled Thumb-2 assembly build retired \textbf{2.37--2.95\,million instructions} ($\approx 2.71\text{M}$ scaled to the 3,896.5 mean), with \textbf{1,064--1,120\,B} verifier stack on single-chunk messages ($\le 1{,}024$\,B), \textbf{2,080\,B} on multi-chunk messages, \textbf{10.7--11.4\,KiB} \tg{.text} (\textbf{6.2\,KiB} in portable C), and \textbf{0\,B} lookup tables. Retired QEMU instructions are \emph{not} silicon cycles: real Cortex-M33 hardware at 100\,MHz is roughly 1.2--1.6~CPI from zero-wait-state SRAM or cached flash ($\approx 33$--$43$\,ms), and 1.5--2.0+~CPI from uncached wait-state flash ($\approx 40$--$55$\,ms).
+\noindent\textbf{Cortex-M33 (pre-final build, QEMU).} These numbers come from a bare-metal QEMU~11.1.3 Thumb-2 run of the pre-final 13-call, 5,752-byte verifier, before \mbox{\tg{KDF\_SUB}} was merged and $R$ widened to 32\,B. The final 5,760-byte verifier executes 1 fewer compression with the same stack layout. No physical Cortex-M33 silicon was measured, and \tg{qemu-system-arm} is not available on the current build host. Across 0--4,096-byte messages, the hand-scheduled Thumb-2 assembly build retired \textbf{2.37--2.95\,million instructions} ($\approx 2.71\text{M}$ scaled to the 3,896.5 mean). It used \textbf{1,064--1,120\,B} of verifier stack on single-chunk messages ($\le 1{,}024$\,B) and \textbf{2,080\,B} on multi-chunk messages, with \textbf{10.7--11.4\,KiB} \tg{.text} (\textbf{6.2\,KiB} in portable C) and \textbf{0\,B} lookup tables. Retired instructions are not cycles. At 100\,MHz, real Cortex-M33 hardware runs at roughly 1.2--1.6~CPI from zero-wait-state SRAM or cached flash ($\approx 33$--$43$\,ms) and 1.5--2.0+~CPI from uncached wait-state flash ($\approx 40$--$55$\,ms).
 
 \section{Matched-Budget, Matched-Primitive-Family Sketches}
 \label{sec:sketches}
 
-To isolate what BLINCS's construction buys when the signing budget and hash family are held equal to \mbox{SLH-DSA-SHAKE-128s} ($q_s = 2^{64}$) or \mbox{leanSPHINCS} ($q_s = 2^{32}$, Keccak-256), Table~\ref{tab:sketches} gives exact-rational parameter sketches checked in \tg{verify\_ufors\_math.py}. At $q_s = 2^{64}$ ($b = 66$), widening the address index from \tg{le64} (8\,B) to \tg{le96} (12\,B) puts the largest fixed public input (\tg{H\_SUBSET}) at 64\,B; under direct fixed-width \tg{key32 || input} (not KMAC), every fixed public call is $\le 96$\,B, fitting a single permutation of either SHAKE128 (168\,B rate) or SHAKE256/Keccak-256 (136\,B rate). FIPS~205 \mbox{SLH-DSA-SHAKE-128s} uses SHAKE256, so the $2^{64}$ rows match budget and primitive \emph{family}, not exact XOF or API. All sketches keep 32-byte salts and require zero ITSR, zero counter grinding, and zero lookup tables.
+Table~\ref{tab:sketches} holds the signing budget and hash family fixed. It gives exact-rational BLINCS parameter sketches, checked in \tg{verify\_ufors\_math.py} and not implemented, against \mbox{SLH-DSA-SHAKE-128s} ($q_s = 2^{64}$) and \mbox{leanSPHINCS} ($q_s = 2^{32}$, Keccak-256). At $q_s = 2^{64}$ ($b = 66$), widening the address index from \tg{le64} (8\,B) to \tg{le96} (12\,B) makes the largest fixed public input (\tg{H\_SUBSET}) 64\,B. With direct fixed-width \tg{key32 || input} (not KMAC), every fixed public call is $\le 96$\,B and fits one permutation of SHAKE128 (168\,B rate) or SHAKE256/Keccak-256 (136\,B rate). FIPS~205 \mbox{SLH-DSA-SHAKE-128s} uses SHAKE256, so the $2^{64}$ rows match budget and primitive family, not the exact XOF or API. All sketches use 32-byte salts, no ITSR, no counter grinding, and no lookup tables.
 
 \begin{table}[tbp]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4.0pt}
 \renewcommand{\arraystretch}{1.16}
-\caption{Matched-budget, matched-primitive-family BLINCS parameter sketches (exact rational formulas, \emph{not} benchmarked implementations). Work counts cached lower-tree + FORS permutations only.}
+\caption{Matched-budget, matched-primitive-family BLINCS parameter sketches (exact rational formulas; unimplemented). Work counts cached lower-tree + FORS permutations only.}
 \label{tab:sketches}
 \begin{tabularx}{\textwidth}{@{}Y r r r r@{}}
 \toprule
@@ -495,22 +514,22 @@ To isolate what BLINCS's construction buys when the signing budget and hash fami
 \end{tabularx}
 \par\vspace{3pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright
-*$\Delta$ compares \tg{SHAKE128-q64} against \mbox{SLH-DSA-SHAKE-128s} (7,856\,B; 1,910,767 cached lower+FORS perms) and \tg{Keccak256-q32} against \mbox{leanSPHINCS} variants ($\approx 3.2$--$4.5$\,KiB using WOTS+C/hypercube + PORS+FP grinding/pruning). The $2^{32}$ Keccak-256 sketch has a model-mean verification cost of $\approx 3{,}159$ permutations.
+*$\Delta$ compares \tg{SHAKE128-q64} with \mbox{SLH-DSA-SHAKE-128s} (7,856\,B; 1,910,767 cached lower+FORS perms) and \tg{Keccak256-q32} with \mbox{leanSPHINCS} variants ($\approx 3.2$--$4.5$\,KiB with WOTS+C/hypercube + PORS+FP grinding/pruning). The $2^{32}$ Keccak-256 sketch verifies in $\approx 3{,}159$ permutations (model mean).
 \end{minipage}
 \end{table}
 
-The matched sketches clarify two design truths: (1)~at $q_s = 2^{64}$, removing ITSR and keeping a 32-byte salt + $K_J$ costs $+496$\,B at matched $w=16$ work ($1.94\text{M}$ vs.\ $1.91\text{M}$ perms), whereas switching to $w=64$ shrinks the signature $352$--$736$\,B \emph{below} SLH-DSA-128s at $1.54$--$2.57\times$ the cached construction permutations; (2)~at $q_s = 2^{32}$, BLINCS's unpruned, table-free design pays roughly $0.7$--$2.0$\,KiB above grinding/pruning \mbox{leanSPHINCS} variants to eliminate counter search, forced-pruning multiproofs, and ITSR.
+The sketches show two things. (1)~At $q_s = 2^{64}$, dropping ITSR and keeping a 32-byte salt + $K_J$ costs $+496$\,B at matched $w=16$ work ($1.94\text{M}$ vs.\ $1.91\text{M}$ perms); switching to $w=64$ puts the signature $352$--$736$\,B \emph{below} SLH-DSA-128s at $1.54$--$2.57\times$ the cached construction permutations. (2)~At $q_s = 2^{32}$, BLINCS's unpruned, table-free design costs roughly $0.7$--$2.0$\,KiB over grinding/pruning \mbox{leanSPHINCS} variants and in return drops counter search, forced-pruning multiproofs, and ITSR.
 
 \section{Operational Resilience: Misuse, Faults, and Side Channels}
 
-Table~\ref{tab:resilience} contrasts how each family behaves under realistic deployment failures.
+Table~\ref{tab:resilience} shows how each family behaves under deployment failures.
 
-\begin{table}[tbp]
+\begin{table}[!t]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.8pt}
 \renewcommand{\arraystretch}{1.16}
-\caption{Operational resilience across misuse, physical faults, and side-channel exposure.}
+\caption{Behavior under misuse, physical faults, and side-channel exposure.}
 \label{tab:resilience}
 \begin{tabularx}{\textwidth}{@{}L{22mm} L{26mm} L{25mm} L{25mm} Y@{}}
 \toprule
@@ -518,23 +537,23 @@ Table~\ref{tab:resilience} contrasts how each family behaves under realistic dep
 \midrule
 \textbf{Stuck or weak RNG} &
   Mandatory 32-B secret-hedged $R$; repeats replay identically; no salt-birthday nuance. &
-  16-B hedged $R$ (also optional deterministic mode); resilient to stuck RNG. &
-  FIPS~204 defaults to hedged; deterministic nonce reuse on distinct $M$ is catastrophic. &
-  FAEST hedged; HSS/LMS uses state counter (no RNG for index). \\
+  16-B hedged $R$ (optional deterministic mode); resilient to stuck RNG. &
+  FIPS~204 hedged by default; deterministic nonce reuse on distinct $M$ is catastrophic. &
+  FAEST hedged; HSS/LMS uses a state counter (no RNG for index). \\
 \textbf{Budget overrun / rollback} &
-  Graceful occupancy decay past $2^{40}$; still requires fleet-wide use tracking. &
+  Occupancy decays gradually past $2^{40}$; fleet-wide use tracking still required. &
   $2^{64}$ effectively inexhaustible (SP~800-230 lowers to e.g.\ $2^{24}$). &
   No FORS occupancy cap; rotate for side-channel trace limits. &
   FAEST: no occupancy cap. HSS/LMS: \textbf{1 rollback is catastrophic}. \\
 \textbf{Verifier TOCTOU / pre-hash} &
-  1-pass raw $M$ from byte~0; zero rewind or pre-hash needed. (Sign reads $M$ 3$\times$.) &
-  1-pass pure verify with 48-B prefix before $M$ (also pre-hash modes). &
+  1-pass raw $M$ from byte~0; no rewind or pre-hash. (Sign reads $M$ 3$\times$.) &
+  1-pass pure verify with 48-B prefix before $M$ (pre-hash modes exist). &
   Pure ML-DSA hashes $\tg{tr}\|M'$ in 1 pass; external pre-hash variants exist. &
   HSS/LMS: 1-pass with prefix; FAEST: 1-pass challenge hash. \\
 \textbf{Active hardware faults} &
   Verify-After-Sign (+0.4\%) catches invalid sigs, \textbf{not} coherent grafting faults (99.34\% of work; max scope $2^{28}$). Needs double sign. &
   Same grafting-tree class~\cite{castelnovi2018grafting}; top-layer revisit prob.\ $1/512$ vs.\ BLINCS $1/16{,}384$. Needs double sign. &
-  Single fault during signing/rejection or Gaussian sampling can recover secret key. &
+  One fault in signing/rejection or Gaussian sampling can recover the secret key. &
   FAEST: no WOTS grafting tree (protect AES/VOLE prover). HSS/LMS: OTS fault leaks key. \\
 \textbf{Side-channel surface} &
   61,440 FORS leaf hashes/sign (61,425 unreleased), strict WOTS prefixes, $S, K_{\mathrm{salt}}$. Pure ARX; no secret poly/FP samplers. &
@@ -545,60 +564,60 @@ Table~\ref{tab:resilience} contrasts how each family behaves under realistic dep
 \end{tabularx}
 \end{table}
 
-\noindent\textbf{Grafting-tree fault contract (BLINCS vs.\ SLH-DSA).} In any hypertree signature, Verify-After-Sign checks validity, \emph{not} canonicality: a coherent fault during FORS or layers $0$--$3$ of BLINCS (99.34\% of model-mean cached signing compressions) produces a corrupted lower root with matching valid lower paths, which the next layer's WOTS key signs validly. Subtree scopes are $2^7, 2^{14}, 2^{21}, 2^{28}$ ($1/16{,}384$ of the address space at layer~3; compare $1/512$ under SLH-DSA-128s's height-9 top tree). On fault-exposed hardware, both BLINCS and SLH-DSA require \textbf{independent double signing}: sample \tg{opt\_rand} once, execute two independent signing runs on the same stable message without sharing mutable intermediates or unverified cache, and gate release on a glitch-hardened full-byte comparison ($\approx 2\times$ signing work). Production BLINCS signers must also scrub stack, register, and SIMD temporaries (the prototype BLAKE3 SIMD library explicitly leaves zeroization to the caller).
+\noindent\textbf{Grafting-tree faults (BLINCS and SLH-DSA).} In any hypertree signature, Verify-After-Sign checks validity, not canonicality. A coherent fault during FORS or layers $0$--$3$ of BLINCS (99.34\% of model-mean cached signing compressions) yields a corrupted lower root with matching valid lower paths, and the next layer's WOTS key signs it validly. Subtree scopes are $2^7, 2^{14}, 2^{21}, 2^{28}$: $1/16{,}384$ of the address space at layer~3, versus $1/512$ under SLH-DSA-128s's height-9 top tree. On fault-exposed hardware, both BLINCS and SLH-DSA need \textbf{independent double signing}: sample \tg{opt\_rand} once, run two independent signing passes on the same stable message with no shared mutable intermediates or unverified cache, and release only after a glitch-hardened full-byte comparison ($\approx 2\times$ signing work). Production BLINCS signers must also scrub stack, register, and SIMD temporaries; the prototype BLAKE3 SIMD library leaves zeroization to the caller.
 
-\section{Algorithmic Complexity vs.\ Security-Proof Complexity}
+\section{Algorithmic Complexity vs.\ Proof Complexity}
 
-A recurring design tension separates \emph{objective algorithmic complexity} (primitives, modes, branches, tables, code/stack footprint) from \emph{cognitive and proof complexity} (number of security games, hybrids, simulation overhead, and familiarity of assumptions). Table~\ref{tab:complexity} evaluates both honestly.
+Algorithmic complexity (primitives, modes, branches, tables, code and stack footprint) and proof complexity (security games, hybrids, simulation overhead, familiarity of assumptions) are different costs. Table~\ref{tab:complexity} rates both.
 
-\begin{table}[H]
+\begin{table}[!t]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
 \renewcommand{\arraystretch}{1.16}
-\caption{Objective algorithmic complexity and security-proof complexity across families.}
+\caption{Algorithmic complexity and proof complexity.}
 \label{tab:complexity}
 \begin{tabularx}{\textwidth}{@{}L{23mm} Y Y@{}}
 \toprule
-\textbf{Scheme} & \textbf{Objective algorithmic complexity} & \textbf{Proof \& cognitive complexity} \\
+\textbf{Scheme} & \textbf{Algorithmic complexity} & \textbf{Proof \& cognitive complexity} \\
 \midrule
 \rowcolor{tint}
 \textbf{BLINCS} (\tg{0x55}) &
-  \textbf{Very low.} Single primitive (keyed BLAKE3); all 128-b public calls 1 compression ($\le 48$\,B); 0\,B tables; tiny base-64 checksum (96\,B code); 6.2--11.4\,KiB \tg{.text}, 1.1--2.1\,KiB stack (pre-final M33). Optional 256\,KiB cache. &
-  \textbf{Mixed.} Clean Lean~4 classification (58 thms), no \tg{sm-dspr}, no ITSR, direct ideal-$f_{\mathrm{B3}}$ classical \& QROM bounds; still requires 8 terms in Thm~1 ($O(2^{59})$ virtual-tree time, 62 step-batched \tg{sm-ud} hybrids), bespoke \tg{u-tsr}, and cubic-$T$ QROM bound. \\
+  \textbf{Very low.} One primitive (keyed BLAKE3); every 128-b public call is 1 compression ($\le 48$\,B); 0\,B tables; tiny base-64 checksum (96\,B code); 6.2--11.4\,KiB \tg{.text}, 1.1--2.1\,KiB stack (pre-final M33). Optional 256\,KiB cache. &
+  \textbf{Mixed.} Clean Lean~4 classification (58 thms), no \tg{sm-dspr}, no ITSR, direct ideal-$f_{\mathrm{B3}}$ classical \& QROM bounds; but 8 terms in Thm~1 ($O(2^{59})$ virtual-tree time, 62 step-batched \tg{sm-ud} hybrids), bespoke \tg{u-tsr}, and a cubic-$T$ QROM bound. \\
 \textbf{SLH-DSA} (FIPS~205) &
-  \textbf{Low--moderate.} Fixed-structure FORS + WOTS+ + XMSS; multi-block $T_\ell$ and (for SHA2) HMAC + MGF1 + midstate handling; 0\,B tables; 48-B message prefix. &
-  \textbf{Moderate--high, mature.} Decades of peer review (CCS~2019, ASIACRYPT~2022), but relies on ITSR, \tg{sm-dspr} (with multi-target quantum conjecture), and $O(2^{h}\cdots)$ two-stage virtual-tree time. \\
+  \textbf{Low--moderate.} Fixed FORS + WOTS+ + XMSS structure; multi-block $T_\ell$ and (for SHA2) HMAC + MGF1 + midstate handling; 0\,B tables; 48-B message prefix. &
+  \textbf{Moderate--high, mature.} Years of peer review (CCS~2019, ASIACRYPT~2022); relies on ITSR, \tg{sm-dspr} (with multi-target quantum conjecture), and $O(2^{h}\cdots)$ two-stage virtual-tree time. \\
 \textbf{leanSPHINCS} line &
   \textbf{Moderate--high.} Adds counter-grinding retry loops, forced-pruning multiproof encoding, and hypercube/WOTS+C ranking arithmetic (or lookup tables). &
-  \textbf{High.} Combines ITSR with conditioned grinding/pruning multiproof distributions and variant-specific analyses. \\
+  \textbf{High.} ITSR plus conditioned grinding/pruning multiproof distributions and variant-specific analyses. \\
 \textbf{ML-DSA-44} &
-  \textbf{Moderate.} NTT modular arithmetic, hint bit-packing, rejection sampling, Keccak/SHAKE XOF; constant-time implementations well engineered and audited. &
-  \textbf{Moderate (specialized).} Mature Module-LWE/SIS + Fiat--Shamir QROM literature, requiring algebraic lattice intuition. \\
+  \textbf{Moderate.} NTT modular arithmetic, hint bit-packing, rejection sampling, Keccak/SHAKE XOF; well-engineered, audited constant-time implementations. &
+  \textbf{Moderate (specialized).} Mature Module-LWE/SIS + Fiat--Shamir QROM literature; requires algebraic lattice intuition. \\
 \textbf{FAEST~v3.0} &
   \textbf{High.} Vector OLE commitment trees, AES/EM circuit evaluation, polynomial consistency checks, Fiat--Shamir prover/verifier. &
   \textbf{High.} Multi-round interactive-to-non-interactive VOLE-in-the-Head ZK soundness and QROM analysis. \\
 \textbf{FN-DSA} &
   \textbf{Very high (signing).} FFT/NTT over NTRU lattices, Gram--Schmidt / Falcon tree, constant-time discrete Gaussian sampling (binary64 or fixed-point). &
-  \textbf{Moderate--high.} Well-studied GPV framework in theory; substantial gap between idealized Gaussian proofs and finite-precision implementations. \\
+  \textbf{Moderate--high.} Well-studied GPV framework; large gap between idealized Gaussian proofs and finite-precision implementations. \\
 \textbf{HSS/LMS} &
-  \textbf{Low (crypto), High (ops).} Simple SHA-256 Merkle/LM-OTS math, but strict non-volatile atomic state management dominates system complexity. &
-  \textbf{Very low.} Cleanest hash-only proof (PRF + second-preimage / TCR) once non-repeating state is assumed. \\
+  \textbf{Low (crypto), High (ops).} Simple SHA-256 Merkle/LM-OTS math; strict non-volatile atomic state management dominates system complexity. &
+  \textbf{Very low.} Cleanest hash-only proof (PRF + second-preimage / TCR), given non-repeating state. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Practical Selection Guide}
+\FloatBarrier
+\section{Selection Guide}
 
-No single post-quantum signature dominates across all deployment constraints:
 \begin{itemize}
-  \item \textbf{General-purpose standardized default (TLS, certificates, code signing):} choose \textbf{ML-DSA-44} (FIPS~204) for small signatures (2,420\,B), fast keygen/signing/verification, and mature audited library support, accepting structured lattice assumptions.
-  \item \textbf{Conservative, standardized, stateless hash-only deployment ($2^{64}$ uses):} choose \textbf{SLH-DSA} (FIPS~205; \mbox{SHA2-128s} where ARMv8/x86 SHA extensions exist, \mbox{SHAKE-128s} for Keccak homogeneity, or \mbox{128f} for fast signing), and monitor \textbf{NIST SP~800-230} for standardized lower-budget parameter sets.
-  \item \textbf{Strict monotonic hardware state available (firmware roots, HSM-backed release signing):} choose \textbf{HSS/LMS} (RFC~8554) or \textbf{XMSS} (RFC~8391) for 3,604-byte signatures with full 32-byte SHA-256 nodes and the simplest hash-only security proof.
-  \item \textbf{Small keys + symmetric-only assumptions with no FORS occupancy cap:} evaluate \textbf{FAEST~v3.0} when verifier latency ($0.27$--$1.85$\,ms) is acceptable and Winternitz grafting trees are undesirable.
-  \item \textbf{Extreme signature compactness ($< 1$\,KiB) under lattice assumptions:} track \textbf{FN-DSA} (draft FIPS~206) once standardized with audited constant-time fixed-point implementations.
-  \item \textbf{Minimum-size Keccak stateless research ($q_s \le 2^{32}$):} study the \textbf{leanSPHINCS} line if accepting counter grinding, forced pruning, and ITSR in exchange for $\approx 0.7$--$2.0$\,KiB savings over unpruned Keccak BLINCS.
-  \item \textbf{Where BLINCS (\tg{BLINCS-BLAKE3-q40-7-7-7-7-14}) fits:} a research candidate tailored to workloads that value hash-only assumptions, single-pass byte-0 raw streaming verification (e.g.\ bootloaders), zero lookup tables, uniform single-compression 128-bit keyed BLAKE3 calls, a reduction free of \tg{sm-dspr} and ITSR, and 2,096 fewer signature bytes than \mbox{SLH-DSA-128s}---provided the system can enforce $q_s \le 2^{40}$ across all replicas, afford 25.36M-compression key generation and a 256\,KiB optional signing cache, deploy independent double signing on fault-exposed hardware, and wait for independent human cryptanalytic review and constant-time production engineering.
+  \item \textbf{General-purpose standardized default (TLS, certificates, code signing):} \textbf{ML-DSA-44} (FIPS~204). Small signatures (2,420\,B), fast keygen, signing, and verification, and mature audited libraries, on structured lattice assumptions.
+  \item \textbf{Conservative, standardized, stateless hash-only ($2^{64}$ uses):} \textbf{SLH-DSA} (FIPS~205): \mbox{SHA2-128s} where ARMv8/x86 SHA extensions exist, \mbox{SHAKE-128s} for Keccak homogeneity, \mbox{128f} for fast signing. Watch \textbf{NIST SP~800-230} for standardized lower-budget sets.
+  \item \textbf{Strict monotonic hardware state available (firmware roots, HSM-backed release signing):} \textbf{HSS/LMS} (RFC~8554) or \textbf{XMSS} (RFC~8391). 3,604-byte signatures with full 32-byte SHA-256 nodes and the simplest hash-only proof.
+  \item \textbf{Small keys, symmetric-only assumptions, no FORS cap:} \textbf{FAEST~v3.0}, if verifier latency of $0.27$--$1.85$\,ms is acceptable and Winternitz grafting trees are unwanted.
+  \item \textbf{Signatures under 1\,KiB on lattice assumptions:} \textbf{FN-DSA} (draft FIPS~206), once standardized with audited constant-time fixed-point implementations.
+  \item \textbf{Minimum-size Keccak stateless research ($q_s \le 2^{32}$):} the \textbf{leanSPHINCS} line saves $\approx 0.7$--$2.0$\,KiB over unpruned Keccak BLINCS in exchange for counter grinding, forced pruning, and ITSR.
+  \item \textbf{BLINCS (\tg{BLINCS-\allowbreak BLAKE3-\allowbreak q40-\allowbreak 7-7-7-7-14}):} a research candidate for workloads that want hash-only assumptions, single-pass byte-0 raw streaming verification (e.g.\ bootloaders), zero lookup tables, uniform single-compression 128-bit keyed BLAKE3 calls, a reduction without \tg{sm-dspr} or ITSR, and signatures 2,096 bytes smaller than \mbox{SLH-DSA-128s}. It requires enforcing $q_s \le 2^{40}$ across all replicas, affording 25.36M-compression key generation and a 256\,KiB optional signing cache, and independent double signing on fault-exposed hardware. Deployment awaits independent human cryptanalytic review and constant-time production engineering.
 \end{itemize}
 
 \begin{thebibliography}{99}\small\raggedright
@@ -612,6 +631,7 @@ No single post-quantum signature dominates across all deployment constraints:
 \bibitem{hulsing2022sphincsplus} A.~H\"ulsing and M.~Kudinov, \emph{Recovering the Tight Security Proof of SPHINCS$^+$}, ASIACRYPT~2022, LNCS~13794, pp.~3--33.
 \bibitem{dmv2018} J.~Daemen, B.~Mennink, and G.~Van~Assche, \emph{Sound Hashing Modes of Arbitrary Functions, Permutations, and Block Ciphers}, IACR ToSC~2018(4), pp.~197--228.
 \bibitem{cfhl2021} K.-M.~Chung, S.~Fehr, Y.-H.~Huang, and T.-N.~Liao, \emph{On the Compressed-Oracle Technique, and Post-Quantum Security of Proofs of Sequential Work}, EUROCRYPT~2021; arXiv:2010.11658.
+\bibitem{bernstein2009sharcs} D.~J.~Bernstein, \emph{Cost Analysis of Hash Collisions: Will Quantum Computers Make SHARCS Obsolete?}, Workshop Record of SHARCS~'09, pp.~105--116, 2009, \url{https://cr.yp.to/papers.html#collisioncost}.
 \bibitem{baum2023faest} C.~Baum et al., \emph{Publicly Verifiable Zero-Knowledge and Post-Quantum Signatures from VOLE-in-the-Head}, CRYPTO~2023, LNCS~14085, pp.~581--615.
 \bibitem{faest2025spec} C.~Baum et al., \emph{FAEST~v3: Algorithm Specifications}, Version~3.0, Sept.\ 2026.
 \bibitem{kudinov2022wotsplusc} A.~H\"ulsing, M.~Kudinov, E.~Ronen, and E.~Yogev, \emph{SPHINCS+C: Compressing SPHINCS+ With (Almost) No Cost}, IEEE S\&P~2023, pp.~1435--1453.
