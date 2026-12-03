@@ -83,11 +83,11 @@
 \begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
 \small
 \textbf{Summary.}
-\textbf{BLINCS} is a \emph{stateless, hash-only} post-quantum signature scheme in the SPHINCS+ family, built on BLAKE3 (32\,B verifying key, 5,760\,B signature, up to $2^{40}$ signatures per key; \textbf{research specification}, not a finalized standard).
+\textbf{BLINCS} is a \emph{stateless, hash-only} post-quantum signature scheme in the SPHINCS+ family, built on BLAKE3 (32\,B verifying key, 5,760\,B signature, up to $2^{40}$ signatures per key).
 Three trade-offs define its position:
 \begin{itemize}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
   \item \textbf{Security:} Hash-only and stateless---avoiding structured algebraic lattices (ML-DSA, FN-DSA) and stateful rollback hazards (HSS/LMS). Structurally, BLINCS restricts every internal 128-bit hash to one 64-byte BLAKE3 block and splits message hashing from FORS leaf selection; its proof keeps a bespoke FORS subset assumption (\tg{u-tsr}) and caps keys at $2^{40}$ signatures (versus $2^{64}$ in SLH-DSA).
-  \item \textbf{Wire size and setup cost:} BLINCS saves 2,096\,B ($-$26.7\%) on signatures versus SLH-DSA-128s, driven by its wider Winternitz radix ($w{=}64$) and $2^{40}$ budget rather than a smaller fixed-parameter construction (\S\ref{sec:controlled}). Holding the hash fixed at BLAKE3, it cuts warm-cache signing work by 52\% versus SLH-DSA-B-128s, at the price of \textbf{11.5$\times$ more} uncached signing work, \textbf{86.6$\times$ more} key-generation work, and a 256\,KiB public cache. Total VK+Sig (5,792\,B) remains larger than ML-DSA-44 (3,732\,B), FAEST-EM-128s (3,498\,B), stateful HSS/LMS (3,664\,B), draft SP~800-230 (3,888\,B at $2^{24}$), and FN-DSA-512 (1,563\,B).
+  \item \textbf{Wire size and setup cost:} BLINCS saves 2,096\,B ($-$26.7\%) on signatures versus SLH-DSA-128s, driven by its wider Winternitz radix ($w{=}64$) and $2^{40}$ budget rather than a smaller fixed-parameter construction (\S\ref{sec:controlled}). Holding the hash fixed at BLAKE3, it cuts warm-cache signing work by 52\% versus SLH-DSA-B-128s, at the price of \textbf{11.5$\times$ more} uncached signing work, \textbf{86.6$\times$ more} key-generation work, and a 256\,KiB public cache. Total VK+Sig (5,792\,B) remains larger than ML-DSA-44 (3,732\,B), FAEST-EM-128s (3,498\,B), stateful HSS/LMS (3,664\,B), SP~800-230 (3,888\,B at $2^{24}$), and FN-DSA-512 (1,563\,B).
   \item \textbf{Measured speed:} In single-core bare-metal runs (\S\ref{sec:bench}), warm-cache BLINCS runs far faster than the measured SLH-DSA-SHA2-128s stack (which lacks ARM64 SHA extensions), trails ML-DSA-44 on 64\,B latency and FAEST-EM-128s on 64\,B signing, and verifies unprehashed \textbf{1\,MiB} payloads \textbf{4.6--14.7$\times$ faster than ML-DSA-44} across six bare-metal CPUs (2.5$\times$ on an ARM64 VM; pure mode---application pre-hashing changes this).
 \end{itemize}
 \end{minipage}}
@@ -104,29 +104,29 @@ Three trade-offs define its position:
 \label{tab:scorecard}
 \begin{tabularx}{\textwidth}{@{}L{32mm} L{29mm} L{21mm} R{10mm} R{18mm} R{17mm} Y@{}}
 \toprule
-\textbf{Scheme} & \textbf{Hardness Family} & \textbf{Cap / State} & \textbf{VK} & \textbf{Sig} & \textbf{VK+Sig} & \textbf{Claimed Target} \\
+\textbf{Scheme} & \textbf{Hardness Family} & \textbf{Cap / State} & \textbf{VK} & \textbf{Sig} & \textbf{VK+Sig} & \textbf{Security Target} \\
 \midrule
 \hlrow
-\textbf{BLINCS} & Hash (BLAKE3) & $2^{40}$ / no & 32 & 5,760 & 5,792 & 128-bit (Cat~1 target) \\
-\textbf{SLH-DSA-SHA2-128s} & Hash (SHA-256) & $2^{64}$ / no & 32 & 7,856 & 7,888 & NIST Cat~1 \\
-\textbf{SLH-DSA-B-128s} & Hash (BLAKE3) & $2^{64}$ / no & 32 & 7,856 & 7,888 & 128-bit (Cat~1 target) \\
-\textbf{SLH-DSA-128f} & Hash (SHA-2/SHAKE) & $2^{64}$ / no & 32 & 17,088 & 17,120 & NIST Cat~1 \\
+\textbf{BLINCS} & Hash (BLAKE3) & $2^{40}$ / no & 32 & 5,760 & 5,792 & 128-bit \\
+\textbf{SLH-DSA-SHA2-128s} & Hash (SHA-256) & $2^{64}$ / no & 32 & 7,856 & 7,888 & 128-bit \\
+\textbf{SLH-DSA-B-128s} & Hash (BLAKE3) & $2^{64}$ / no & 32 & 7,856 & 7,888 & 128-bit \\
+\textbf{SLH-DSA-128f} & Hash (SHA-2/SHAKE) & $2^{64}$ / no & 32 & 17,088 & 17,120 & 128-bit \\
 \textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & Hash (SHA-256/512) & $2^{21}$--$2^{28}$ / no* & 40 & 7,812 & 7,852 & 160-bit classical* \\
-\textbf{SP~800-230} ($q{=}2^{24}$) & Hash (SHA-2/SHAKE) & $2^{24}$ / no & 32 & 3,856 & 3,888 & NIST Cat~1 \\
-\textbf{leanSPHINCS} line & Hash (Keccak-256) & $2^{32}$ / no & 32 & $\approx$3,300--4,600\textsuperscript{\dag} & $\approx$3,330--4,640 & 128-bit (Cat~1 target) \\
-\textbf{HSS/LMS} ($20{+}20$) & Hash (SHA-256) & $2^{40}$ / \textbf{yes} & 60 & 3,604 & 3,664 & NIST Cat~1 \\
+\textbf{SP~800-230} ($q{=}2^{24}$) & Hash (SHA-2/SHAKE) & $2^{24}$ / no & 32 & 3,856 & 3,888 & 128-bit \\
+\textbf{leanSPHINCS} line & Hash (Keccak-256) & $2^{32}$ / no & 32 & $\approx$3,300--4,600\textsuperscript{\dag} & $\approx$3,330--4,640 & 128-bit \\
+\textbf{HSS/LMS} ($20{+}20$) & Hash (SHA-256) & $2^{40}$ / \textbf{yes} & 60 & 3,604 & 3,664 & 128-bit \\
 \midrule
-\textbf{FAEST-EM-128s} (v3) & AES-EM + VOLE-ZK & --- / no & 32 & 3,466 & 3,498 & NIST Cat~1 \\
-\textbf{FAEST-128s} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 4,066 & 4,098 & NIST Cat~1 \\
-\textbf{FAEST-128f} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 5,170 & 5,202 & NIST Cat~1 \\
+\textbf{FAEST-EM-128s} (v3) & AES-EM + VOLE-ZK & --- / no & 32 & 3,466 & 3,498 & 128-bit \\
+\textbf{FAEST-128s} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 4,066 & 4,098 & 128-bit \\
+\textbf{FAEST-128f} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 5,170 & 5,202 & 128-bit \\
 \midrule
-\textbf{ML-DSA-44} & Module lattice & --- / no & 1,312 & 2,420 & 3,732 & NIST Cat~2 \\
-\textbf{FN-DSA-512} & NTRU lattice & --- / no & 897 & 666\textsuperscript{\ddag} & \textbf{1,563} & NIST Cat~1 \\
+\textbf{ML-DSA-44} & Module lattice & --- / no & 1,312 & 2,420 & 3,732 & 128-bit+ (SHA-256 CR) \\
+\textbf{FN-DSA-512} & NTRU lattice & --- / no & 897 & 666\textsuperscript{\ddag} & \textbf{1,563} & 128-bit \\
 \bottomrule
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-NIST Category~1 matches AES-128 key search; Category~2 matches SHA-256 collision search (ML-DSA-44 is the smallest FIPS~204 parameter set). ``--- / no'' indicates no analogous few-time tree signing cap. *Bonsai~\cite{bonsai2026} targets 160-bit classical hash preimage resistance (no NIST category claimed; not directly comparable to NIST categories) with Regular ($2^{21}$ cap) and Custody ($2^{28}$ cap) modes sharing one verifier. \textsuperscript{\dag}Published WOTS+C / hypercube / PORS+FP variants~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}. \textsuperscript{\ddag}Falcon-512 fixed-length padded encoding~\cite{prest2020falcon}.
+All ``128-bit'' rows target AES-128 key-search work; ML-DSA-44 targets SHA-256 collision-search work (the smallest ML-DSA parameter set). ``--- / no'' indicates no analogous few-time tree signing cap. *Bonsai~\cite{bonsai2026} targets 160-bit classical hash preimage resistance with Regular ($2^{21}$ cap) and Custody ($2^{28}$ cap) modes sharing one verifier. \textsuperscript{\dag}Published WOTS+C / hypercube / PORS+FP variants~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}. \textsuperscript{\ddag}Falcon-512 fixed-length padded encoding~\cite{prest2020falcon}.
 \end{minipage}
 \end{table}
 
@@ -152,36 +152,36 @@ The competitors represent three distinct hardness bets (Table~\ref{tab:assumptio
 \label{tab:assumptions}
 \begin{tabularx}{\textwidth}{@{}L{26mm} L{29mm} L{43mm} Y@{}}
 \toprule
-\textbf{Scheme} & \textbf{Underlying Primitive} & \textbf{Named Security Assumptions} & \textbf{Proofs \& Standardization} \\
+\textbf{Scheme} & \textbf{Underlying Primitive} & \textbf{Named Security Assumptions} & \textbf{Proofs \& Peer Review} \\
 \midrule
 \hlrow
 \textbf{BLINCS} & BLAKE3 (7-round ARX; 1-block internal calls) &
   PRF, \tg{m-etcr} (salted message hash), one-wayness, target-collision resistance, chain undetectability (62 steps), \tg{u-tsr} &
-  Author-reported conditional standard-model EUF/SUF-CMA and direct ideal-compression classical/multi-user QROM~\cite{blincs_sec}. Research specification. \\
-\textbf{SLH-DSA} (FIPS~205) & SHA-256 (+HMAC/MGF1) or SHAKE256 &
+  Author-reported conditional standard-model EUF/SUF-CMA and direct ideal-compression classical/multi-user QROM~\cite{blincs_sec}; independent peer review pending. \\
+\textbf{SLH-DSA} & SHA-256 (+HMAC/MGF1) or SHAKE256 &
   PRF, target-collision resistance, chain undetectability (14 steps), decisional 2nd-preimage (\tg{sm-dspr}), \tg{ITSR} &
-  Finalized NIST standard~\cite{nist2024fips205}; CCS~'19 and ASIACRYPT~'22 proofs~\cite{bernstein2019sphincsplus,hulsing2022sphincsplus}. \\
+  Peer-reviewed CCS~'19 and ASIACRYPT~'22 proofs~\cite{bernstein2019sphincsplus,hulsing2022sphincsplus} (specified in~\cite{nist2024fips205}). \\
 \textbf{SLH-DSA-B} & BLAKE3 (multi-block tree hashes up to 608\,B) &
-  Same FIPS~205 assumption template instantiated on addressed BLAKE3 &
-  Proposal~\cite{deegan2025slhdsab}; unstandardized. Pairs BLAKE3 with FIPS~205's multi-block interface and \tg{ITSR}. \\
+  Same SLH-DSA assumption template instantiated on addressed BLAKE3 &
+  Instantiates SLH-DSA's multi-block interface and \tg{ITSR} on BLAKE3~\cite{deegan2025slhdsab}. \\
 \textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & Truncated SHA-256 / SHA-512 (20\,B nodes) &
   PRF (HMAC-SHA-512), 2nd-preimage resistance, pruned-sibling PRF (+ WOTS+C smallest-counter signer rule) &
-  Experimental Zcash proposal~\cite{bonsai2026}. \textbf{No whole-scheme proof} or outside review yet; no BUFF properties claimed. \\
+  \textbf{No whole-scheme proof} or independent review yet; no BUFF properties claimed~\cite{bonsai2026}. \\
 \textbf{SP~800-230} ($q{=}2^{24}$) & SHA-256 or SHAKE256 &
-  Same FIPS~205 proof family at $2^{24}$ cap &
-  NIST Initial Public Draft (Apr.\ 2026)~\cite{nist2026sp800230}; NIST standardization track. \\
+  Same SLH-DSA proof family at $2^{24}$ cap &
+  Limited-budget SLH-DSA parameter profile~\cite{nist2026sp800230}. \\
 \textbf{HSS/LMS} (RFC~8554) & SHA-256 (32\,B nodes) &
   SHA-256 2nd-preimage/collision resistance + unique one-time leaf index &
-  RFC~8554~\cite{mcgrew2019lms} \& NIST SP~800-208~\cite{nist2020sp800208}. Simplest hash assumptions; \textbf{leaf index reuse breaks one-time security}. \\
+  RFC~8554~\cite{mcgrew2019lms}. Simplest hash assumptions; \textbf{leaf index reuse breaks one-time security}. \\
 \textbf{FAEST~v3} & AES-128 / EM + SHAKE &
   AES-128 or Even--Mansour one-wayness + Fiat--Shamir VOLE-ZK &
-  NIST Round~2 additional candidate~\cite{faest2026spec}; ROM/QROM VOLE-ZK analyses; no few-time signing cap. \\
-\textbf{ML-DSA-44} (Cat~2) & Module lattices + SHAKE &
+  Peer-reviewed CRYPTO~'23 + ROM/QROM VOLE-ZK analyses~\cite{baum2023faest,faest2026spec}; no few-time signing cap. \\
+\textbf{ML-DSA-44} & Module lattices + SHAKE &
   Module-LWE, Module-SIS, Self-Target MSIS (Fiat--Shamir with aborts) &
-  Finalized NIST standard~\cite{nist2024fips204}; ROM/QROM proofs~\cite{kiltz2018dilithium}; structured algebraic lattices. \\
+  Peer-reviewed ROM/QROM proofs~\cite{kiltz2018dilithium} (specified in~\cite{nist2024fips204}); structured algebraic lattices. \\
 \textbf{FN-DSA-512} & NTRU lattice + SHAKE &
   NTRU / NTRU-SIS in GPV hash-and-sign framework &
-  NIST-selected (Falcon-512 basis~\cite{prest2020falcon}); GPV ROM/QROM proofs (finite-precision signing needs separate error bounds). \\
+  Peer-reviewed GPV ROM/QROM proofs (Falcon-512~\cite{prest2020falcon}); finite-precision signing needs separate error bounds. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -503,13 +503,13 @@ BLINCS KeyGen builds the 256\,KiB cache (106--318\,ms bare-metal); ML-DSA-44 and
 The relative security and efficiency evidence maps onto seven deployment profiles:
 
 \begin{itemize}
-  \item \textbf{Finalized stateless hash-only standard (up to $2^{64}$ signs/key):} Choose \textbf{SLH-DSA (FIPS~205)}~\cite{nist2024fips205} (\tg{-128s} for 7,856\,B signatures; \tg{-128f} for faster signing at 17,088\,B).
-  \item \textbf{Low-volume stateless hash-only keys ($\le 2^{24}$ signs/key, e.g., firmware roots, root CAs):} Track \textbf{NIST Draft SP~800-230}~\cite{nist2026sp800230} (3,856\,B signatures on FIPS-approved SHA-256/SHAKE256).
-  \item \textbf{Fastest short-message latency among measured stacks, accepting lattice assumptions:} Choose \textbf{ML-DSA-44 (FIPS~204)}~\cite{nist2024fips204} (microsecond keygen/sign/verify; 3,732\,B VK+Sig).
-  \item \textbf{Minimum total wire size ($<$2\,KiB) with a hardened signing environment:} Evaluate \textbf{FN-DSA-512}~\cite{prest2020falcon} (1,563\,B VK+Sig; NTRU lattice; demanding constant-time Gaussian signer).
-  \item \textbf{Symmetric-only assumptions with no signing cap, microsecond keygen, and fast signing:} Evaluate \textbf{FAEST~v3} \cite{faest2026spec} (3,498--5,202\,B VK+Sig; NIST Round~2 candidate; millisecond verification).
-  \item \textbf{Non-clonable, non-rollbackable hardware state feasible and tiny hash-only signatures needed:} Choose \textbf{HSS/LMS (RFC~8554 / SP~800-208)}~\cite{mcgrew2019lms,nist2020sp800208} (3,664\,B VK+Sig; heavy tree generation).
-  \item \textbf{Research stateless hash-only options:} Evaluate \textbf{BLINCS}~\cite{blincs_spec} (up to $2^{40}$ signs/key, conditional proofs, smaller 5,760\,B signatures and fast SIMD / pure-mode large-payload verification, requiring slow keygen and a 256\,KiB public signing cache) or \textbf{Bonsai}~\cite{bonsai2026} (hardware-wallet-oriented SHA-2 design targeting 160-bit classical preimages and 688-comp constant verification, currently lacking a whole-scheme proof and requiring double signing against counter-skip faults). Production systems requiring finalized stateless standards should stay on FIPS~204 or FIPS~205.
+  \item \textbf{Stateless hash-only up to $2^{64}$ signs/key with peer-reviewed proofs and broad library support:} Choose \textbf{SLH-DSA}~\cite{nist2024fips205} (\tg{-128s} for 7,856\,B signatures; \tg{-128f} for faster signing at 17,088\,B).
+  \item \textbf{Low-volume stateless hash-only keys ($\le 2^{24}$ signs/key, e.g., firmware roots, root CAs):} Choose \textbf{SP~800-230} ($q{=}2^{24}$)~\cite{nist2026sp800230} (3,856\,B signatures on SHA-256 or SHAKE256).
+  \item \textbf{Fastest short-message latency among measured stacks, accepting lattice assumptions:} Choose \textbf{ML-DSA-44}~\cite{nist2024fips204} (microsecond keygen/sign/verify; 3,732\,B VK+Sig).
+  \item \textbf{Minimum total wire size ($<$2\,KiB) with a hardened signing environment:} Choose \textbf{FN-DSA-512 / Falcon-512}~\cite{prest2020falcon} (1,563\,B VK+Sig; NTRU lattice; demanding constant-time Gaussian signer).
+  \item \textbf{Symmetric-only assumptions with no signing cap, microsecond keygen, and fast signing:} Choose \textbf{FAEST~v3} \cite{faest2026spec} (3,498--5,202\,B VK+Sig; millisecond verification).
+  \item \textbf{Non-clonable, non-rollbackable hardware state feasible and tiny hash-only signatures needed:} Choose \textbf{HSS/LMS}~\cite{mcgrew2019lms} (3,664\,B VK+Sig; heavy tree generation).
+  \item \textbf{Stateless hash-only keys optimizing for smaller signatures or specialized signers (pending independent review):} Evaluate \textbf{BLINCS}~\cite{blincs_spec} (up to $2^{40}$ signs/key, 5,760\,B signatures, fast SIMD and pure-mode large-payload verification, requiring slow keygen and a 256\,KiB public signing cache; author-reported proofs awaiting external peer review) or \textbf{Bonsai}~\cite{bonsai2026} (hardware-wallet-oriented SHA-2 design targeting 160-bit classical preimages and 688-comp constant verification, currently lacking a whole-scheme proof and requiring double signing against counter-skip faults).
 \end{itemize}
 
 {\raggedright
@@ -531,9 +531,6 @@ NIST, \emph{Module-Lattice-Based Digital Signature Standard (ML-DSA)}, FIPS~204,
 
 \bibitem{nist2024fips205}
 NIST, \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS~205, Aug.\ 2024, \url{https://doi.org/10.6028/NIST.FIPS.205}.
-
-\bibitem{nist2020sp800208}
-NIST, \emph{Recommendation for Stateful Hash-Based Signature Schemes}, SP~800-208, Oct.\ 2020, \url{https://doi.org/10.6028/NIST.SP.800-208}.
 
 \bibitem{nist2026sp800230}
 NIST, \emph{Stateful and Limited-Use Stateless Hash-Based Signatures}, SP~800-230 (Initial Public Draft), Apr.\ 2026, \url{https://doi.org/10.6028/NIST.SP.800-230.ipd}.
