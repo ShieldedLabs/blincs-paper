@@ -100,11 +100,14 @@ def exact_wots_verifier_mean(n_bits: int, w: int) -> tuple[int, int, int, Fracti
     return len1, len2, len1 + len2, Fraction(num_blincs, total), Fraction(num_fips, total)
 
 
-def exact_fors_occupancy_bits(b: int, qs_exp: int, k: int, a: int) -> float:
-    """Certified lower bound on -log2(B) per fresh FORS trial via exact integer-rational Poisson tail.
+def certify_fors_occupancy_floor(b: int, qs_exp: int, k: int, a: int, floor_x100: int) -> Fraction:
+    """Certify -log2(B) >= floor_x100 / 100 per fresh FORS trial using pure exact integer arithmetic.
 
     Uses the exact tail upper bound Pr[max_load >= i] <= min(1, 2^b * lambda^i / i!) with lambda = 2^(qs_exp - b)
     and exact Fraction accumulation: E[N^k] <= sum_{i>=1} (i^k - (i-1)^k) * min(1, 2^b * lambda^i / i!).
+    At the cutoff i_max, explicitly checks that the consecutive-term ratio including the polynomial
+    growth factor ((i+1)/i)^k is strictly < 1/2 so 2 * term_i_max is a strict geometric tail upper bound,
+    then certifies prob_ub^100 * 2^floor_x100 <= 1 in exact integers (zero float reliance).
     """
     lam = Fraction(1 << qs_exp, 1 << b)
     two_b = 1 << b
@@ -112,24 +115,36 @@ def exact_fors_occupancy_bits(b: int, qs_exp: int, k: int, a: int) -> float:
     bound = Fraction(0)
     lam_pow = Fraction(1)
     fact = 1
-    # Sum until the remaining geometric tail is strictly < 10^-50 * bound
-    for i in range(1, 200):
+    closed = False
+    for i in range(1, 300):
         lam_pow *= lam
         fact *= i
         tail_i = min(Fraction(1), Fraction(two_b) * lam_pow / fact)
         term = Fraction(i**k - (i - 1) ** k) * tail_i
         bound += term
         if i > 10 and tail_i < Fraction(1, 10**60):
-            # Add conservative closed-form geometric remainder envelope (ratio <= lam/(i+1) < 1/2)
-            rem_env = term * Fraction(2, 1)
-            bound += rem_env
+            # Strict ratio bound on all subsequent terms j >= i:
+            # ((j+1)^k - j^k) / (j^k - (j-1)^k) <= ((j+1)/j)^k <= ((i+1)/i)^k, and tail_{j+1}/tail_j <= lam/(i+1).
+            ratio_ub = Fraction((i + 1) ** k, i**k) * lam / (i + 1)
+            check(ratio_ub < Fraction(1, 2), f"tail ratio {ratio_ub} >= 1/2 at i={i}")
+            # sum_{m>=1} ratio_ub^m = ratio_ub / (1 - ratio_ub) < 1, so adding `term` strictly bounds the infinite tail.
+            bound += term
+            closed = True
             break
+    check(closed, "FORS tail cutoff not reached")
     prob_ub = bound / two_ak
     check(prob_ub > 0, "non-positive FORS bound")
-    # Convert outward-safely (round -log2 down slightly via exact integer bit-length sanity)
-    bits = -math.log2(float(prob_ub))
-    # Verify exact rational inequality: prob_ub <= 2^(-floor(bits*100)/100) using integer power check
-    return bits
+    # Exact integer certificate: prob_ub <= 2^(-floor_x100 / 100)  <=>  num^100 * 2^floor_x100 <= den^100
+    check(
+        (prob_ub.numerator ** 100) * (1 << floor_x100) <= (prob_ub.denominator ** 100),
+        f"exact integer certificate failed for floor {floor_x100/100:.2f}",
+    )
+    # Also check tightness: the next hundredth (floor_x100 + 1) is NOT certified
+    check(
+        (prob_ub.numerator ** 100) * (1 << (floor_x100 + 1)) > (prob_ub.denominator ** 100),
+        f"floor {floor_x100/100:.2f} is not tight to 0.01 bits",
+    )
+    return prob_ub
 
 
 def verify_blincs_and_slh_table4() -> None:
@@ -228,7 +243,15 @@ def verify_blincs_and_slh_table4() -> None:
     check(kg_s2 == 292351 and round(sign_unc_s2 / 1e6, 2) == 2.22 and round(float(sign_cac_s2) / 1e6, 2) == 1.93, "SHA2-128s mismatch")
     check(round(float(ver_s2)) == 2193, f"SHA2-128s ver {float(ver_s2):.1f} != 2193")
     check(round(sign_unc_s2 / kg_s2, 1) == 7.6, "SHA2-128s sign/kg ratio != 7.6")
-    print(f"  SLH-DSA-SHA2-128s (midstate): KG={kg_s2:,d} | unc={sign_unc_s2:,d} | cac={float(sign_cac_s2):,.1f} | Ver={float(ver_s2):.1f}")
+    # Without PK.seed midstate, every tweaked call (F/H/PRF/T_len/T_k) pays +1 compression for the 64 B PK.seed||0^48 block
+    wots_s2_nm = 2 * L16 + 2 * L16 * 15 + (tlen_s2 + 1)
+    kg_s2_nm = (1 << hl) * wots_s2_nm + ((1 << hl) - 1) * 2
+    fors_s2_nm = k * (4 * (1 << a) + ((1 << a) - 1) * 2) + (tk_s2 + 1)
+    sign_unc_s2_nm = d * kg_s2_nm + fors_s2_nm + prfmsg_s2 + hmsg_s2
+    ver_s2_nm = hmsg_s2 + 2 * k + 2 * k * a + (tk_s2 + 1) + d * (2 * mean_w16_fips + (tlen_s2 + 1)) + 2 * h
+    check(round(kg_s2_nm / 1e3) == 580 and round(sign_unc_s2_nm / 1e6, 2) == 4.40 and round(float(ver_s2_nm)) == 4316,
+          f"SHA2-128s no-midstate mismatch: {kg_s2_nm}/{sign_unc_s2_nm}/{float(ver_s2_nm):.1f}")
+    print(f"  SLH-DSA-SHA2-128s (midstate): KG={kg_s2:,d} | unc={sign_unc_s2:,d} | cac={float(sign_cac_s2):,.1f} | Ver={float(ver_s2):.1f} (no-mid: {kg_s2_nm:,d}/{sign_unc_s2_nm:,d}/{float(ver_s2_nm):.1f})")
 
     # --- SLH-DSA-SHAKE-128s / -128f (SHAKE256, rate = 136 B, exact 1-byte pad via shake_perms) ---
     for label, h, d, a, k, exp_kg, exp_unc, exp_cac_disp, exp_ver in [
@@ -272,14 +295,11 @@ def verify_table5_and_matched_q40() -> None:
     _, _, L16, mw16_b, mw16_f = exact_wots_verifier_mean(128, 16)
     _, _, L64, mw64_b, mw64_f = exact_wots_verifier_mean(128, 64)
 
-    # Exact integer-rational FORS* occupancy lower bounds for Table 5
-    fors_q64 = exact_fors_occupancy_bits(b=66, qs_exp=64, k=16, a=12)
-    fors_q40 = exact_fors_occupancy_bits(b=42, qs_exp=40, k=15, a=12)
-    fors_q32 = exact_fors_occupancy_bits(b=35, qs_exp=32, k=16, a=11)
-    check(math.floor(fors_q64 * 100) / 100 == 130.93, f"q64 FORS* {fors_q64:.4f} != 130.93")
-    check(math.floor(fors_q40 * 100) / 100 == 130.04, f"q40 FORS* {fors_q40:.4f} != 130.04")
-    check(math.floor(fors_q32 * 100) / 100 == 130.58, f"q32 FORS* {fors_q32:.4f} != 130.58")
-    print(f"  FORS* exact occupancy floors: q64={fors_q64:.4f} (>=130.93), q40={fors_q40:.4f} (>=130.04), q32={fors_q32:.4f} (>=130.58)")
+    # Exact integer-certified FORS* occupancy lower bounds for Table 5 (zero float reliance)
+    certify_fors_occupancy_floor(b=66, qs_exp=64, k=16, a=12, floor_x100=13093)
+    certify_fors_occupancy_floor(b=42, qs_exp=40, k=15, a=12, floor_x100=13004)
+    certify_fors_occupancy_floor(b=35, qs_exp=32, k=16, a=11, floor_x100=13058)
+    print("  FORS* exact integer-certified occupancy floors: q64 >= 130.93, q40 >= 130.04, q32 >= 130.58")
 
     # Exact Table 5 q_s = 2^64 SHAKE128 sketches (matching verify_ufors_math.py):
     # b=66 (requires >64-bit address field), FORS 16x2^12, R=32, K_J=16 (H_COMMIT folds 17 leaves -> 16 calls).

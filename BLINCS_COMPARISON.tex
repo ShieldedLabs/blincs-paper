@@ -300,7 +300,7 @@ Four concrete trade-offs emerge directly from the counts:
 \textbf{SLH-DSA-B-128f} & $2^{64}$ & 17,120 & 4.57k & 109.0k & 104.7k & 6,668.7 & 112\,B int.\ (240\,B full) h-3 cache; fast-sign \\
 \midrule
 \rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{SHA-256 / SHA-512}} \textit{(SHA-256, or SHA-256 + SHA-512 for Bonsai, with public-seed midstate)}} \\
-\textbf{SLH-DSA-SHA2-128s} & $2^{64}$ & 7,888 & 292.4k & 2.22M & 1.93M & 2,193 & 8\,KiB int.\ (16\,KiB full); no midstate: 580k/4.40M/4,317 \\
+\textbf{SLH-DSA-SHA2-128s} & $2^{64}$ & 7,888 & 292.4k & 2.22M & 1.93M & 2,193 & 8\,KiB int.\ (16\,KiB full); no midstate: 580k/4.40M/4,316 \\
 \textbf{Bonsai} (Regular) & $2^{21}$ & 7,852 & 222.2k & 416.5k & 194.3k\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & 10\,KiB pruned top tree; $\approx$512 $M$-passes sign, 1-pass ver \\
 \textbf{Bonsai} (Custody) & $2^{28}$ & 7,852 & 28.44M & 28.74M & 302.3k\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & 1.25\,MiB int.\ cache (2.5\,MiB full); 1-pass ver \\
 \textbf{HSS/LMS} ($20{+}20$) & $2^{40}$ & 3,664 & $\approx$18.2B\textsuperscript{\ddag} & --- & --- & $\approx$8.7k\textsuperscript{\ddag} & Stateful ($w{=}8$, 32\,B nodes); sign depends on traversal \\

@@ -718,11 +718,14 @@ def run_all() -> None:
     check(_jdata["pid"] == "0x56", "blincs_0x56_kat.json pid mismatch")
     _jrows = _jdata["domain_kats"]["rows"]
     check(len(_jrows) == 13, f"expected 13 JSON domain rows, got {len(_jrows)}")
-    for _idx, ((_name, _got, _), _jrow) in enumerate(_kat_zip := list(zip(_kat, _jrows)), start=1):
+    _exp_outlens = [32, 32, 16, 32, 32, 32, 32, 32, 16, 16, 16, 16, 16]
+    check(len(_exp_outlens) == len(_kat), "expected outlen table length mismatch")
+    for _idx, ((_name, _got, _), _jrow, _exp_ol) in enumerate(zip(_kat, _jrows, _exp_outlens), start=1):
         check(str(_jrow["num"]) == str(_idx), f"JSON KAT row index mismatch on {_name}")
         check(_got.hex() == _jrow["inp"], f"JSON KAT input mismatch on {_name}")
         check(len(bytes.fromhex(_jrow["key"])) == 32, f"JSON KAT key len mismatch on {_name}")
-        check(len(bytes.fromhex(_jrow["out"])) == _jrow["outlen"], f"JSON KAT outlen mismatch on {_name}")
+        check(_jrow["outlen"] == _exp_ol, f"JSON KAT expected outlen mismatch on {_name}: {_jrow['outlen']} != {_exp_ol}")
+        check(len(bytes.fromhex(_jrow["out"])) == _exp_ol, f"JSON KAT out bytes len mismatch on {_name}")
     # Three Winternitz digit vectors (0^16, ff^16, and non-palindromic 00..0f endianness check)
     _d0 = encode_checksum(0)
     check(_d0 == [0] * 22 + [42, 21], f"WOTS 0^16 digits mismatch: {_d0}")
