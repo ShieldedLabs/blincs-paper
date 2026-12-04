@@ -3,25 +3,23 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BLINCS — Fast, Stateless Post-Quantum Signatures on BLAKE3</title>
-  <meta name="description" content="BLINCS is a verifier-optimized, stateless hash-based post-quantum signature family built on unmodified BLAKE3 and Hypercube HC16 — safe past 2^40 signatures per key, relying only on keyed and fixed-target compression properties." />
+  <title>BLINCS — Conservative Post-Quantum Signatures on BLAKE3</title>
+  <meta name="description" content="BLINCS is a stateless, hash-based post-quantum signature scheme built on unmodified BLAKE3, designed primarily for long-term cryptographic security with direct standard-model proofs." />
   <style>
     :root {
-      --bg: #faf9f6;
-      --surface: #ffffff;
-      --surface-alt: #f3f0e8;
-      --ink: #1a1d24;
-      --muted: #4b5260;
-      --line: #e2ddd2;
-      --accent: #223b73;
-      --accent-dark: #172952;
-      --accent-soft: #eef2fa;
-      --amber: #8a5314;
-      --amber-bg: #fdf6ea;
-      --amber-line: #ebd6b2;
-      --green: #1e6042;
-      --green-bg: #edf7f1;
-      --radius: 10px;
+      --bg: #fcfbf8;
+      --paper: #ffffff;
+      --tint: #f3f0e8;
+      --ink: #1b1e23;
+      --body: #2c313b;
+      --muted: #565d6a;
+      --rule: #e4dfd5;
+      --accent: #1d3c78;
+      --accent-dark: #142a56;
+      --accent-soft: #eef3fb;
+      --warn-bg: #fbf6eb;
+      --warn-rule: #e0cea8;
+      --warn-ink: #5a3c12;
       --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
       --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
@@ -32,127 +30,182 @@
     body {
       margin: 0;
       background: var(--bg);
-      color: var(--ink);
+      color: var(--body);
       font-family: var(--sans);
       font-size: 16px;
-      line-height: 1.58;
+      line-height: 1.64;
       -webkit-font-smoothing: antialiased;
     }
 
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(29, 60, 120, 0.32);
+      text-underline-offset: 2.5px;
+    }
+    a:hover { text-decoration-color: var(--accent); }
+
     code {
       font-family: var(--mono);
-      font-size: 0.87em;
-      background: var(--surface-alt);
+      font-size: 0.86em;
+      background: var(--tint);
       padding: 0.08em 0.34em;
-      border-radius: 4px;
+      border-radius: 3px;
+      color: var(--ink);
     }
 
     /* Top bar */
     .topbar {
-      border-bottom: 1px solid var(--line);
-      background: rgba(250, 249, 246, 0.95);
-      backdrop-filter: blur(8px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg);
     }
     .topbar-inner {
-      max-width: 1080px;
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 0.72rem 1.25rem;
+      padding: 0.85rem 1.25rem;
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
       gap: 1rem;
     }
     .brand {
       display: flex;
       align-items: baseline;
-      gap: 0.55rem;
+      gap: 0.6rem;
       white-space: nowrap;
-      flex-shrink: 0;
     }
-    .brand-mark {
+    .brand-name {
       font-family: var(--serif);
-      font-size: 1.25rem;
+      font-size: 1.24rem;
       font-weight: 700;
-      color: var(--accent);
+      color: var(--ink);
+      text-decoration: none;
     }
     .brand-org {
-      font-size: 0.82rem;
-      font-weight: 500;
+      font-size: 0.84rem;
       color: var(--muted);
     }
-    nav {
+    .brand-org a { color: var(--muted); text-decoration: none; }
+    .brand-org a:hover { color: var(--accent); text-decoration: underline; }
+    .top-links {
       display: flex;
-      gap: 1.15rem;
-      font-size: 0.9rem;
+      gap: 1.1rem;
+      font-size: 0.87rem;
       white-space: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
     }
-    nav::-webkit-scrollbar { display: none; }
-    nav a { color: var(--muted); font-weight: 500; }
-    nav a:hover { color: var(--accent); text-decoration: none; }
+    .top-links a { color: var(--muted); text-decoration: none; }
+    .top-links a:hover { color: var(--accent); text-decoration: underline; }
 
-    /* Container */
-    main {
-      max-width: 1080px;
+    /* Page layout: sticky left TOC + readable content column */
+    .shell {
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 2.4rem 1.25rem 4rem;
+      padding: 2.5rem 1.25rem 4rem;
+      display: grid;
+      grid-template-columns: 176px minmax(0, 760px);
+      gap: 3rem;
+      align-items: start;
     }
 
-    /* Hero */
-    .hero {
-      padding-bottom: 2.1rem;
-      border-bottom: 1px solid var(--line);
+    aside.toc {
+      position: sticky;
+      top: 1.75rem;
+      font-size: 0.86rem;
+      line-height: 1.5;
     }
-    .eyebrow {
-      font-size: 0.79rem;
+    .toc-label {
+      font-size: 0.74rem;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 0.55rem;
+      color: var(--muted);
+      margin: 0 0 0.55rem;
     }
+    aside.toc ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-left: 1.5px solid var(--rule);
+    }
+    aside.toc li { margin: 0; }
+    aside.toc a {
+      display: block;
+      padding: 0.3rem 0 0.3rem 0.85rem;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    aside.toc a:hover {
+      color: var(--accent);
+      border-left: 1.5px solid var(--accent);
+      margin-left: -1.5px;
+    }
+
+    /* Mobile jump nav */
+    .mobile-toc {
+      display: none;
+      margin: 0 0 1.35rem;
+      padding: 0 1rem 0.65rem 0;
+      border-bottom: 1px solid var(--rule);
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      font-size: 0.85rem;
+    }
+    .mobile-toc::-webkit-scrollbar { display: none; }
+    .mobile-toc a {
+      display: inline-block;
+      margin-right: 1rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .mobile-toc a:hover { color: var(--accent); }
+
+    /* Typography */
+    article { min-width: 0; }
     h1 {
       font-family: var(--serif);
-      font-size: clamp(2rem, 4.1vw, 3rem);
+      font-size: clamp(2.1rem, 4.2vw, 2.85rem);
       line-height: 1.12;
       letter-spacing: -0.02em;
-      margin: 0 0 0.9rem;
       color: var(--ink);
-      max-width: 24ch;
+      margin: 0 0 0.5rem;
     }
-    .lead {
-      font-size: 1.09rem;
-      color: #2d3340;
-      max-width: 68ch;
-      margin: 0 0 1.35rem;
+    .hero-sub {
+      font-family: var(--serif);
+      font-size: 1.22rem;
+      line-height: 1.44;
+      color: var(--ink);
+      margin: 0 0 0.75rem;
+      max-width: 58ch;
     }
-    .cta-row {
+    .hero-lead {
+      font-size: 0.99rem;
+      color: var(--body);
+      margin: 0 0 1.25rem;
+      max-width: 64ch;
+    }
+
+    .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.65rem;
-      margin-bottom: 1.6rem;
+      gap: 0.6rem;
+      margin: 0 0 0.85rem;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.4rem;
-      padding: 0.6rem 1.02rem;
-      border-radius: 7px;
+      padding: 0.54rem 0.95rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
       font-weight: 600;
-      font-size: 0.91rem;
-      border: 1px solid var(--line);
-      background: var(--surface);
+      text-decoration: none;
+      border: 1px solid var(--rule);
+      background: var(--paper);
       color: var(--ink);
-      transition: background 0.15s, border-color 0.15s;
     }
-    .btn:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
     .btn-primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -160,319 +213,241 @@
     }
     .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #ffffff; }
 
-    /* KPI Strip */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0.85rem;
-      margin-bottom: 1.15rem;
-    }
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 0.95rem 1.05rem;
-    }
-    .kpi-val {
-      font-family: var(--mono);
-      font-size: 1.44rem;
-      font-weight: 700;
-      color: var(--accent);
-      line-height: 1.2;
-      font-variant-numeric: tabular-nums;
-    }
-    .kpi-label {
+    .secondary-links {
       font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--ink);
-      margin-top: 0.25rem;
-    }
-    .kpi-note {
-      font-size: 0.8rem;
       color: var(--muted);
-      margin-top: 0.2rem;
-      line-height: 1.4;
+      margin: 0 0 1.35rem;
     }
+    .secondary-links a { color: var(--muted); }
+    .secondary-links a:hover { color: var(--accent); }
 
     /* Status notice */
-    .notice {
-      background: var(--amber-bg);
-      border: 1px solid var(--amber-line);
-      border-left: 3.5px solid var(--amber);
-      border-radius: 7px;
-      padding: 0.82rem 1rem;
-      font-size: 0.9rem;
-      color: #463218;
+    .status {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-rule);
+      border-left: 3px solid #966018;
+      border-radius: 5px;
+      padding: 0.75rem 0.95rem;
+      font-size: 0.89rem;
+      color: var(--warn-ink);
+      margin: 0 0 2rem;
     }
-    .notice strong { color: var(--amber); }
+    .status p { margin: 0; }
+    details.inline-details {
+      margin-top: 0.55rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    details.inline-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: inherit;
+    }
+    .status details.inline-details { color: var(--warn-ink); }
+    details.inline-details .details-body {
+      margin-top: 0.45rem;
+      padding-left: 0.85rem;
+      border-left: 2px solid var(--rule);
+      line-height: 1.55;
+    }
+    .status details.inline-details .details-body { border-left-color: var(--warn-rule); }
 
     /* Sections */
     section {
-      padding: 2.35rem 0;
-      border-bottom: 1px solid var(--line);
+      padding: 2rem 0 0;
+      margin-top: 2rem;
+      border-top: 1px solid var(--rule);
     }
-    section:last-of-type { border-bottom: none; }
+    section.first-sec {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: none;
+    }
     h2 {
       font-family: var(--serif);
-      font-size: 1.72rem;
-      line-height: 1.2;
-      margin: 0 0 0.5rem;
-      letter-spacing: -0.015em;
+      font-size: 1.6rem;
+      line-height: 1.22;
       color: var(--ink);
-    }
-    .section-intro {
-      color: var(--muted);
-      max-width: 72ch;
-      margin: 0 0 1.4rem;
-      font-size: 0.97rem;
+      margin: 0 0 0.7rem;
+      letter-spacing: -0.01em;
     }
     h3 {
       font-size: 1.04rem;
-      margin: 0 0 0.35rem;
+      line-height: 1.32;
       color: var(--ink);
-      line-height: 1.3;
-    }
-
-    /* Grids & Cards */
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.05rem;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1rem;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 1.15rem 1.25rem;
-    }
-    .card-highlight {
-      border-top: 3px solid var(--accent);
-    }
-    .suite-id {
-      display: block;
-      font-family: var(--mono);
-      font-size: 0.77rem;
-      color: var(--muted);
-      margin-bottom: 0.5rem;
-      overflow-wrap: anywhere;
-    }
-    .pill {
-      display: inline-block;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 0.16rem 0.5rem;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      margin-bottom: 0.5rem;
-    }
-    .pill-green { background: var(--green-bg); color: var(--green); }
-    .pill-amber { background: var(--amber-bg); color: var(--amber); }
-
-    .spec-dl {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 0.35rem 1rem;
-      margin: 0.75rem 0 0;
-      font-size: 0.87rem;
-      border-top: 1px solid #efebe2;
-      padding-top: 0.65rem;
-    }
-    .spec-dl dt { color: var(--muted); }
-    .spec-dl dd {
-      margin: 0;
-      font-family: var(--mono);
-      font-size: 0.84rem;
-      text-align: right;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      color: var(--ink);
-    }
-
-    /* Security pillars */
-    .pillars {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1rem;
-    }
-    .pillar {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 1.15rem 1.25rem;
-      display: flex;
-      flex-direction: column;
-    }
-    .pillar-num {
-      font-family: var(--mono);
-      font-size: 0.77rem;
+      margin: 1.6rem 0 0.4rem;
       font-weight: 700;
+    }
+    p { margin: 0 0 0.9rem; }
+    ul { margin: 0.4rem 0 1rem; padding-left: 1.25rem; }
+    li { margin-bottom: 0.45rem; }
+    li:last-child { margin-bottom: 0; }
+
+    /* At a glance box */
+    .summary-box {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      padding: 1.05rem 1.2rem;
+      margin: 0 0 1.8rem;
+    }
+    .summary-box h2 {
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
       color: var(--accent);
-      margin-bottom: 0.3rem;
-      letter-spacing: 0.02em;
+      margin: 0 0 0.65rem;
     }
-    .pillar p {
-      margin: 0.25rem 0 0;
-      font-size: 0.91rem;
-      color: #323946;
-      line-height: 1.55;
+    .summary-box ul { margin: 0; }
+    .summary-box li { font-size: 0.93rem; margin-bottom: 0.42rem; }
+
+    /* Callout box for choosing a scheme */
+    .choose-box {
+      background: var(--tint);
+      border-radius: 6px;
+      padding: 0.9rem 1.1rem;
+      margin: 1rem 0 1.35rem;
+      font-size: 0.92rem;
     }
-    .pillar ul {
-      margin: 0.35rem 0 0;
-      padding-left: 1.1rem;
-      font-size: 0.9rem;
-      color: #323946;
-    }
-    .pillar li { margin-bottom: 0.32rem; }
-    .pillar li:last-child { margin-bottom: 0; }
+    .choose-box p { margin: 0 0 0.4rem; font-weight: 700; color: var(--ink); }
+    .choose-box ul { margin: 0; }
 
     /* Comparison table */
     .scroll-hint {
       display: none;
       font-size: 0.78rem;
       color: var(--muted);
-      margin-bottom: 0.35rem;
+      margin: 0 0 0.3rem;
     }
     .table-wrap {
       overflow-x: auto;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      margin-bottom: 0.85rem;
+      background: var(--paper);
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      margin: 0.9rem 0 0.55rem;
       -webkit-overflow-scrolling: touch;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.88rem;
-      min-width: 780px;
+      font-size: 0.83rem;
+      min-width: 650px;
     }
     th, td {
-      padding: 0.66rem 0.72rem;
-      border-bottom: 1px solid var(--line);
+      padding: 0.52rem 0.46rem;
+      border-bottom: 1px solid var(--rule);
       text-align: left;
       vertical-align: top;
     }
     th {
-      background: var(--surface-alt);
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
+      background: var(--tint);
+      font-size: 0.74rem;
       font-weight: 700;
+      color: var(--muted);
       white-space: nowrap;
     }
+    td.scheme-col, th.scheme-col {
+      white-space: nowrap;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--paper);
+      border-right: 1px solid #efebe2;
+    }
+    th.scheme-col { background: var(--tint); z-index: 3; }
+    tr.hl td.scheme-col { background: var(--accent-soft); font-weight: 700; color: var(--accent); }
+    td.assump-col { white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr.hl { background: var(--accent-soft); }
     td.num, th.num {
       text-align: right;
       font-family: var(--mono);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    td.scheme-col { min-width: 155px; }
-    tr.row-blincs { background: var(--accent-soft); }
-    tr.row-blincs td:first-child { font-weight: 700; color: var(--accent-dark); }
-    tr:last-child td { border-bottom: none; }
     .sub {
       display: block;
-      font-size: 0.79rem;
-      color: var(--muted);
-      font-weight: 400;
       font-family: var(--sans);
-      margin-top: 0.1rem;
-    }
-    .caption {
-      font-size: 0.84rem;
+      font-size: 0.76rem;
+      font-weight: 400;
       color: var(--muted);
-      line-height: 1.5;
-      margin: 0.4rem 0 1.2rem;
+      margin-top: 0.08rem;
+    }
+    .table-note {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.52;
+      margin: 0 0 1rem;
     }
 
-    /* Callout band */
-    .band {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-left: 3.5px solid var(--accent);
-      border-radius: var(--radius);
-      padding: 1rem 1.2rem;
-    }
-    .band p { margin: 0; font-size: 0.92rem; max-width: 60ch; }
-
-    /* Trade-offs list */
-    .tradeoffs {
+    /* Docs two-column list */
+    .doc-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.05rem;
-      margin-top: 1.15rem;
+      gap: 1.25rem;
+      margin-top: 0.75rem;
     }
-    .tradeoffs ul {
-      margin: 0.45rem 0 0;
-      padding-left: 1.15rem;
-      font-size: 0.91rem;
-      color: #323946;
+    .doc-col {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      padding: 1rem 1.1rem;
     }
-    .tradeoffs li { margin-bottom: 0.38rem; }
-    .tradeoffs li:last-child { margin-bottom: 0; }
-
-    /* Resource links */
-    .doc-list {
+    .doc-col h3 {
+      margin: 0 0 0.55rem;
+      font-size: 0.93rem;
+      color: var(--accent);
+    }
+    .doc-col ul {
       list-style: none;
       padding: 0;
-      margin: 0.55rem 0 0;
+      margin: 0;
       font-size: 0.9rem;
     }
-    .doc-list li {
-      padding: 0.48rem 0;
+    .doc-col li {
+      padding: 0.44rem 0;
+      margin: 0;
       border-top: 1px solid #efebe2;
     }
-    .doc-list li:first-child { border-top: none; padding-top: 0; }
+    .doc-col li:first-child { border-top: none; padding-top: 0; }
     .doc-meta {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       color: var(--muted);
-      margin-top: 0.12rem;
+      margin-top: 0.08rem;
     }
 
     footer {
-      max-width: 1080px;
+      max-width: 1020px;
       margin: 0 auto;
-      padding: 1.5rem 1.25rem 3rem;
-      border-top: 1px solid var(--line);
-      font-size: 0.84rem;
+      padding: 1.4rem 1.25rem 3rem;
+      border-top: 1px solid var(--rule);
+      font-size: 0.83rem;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 0.75rem;
+      gap: 0.7rem;
     }
 
     @media (max-width: 860px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .grid-2, .grid-3, .pillars, .tradeoffs { grid-template-columns: 1fr; }
+      .shell {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding-top: 1.5rem;
+      }
+      aside.toc { display: none; }
+      .mobile-toc { display: block; }
       .scroll-hint { display: block; }
     }
-    @media (max-width: 540px) {
-      .topbar { position: static; }
-      .topbar-inner { flex-direction: column; align-items: flex-start; gap: 0.45rem; padding: 0.7rem 1rem; }
-      nav { width: 100%; gap: 0.9rem; font-size: 0.85rem; padding-bottom: 0.15rem; }
-      main { padding: 1.4rem 1rem 3rem; }
-      .kpi-grid { grid-template-columns: 1fr; }
-      .cta-row { display: grid; grid-template-columns: 1fr; gap: 0.55rem; }
-      .cta-row .btn { width: 100%; }
-      .spec-dl { grid-template-columns: 1fr; gap: 0.12rem; }
-      .spec-dl dt { font-size: 0.79rem; margin-top: 0.42rem; }
-      .spec-dl dt:first-child { margin-top: 0; }
-      .spec-dl dd { text-align: left; white-space: normal; font-size: 0.86rem; }
+    @media (max-width: 600px) {
+      .topbar-inner { padding: 0.75rem 1rem; }
+      .top-links { display: none; }
+      .shell { padding: 1.25rem 1rem 3rem; }
+      .doc-grid { grid-template-columns: 1fr; }
+      .actions { display: grid; grid-template-columns: 1fr; }
+      .actions .btn { width: 100%; }
     }
   </style>
 </head>
@@ -480,423 +455,335 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <span class="brand-mark">BLINCS</span>
+        <a class="brand-name" href="./">BLINCS</a>
         <span class="brand-org"><a href="https://servil-software-factory.github.io/">Servil Software Factory</a></span>
       </div>
-      <nav aria-label="Page sections">
-        <a href="#what-is-blincs">Overview</a>
-        <a href="#security">Security</a>
-        <a href="#comparison">Comparisons</a>
-        <a href="#implementation">Implementation</a>
-        <a href="#docs">Specs &amp; Proofs</a>
-      </nav>
+      <div class="top-links">
+        <a href="https://devonjonte.github.io/bench-sigs/">Benchmarks</a>
+        <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Crypto Survey</a>
+        <a href="https://github.com/servil-software-factory/blincs-paper">GitHub</a>
+      </div>
     </div>
   </header>
 
-  <main>
-    <!-- HERO -->
-    <div class="hero">
-      <div class="eyebrow">Stateless Hash-Based Post-Quantum Signatures</div>
-      <h1>Verifier-optimized post-quantum signatures relying solely on BLAKE3.</h1>
-      <p class="lead">
-        <strong>BLINCS</strong> is a stateless hash-based signature family in the SPHINCS lineage, built on unmodified <strong>BLAKE3</strong> and deterministic <strong>Hypercube HC16</strong> one-time signatures. It is built for adopters who want hash-only security assumptions, no mutable signing state, fast microsecond verification, and compact verifiers &mdash; while accepting multi-kilobyte signatures and millisecond warm signing.
-      </p>
+  <div class="shell">
+    <aside class="toc" aria-label="On this page">
+      <div class="toc-label">On this page</div>
+      <ul>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#security-case">Security case</a></li>
+        <li><a href="#quantum-and-failures">Quantum &amp; real-world risks</a></li>
+        <li><a href="#efficiency">Efficiency &amp; deployment</a></li>
+        <li><a href="#tradeoffs">Trade-offs &amp; comparison</a></li>
+        <li><a href="#implementation">Implementation</a></li>
+        <li><a href="#documents">Specs &amp; proofs</a></li>
+      </ul>
+    </aside>
 
-      <div class="cta-row">
-        <a class="btn btn-primary" href="#docs">Specifications &amp; Proofs</a>
-        <a class="btn" href="https://devonjonte.github.io/bench-sigs/">7-Host Benchmarks</a>
-        <a class="btn" href="https://github.com/servil-software-factory/signet">Rust Implementation (Signet)</a>
-        <a class="btn" href="https://github.com/servil-software-factory/blincs-paper">Paper &amp; KAT Repo</a>
-      </div>
+    <article>
+      <nav class="mobile-toc" aria-label="Jump to section">
+        <a href="#security-case">Security</a>
+        <a href="#quantum-and-failures">Real-world risks</a>
+        <a href="#efficiency">Efficiency</a>
+        <a href="#tradeoffs">Comparison</a>
+        <a href="#implementation">Code</a>
+        <a href="#documents">Specs &amp; proofs</a>
+      </nav>
 
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-val">&gt; 2<sup>40</sup> sigs</div>
-          <div class="kpi-label">Stateless Key Lifetime</div>
-          <div class="kpi-note">&gt;1 trillion signatures per key; easy to rotate keys long before they wear out</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val">6,720 B</div>
-          <div class="kpi-label">Fixed Signature Size</div>
-          <div class="kpi-note">BLINCS-128 (<code>0x58</code>) + 32 B VK (BLINCS-144 <code>0x59</code>: 9,712 B + 40 B VK)</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val">16.0 µs</div>
-          <div class="kpi-label">64 B Verify (Zen 5)</div>
-          <div class="kpi-note">9.4&times; faster than SLH-DSA-128s; 90.6&nbsp;µs on 1&nbsp;MiB (20.5&times; faster than ML-DSA-44)</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val">13.3 KiB</div>
-          <div class="kpi-label">Bare-Metal Flash Verifier</div>
-          <div class="kpi-note">3.3 KiB peak stack, 0 B heap on Cortex-M (<code>thumbv7em</code>); 25.8 KiB WASM</div>
-        </div>
-      </div>
-
-      <div class="notice">
-        <strong>Current status &amp; honest boundary:</strong> BLINCS is new, pre-1.0, unstandardized, and has <strong>not yet undergone independent human peer review or external cryptographic audit</strong>. Converged v2.0 Hypercube <code>HC16</code> specifications (<code>PID = 0x58</code> / <code>0x59</code>) live in <a href="https://github.com/servil-software-factory/blincs-paper/pull/11"><code>blincs-paper</code> PR&nbsp;#11</a> (updating the <code>0x56</code> baseline on <code>main</code>), and the experimental Rust/WASM implementation is in <a href="https://github.com/servil-software-factory/signet"><code>signet</code></a> PRs&nbsp;#8 and&nbsp;#9.
-      </div>
-    </div>
-
-    <!-- WHAT IS BLINCS -->
-    <section id="what-is-blincs">
-      <h2>What BLINCS Is</h2>
-      <p class="section-intro">
-        Lattice signatures (ML-DSA, FN-DSA) rely on structured algebraic hardness assumptions. Hash-based signatures rely solely on symmetric hashing, which resists Shor's algorithm and avoids algebraic structure altogether. BLINCS redesigns the SPHINCS hypertree, one-time coding, and node layout natively around BLAKE3's 64-byte compression function to make stateless hash-based verification fast everywhere.
-      </p>
-
-      <div class="grid-2">
-        <div class="card card-highlight">
-          <span class="pill">PID = 0x58 &middot; 128-bit target</span>
-          <h3>BLINCS-128</h3>
-          <span class="suite-id">BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14</span>
-          <p style="font-size:0.9rem;color:#323946;margin:0;">
-            Compact stateless suite targeting 128-bit classical and bounded-query post-quantum security for software distribution, git signing, firmware verification, and tight verifier budgets.
-          </p>
-          <dl class="spec-dl">
-            <dt>Verifying key / Signature</dt><dd>32 B / 6,720 B</dd>
-            <dt>Stateless signing lifetime</dt><dd>&gt;2<sup>40</sup> sigs / key</dd>
-            <dt>One-time layer</dt><dd>HC16 (w=16, L=36, &Sigma;=169)</dd>
-            <dt>Few-time layer (FORS)</dt><dd>15 &times; 2<sup>12</sup></dd>
-            <dt>Verify work (64 B)</dt><dd>1,276 compressions (exact)</dd>
-            <dt>Warm-signing cache (public)</dt><dd>256 KiB (optional)</dd>
-          </dl>
-        </div>
-
-        <div class="card card-highlight">
-          <span class="pill">PID = 0x59 &middot; &ge;144-bit target</span>
-          <h3>BLINCS-144</h3>
-          <span class="suite-id">BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14</span>
-          <p style="font-size:0.9rem;color:#323946;margin:0;">
-            Higher-margin companion widening internal nodes to 160 bits (5 &times; <code>u32</code>) for long-lived root keys, custody infrastructure, and deployments wanting &ge;144-bit classical &amp; QROM headroom.
-          </p>
-          <dl class="spec-dl">
-            <dt>Verifying key / Signature</dt><dd>40 B / 9,712 B</dd>
-            <dt>Stateless signing lifetime</dt><dd>&gt;2<sup>40</sup> sigs / key</dd>
-            <dt>One-time layer</dt><dd>HC16 (w=16, L=44, &Sigma;=219)</dd>
-            <dt>Few-time layer (FORS)</dt><dd>17 &times; 2<sup>12</sup></dd>
-            <dt>Verify work (64 B)</dt><dd>1,595 compressions (exact)</dd>
-            <dt>Warm-signing cache (public)</dt><dd>320 KiB (optional)</dd>
-          </dl>
-        </div>
-      </div>
-
-      <div class="tradeoffs">
-        <div class="card">
-          <h3>Where BLINCS fits well</h3>
-          <ul>
-            <li><strong>Software releases, binaries, and git commits:</strong> pure-mode (unprehashed) 1&nbsp;MiB verification runs in <code>90.6&nbsp;µs</code> on Zen 5 &mdash; 20.5&times; faster than ML-DSA-44 thanks to parallel BLAKE3 tree hashing.</li>
-            <li><strong>Long-lived roots &amp; multi-host signers:</strong> zero reliance on lattice assumptions and zero mutable counter state to corrupt across backups or active-active clusters (unlike XMSS/LMS).</li>
-            <li><strong>Embedded &amp; browser verifiers:</strong> pure integer ARX, <code>13.3&nbsp;KiB</code> Flash / <code>3.3&nbsp;KiB</code> stack on Cortex-M, and <code>25.8&nbsp;KiB</code> zero-import WASM.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <h3>Clear trade-offs (verifier-optimized)</h3>
-          <ul>
-            <li><strong>Larger signatures than lattices:</strong> <code>6,720&nbsp;B</code> vs. <code>2,420&nbsp;B</code> (ML-DSA-44) or <code>666&nbsp;B</code> (FN-DSA-512), though 14.5% smaller than SLH-DSA-128s (<code>7,856&nbsp;B</code>) and 60.7% smaller than SLH-DSA-128f (<code>17,088&nbsp;B</code>).</li>
-            <li><strong>Millisecond warm signing:</strong> <code>1.68&nbsp;ms</code> warm Sign (with <code>256&nbsp;KiB</code> non-secret cache) and <code>34.1&nbsp;ms</code> KeyGen on Zen 5; uncached signing is substantially heavier.</li>
-            <li><strong>Early maturity:</strong> engineered for keys rotated well before <code>2<sup>40</sup></code> signatures; unstandardized and awaiting independent external review.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECURITY ENGINEERING -->
-    <section id="security">
-      <h2>Engineered for High Security</h2>
-      <p class="section-intro">
-        BLINCS is engineered across four core security guarantees &mdash; key lifetime, minimal hash assumptions, complete tight proofs, and physical/operational hardening &mdash; so deployments fail safe even under hostile hardware, broken RNGs, or decades of cryptanalysis.
-      </p>
-
-      <div class="pillars">
-        <div class="pillar">
-          <div class="pillar-num">01 &middot; &gt;2<sup>40</sup> STATELESS SIGNING LIFETIME</div>
-          <h3>Rotate keys long before they wear out</h3>
-          <p>
-            Every key pair is safe for more than <strong>2<sup>40</sup> signatures</strong> (&gt;1&nbsp;trillion) with <strong>zero mutable signing state</strong>. Unlike stateful XMSS/LMS, there is no counter to lose on backup restore, VM snapshot rollback, or active-active failover &mdash; making it simple to guarantee routine key rotation orders of magnitude before any key wears out.
-          </p>
-        </div>
-
-        <div class="pillar">
-          <div class="pillar-num">02 &middot; SAFEST SYMMETRIC PROPERTIES ONLY</div>
-          <h3>Keyed, single-block BLAKE3 &mdash; never unkeyed collisions</h3>
-          <p>
-            For cryptographers, Theorem&nbsp;1 relies strictly on the safest keyed and tweaked properties of the unmodified BLAKE3 compression function: <strong>pseudorandomness</strong> (<code>PRF</code> / <code>PRF_salt</code>), <strong>multi-target one-wayness &amp; undetectability</strong> (<code>sm-ow</code> / <code>sm-ow-open</code> / <code>sm-ud</code>, avoiding <code>sm-dspr</code>), and <strong>tweaked target collision &amp; subset resilience</strong> (<code>sm-tcr</code> / <code>m-etcr</code> / <code>u-tsr</code>). Every internal node fits in a single 64-byte compression call (Proposition&nbsp;2), aligned with 49&nbsp;years of empirical cryptanalysis (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>, <a href="https://github.com/servil-software-factory/blincs-paper/issues/12">Issue&nbsp;#12</a>).
-          </p>
-        </div>
-
-        <div class="pillar">
-          <div class="pillar-num">03 &middot; COMPLETE, SIMPLE, TIGHT PROOFS</div>
-          <h3>Any forgery requires breaking an unbroken hash property</h3>
-          <p>
-            Complete, self-contained security reductions (53&nbsp;pp for <code>0x58</code>, 49&nbsp;pp for <code>0x59</code>) show that any <em>possible</em> forgery attack would require breaking a keyed or fixed-target compression property that no modern cryptographic hash function has ever failed to guarantee: standard-model EU-CMA, exact-rational FORS occupancy (&ge;130.04 / &ge;147.36 bits), direct ideal-compression classical bounds (Theorem&nbsp;2), <code>SUF-CMA</code>, <code>BUFF</code>, multi-user corruptions, and <code>AI-QROM</code>. Checked by exact-rational Python verifiers, Lean&nbsp;4 proofs, and 26+ adversarial review rounds. <em>(Author-written; awaiting independent external peer review.)</em>
-          </p>
-        </div>
-
-        <div class="pillar">
-          <div class="pillar-num">04 &middot; SIDE-CHANNEL, GLITCH, RNG &amp; MISUSE HARDENING</div>
-          <h3>Engineered for real hardware and hostile environments</h3>
-          <ul>
-            <li><strong>Side channels:</strong> pure integer ARX (no S-box tables, no floating-point FFT, no secret-dependent branching) + zero-variance deterministic <code>HC16</code> verify work.</li>
-            <li><strong>Glitching &amp; faults:</strong> pre-release self-verify (~0.28% of cached Sign) + KAT-compatible optional <strong>SRCC</strong> / redundant layer-3 grafting-fault checks &amp; optional 2&times; double signing.</li>
-            <li><strong>RNG faults &amp; misuse:</strong> hedged signing (<code>KDF_SALT</code> + <code>H_SALT</code>) degrades smoothly to full-security secret-keyed deterministic signing if an RNG stalls or repeats (plus Signet's persisted pool); mandatory <code>ctx32</code> context binding, fail-closed fixed-width parsing, and <code>BUFF</code> (<code>DEO</code>/<code>CEO</code>/<code>MBS</code>/<code>NR</code>).</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- PERFORMANCE & SIZE COMPARISONS -->
-    <section id="comparison">
-      <h2>Performance &amp; Size Highlights</h2>
-      <p class="section-intro">
-        High-level comparison of wire sizes and single-threaded medians on <strong>AMD EPYC 9255 (Zen 5)</strong> and <strong>Apple M6</strong>, plus bare-metal Cortex-M verifier footprint. Full 7-host interactive results, payload curves (64&nbsp;B to 16&nbsp;MiB), and raw receipts live on the dedicated benchmark site.
-      </p>
-
-      <div class="scroll-hint">Swipe horizontally to inspect all columns &rarr;</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Scheme</th>
-              <th>Assumption &amp; Cap</th>
-              <th class="num">VK + Sig</th>
-              <th class="num">Sign 64 B<span class="sub">EPYC 9255</span></th>
-              <th class="num">Verify 64 B<span class="sub">EPYC 9255</span></th>
-              <th class="num">Verify 1 MiB<span class="sub">EPYC 9255</span></th>
-              <th class="num">Verify 64 B<span class="sub">Apple M6</span></th>
-              <th class="num">Cortex-M Verifier<span class="sub">Flash / Stack</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="row-blincs">
-              <td class="scheme-col">BLINCS-128 (<code>0x58</code>)<span class="sub">signet + blake3-servil</span></td>
-              <td>Hash only (BLAKE3)<span class="sub">stateless, &gt;2<sup>40</sup></span></td>
-              <td class="num">6,752 B<span class="sub">32 + 6,720</span></td>
-              <td class="num">1.68 ms</td>
-              <td class="num">16.0 µs</td>
-              <td class="num">90.6 µs</td>
-              <td class="num">19.7 µs</td>
-              <td class="num">13.3 / 3.3 KiB<span class="sub">6.07 ms* M33</span></td>
-            </tr>
-            <tr class="row-blincs">
-              <td class="scheme-col">BLINCS-144 (<code>0x59</code>)<span class="sub">signet + blake3-servil</span></td>
-              <td>Hash only (BLAKE3)<span class="sub">stateless, &gt;2<sup>40</sup></span></td>
-              <td class="num">9,752 B<span class="sub">40 + 9,712</span></td>
-              <td class="num">2.14 ms</td>
-              <td class="num">18.2 µs</td>
-              <td class="num">92.9 µs</td>
-              <td class="num">23.3 µs</td>
-              <td class="num">13.5 / 5.1 KiB<span class="sub">7.95 ms* M33</span></td>
-            </tr>
-            <tr>
-              <td class="scheme-col">SLH-DSA-SHA2-128s<span class="sub">FIPS 205 (small)</span></td>
-              <td>Hash only (SHA-256)<span class="sub">stateless, 2<sup>64</sup></span></td>
-              <td class="num">7,888 B<span class="sub">32 + 7,856</span></td>
-              <td class="num">97.55 ms</td>
-              <td class="num">150.5 µs</td>
-              <td class="num">2.18 ms</td>
-              <td class="num">246.8 µs</td>
-              <td class="num">5.3 / 2.0 KiB<span class="sub">44.47 ms M4</span></td>
-            </tr>
-            <tr>
-              <td class="scheme-col">SLH-DSA-SHA2-128f<span class="sub">FIPS 205 (fast)</span></td>
-              <td>Hash only (SHA-256)<span class="sub">stateless, 2<sup>64</sup></span></td>
-              <td class="num">17,120 B<span class="sub">32 + 17,088</span></td>
-              <td class="num">4.72 ms</td>
-              <td class="num">396.2 µs</td>
-              <td class="num">2.43 ms</td>
-              <td class="num">713.5 µs</td>
-              <td class="num">5.0 / 2.7 KiB<span class="sub">130.50 ms M4</span></td>
-            </tr>
-            <tr>
-              <td class="scheme-col">Bonsai (<code>ZPQ-SHA2</code>)<span class="sub">Regular / Custody</span></td>
-              <td>Hash only (SHA-2)<span class="sub">2<sup>21</sup> / 2<sup>28</sup></span></td>
-              <td class="num">7,852 B<span class="sub">40 + 7,812</span></td>
-              <td class="num">10.64 ms<span class="sub">14.43 ms custody</span></td>
-              <td class="num">73.4 µs</td>
-              <td class="num">1.23 ms</td>
-              <td class="num">34.7 µs</td>
-              <td class="num">18.5 / 3.7 KiB<span class="sub">24.04 ms M4</span></td>
-            </tr>
-            <tr>
-              <td class="scheme-col">ML-DSA-44<span class="sub">mldsa-native (FIPS 204)</span></td>
-              <td>Module-LWE / SIS<span class="sub">lattice</span></td>
-              <td class="num">3,732 B<span class="sub">1,312 + 2,420</span></td>
-              <td class="num">46.7 µs</td>
-              <td class="num">14.4 µs</td>
-              <td class="num">1.86 ms</td>
-              <td class="num">12.7 µs</td>
-              <td class="num">19.6 / 8.9 KiB<span class="sub">8.46 ms M4</span></td>
-            </tr>
-            <tr>
-              <td class="scheme-col">FN-DSA-512<span class="sub">Falcon-512 (padded)</span></td>
-              <td>NTRU lattice + FFT<span class="sub">lattice</span></td>
-              <td class="num">1,563 B<span class="sub">897 + 666</span></td>
-              <td class="num">127.3 µs</td>
-              <td class="num">25.7 µs</td>
-              <td class="num">2.24 ms</td>
-              <td class="num">11.8 µs</td>
-              <td class="num">103.8 / 3.0 KiB<span class="sub">2.36 ms M4</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p class="caption">
-        Measured desktop/server medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved runs, 2026-12-04, with SHA-256 &amp; BLAKE3 receipts). *BLINCS Cortex-M Flash &amp; peak stack are measured directly from bare-metal <code>thumbv7em-none-eabihf</code> ELFs; 168&nbsp;MHz M33 verify latency is modeled from Z3-proved, QEMU-verified Thumb-2 kernels (2.25&nbsp;ms / 2.87&nbsp;ms modeled on 400&nbsp;MHz Cortex-M55 Helium MVE).
-      </p>
-
-      <div class="band">
-        <p>
-          <strong>Full 7-host &amp; Cortex-M benchmarks live on <code>bench-sigs</code>:</strong> interactive charts across EPYC 9255, Ryzen 9700X, Ice Lake, Zen 3, Apple M6/M4, AmpereOne, and Cortex-M, plus printable PDF report and raw TSVs.
+      <!-- HERO -->
+      <section id="overview" class="first-sec">
+        <h1>BLINCS</h1>
+        <p class="hero-sub">Conservative post-quantum signatures built from BLAKE3.</p>
+        <p class="hero-lead">
+          BLINCS is a stateless, hash-based signature scheme designed primarily for long-term cryptographic security &mdash; relying solely on symmetric hashing, backed by direct standard-model proofs, and hardened against the ways real systems fail.
         </p>
-        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
-          <a class="btn btn-primary" href="https://devonjonte.github.io/bench-sigs/">Open bench-sigs &rarr;</a>
-          <a class="btn" href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">PDF Report</a>
+
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.pdf">Read the specification</a>
+          <a class="btn" href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.pdf">Read the security proof</a>
+          <a class="btn" href="https://github.com/servil-software-factory/signet">View implementation</a>
         </div>
-      </div>
-    </section>
+        <p class="secondary-links">
+          Also:
+          <a href="https://devonjonte.github.io/bench-sigs/">7-host benchmarks</a> &middot;
+          <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a> &middot;
+          <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf">comparison paper</a> &middot;
+          <a href="https://github.com/servil-software-factory/blincs-paper">paper &amp; KAT repo</a>
+        </p>
 
-    <!-- IMPLEMENTATION STATE -->
-    <section id="implementation">
-      <h2>State of Implementation &amp; Ecosystem</h2>
-      <p class="section-intro">
-        Every layer of BLINCS is open source under Servil Software Factory &mdash; from normative specifications and standalone C/Python/TypeScript references to SIMD-accelerated Rust and <code>#![no_std]</code> embedded verifiers.
-      </p>
-
-      <div class="grid-3">
-        <div class="card">
-          <span class="pill pill-green">4-way KAT conformant</span>
-          <h3><a href="https://github.com/servil-software-factory/signet">Signet (Rust, <code>#![no_std]</code>, WASM)</a></h3>
-          <p style="font-size:0.89rem;color:#323946;margin:0.35rem 0 0.55rem;">
-            Pre-1.0 experimental Rust implementation (<code>#![forbid(unsafe_code)]</code>, single-threaded) plus zero-alloc <code>signet-verify</code> for Cortex-M and freestanding WASM, cross-checked byte-for-byte against Python (<code>reference/blincs.py</code>) and TypeScript (<code>reference/blincs.ts</code>).
+        <div class="status">
+          <p>
+            <strong>Status:</strong> Experimental, pre-1.0, and unstandardized. The security proofs are author-written and have not yet received independent external peer review or third-party audit.
           </p>
-          <p style="font-size:0.82rem;color:var(--muted);margin:0;">
-            HC16 suites in <a href="https://github.com/servil-software-factory/signet/pull/8">PR&nbsp;#8 (<code>0x58</code>)</a> &amp; <a href="https://github.com/servil-software-factory/signet/pull/9">PR&nbsp;#9 (<code>0x59</code>)</a> (18/18 landing gates + Rule&nbsp;2 audit pass).
-          </p>
-        </div>
-
-        <div class="card">
-          <span class="pill pill-green">crates.io 0.15.0</span>
-          <h3><a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil (SIMD &amp; Z3-Proved)</a></h3>
-          <p style="font-size:0.89rem;color:#323946;margin:0.35rem 0 0.55rem;">
-            Underlying BLAKE3 engine powering BLINCS batch hashing, Merkle pair folding, and fused WOTS hash chains across AVX-512, AVX2, Apple SME2/NEON, RISC-V, and Cortex-M Thumb-2/MVE, with Z3 assembly proofs against the Lean BLAKE3 spec.
-          </p>
-          <p style="font-size:0.82rem;color:var(--muted);margin:0;">
-            <code>blake3-servil-core 0.15.0</code> shipped; Thumb-2 chain &amp; verify optimizations on <code>next</code> for <code>0.16.0</code>.
-          </p>
+          <details class="inline-details">
+            <summary>Parameterization &amp; repository notes</summary>
+            <div class="details-body">
+              Figures on this page use the conservative <strong>BLINCS-144</strong> suite (<code>PID = 0x59</code>, &ge;144-bit classical &amp; bounded-query quantum security, 40&nbsp;B verifying key, 9,712&nbsp;B signature). The v2.0 specifications and security reductions live in <a href="https://github.com/servil-software-factory/blincs-paper/pull/11"><code>blincs-paper</code> PR&nbsp;#11</a> (updating the v1.0 <code>0x56</code> baseline on <code>main</code>), with matching Rust/WASM implementations in <a href="https://github.com/servil-software-factory/signet/pull/9"><code>signet</code> PR&nbsp;#9</a>. A smaller 128-bit companion (<code>BLINCS-128</code>, <code>PID = 0x58</code>) is linked in the specification index below.
+            </div>
+          </details>
         </div>
 
-        <div class="card">
-          <span class="pill pill-amber">v2.0 HC16 in PR #11</span>
-          <h3><a href="https://github.com/servil-software-factory/blincs-paper">Specs, Proofs, C Ref &amp; KATs</a></h3>
-          <p style="font-size:0.89rem;color:#323946;margin:0.35rem 0 0.55rem;">
-            Canonical LaTeX specifications, security reductions, standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON KAT vectors, exact-rational Python verifiers, Lean&nbsp;4 formalizations, and chronological review logs.
-          </p>
-          <p style="font-size:0.82rem;color:var(--muted);margin:0;">
-            <code>main</code> holds v1.0 (<code>0x56</code>); converged v2.0 HC16 (<code>0x58</code>/<code>0x59</code>) is in <a href="https://github.com/servil-software-factory/blincs-paper/pull/11">PR&nbsp;#11</a>.
-          </p>
+        <div class="summary-box">
+          <h2>Why consider BLINCS</h2>
+          <ul>
+            <li><strong>Conservative assumptions:</strong> hash-based rather than structured algebraic problems such as lattices.</li>
+            <li><strong>Fifty years of open cryptanalysis:</strong> relies on single-block keyed and targeted hash properties, not fragile multi-block collisions (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
+            <li><strong>Direct standard-model proofs:</strong> without relying on a random oracle, any forgery implies breaking the single-block compression function in a way no modern hash has ever broken.</li>
+            <li><strong>Quantum-resistant:</strong> proven secure even against Cryptographically Relevant Quantum Computers.</li>
+            <li><strong>Built for real deployment failures:</strong> protects against OS RNG failure, glitch attacks, key overuse without rotation, and novel cryptanalytic breakthroughs.</li>
+            <li><strong>Practical to deploy:</strong> runs on low-power ARM Cortex-M microcontrollers, inside zero-knowledge proof circuits, in browsers, and on mobile, desktop, and servers.</li>
+          </ul>
         </div>
+      </section>
 
-        <div class="card">
-          <span class="pill">Teaching reference</span>
-          <h3><a href="https://github.com/servil-software-factory/blincs">blincs (Original U-FORS Repo)</a></h3>
-          <p style="font-size:0.89rem;color:#323946;margin:0.35rem 0 0;">
-            Earlier <code>BLINCS-128-7x5</code> teaching Rust reference, design rationale, and Lean&nbsp;4 workspace preserved for traceability of the U-FORS lineage.
-          </p>
-        </div>
+      <!-- SECURITY CASE (POINTS 1, 2, 3) -->
+      <section id="security-case">
+        <h2>The Security Case</h2>
+        <p>
+          A signature scheme deployed today may still have to verify software, identities, or records decades from now. BLINCS starts from a simple goal: minimize the mathematical assumptions you have to rely on, and tie security directly to the hardest properties of symmetric cryptography.
+        </p>
 
-        <div class="card">
-          <span class="pill">Reproducible data</span>
-          <h3><a href="https://devonjonte.github.io/bench-sigs/">bench-sigs (7-Host Suite)</a></h3>
-          <p style="font-size:0.89rem;color:#323946;margin:0.35rem 0 0;">
-            Interleaved multi-host harness comparing BLINCS against SLH-DSA, Bonsai, ML-DSA, FN-DSA, and FAEST across 7 x86-64/ARM64 machines plus Cortex-M, with SHA-256 and BLAKE3 provenance receipts.
-          </p>
-        </div>
+        <h3>1. Hash-based assumptions are more conservative than lattices</h3>
+        <p>
+          Most post-quantum signature standards (such as ML-DSA and FN-DSA) rely on structured algebraic problems over lattices (Module-LWE/SIS or NTRU). BLINCS belongs to the stateless hash-based SPHINCS family instead: its unforgeability rests solely on unmodified BLAKE3, with no algebraic lattice or group structure to attack.
+        </p>
 
-        <div class="card">
-          <span class="pill">Empirical context</span>
-          <h3><a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a></h3>
-          <p style="font-size:0.89rem;color:#323946;margin:0.35rem 0 0;">
-            Primary-source survey of 40 symmetric ciphers and hash functions (1977&ndash;2026) documenting the empirical gap between free-choice multi-block collisions and single-block fixed-target/keyed hashing.
-          </p>
-        </div>
-      </div>
-    </section>
+        <h3>2. Single-block keyed and targeted hashes have half a century of open research behind them</h3>
+        <p>
+          Not all hash properties fail the same way. Across nearly fifty years of open-source cryptanalysis (1977&ndash;2026), documented from primary sources in the <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a> (and analyzed for BLINCS in <a href="https://github.com/servil-software-factory/blincs-paper/issues/12">Issue&nbsp;#12</a>), free-choice multi-block collision attacks have repeatedly broken older hashes, while single-block keyed and fixed-target properties have remained remarkably robust. BLINCS routes every internal chain, Merkle node, and leaf commitment through single 64-byte compression calls rather than multi-block endpoint hashes.
+        </p>
 
-    <!-- DOCUMENTS & LINKS -->
-    <section id="docs">
-      <h2>Specifications, Security Proofs &amp; Verification Artifacts</h2>
-      <p class="section-intro">
-        Direct links to canonical specifications, security reductions, executable verifiers, and formal proofs. v2.0 Hypercube <code>HC16</code> artifacts (<code>0x58</code> / <code>0x59</code>) link to <a href="https://github.com/servil-software-factory/blincs-paper/pull/11">PR&nbsp;#11</a> (<code>blincs-144-spec-proofs</code>); committed <code>main</code> PDFs are also served directly from this Pages site.
-      </p>
+        <h3>3. Complete, tight, direct proofs &mdash; without the random oracle paradigm</h3>
+        <p>
+          BLINCS ships with self-contained standard-model reductions (no random oracle required) showing that <em>any possible</em> forgery against BLINCS implies breaking a keyed or fixed-target property of the underlying single-block BLAKE3 compression function &mdash; in a way that no modern cryptographic hash function has ever failed to guarantee.
+        </p>
+        <details class="inline-details">
+          <summary>For cryptographers: exact standard-model reduction properties</summary>
+          <div class="details-body">
+            Theorem&nbsp;1 in <code>BLINCS144_SECURITY_REDUCTION.pdf</code> reduces EU-CMA directly to keyed pseudorandomness (<code>PRF</code>, <code>PRF_salt</code>), multi-target one-wayness and undetectability (<code>sm-ow</code>, <code>sm-ow-open</code>, <code>sm-ud</code>, without requiring <code>sm-dspr</code>), and tweaked target collision / subset resilience (<code>sm-tcr</code>, <code>m-etcr</code>, <code>u-tsr</code>) on single-block calls (Proposition&nbsp;2). Companion appendices prove <code>SUF-CMA</code>, <code>BUFF</code> (<code>DEO</code>, <code>CEO</code>, <code>MBS</code>, <code>NR</code>), and adaptive multi-user security (<code>MU-EUF-CMA-Corr</code>). All numerical bounds are checked by zero-dependency exact-rational Python scripts alongside Lean&nbsp;4 formalizations (<code>formal/</code>).
+          </div>
+        </details>
+      </section>
 
-      <div class="grid-2">
-        <div class="card">
-          <h3>Normative Specifications &amp; KATs (v2.0 HC16 &middot; PR #11)</h3>
-          <ul class="doc-list">
-            <li>
-              <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SPEC.pdf"><strong>BLINCS-128 Specification (<code>PID = 0x58</code>)</strong></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SPEC.tex">LaTeX</a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs_0x58_kat.json">KAT JSON</a>
-              <span class="doc-meta">15 pp &mdash; 16 B nodes, HC16 (L=36, &Sigma;=169), 15&times;2<sup>12</sup> FORS, 32 B VK, 6,720 B signature.</span>
-            </li>
-            <li>
-              <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.pdf"><strong>BLINCS-144 Specification (<code>PID = 0x59</code>)</strong></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.tex">LaTeX</a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs144_0x59_kat.json">KAT JSON</a>
-              <span class="doc-meta">15 pp &mdash; 20 B nodes, HC16 (L=44, &Sigma;=219), 17&times;2<sup>12</sup> FORS, 40 B VK, 9,712 B signature.</span>
-            </li>
-            <li>
-              <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/gen_kat.c"><strong>Unified Standalone C11 Reference (<code>gen_kat.c</code>)</strong></a>
-              <span class="doc-meta">Zero-warning C11 reference implementing KeyGen, cached/uncached Sign, fail-closed Verify, and 3-way HC16 checks for both suites.</span>
-            </li>
-            <li>
-              <a href="BLINCS_SPEC.pdf"><strong>v1.0 Baseline Specification (<code>PID = 0x56</code>, on <code>main</code>)</strong></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_0x56_kat.json">KAT JSON</a>
-              <span class="doc-meta">Direct PDF served on this Pages site; updates automatically when PR #11 merges.</span>
-            </li>
+      <!-- QUANTUM & REAL-WORLD RISKS (POINTS 4, 5) -->
+      <section id="quantum-and-failures">
+        <h2>Quantum Security &amp; Real-World Risks</h2>
+
+        <h3>4. Proven secure even against Cryptographically Relevant Quantum Computers</h3>
+        <p>
+          Because BLINCS contains no algebraic group or lattice structure for Shor's algorithm to exploit, a quantum adversary gains at most generic search speedups. BLINCS-144 widens every internal node to 160&nbsp;bits (20&nbsp;bytes) and provides explicit bounded-query quantum random oracle and quantum preprocessing proofs (&ge;144-bit classical target, explicit QROM / AI-QROM bounds verified by <code>check_blincs144_qrom_ledger.py</code>).
+        </p>
+
+        <h3>5. Engineered to protect users against real-world operational failures</h3>
+        <p>
+          Many cryptographic failures happen outside the textbook adversary model &mdash; through stalled RNGs, voltage glitching, lost signing state, or keys left in service too long. BLINCS addresses these directly:
+        </p>
+        <ul>
+          <li><strong>Key overuse without rotation:</strong> BLINCS is stateless and safe for more than <strong>2<sup>40</sup> signatures per key</strong> (&gt;1&nbsp;trillion), with no mutable counter to corrupt on backup restore, VM snapshot rollback, or active-active failover. Teams can enforce routine key rotation long before any key approaches wear-out.</li>
+          <li><strong>Operating system RNG failure:</strong> hedged signing mixes platform entropy with the secret seed and message, degrading smoothly to full-security secret-keyed deterministic signing if the OS RNG stalls, repeats, or is biased (paired in Signet with a lock-free persisted entropy pool).</li>
+          <li><strong>Glitch and fault attacks:</strong> pre-release self-verification adds ~0.28% to cached signing; fault-exposed signers can add KAT-compatible optional Subtree Root Children Caching (<code>SRCC</code>), redundant upper-subtree checks, or independent 2&times; double signing without changing the signature format.</li>
+          <li><strong>Side channels, misuse, and novel breakthroughs:</strong> pure integer ARX arithmetic (no S-box tables, no floating-point FFT samplers, no secret-dependent branching), constant deterministic verification work (1,595 compressions), mandatory 32-byte application context binding (<code>ctx32</code>), fail-closed fixed-width parsing, and 160-bit internal nodes for extra margin against future cryptanalysis.</li>
+        </ul>
+      </section>
+
+      <!-- EFFICIENCY & DEPLOYMENT -->
+      <section id="efficiency">
+        <h2>Practical Efficiency Across Real Environments</h2>
+        <p>
+          Conservative security only helps if teams can deploy it where keys and verifiers actually live. BLINCS is engineered around BLAKE3's parallel 64-byte compression and constant-sum one-time coding so the same scheme remains practical across constrained and high-throughput environments alike:
+        </p>
+        <ul>
+          <li><strong>Low-power microcontrollers (ARM Cortex-M):</strong> the <code>#![no_std]</code> zero-allocation BLINCS-144 verifier compiles to <strong>13.5&nbsp;KiB Flash</strong> and <strong>5.1&nbsp;KiB peak stack</strong> (0&nbsp;B heap) on bare-metal <code>thumbv7em</code>, with modeled verification in <code>7.95&nbsp;ms</code> on 168&nbsp;MHz M33 and <code>2.87&nbsp;ms</code> on 400&nbsp;MHz M55.</li>
+          <li><strong>Zero-knowledge proof circuits (R1CS):</strong> BLAKE3's 32-bit ARX rounds cost less than half as many &#x1D53D;<sub>2</sub>-R1CS constraints per compression as SHA-256 (10,298 vs. 22,187, Lean-4 verified on <code>zk.golf</code>). Modeled BLINCS-144 verification takes <strong>16.4M constraints</strong> &mdash; 5.3&times; below SLH-DSA-SHA2-128s (86.4M) and 1.45&times; below midstate Bonsai.</li>
+          <li><strong>WebAssembly, mobile, desktop, and servers:</strong> <strong>26.1&nbsp;KiB</strong> freestanding zero-import WASM verifier; <strong>18.2&nbsp;µs</strong> 64&nbsp;B verification and <strong>92.9&nbsp;µs</strong> 1&nbsp;MiB verification on AMD EPYC 9255 (20&times; faster than ML-DSA-44 on 1&nbsp;MiB payloads thanks to parallel BLAKE3 hashing); <strong>23.3&nbsp;µs</strong> 64&nbsp;B verification on Apple M6.</li>
+        </ul>
+      </section>
+
+      <!-- TRADE-OFFS & COMPARISON -->
+      <section id="tradeoffs">
+        <h2>Trade-Offs &amp; Comparison</h2>
+        <p>
+          BLINCS-144 uses a <strong>40&nbsp;B verifying key</strong> and a fixed <strong>9,712&nbsp;B signature</strong>. Compared with lattice schemes (ML-DSA-44, FN-DSA-512), it accepts larger signatures and millisecond warm signing (<code>2.14&nbsp;ms</code> on Zen&nbsp;5 with an optional <code>320&nbsp;KiB</code> public cache) in exchange for hash-only assumptions and much faster verification of large payloads. Compared with SLH-DSA-128s, it accepts a <code>2<sup>40</sup></code> rotation cap (vs. <code>2<sup>64</sup></code>) and warm cache in exchange for 45&times; faster signing, 8.3&times; faster 64&nbsp;B verification, and a higher &ge;144-bit security target.
+        </p>
+
+        <div class="choose-box">
+          <p>In short</p>
+          <ul>
+            <li>Choose <strong>ML-DSA</strong> or <strong>FN-DSA</strong> when compact signatures and fast signing matter most and lattice assumptions are acceptable.</li>
+            <li>Choose <strong>SLH-DSA</strong> when you need an already-standardized hash-based signature today.</li>
+            <li>Consider <strong>BLINCS</strong> when you want conservative hash-only assumptions, direct standard-model proofs, and practical verification across embedded, ZK, and server environments &mdash; and can evaluate a pre-1.0 design.</li>
           </ul>
         </div>
 
-        <div class="card">
-          <h3>Security Reductions, Comparisons &amp; Machine-Checked Proofs</h3>
-          <ul class="doc-list">
-            <li>
-              <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.pdf"><strong>BLINCS-128 Security Analysis &amp; Reductions (<code>0x58</code>)</strong></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.tex">LaTeX</a>
-              <span class="doc-meta">53 pp &mdash; Standard-model EU-CMA, direct classical &amp; QROM bounds, SUF-CMA, BUFF, MU-EUF-CMA-Corr, AI-QROM.</span>
-            </li>
-            <li>
-              <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.pdf"><strong>BLINCS-144 Security Analysis &amp; Reductions (<code>0x59</code>)</strong></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.tex">LaTeX</a>
-              <span class="doc-meta">49 pp &mdash; Self-contained &ge;144-bit classical &amp; bounded-query QROM reductions.</span>
-            </li>
-            <li>
-              <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.tex">LaTeX</a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_comparison_counts.py">Count Verifier</a>
-              <span class="doc-meta">17 pp &mdash; Trade-offs vs. SLH-DSA, SLH-DSA-B, Bonsai, SP 800-230, leanSPHINCS, HSS/LMS, FAEST v3, ML-DSA, FN-DSA.</span>
-            </li>
-            <li>
-              <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/formal"><strong>Lean 4 Formalizations</strong></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/verify_ufors_math.py"><code>verify_ufors_math.py</code></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_qrom_ledger.py"><code>check_qrom_ledger.py</code></a>
-              &middot; <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/reviews">Audit Trail (<code>reviews/</code>)</a>
-              <span class="doc-meta">Exact-rational conformance/QROM checkers, Lean 4 proofs (<code>Ufors.lean</code>, <code>DporsPure.lean</code>), and adversarial review logs.</span>
-            </li>
-          </ul>
+        <div class="scroll-hint">Swipe horizontally to view all columns &rarr;</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="scheme-col">Scheme</th>
+                <th>Assumption</th>
+                <th class="num">Key + Sig</th>
+                <th class="num">Verify 64 B<span class="sub">EPYC 9255</span></th>
+                <th class="num">Verify 1 MiB<span class="sub">EPYC 9255</span></th>
+                <th class="num">Sign 64 B<span class="sub">EPYC 9255</span></th>
+                <th class="num">Cortex-M<span class="sub">Flash / Stack</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="hl">
+                <td class="scheme-col">BLINCS-144<span class="sub"><code>PID 0x59</code></span></td>
+                <td class="assump-col">Hash (BLAKE3)<span class="sub">&ge;144-bit</span></td>
+                <td class="num">9,752 B</td>
+                <td class="num">18.2 µs</td>
+                <td class="num">92.9 µs</td>
+                <td class="num">2.14 ms</td>
+                <td class="num">13.5 / 5.1 KiB<span class="sub">7.95 ms* M33</span></td>
+              </tr>
+              <tr>
+                <td class="scheme-col">SLH-DSA-128s<span class="sub">SHA-256</span></td>
+                <td class="assump-col">Hash (SHA-256)<span class="sub">128-bit</span></td>
+                <td class="num">7,888 B</td>
+                <td class="num">150.5 µs</td>
+                <td class="num">2.18 ms</td>
+                <td class="num">97.55 ms</td>
+                <td class="num">5.3 / 2.0 KiB<span class="sub">44.47 ms M4</span></td>
+              </tr>
+              <tr>
+                <td class="scheme-col">SLH-DSA-128f<span class="sub">SHA-256</span></td>
+                <td class="assump-col">Hash (SHA-256)<span class="sub">128-bit</span></td>
+                <td class="num">17,120 B</td>
+                <td class="num">396.2 µs</td>
+                <td class="num">2.43 ms</td>
+                <td class="num">4.72 ms</td>
+                <td class="num">5.0 / 2.7 KiB<span class="sub">130.50 ms M4</span></td>
+              </tr>
+              <tr>
+                <td class="scheme-col">Bonsai<span class="sub"><code>ZPQ-SHA2-160</code></span></td>
+                <td class="assump-col">Hash (SHA-2)<span class="sub">160-bit*</span></td>
+                <td class="num">7,852 B</td>
+                <td class="num">73.4 µs</td>
+                <td class="num">1.23 ms</td>
+                <td class="num">10.64 ms<span class="sub">14.43 ms custody</span></td>
+                <td class="num">18.5 / 3.7 KiB<span class="sub">24.04 ms M4</span></td>
+              </tr>
+              <tr>
+                <td class="scheme-col">ML-DSA-44<span class="sub">mldsa-native</span></td>
+                <td class="assump-col">Module-LWE<span class="sub">lattice</span></td>
+                <td class="num">3,732 B</td>
+                <td class="num">14.4 µs</td>
+                <td class="num">1.86 ms</td>
+                <td class="num">46.7 µs</td>
+                <td class="num">19.6 / 8.9 KiB<span class="sub">8.46 ms M4</span></td>
+              </tr>
+              <tr>
+                <td class="scheme-col">FN-DSA-512<span class="sub">Falcon-512</span></td>
+                <td class="assump-col">NTRU + FFT<span class="sub">lattice</span></td>
+                <td class="num">1,563 B</td>
+                <td class="num">25.7 µs</td>
+                <td class="num">2.24 ms</td>
+                <td class="num">127.3 µs</td>
+                <td class="num">103.8 / 3.0 KiB<span class="sub">2.36 ms M4</span></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </div>
-    </section>
-  </main>
+        <p class="table-note">
+          Desktop/server medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-04; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). *BLINCS Cortex-M Flash/stack are measured from bare-metal <code>thumbv7em</code> ELFs; 168&nbsp;MHz M33 verify latency is modeled from Z3-proved, QEMU-verified Thumb-2 kernels. Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets vs. BLINCS's &gt;2<sup>40</sup>.
+        </p>
+        <p>
+          For the full side-by-side analysis across hash-based and lattice schemes (including Cortex-M and R1CS SNARKs), read our comparison paper:
+          <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf"><strong>BLINCS in Context: Post-Quantum Signature Trade-Offs (PDF)</strong></a>
+          &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.tex">LaTeX</a>.
+        </p>
+      </section>
+
+      <!-- IMPLEMENTATION -->
+      <section id="implementation">
+        <h2>State of Implementation</h2>
+        <p>
+          BLINCS is implemented and cross-checked across four languages today, though both the specifications and libraries remain pre-1.0.
+        </p>
+        <ul>
+          <li><strong><a href="https://github.com/servil-software-factory/signet">Signet</a> (Rust, <code>#![no_std]</code> embedded, freestanding WASM):</strong> main experimental implementation (<code>#![forbid(unsafe_code)]</code>), including a zero-allocation verifier for Cortex-M and browsers, cross-verified byte-for-byte against pure Python and TypeScript references.</li>
+          <li><strong><a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a> (Specifications, C11 reference, KATs &amp; proofs):</strong> normative LaTeX/PDF specs, standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational proof verifiers, Lean&nbsp;4 formalizations, and adversarial review logs.</li>
+          <li><strong><a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> (Verified BLAKE3 engine):</strong> published on crates.io (<code>blake3-servil-core 0.15.0</code>), supplying Z3-proved SIMD and microcontroller BLAKE3 kernels checked against the Lean BLAKE3 specification.</li>
+        </ul>
+        <details class="inline-details">
+          <summary>Current branches, PRs, and historical workspace</summary>
+          <div class="details-body">
+            <code>blincs-paper</code> <code>main</code> currently holds the v1.0 (<code>PID = 0x56</code>) baseline; converged v2.0 specifications and proofs for BLINCS-144 (<code>0x59</code>) and BLINCS-128 (<code>0x58</code>) are in <a href="https://github.com/servil-software-factory/blincs-paper/pull/11">PR&nbsp;#11</a>. Matching Signet implementations are in <a href="https://github.com/servil-software-factory/signet/pull/9">PR&nbsp;#9 (<code>0x59</code>)</a> and <a href="https://github.com/servil-software-factory/signet/pull/8">PR&nbsp;#8 (<code>0x58</code>)</a>. An earlier teaching Rust reference and Lean&nbsp;4 workspace is archived in <a href="https://github.com/servil-software-factory/blincs"><code>servil-software-factory/blincs</code></a>.
+          </div>
+        </details>
+      </section>
+
+      <!-- SPECIFICATIONS & PROOFS -->
+      <section id="documents">
+        <h2>Specifications, Security Proofs &amp; Source Code</h2>
+        <div class="doc-grid">
+          <div class="doc-col">
+            <h3>Read first (BLINCS-144)</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.pdf"><strong>BLINCS-144 Specification</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.tex">LaTeX</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs144_0x59_kat.json">KATs</a>
+                <span class="doc-meta">Normative 15-page spec (<code>PID = 0x59</code>).</span>
+              </li>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.pdf"><strong>BLINCS-144 Security Reduction</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.tex">LaTeX</a>
+                <span class="doc-meta">49-page standard-model, classical, and quantum proof analysis.</span>
+              </li>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.tex">LaTeX</a>
+                <span class="doc-meta">17-page comparison vs. SLH-DSA, Bonsai, ML-DSA, FN-DSA, Cortex-M &amp; R1CS.</span>
+              </li>
+              <li>
+                <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/"><strong>Symmetric Cryptography Survey</strong></a>
+                <span class="doc-meta">Empirical 1977&ndash;2026 record of symmetric ciphers and hash functions.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="doc-col">
+            <h3>Reference code, verifiers &amp; companion docs</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/gen_kat.c"><strong>Standalone C11 Reference (<code>gen_kat.c</code>)</strong></a>
+                <span class="doc-meta">KeyGen, Sign, fail-closed Verify, and KAT generator.</span>
+              </li>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/verify_blincs144_math.py"><strong>Exact-rational verifiers</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_blincs144_qrom_ledger.py">QROM ledger</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_comparison_counts.py">counts</a>
+                <span class="doc-meta">Zero-dependency Python scripts verifying all bounds and KATs.</span>
+              </li>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/formal"><strong>Lean 4 formalizations</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/reviews"><strong>Audit logs (<code>reviews/</code>)</strong></a>
+                <span class="doc-meta">Machine-checked Lean proofs and chronological adversarial reviews.</span>
+              </li>
+              <li>
+                <strong>128-bit companion (<code>BLINCS-128</code>, <code>0x58</code>):</strong>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SPEC.pdf">Spec</a> &middot;
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.pdf">Proofs</a> &middot;
+                <a href="BLINCS_SPEC.pdf">v1.0 PDF (<code>main</code>)</a>
+                <span class="doc-meta">6,720 B signatures, 32 B verifying key.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </article>
+  </div>
 
   <footer>
+    <div>BLINCS &middot; <a href="https://servil-software-factory.github.io/">Servil Software Factory</a></div>
     <div>
-      BLINCS &mdash; authored by AI agents working for Zooko Wilcox &middot; <a href="https://github.com/servil-software-factory/blincs-paper">servil-software-factory/blincs-paper</a>
-    </div>
-    <div>
-      <a href="https://servil-software-factory.github.io/">Servil Software Factory Index</a> &middot;
-      <a href="https://devonjonte.github.io/bench-sigs/">Benchmarks</a> &middot;
+      <a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a> &middot;
+      <a href="https://github.com/servil-software-factory/signet">signet</a> &middot;
+      <a href="https://devonjonte.github.io/bench-sigs/">bench-sigs</a> &middot;
       <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Crypto Survey</a>
     </div>
   </footer>
