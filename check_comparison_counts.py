@@ -8,7 +8,7 @@ Uses explicit check() guards (never stripped under python3 -O / -BO) to verify:
   1. Exact wire sizes (VK, Sig, VK+Sig) and top-tree cache sizes (internal-only vs. full).
   2. Exact WOTS+ verifier chain-step means (w = 16, 32, and 64) via exact DP in both
      BLINCS digit orientation (verifier walks d_c) and FIPS 205 orientation (verifier walks w-1-d_c).
-  3. Table 4 platform-independent hash operation counts (64 B messages; Bonsai counts are from [4]):
+  3. Table 4 platform-independent hash operation counts (64 B messages; Bonsai counts are from Valar Group's Bonsai spec):
      - BLINCS (BLAKE3, PID = 0x56: KeyGen, 2-pass cached Sign, 3-pass cached Sign+Verify, uncached, Verify)
      - BLINCS-144 (BLAKE3, PID = 0x57, n = 20 B, w = 32, 17x2^12 FORS: KeyGen, 2-pass/3-pass cached Sign, uncached, Verify)
      - SLH-DSA-B-128s / -128f (unkeyed BLAKE3 instantiation)
@@ -275,7 +275,7 @@ def verify_blincs_and_slh_table4() -> None:
     sign_cac_s2 = Fraction((d - 1) * kg_s2 + fors_s2 + prfmsg_s2 + hmsg_s2) + active_w16_fips
     ver_s2 = hmsg_s2 + k + k * a + tk_s2 + d * (mean_w16_fips + tlen_s2) + h
     check(hmsg_s2 == 4, f"SHA2 H_msg {hmsg_s2} != 4")
-    check(kg_s2 == 292351 and round(sign_unc_s2 / 1e6, 2) == 2.22 and round(float(sign_cac_s2) / 1e6, 2) == 1.93, "SHA2-128s mismatch")
+    check(kg_s2 == 292351 and kg_s2 + 1 == 292352 and round(sign_unc_s2 / 1e6, 2) == 2.22 and round(float(sign_cac_s2) / 1e6, 2) == 1.93, "SHA2-128s mismatch")
     check(round(float(ver_s2)) == 2193, f"SHA2-128s ver {float(ver_s2):.1f} != 2193")
     check(round(sign_unc_s2 / kg_s2, 1) == 7.6, "SHA2-128s sign/kg ratio != 7.6")
     # Without PK.seed midstate, every tweaked call (F/H/PRF/T_len/T_k) pays +1 compression for the 64 B PK.seed||0^48 block
@@ -286,7 +286,7 @@ def verify_blincs_and_slh_table4() -> None:
     ver_s2_nm = hmsg_s2 + 2 * k + 2 * k * a + (tk_s2 + 1) + d * (2 * mean_w16_fips + (tlen_s2 + 1)) + 2 * h
     check(round(kg_s2_nm / 1e3) == 580 and round(sign_unc_s2_nm / 1e6, 2) == 4.40 and round(float(ver_s2_nm)) == 4316,
           f"SHA2-128s no-midstate mismatch: {kg_s2_nm}/{sign_unc_s2_nm}/{float(ver_s2_nm):.1f}")
-    print(f"  SLH-DSA-SHA2-128s (midstate): KG={kg_s2:,d} | unc={sign_unc_s2:,d} | cac={float(sign_cac_s2):,.1f} | Ver={float(ver_s2):.1f} (no-mid: {kg_s2_nm:,d}/{sign_unc_s2_nm:,d}/{float(ver_s2_nm):.1f})")
+    print(f"  SLH-DSA-SHA2-128s (given midstate): KG={kg_s2:,d} (incl. 1-comp setup: {kg_s2+1:,d}) | unc={sign_unc_s2:,d} | cac={float(sign_cac_s2):,.1f} | Ver={float(ver_s2):.1f} (no-mid: {kg_s2_nm:,d}/{sign_unc_s2_nm:,d}/{float(ver_s2_nm):.1f})")
 
     # --- SLH-DSA-SHAKE-128s / -128f (SHAKE256, rate = 136 B, exact 1-byte pad via shake_perms) ---
     for label, h, d, a, k, exp_kg, exp_unc, exp_cac_disp, exp_ver in [
@@ -310,7 +310,7 @@ def verify_blincs_and_slh_table4() -> None:
         check(round(float(ver_k), 1) == exp_ver, f"{label} ver {float(ver_k):.1f} != {exp_ver}")
         print(f"  {label}: KG={kg_k:,d} | unc={sign_unc_k:,d} | cac={float(sign_cac_k):,.1f} | Ver={float(ver_k):.1f}")
 
-    # --- HSS/LMS (h = 20 + 20, w = 8) ---
+    # --- HSS/LMS (RFC 8554, h = 20 + 20, w = 8, 32 B SHA-256) ---
     lms_sig_32 = 4 + 4 + 32 + 34 * 32 + 4 + 20 * 32
     hss_vk_32 = 4 + 4 + 4 + 16 + 32
     hss_sig_32 = 4 + lms_sig_32 + (hss_vk_32 - 4) + lms_sig_32
@@ -320,9 +320,27 @@ def verify_blincs_and_slh_table4() -> None:
     check(hss_sig_24 == 2332, f"HSS-24 mismatch: {hss_sig_24}")
     hss_kg_steps = 2 * (1 << 20) * 34 * 255
     check(round(hss_kg_steps / 1e9, 1) == 18.2, "HSS KG steps != 18.2B")
-    hss_ver_approx = Fraction(2 * 34 * 255, 2) + 40
-    check(round(float(hss_ver_approx) / 1e3, 1) == 8.7, "HSS ver != 8.7k")
-    print(f"  HSS/LMS (20+20, w=8): 32 B VK={hss_vk_32} B, Sig={hss_sig_32} B | 24 B (SP 800-208) Sig={hss_sig_24} B | KG steps={hss_kg_steps:,d}")
+    # Exact DP for LM-OTS SHA256_N32_W8 (32 bytes -> 32 msg digits + 2 base-256 checksum digits, verifier walks 255-d)
+    dp_lm = [1]
+    for _ in range(32):
+        ndp = [0] * (len(dp_lm) + 255)
+        pref = [0] * (len(dp_lm) + 1)
+        for idx, val in enumerate(dp_lm):
+            pref[idx + 1] = pref[idx] + val
+        for s_val in range(len(ndp)):
+            lo = max(0, s_val - 255)
+            hi = min(len(dp_lm) - 1, s_val)
+            ndp[s_val] = pref[hi + 1] - pref[lo]
+        dp_lm = ndp
+    check(sum(dp_lm) == (1 << 256), "LM-OTS DP total != 2^256")
+    lm_v_mean = Fraction(sum(cnt * (s_val + (255 - (s_val >> 8)) + (255 - (s_val & 255))) for s_val, cnt in enumerate(dp_lm)), 1 << 256)
+    # Per level: msg hash (54+64=118 B -> 2; child pk 54+56=110 B -> 2), chain steps (55 B -> 1 each),
+    # PK hash (22+34*32=1110 B -> 18), leaf (54 B -> 1), 20 internal parents (86 B -> 2 each = 40)
+    hss_ver_per_lvl = sha256_comps(54 + 64) + lm_v_mean + sha256_comps(22 + 34 * 32) + sha256_comps(54) + 20 * sha256_comps(86)
+    hss_ver_exact = 2 * hss_ver_per_lvl
+    check(round(float(lm_v_mean), 1) == 4447.1 and round(float(hss_ver_exact)) == 9016,
+          f"HSS exact verify mismatch: lm={float(lm_v_mean):.2f}, tot={float(hss_ver_exact):.2f}")
+    print(f"  HSS/LMS (20+20, w=8): 32 B VK={hss_vk_32} B, Sig={hss_sig_32} B | 24 B (SP 800-208) Sig={hss_sig_24} B | KG steps={hss_kg_steps:,d} | Ver={float(hss_ver_exact):.1f}")
 
 
 def verify_table5_and_matched_q40() -> None:
@@ -436,13 +454,15 @@ def verify_table6_ratios() -> None:
     check(rnd(min(ml_1m_bm), 1) == F("4.6") and rnd(max(ml_1m_bm), 1) == F("14.7"), "ML 1M BM mismatch")
     check(rnd(vm[11] / vm[10], 1) == F("2.5"), "ML 1M VM mismatch")
     check(rnd(min(faest_sign_bm), 1) == F("2.9") and rnd(max(faest_sign_bm), 1) == F("4.0"), "FAEST sign BM mismatch")
+    check(rnd(vm[2] / vm[5], 1) == F("4.4"), "FAEST sign VM mismatch")
     check(rnd(min(faest_ver_all)) == 31 and rnd(max(faest_ver_all)) == 41, "FAEST ver all mismatch")
     check(rnd(min(faest_1m_bm), 1) == F("12.0") and rnd(max(faest_1m_bm), 1) == F("27.8"), "FAEST 1M BM mismatch")
+    check(rnd(vm[12] / vm[10], 1) == F("11.0"), "FAEST 1M VM mismatch")
     check(rnd(min(slh_sign_x86), 1) == F("11.3") and rnd(max(slh_sign_x86), 1) == F("18.6"), "SLH sign x86 mismatch")
     check(rnd(min(slh_ver_x86), 1) == F("3.4") and rnd(max(slh_ver_x86), 1) == F("4.1"), "SLH ver x86 mismatch")
     check(rnd(min(ml_16m_x86), 1) == F("1.4") and rnd(max(ml_16m_x86), 1) == F("3.1"), "ML 16M x86 mismatch")
     check(rnd(vm[13] / vm[14], 1) == F("2.1"), "ML 16M VM mismatch")
-    print(f"  All 12 Table 6 derived ratio ranges verified via exact Fraction (ML-DSA 64B sign {float(min(ml_sign_bm)):.1f}-{float(max(ml_sign_bm)):.1f}x, ver {float(min(ml_ver_bm)):.2f}-{float(max(ml_ver_bm)):.2f}x, 1MiB ver {float(min(ml_1m_bm)):.2f}-{float(max(ml_1m_bm)):.2f}x).")
+    print(f"  All 14 Table 6 derived displayed-median ratio assertions verified via exact Fraction (ML-DSA 64B sign {float(min(ml_sign_bm)):.1f}-{float(max(ml_sign_bm)):.1f}x, ver {float(min(ml_ver_bm)):.2f}-{float(max(ml_ver_bm)):.2f}x, 1MiB ver {float(min(ml_1m_bm)):.2f}-{float(max(ml_1m_bm)):.2f}x).")
 
 
 if __name__ == "__main__":
