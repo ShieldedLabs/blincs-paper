@@ -14,9 +14,9 @@ Explicitly separates five categories of verified quantities:
      floors (-log2 B_{1,2^-42}, etc.) with zero floating-point reliance.
   4. NUMERICAL APPROXIMATIONS & MONTE CARLO ESTIMATES: Poisson average-slot FORS
      trial floors and exact-image 5,000-pair Monte Carlo post-reuse WOTS security
-     (validated against brute-force enumeration on small truncated instances).
-  5. PROJECTION MODELS: Cortex-M33 instruction/cycle models and desktop 0x58/0x59
-     compression-ratio scaling from recorded 2026-12-04 bench-sigs 0x56/0x57 medians.
+     (HC image counter validated against brute-force on small truncated instances).
+  5. BENCHMARK & MCU MODELS: Cortex-M33 instruction/cycle models, Bonsai serial
+     SHA-2 verify model, and Table 7A/7B measured 0x58/0x59 ratio checks.
 """
 
 import math
@@ -601,10 +601,11 @@ def main():
     report_mc("WOTS+CS 2x64b (36)", ps_cs, 25.24, tol=0.05)
 
     print("\n" + "=" * 78)
-    print("5. CORTEX-M33, SRCC & DESKTOP PROJECTION MODELS")
+    print("5. CORTEX-M33, SRCC & 7-HOST MEASURED 0x58/0x59 BENCHMARK CHECKS")
     print("=" * 78)
     l3_58, l3_59 = 128 * wots58_leaf + 127, 128 * wots59_leaf + 127
     assert (l3_58, l3_59, 64 * wots58_leaf + 63, 64 * wots59_leaf + 63) == (76031, 92927, 38015, 46463)
+    assert round(l3_58 / sign58_2p * 100, 1) == 16.6 and round(l3_59 / sign59_2p * 100, 1) == 17.0
     assert ((1 << 14) * 3 * 16, (1 << 14) * 3 * 20) == (768 * 1024, 960 * 1024)
     assert (bon_v256_mid * 1150 + bon_v512_mid * 3600 + 30000) == 1426350
     assert (bon_v256_raw * 1150 + bon_v512_raw * 3600 + 30000) == 2704200
@@ -625,60 +626,69 @@ def main():
     assert abs(kg58_m33_s - 94.6) < 0.1 and abs(unc58_m33_s - 99.05) < 0.05
     assert abs(sb_ver_m33_ms - 23.4) < 0.2 and abs(sb_sign_m33_s - 19.3) < 0.1
 
-    # Desktop compression-ratio projections from Table 7A recorded 0x56/0x57 medians (all 12 Panel C cells)
-    r58_kg, r58_s, r58_v = kg58 / 25362431.0, sign58_3p / 952377.0, ver58 / 3897.5
-    r59_kg, r59_s, r59_v = kg59 / 18104319.0, sign59_3p / 744544.0, ver59 / 3082.6
-    v58_9700, v58_m6 = 27.8 * r58_v + 2.5, 48.1 * r58_v + 2.5
-    v59_9700, v59_m6 = 21.7 * r59_v + 3.5, 40.2 * r59_v + 3.5
-    assert abs(68.5 * r58_kg - 26.3) < 0.2 and abs(161 * r58_kg - 61.8) < 0.2
-    assert abs(2.77 * r58_s - 1.34) < 0.02 and abs(6.66 * r58_s - 3.22) < 0.02
-    assert abs(v58_9700 - 11.6) < 0.1 and abs(v58_m6 - 18.2) < 0.1
-    assert abs((88.3 - 27.8 + v58_9700) - 72.1) < 0.2 and abs((183.5 - 48.1 + v58_m6) - 153.6) < 0.5
-    assert abs(50.8 * r59_kg - 33.4) < 0.2 and abs(123 * r59_kg - 80.8) < 0.2
-    assert abs(2.35 * r59_s - 1.73) < 0.02 and abs(6.04 * r59_s - 4.45) < 0.02
-    assert abs(v59_9700 - 14.7) < 0.1 and abs(v59_m6 - 24.3) < 0.1
-    assert abs((81.0 - 21.7 + v59_9700) - 74.0) < 0.2 and abs((176.1 - 40.2 + v59_m6) - 160.2) < 0.3
+    # Bonsai serial SHA-2 desktop Verify model (bench-hashes d4c88a44, 9700X / M6)
     bon_9700 = (441 * 26.1 + 247 * 95.0) * 1.3 / 1000.0
     bon_m6 = (441 * 17.7 + 247 * 61.4) * 1.3 / 1000.0
     assert abs(bon_9700 - 45.5) < 0.1 and abs(bon_m6 - 29.9) < 0.1
     assert abs((bon_9700 + 780.0) - 825.5) < 0.6 and abs((bon_m6 + 503.0) - 532.9) < 0.5
-    assert abs(2.5 / v58_m6 - 0.137) < 0.002 and abs(3.5 / v59_9700 - 0.238) < 0.002
 
     # Guessing losses e*(k*q_s + 1) for reducing sm-ow-open back to non-adaptive sm-ow
     assert abs(math.log2(math.e * (15 * (1 << 40) + 1)) - 45.35) < 0.01
     assert abs(math.log2(math.e * (14 * (1 << 64) + 1)) - 69.25) < 0.01
 
-    # Check reported Table 7A/7B measured ranges (7 hosts)
-    # Tuples: (b56_s_ms, b57_s_ms, mldsa_s_us, faest_s_ms, b56_v_us, b57_v_us, mldsa_v_us, faest_v_us,
-    #          b57_1m_us, mldsa_1m_us, faest_1m_us, b57_16m_ms, mldsa_16m_ms)
+    # Check reported Table 7A/7B measured 0x58 & 0x59 ranges using unrounded raw TSV medians
+    # from devonjonte/bench-sigs@0833582b (results/2026-12-04-blincs-pid58-pid59/raw/*.tsv, n=32)
+    # Tuples: (b58_s_ms, b59_s_ms, slh_s_ms, mldsa_s_us, faest_s_ms,
+    #          b58_v_us, b59_v_us, slh_v_us, mldsa_v_us, faest_v_us,
+    #          b58_1m_us, b59_1m_us, mldsa_1m_us, faest_1m_us,
+    #          b58_16m_ms, b59_16m_ms, mldsa_16m_ms)
     hosts_bm = [
-        (2.77, 2.35, 37.0, 1.34, 27.8, 21.7, 11.1, 1120,  81.0, 1360, 2560,  5.21, 21.6),
-        (3.47, 2.93, 46.7, 1.68, 35.3, 27.4, 13.9, 1410, 102.0, 1710, 3230,  6.47, 27.3),
-        (12.0, 10.1, 116., 4.50, 79.3, 59.6, 33.0, 3720, 317.0, 3750, 7300, 22.50, 59.6),
-        (12.1, 10.1, 64.2, 3.04, 57.5, 48.7, 19.1, 2440, 258.0, 1980, 4410, 19.90, 31.5),
-        (6.66, 6.04, 29.3, 1.82, 48.1, 40.2,  9.2, 1490, 176.0,  847, 2210, 12.80, 13.4),
-        (7.57, 6.84, 32.9, 2.20, 53.3, 44.8, 10.5, 1810, 197.0,  965, 2630, 15.00, 15.3),
+        (1.3442, 1.7287,  77.126,  37.027, 1.3371, 13.810, 15.711, 118.45, 11.060, 1122.30,  73.98,  76.45, 1360.92, 2558.56,  4.272,  4.662, 21.640),  # 9700X
+        (1.6815, 2.1625,  97.551,  46.657, 1.6827, 17.481, 19.846, 150.48, 13.945, 1413.40,  92.45,  94.74, 1714.44, 3225.50,  5.310,  5.807, 27.257),  # 9255
+        (5.8340, 7.5001, 219.052, 115.754, 4.4993, 38.553, 46.707, 372.76, 33.038, 3719.85, 297.21, 305.16, 3752.45, 7301.29, 18.552, 20.251, 59.630),  # 6330
+        (5.8524, 7.1799, 136.695,  64.194, 3.0398, 26.339, 33.310, 207.65, 19.060, 2439.90, 236.51, 242.83, 1981.53, 4408.37, 16.134, 17.409, 31.452),  # 7443
+        (3.4682, 4.9422, 246.354,  29.286, 1.8173, 19.824, 23.387, 246.81,  9.218, 1491.25, 156.50, 159.90,  846.45, 2206.38, 10.177, 11.647, 13.426),  # M6
+        (3.9960, 5.6560, 282.497,  32.905, 2.2037, 22.331, 26.441, 280.94, 10.450, 1810.08, 177.26, 180.44,  965.17, 2626.38, 12.066, 13.736, 15.320),  # M4
     ]
-    vm = (31.9, 26.1, 93.1, 7.24, 147.0, 121.0, 28.4, 5600, 803.0, 2060, 9130, 63.6, 32.9)
+    vm = (15.7739, 19.3942, 590.090, 93.104, 7.2383, 59.266, 71.190, 585.99, 28.360, 5599.27, 735.16, 742.93, 2061.53, 9133.95, 53.101, 57.067, 32.901)  # VM
     all_h = hosts_bm + [vm]
-    s56_ml = [h[0] * 1000 / h[2] for h in hosts_bm]
-    assert round(min(s56_ml)) == 74 and round(max(s56_ml)) == 230 and round(vm[0] * 1000 / vm[2]) == 343
-    v56_ml = [h[4] / h[6] for h in all_h]
-    v57_ml = [h[5] / h[6] for h in all_h]
-    assert round(min(v57_ml), 1) == 1.8 and round(min(v56_ml), 1) == 2.4 and round(max(v56_ml), 1) == 5.2
-    s56_fa = [h[0] / h[3] for h in all_h]
-    s57_fa = [h[1] / h[3] for h in all_h]
-    assert round(min(s57_fa), 1) == 1.7 and round(max(s57_fa), 1) == 3.6
-    assert round(min(s56_fa), 1) == 2.1 and round(max(s56_fa), 1) == 4.4
-    fa_v = [h[7] / h[4] for h in all_h] + [h[7] / h[5] for h in all_h]
-    assert round(min(fa_v)) == 31 and round(max(fa_v)) == 62
-    m1_ml = [h[9] / h[8] for h in all_h]
-    m1_fa = [h[10] / h[8] for h in all_h]
-    assert round(min(m1_ml), 1) == 2.6 and round(max(m1_ml), 1) == 16.8
-    assert round(min(m1_fa), 1) == 11.4 and round(max(m1_fa), 1) == 31.7
-    assert round(vm[11] / vm[12], 1) == 1.9
-    # Apple M4/M6 16 MiB Sign margins (2-5%): M4 15.0 vs 15.3 (2.0%), M6 12.8 vs 13.4 (4.5%)
-    assert abs((15.3 - 15.0) / 15.3 - 0.020) < 0.002 and abs((13.4 - 12.8) / 13.4 - 0.045) < 0.002
+    x86_h = hosts_bm[:4]
+
+    s58_ml = [h[0] * 1000 / h[3] for h in hosts_bm]
+    s59_ml = [h[1] * 1000 / h[3] for h in hosts_bm]
+    assert round(min(s58_ml)) == 36 and round(max(s58_ml)) == 121 and round(vm[0] * 1000 / vm[3]) == 169
+    assert round(min(s59_ml)) == 46 and round(max(s59_ml)) == 172 and round(vm[1] * 1000 / vm[3]) == 208
+    s58_fa = [h[0] / h[4] for h in all_h]
+    s59_fa = [h[1] / h[4] for h in all_h]
+    assert round(min(s58_fa), 2) == 1.00 and round(max(s58_fa), 2) == 2.18
+    assert round(min(s59_fa), 2) == 1.29 and round(max(s59_fa), 2) == 2.72
+    slh_s58 = [h[2] / h[0] for h in all_h]
+    assert round(min(slh_s58)) == 23 and round(max(slh_s58)) == 71
+
+    v58_ml_x86 = [h[5] / h[8] for h in x86_h]
+    v58_ml = [h[5] / h[8] for h in all_h]
+    v59_ml = [h[6] / h[8] for h in all_h]
+    assert round(min(v58_ml_x86), 2) == 1.17 and round(max(v58_ml_x86), 2) == 1.38
+    assert round(min(v58_ml), 2) == 1.17 and round(max(v58_ml), 2) == 2.15
+    assert round(min(v59_ml), 2) == 1.41 and round(max(v59_ml), 2) == 2.54
+    slh_v58 = [h[7] / h[5] for h in all_h]
+    assert round(min(slh_v58), 1) == 7.9 and round(max(slh_v58), 1) == 12.6
+    fa_v58 = [h[9] / h[5] for h in all_h]
+    fa_v59 = [h[9] / h[6] for h in all_h]
+    assert round(min(fa_v58)) == 75 and round(max(fa_v58)) == 96
+    assert round(min(fa_v59)) == 64 and round(max(fa_v59)) == 80
+
+    m1_ml = [h[12] / h[10] for h in all_h]
+    m1_fa = [h[13] / h[10] for h in all_h]
+    assert round(min(m1_ml), 1) == 2.8 and round(max(m1_ml), 1) == 18.5
+    assert round(min(m1_fa), 1) == 12.4 and round(max(m1_fa), 1) == 34.9
+    m16_58 = [h[16] / h[14] for h in hosts_bm]
+    m16_59 = [h[16] / h[15] for h in hosts_bm]
+    assert round(min(m16_58), 2) == 1.27 and round(max(m16_58), 2) == 5.13
+    assert round(min(m16_59), 2) == 1.12 and round(max(m16_59), 2) == 4.69
+    assert round(vm[14] / vm[16], 2) == 1.61
+    # 1 MiB Verify vs modeled Bonsai (825.5 / 73.98 = 11.16x -> 11.2x on 9700X; 532.9 / 156.50 = 3.41x -> 3.4x on M6)
+    assert round((bon_9700 + 780.0) / 73.98, 1) == 11.2 and round((bon_m6 + 503.0) / 156.50, 1) == 3.4
 
     print("ALL ASSERTIONS IN check_comparison_counts.py EXECUTED (NO -O) AND PASSED.")
 

@@ -59,7 +59,7 @@
 \fancyhf{}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulecol}\leaders\hrule height \headrulewidth\hfill}}
-\lhead{\footnotesize\sffamily\color{muted}BLINCS v2.0 Comparison}
+\lhead{\footnotesize\sffamily\color{muted}BLINCS Comparison}
 \rhead{\footnotesize\sffamily\color{muted}\nouppercase{\leftmark}}
 \cfoot{\footnotesize\sffamily\color{muted}\thepage}
 
@@ -79,7 +79,7 @@
 {\LARGE\sffamily\bfseries\color{ink} BLINCS in Context: Post-Quantum Signature Trade-Offs}\\[4pt]
 {\small\sffamily\color{muted} Comparing BLINCS (\tg{PID = 0x58}) and BLINCS-144 (\tg{PID = 0x59}) against SLH-DSA, SP~800-230, Bonsai, HSS/LMS, FAEST~v3, ML-DSA-44, and FN-DSA-512}\\[5pt]
 {\footnotesize\sffamily\color{muted}
-Servil Software Factory \;\textbar\; Version~2.0 (superseding v1.0 \tg{0x56}/\tg{0x57}), December~2026 \;\textbar\;
+Servil Software Factory \;\textbar\; December~2026 \;\textbar\;
 Companion to \tg{BLINCS\_SPEC.pdf}, \tg{BLINCS144\_SPEC.pdf}, \& security analyses~\cite{blincs_spec,blincs_sec,blincs144_spec,blincs144_sec}}
 \vspace{6pt}
 {\color{rulecol}\hrule height 0.7pt}
@@ -91,12 +91,12 @@ Companion to \tg{BLINCS\_SPEC.pdf}, \tg{BLINCS144\_SPEC.pdf}, \& security analys
 \small\textbf{\sffamily\color{accent}Executive Summary.}
 \begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
   \item \textbf{Status and security model.} BLINCS (\tg{0x58}, 128-bit) and BLINCS-144 (\tg{0x59}, $\ge$144-bit target) are stateless hash-based signatures on 7-round BLAKE3 capped at $q_s \le 2^{40}$ signatures per key. Neither is standardized or independently peer-reviewed (nor are the author-derived competitor reductions in Appendix~\ref{app:proofs}); BLINCS-144 further assumes 7-round BLAKE3 strength beyond its 128-bit design claim.
-  \item \textbf{Versus stateless hash-based baselines (SLH-DSA, SP~800-230, Bonsai).} Against standardized \mbox{SLH-DSA-128s} ($2^{64}$ cap, 7,856\,B), BLINCS (\tg{0x58}) gives 6,720\,B signatures ($-14.5\%$), $1.90\times$ fewer 64\,B verification compressions (1,276 exact vs.\ 2,423 uniform-digit mean in same-hash \mbox{SLH-DSA-B-128s}), and $4.33\times$ fewer warm-cache signing compressions (458.7k vs.\ 1.99M). The costs are $33.2\times$ heavier KeyGen (9.73M), $4.47\times$ heavier cold uncached signing, a 256\,KiB non-secret cache, and a $2^{40}$ cap. At a matched $2^{40}$ cap and $[7^4,14]$ geometry (reusing BLINCS's FORS parameters, not ITSR-size-optimized), plain checksum \mbox{SLH-DSA-B} is 112\,B \emph{smaller} (6,608\,B), while BLINCS's full construction cuts warm signing by 15\% (a 92.1k FORS saving---two-thirds from 1-compression binary FORS parent hashing and one-third from paired leaf derivation \tg{PRF\_PAIR}---partially offset by 12.0k extra non-FORS calls) and cuts 64\,B verification by 31\% mean ($-58\%$ provisioned pool). Lower-cap profiles shrink signatures further (SP~800-230: 3,856\,B at $2^{24}$); BLINCS-144 (\tg{0x59}) grows signatures to 9,712\,B for 20\,B nodes and a stronger bounded-query QROM margin.
-  \item \textbf{Versus lattices and FAEST~v3.} Compared to ML-DSA-44 (2,420\,B), FN-DSA-512 (666\,B), and FAEST-EM-128s (3,466\,B), BLINCS (\tg{0x58}) carries $2.8\times$--$10\times$ larger signatures than lattices, orders-of-magnitude heavier KeyGen (projected \tg{0x58} 26--62\,ms vs.\ measured 9.9--10.3\,\textmu s faster-stack ML-DSA-44 on Ryzen~9700X / M6), much slower 64\,B signing (measured v1.0 \tg{0x56}: 74--230$\times$ slower than ML-DSA-44 bare-metal, 343$\times$ on ARM VM; projected v2.0 \tg{0x58}: $\approx 36\times$ / $\approx 110\times$ slower on Ryzen~9700X / M6; modeled M33: 4.46\,s vs.\ 41\,ms), and 1.8--5.2$\times$ slower measured 64\,B verify (\tg{0x57}/\tg{0x56}; 2.4--5.2$\times$ for \tg{0x56} alone; projected \tg{0x58} proximity to ML-DSA depends on an unmeasured peel allowance), in exchange for hash-only hardness, fast pure-mode large-payload verification, and 31--62$\times$ faster measured 64\,B verification than FAEST.
-  \item \textbf{Constrained verifiers (Cortex-M33 and R1CS SNARKs).} An exact hash-call count for fixed 64\,B messages (1,276 BLAKE3 compressions; data-dependent decode peel) avoids checksum worst-case hash inflation, giving a modeled $\approx 15.6$\,ms Cortex-M33 verify ($\approx 3.8$\,KiB SRAM, vs.\ $\approx 94.6$\,s on-device cache build / $\approx 99.05$\,s uncached sign) and the lowest modeled hash-core $\mathbb{F}_2$-R1CS count among the parameter sets costed in Table~\ref{tab:snark} ($\approx 13.1\text{M}$).
+  \item \textbf{Versus stateless hash-based baselines (SLH-DSA, SP~800-230, Bonsai).} Against standardized \mbox{SLH-DSA-128s} ($2^{64}$ cap, 7,856\,B), BLINCS (\tg{0x58}) gives 6,720\,B signatures ($-14.5\%$). Against same-hash \mbox{SLH-DSA-B-128s}, it uses $1.90\times$ fewer 64\,B verification compressions (1,276 exact vs.\ 2,423 uniform-digit mean) and $4.33\times$ fewer warm-cache signing compressions (458.7k vs.\ 1.99M), at the cost of $33.2\times$ heavier KeyGen (9.73M), $4.47\times$ heavier cold uncached signing, a 256\,KiB non-secret cache, and a $2^{40}$ cap. At a matched $2^{40}$ cap and $[7^4,14]$ geometry (reusing BLINCS's FORS parameters, not ITSR-size-optimized), plain checksum \mbox{SLH-DSA-B} is 112\,B \emph{smaller} (6,608\,B), while BLINCS's full construction cuts warm signing by 15\% (a 92.1k FORS saving---two-thirds from 1-compression binary FORS parent hashing and one-third from paired leaf derivation \tg{PRF\_PAIR}---partially offset by 12.0k extra non-FORS calls) and cuts 64\,B verification by 31\% mean ($-58\%$ provisioned pool). Lower-cap profiles shrink signatures further (SP~800-230: 3,856\,B at $2^{24}$); BLINCS-144 (\tg{0x59}) grows signatures to 9,712\,B for 20\,B nodes and a stronger bounded-query QROM margin.
+  \item \textbf{Versus lattices and FAEST~v3.} Compared to ML-DSA-44 (2,420\,B), FN-DSA-512 (666\,B), and FAEST-EM-128s (3,466\,B), BLINCS (\tg{0x58}) carries $2.8\times$--$10\times$ larger signatures than lattices, much heavier KeyGen (27.3--121\,ms vs.\ 9.9--29.7\,\textmu s ML-DSA-44 bare-metal), slower 64\,B signing (36--121$\times$ slower than ML-DSA-44 bare-metal, 169$\times$ on ARM VM; modeled M33: 4.46\,s vs.\ 41\,ms; tying FAEST on Zen~5 at 1.34--1.68\,ms), and 1.17--2.15$\times$ slower 64\,B verification than ML-DSA-44 (1.17--1.38$\times$ on x86-64: 13.8 vs.\ 11.1\,\textmu s on Ryzen~9700X), in exchange for hash-only hardness, 75--96$\times$ faster 64\,B verification than FAEST, 2.8--18.5$\times$ faster 1\,MiB pure-mode verification than ML-DSA-44, and 1.27--5.13$\times$ faster 16\,MiB signing than ML-DSA-44 across all six bare-metal CPUs (1.61$\times$ slower on the ARM VM).
+  \item \textbf{Constrained verifiers (Cortex-M33 and R1CS SNARKs).} An exact hash-call count for fixed 64\,B messages (1,276 BLAKE3 compressions; data-dependent decode peel) avoids checksum worst-case hash inflation, giving a modeled $\approx 15.6$\,ms Cortex-M33 verify ($\approx 3.8$\,KiB SRAM, vs.\ $\approx 94.6$\,s on-device cache build / $\approx 99.0$\,s uncached sign) and the lowest modeled hash-core $\mathbb{F}_2$-R1CS count among the parameter sets costed in Table~\ref{tab:snark} ($\approx 13.1\text{M}$).
 \end{itemize}
 \vspace{1pt}
-{\footnotesize\color{muted}\textbf{Evidence provenance:} Formula arithmetic for wire sizes, hash counts, and modeled figures is checked in \tg{check\_comparison\_counts.py} (external TSVs, specs, and \tg{zk.golf} artifacts are cited, not ingested by the script); desktop host medians were measured on v1.0 (\tg{0x56}/\tg{0x57}) with v2.0 (\tg{0x58}/\tg{0x59}) projected by compression ratios; Cortex-M33 and R1CS figures are modeled.}
+{\footnotesize\color{muted}\textbf{Evidence provenance:} Formula arithmetic for wire sizes, hash counts, and modeled figures is checked in \tg{check\_comparison\_counts.py} (external TSVs, specs, and \tg{zk.golf} artifacts are cited, not ingested by the script); desktop host medians are measured directly on \tg{0x58} and \tg{0x59} (\tg{bench-sigs 0833582b}, comparators \tg{bec79c7c}); Cortex-M33, R1CS, and desktop Bonsai verify figures are modeled.}
 \end{minipage}}
 
 \vspace{4pt}
@@ -134,7 +134,7 @@ Companion to \tg{BLINCS\_SPEC.pdf}, \tg{BLINCS144\_SPEC.pdf}, \& security analys
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-``128-bit (AES-128)'' rows target AES-128 key-search work; ``128-bit+ (SHA-256 CR)'' targets SHA-256 collision-search work; ``bdd.-query PQ'' = bounded-query post-quantum security; ``--- / no'' indicates no analogous few-time tree cap. \textsuperscript{$\diamond$}Author-reported ideal-compression bounds for BLINCS-144~\cite{blincs144_spec,blincs144_sec} (see Section~\ref{sec:hash_margins}; optional unsalted \tg{CtxHash} has a $2^{128}$ classical collision scale). *Bonsai~\cite{bonsai2026} targets 160-bit classical preimages ($2^{21}$ Regular / $2^{28}$ Custody). \textsuperscript{\dag}Research hash-based line (WOTS+C / hypercube / PORS+FP~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}). \textsuperscript{\S}RFC~8554~\cite{mcgrew2019lms} 32\,B SHA-256 node width (SP~800-208~\cite{nist2020sp800208} 24\,B SHA-256/192 gives 2,332\,B signatures at $20{+}20, w{=}8$); node hash width alone is not a standalone whole-scheme security floor. \textsuperscript{\ddag}Padded Falcon-512~\cite{prest2020falcon}; final FIPS~206 (FN-DSA) framing may differ.
+``128-bit (AES-128)'' rows target AES-128 key-search work; ``128-bit+ (SHA-256 CR)'' targets SHA-256 collision-search work; ``bdd.-query PQ'' = bounded-query post-quantum security; ``--- / no'' indicates no analogous few-time tree cap. \textsuperscript{$\diamond$}Author-reported ideal-compression bounds for BLINCS-144~\cite{blincs144_spec,blincs144_sec} (see Section~\ref{sec:hash_margins}; optional unsalted \tg{CtxHash} has a $2^{128}$ classical collision scale). *Bonsai~\cite{bonsai2026} targets 160-bit classical EUF-CMA / preimages ($2^{21}$ Regular / $2^{28}$ Custody). \textsuperscript{\dag}Research hash-based line (WOTS+C / hypercube / PORS+FP~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}). \textsuperscript{\S}RFC~8554~\cite{mcgrew2019lms} 32\,B SHA-256 node width (SP~800-208~\cite{nist2020sp800208} 24\,B SHA-256/192 gives 2,332\,B signatures at $20{+}20, w{=}8$); node hash width alone is not a standalone whole-scheme security floor. \textsuperscript{\ddag}Padded Falcon-512~\cite{prest2020falcon}; final FIPS~206 (FN-DSA) framing may differ.
 \end{minipage}
 \end{table}
 
@@ -183,7 +183,7 @@ The competitors represent three hardness families (Table~\ref{tab:assumptions}):
   \textbf{NIST SP~800-230} Initial Public Draft (Apr.\ 2026)~\cite{nist2026sp800230}. \\
 \textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & Truncated SHA-256 + SHA-512 (20\,B nodes) &
   Targets 160-bit cl.\ EUF-CMA ($2^{21}$ Reg / $2^{28}$ Cust); no BUFF properties claimed; deterministic &
-  Experimental Zcash proposal~\cite{bonsai2026}; no external review (README: ``status: research''). \\
+  Experimental Zcash proposal~\cite{bonsai2026}; no whole-scheme proof at inspected commit \tg{1e06d5a} or external review (README: ``status: research''). \\
 \textbf{HSS/LMS} ($20{+}20$) & Full 32\,B SHA-256 (or 24\,B SHA-256/192) &
   Stateful EUF-CMA ($q \le 2^{40}$); 32\,B (256\,b cl.\ / 128\,b Grover single-target) or 24\,B (192\,b / 96\,b) nodes; not a standalone whole-scheme floor &
   \textbf{RFC~8554 / NIST SP~800-208}~\cite{mcgrew2019lms,nist2020sp800208}; mature, widely audited. \\
@@ -208,10 +208,10 @@ Most stateless hash-only contenders (all except forced-pruning PORS+FP variants)
 Four user-visible parameters separate them:
 \begin{enumerate}
   \item \textbf{Signing cap and overrun decay.}
-    SLH-DSA caps each key at $2^{64}$ signatures across $2^{63}$--$2^{66}$ slots; BLINCS and BLINCS-144 cap each key at $2^{40}$ across $2^{42}$ slots (mean load $\lambda = 1/4$); SP~800-230 targets $2^{24}$; Bonsai targets $2^{21}$ (Regular, $2^{23}$ live slots, $\lambda = 1/4$) and $2^{28}$ (Custody, $2^{32}$ slots, $\lambda = 1/16$). Because FORS load grows linearly past any stateless cap, exceeding a key's budget degrades FORS occupancy steeply: at $2\times / 4\times / 16\times$ overrun ($2^{41} / 2^{42} / 2^{44}$), BLINCS (\tg{0x58}) worst-slot Abel floor drops from $130.04$ to $125.93 / 120.91 / 107.71$\,bits (BLINCS-144 \tg{0x59}: $147.36 \to 142.69 / 137.00 / 122.07$\,bits); at $128\times$ overrun ($2^{21} \to 2^{28}$), Bonsai Regular's script-checked average-slot ROM estimate drops from $162.8$ to $94.3$\,bits (note both the different metrics and overrun ratios).
+    SLH-DSA-128s/f cap each key at $2^{64}$ signatures across $2^{63}$--$2^{66}$ slots; BLINCS and BLINCS-144 cap each key at $2^{40}$ across $2^{42}$ slots (mean load $\lambda = 1/4$); SP~800-230 targets $2^{24}$; Bonsai targets $2^{21}$ (Regular, $2^{23}$ live slots, $\lambda = 1/4$) and $2^{28}$ (Custody, $2^{32}$ slots, $\lambda = 1/16$). Because FORS load grows linearly past any stateless cap, exceeding a key's budget degrades FORS occupancy steeply: at $2\times / 4\times / 16\times$ overrun ($2^{41} / 2^{42} / 2^{44}$), BLINCS (\tg{0x58}) worst-slot Abel floor drops from $130.04$ to $125.93 / 120.91 / 107.71$\,bits (BLINCS-144 \tg{0x59}: $147.36 \to 142.69 / 137.00 / 122.07$\,bits); at $128\times$ overrun ($2^{21} \to 2^{28}$), Bonsai Regular's script-checked average-slot ROM estimate drops from $162.8$ to $94.3$\,bits (note both the different metrics and overrun ratios).
   \item \textbf{Node width and quantum query margins.}
     Any 16\,B-node scheme (BLINCS \tg{0x58}, SLH-DSA-128s/f, SP~800-230) has a $2^{128}$ single-node preimage space (idealized Grover search takes $\Theta(2^{64})$ sequential iterations; a binding quantum gate-depth cap such as NIST \tg{MAXDEPTH} $\in \{2^{40},\allowbreak 2^{64},\allowbreak 2^{96}\}$ increases total query/gate work~\cite{zalka1999grover}).
-    \textbf{BLINCS-144 (\tg{0x59})} widens nodes to 20\,B (160\,bits) and FORS to $17{\times}2^{12}$: in the v2.0 author-reported ideal-compression analysis~\cite{blincs144_sec}, the single-key worst-loaded-slot FORS bound $-\log_2 B_{1,2^{-42}} \ge 147.36$ (vs.\ $130.04$ for \tg{0x58}) dominates both the classical EUF-CMA bound ($\le 2^{-3.36}$ at $q_c{=}2^{144}$ for messages up to $c_{\max} \le 17{,}407$ compression blocks $\approx 1$\,MiB) and the sharp Quantum Random-Oracle Model (QROM) bound ($\le 2^{-17.36}$ at $Q{=}2^{64}$ quantum oracle queries with $s{=}2^{40}$ classical 64\,B signatures, $U{=}1, c_{\max}{=}1$), leaving both values unchanged to two decimals from v1.0 despite the WOTS upgrade to \tg{HC16}.
+    \textbf{BLINCS-144 (\tg{0x59})} widens nodes to 20\,B (160\,bits) and FORS to $17{\times}2^{12}$: in the author-reported ideal-compression analysis~\cite{blincs144_sec}, the single-key worst-loaded-slot FORS bound $-\log_2 B_{1,2^{-42}} \ge 147.36$ (vs.\ $130.04$ for \tg{0x58}) dominates both the classical EUF-CMA bound ($\le 2^{-3.36}$ at $q_c{=}2^{144}$ for messages up to $c_{\max} \le 17{,}407$ compression blocks $\approx 1$\,MiB) and the sharp Quantum Random-Oracle Model (QROM) bound ($\le 2^{-17.36}$ at $Q{=}2^{64}$ quantum oracle queries with $s{=}2^{40}$ classical 64\,B signatures, $U{=}1, c_{\max}{=}1$).
     Bonsai also uses 20\,B nodes on SHA-256/512 (no whole-scheme QROM bound); HSS/LMS uses 32\,B SHA-256 nodes (or optional 24\,B SHA-256/192) at the cost of mutable state.
   \item \textbf{Hash-primitive maturity.}
     SLH-DSA, SP~800-230, Bonsai, and HSS/LMS rely on 64-round SHA-256, 80-round SHA-512, or 24-round Keccak-$f[1600]$. BLINCS, BLINCS-144, and SLH-DSA-B rely on 7-round BLAKE3 (128-bit design claim; BLINCS-144 assumes 160-bit node/PRF and 256-bit message-digest strength without structural shortcuts).
@@ -223,7 +223,7 @@ Four user-visible parameters separate them:
 \label{sec:hazards}
 
 Table~\ref{tab:hazards} summarizes six operational failure modes.
-On physical fault injection, every stateless hypertree scheme shares Castelnovi--Martinelli--Prest tree-grafting faults~\cite{castelnovi2018grafting}: most transient glitches produce an invalid signature (suppressed by BLINCS's $+0.28\% / +0.29\%$ pre-release self-verify), whereas a \emph{coherent} fault that corrupts a lower subtree root before an upper WOTS key signs it still passes \tg{Verify} and leaks a second signature from that WOTS key.
+On physical fault injection, every stateless hypertree scheme shares Castelnovi--Martinelli--Prest tree-grafting faults~\cite{castelnovi2018grafting}: most transient glitches produce an invalid signature (suppressed by BLINCS's pre-release self-verify, which adds $+0.28\% / +0.29\%$ to 64\,B compression count plus one message pass on large payloads), whereas a \emph{coherent} fault that corrupts a lower subtree root before an upper WOTS key signs it still passes \tg{Verify} and leaks a second signature from that WOTS key.
 Two distinctions separate BLINCS (\tg{HC16}), SLH-DSA (\tg{WOTS+}), and Bonsai (\tg{WOTS+C}):
 (1)~Bonsai's counter-grinding \tg{WOTS+C} adds a second silent trigger (skipping the first qualifying counter $c_0$ for a later counter $c_1$ verifies cleanly while leaking a second digit set, motivating Bonsai's recommended $2\times$ double signing~\cite{bonsai2026}), whereas \tg{HC16} carries no counter field and eliminates counter-skip faults by construction.
 (2)~If a 2-signature WOTS reuse occurs on two independent uniform targets, exact-image 5,000-pair Monte Carlo evaluation of Li et al.'s single-trial random-target success exponent $-\log_2 \widehat{\mathbb{E}[P_s]}$~\cite{li2025srcc} (\tg{check\_comparison\_counts.py}) gives $35.8$\,bits (1-SE $[35.7, 35.9]$; \tg{0x58}, $L{=}36$) and $42.8$\,bits (1-SE $[42.5, 43.1]$; \tg{0x59}, $L{=}44$) for \tg{HC16}, versus $18.4$\,bits (1-SE $[18.3, 18.5]$) for classic 128-bit \tg{WOTS+} and $25.2$\,bits (1-SE $[25.1, 25.4]$, compared with $24.9$\,bits in~\cite{li2025srcc}) for segmented \tg{WOTS+CS}. Because $1/\mathbb{E}[P_s]$ does not equal conditional expected search work $\mathbb{E}[1/P_s]$ and physical faults need not yield uniform target pairs, these exponents are comparative sampling diagnostics rather than certified work factors (Bonsai separately reports an estimated $\approx 2^{62}$ post-reuse work figure for its $w{=}8, L{=}53$ \tg{WOTS+C}~\cite{bonsai2026}; preventing key reuse remains essential regardless of encoding).
@@ -290,7 +290,7 @@ Fault-exposed BLINCS signers therefore rely on grafting prevention: BLINCS's hei
 
 Table~\ref{tab:intrinsic} compares exact 64\,B hash operation counts within each primitive family (checked in \tg{check\_comparison\_\allowbreak counts.py}).
 Within BLAKE3, \textbf{BLINCS (\tg{0x58})} needs $1.90\times$ fewer verification compressions (1,276 exact vs.\ 2,422.9 mean) and $4.33\times$ fewer warm-cache signing compressions (458.7k on a 256\,KiB internal-node cache vs.\ 1.99M for \mbox{SLH-DSA-B-128s} even with a 16\,KiB full top-tree cache) at $-14.5\%$ smaller signatures (6,720 vs.\ 7,856\,B).
-Even 160-bit \textbf{BLINCS-144 (\tg{0x59})} uses $1.52\times$ fewer verification compressions (1,595 exact) and $3.63\times$ fewer warm signing compressions (547.0k) than 128-bit \mbox{SLH-DSA-B-128s}, at $+1{,}856$\,B larger signatures.
+Even with 20\,B (160-bit) nodes, \textbf{BLINCS-144 (\tg{0x59})} uses $1.52\times$ fewer verification compressions (1,595 exact) and $3.63\times$ fewer warm signing compressions (547.0k) than 128-bit \mbox{SLH-DSA-B-128s}, at $+1{,}856$\,B larger signatures.
 The trade-off is BLINCS's height-14 top tree: KeyGen costs $33.2\times$ (\tg{0x58}) or $40.6\times$ (\tg{0x59}) as many compressions as \mbox{SLH-DSA-B-128s}, cold uncached signing costs $4.47\times$ / $5.46\times$ as many, and warm signing stores a 256 / 320\,KiB non-secret cache.
 At a matched $2^{40}$ cap and $[7^4,14]$ geometry (Appendix~\ref{app:matched}, Table~\ref{tab:matched}; reusing BLINCS's FORS parameters, not ITSR-size-optimized), plain checksum \mbox{SLH-DSA-B} is 112\,B smaller (6,608\,B), confirming that BLINCS's size win over FIPS~205 reflects its lower $2^{40}$ cap and geometry, while BLINCS's overall construction buys lower warm signing ($-15\%$, from a 92.1k FORS saving: 61.4k via 1-compression binary FORS parents and 30.7k via \tg{PRF\_PAIR}, minus 12.0k non-FORS offset) and lower 64\,B verification ($-31\%$ mean, $-58\%$ provisioned pool).
 
@@ -335,8 +335,8 @@ At a matched $2^{40}$ cap and $[7^4,14]$ geometry (Appendix~\ref{app:matched}, T
 \label{sec:constrained}
 
 \textbf{ARM Cortex-M33 (Table~\ref{tab:m33}).}
-BLINCS v2.0's 1-row inverse-recurrence peel~\cite[\S3.5]{blincs_spec,blincs144_spec} decodes \tg{HC16} in place from a single Flash ROM row (2.66\,KiB for \tg{0x58}; 4.30\,KiB for \tg{0x59}) with zero multiplies or divisions.
-Under an instruction-calibrated 100\,MHz Thumb-2 model~\cite{simd_m33}, \textbf{BLINCS (\tg{0x58})} verifies in $\approx 15.6$\,ms average ($\approx 17.5$\,ms rank-0 estimate) using $\approx 3.8$\,KiB estimated SRAM—comparable to modeled midstate Bonsai ($\approx 14.3$\,ms, $\approx 27.0$\,ms raw) and speed-optimized \tg{pqm4} \mbox{ML-DSA-44} ($\approx 15.7$\,ms, $\approx 36$\,KiB stack)—while modeled warm MCU signing takes $\approx 4.46$\,s (using 256\,KiB non-secret external flash—whose loader MUST verify root binding and SHOULD integrity-protect against tampering~\cite[\S4.3]{blincs_spec}—and whose one-time on-device build costs $\approx 94.6$\,s under the same model; cache build plus warm sign is $\approx 99.1$\,s and cold uncached sign is $\approx 99.05$\,s, versus Bonsai's 20.3\,s Ledger setup).
+BLINCS's 1-row inverse-recurrence peel~\cite[\S3.5]{blincs_spec,blincs144_spec} decodes \tg{HC16} in place from a single Flash ROM row (2.66\,KiB for \tg{0x58}; 4.30\,KiB for \tg{0x59}) with zero multiplies or divisions.
+Under an instruction-calibrated 100\,MHz Thumb-2 model~\cite{simd_m33}, \textbf{BLINCS (\tg{0x58})} verifies in $\approx 15.6$\,ms average ($\approx 17.5$\,ms rank-0 estimate) using $\approx 3.8$\,KiB estimated SRAM—comparable to modeled midstate Bonsai ($\approx 14.3$\,ms, $\approx 27.0$\,ms raw) and speed-optimized \tg{pqm4} \mbox{ML-DSA-44} ($\approx 15.7$\,ms, $\approx 36$\,KiB stack)—while modeled warm MCU signing takes $\approx 4.46$\,s (using 256\,KiB non-secret external flash—whose loader MUST verify root binding and SHOULD integrity-protect against tampering~\cite[\S4.3]{blincs_spec}—and whose one-time on-device build costs $\approx 94.6$\,s under the same model; cache build plus warm sign is $\approx 99.1$\,s and cold uncached sign is $\approx 99.0$\,s, versus Bonsai's 20.3\,s Ledger setup).
 
 \begin{table}[!htbp]
 \centering
@@ -379,7 +379,7 @@ derived \textbf{Keccak-$f[1600]$} $= 38{,}400$ constraints ($24 \times 1{,}600$ 
 modeled \textbf{SHA-512} $\approx 56{,}817$ constraints (scaled from SHA-256's $22{,}187$ by the modeled 1-bit carry plus $\mathrm{Ch}/\mathrm{Maj}$ AND-gate ratio $58{,}120 / 22{,}696$).
 
 Once primitive R1CS cost is multiplied in, \textbf{BLINCS (\tg{0x58})} has the lowest modeled hash-core $\mathbb{F}_2$-R1CS count among the parameter sets costed in Table~\ref{tab:snark} at \textbf{13.1M constraints}—$1.81\times$ below midstate \textbf{Bonsai} ($\approx 23.8\text{M}$; $3.48\times$ below raw Bonsai $\approx 45.7\text{M}$), $3.23\times$ below \mbox{SLH-DSA-B-128s} (42.5M; or $1.90\times$ below its $\approx 25.0\text{M}$ mean-call cost in trace-dynamic zkVMs), and $6.57\times$ below \mbox{SLH-DSA-SHA2-128s} (86.4M).
-Even 160-bit \textbf{BLINCS-144 (\tg{0x59})} (\textbf{16.4M}) is $1.45\times$ below midstate Bonsai, $2.58\times$ below \mbox{SLH-DSA-B-128s}, and $5.26\times$ below \mbox{SLH-DSA-SHA2-128s}.
+Even with 20\,B (160-bit) nodes, \textbf{BLINCS-144 (\tg{0x59})} (\textbf{16.4M}) is $1.45\times$ below midstate Bonsai, $2.58\times$ below \mbox{SLH-DSA-B-128s}, and $5.26\times$ below \mbox{SLH-DSA-SHA2-128s}.
 (SP~800-230, SLH-DSA-128f, and concrete \tg{leanSPHINCS} verifiers are not costed in Table~\ref{tab:snark}.)
 These totals measure hash-core R1CS constraints only (not complete verifier circuits, prime-field circuits, or prover time; excluding witness routing, BLINCS's 345 / 425 read-only $Q[0..L{-}2]$ prefix-sum lookups of $\le 126 / 158$\,bits~\cite[\S3.5]{blincs_spec,blincs144_spec}, and dual-chip or midstate-binding constraints for Bonsai and seeded \mbox{SLH-DSA-SHA2} on arbitrary public keys).
 
@@ -415,10 +415,10 @@ These totals measure hash-core R1CS constraints only (not complete verifier circ
 \subsection{Single-Core Multi-Host Benchmarks and Verification Crossover}
 \label{sec:bench}
 
-Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} strictly separate \textbf{measured} v1.0 single-core medians from \textbf{projected/modeled} v2.0 and Bonsai estimates:
+Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} separate \textbf{measured} single-core medians (Panels A--B) from published external and modeled \textbf{Bonsai} figures (Panel~C):
 \begin{itemize}
-  \item \textbf{Measured baselines (Panels A--B):} \tg{bench-sigs} dataset \tg{results/\allowbreak 2026-12-04-\allowbreak blincs144/} (commit \tg{6d702881}~\cite{benchsigs2026}), which measured \textbf{BLINCS (\tg{0x56}, \tg{signet} \tg{f49f09c})} and \textbf{BLINCS-144 (\tg{0x57}, \tg{signet} \tg{500b9a66})} (both with 3-pass self-verify and updated \tg{signet}/\tg{blake3-\allowbreak servil-\allowbreak core} \tg{bc7fa8f8}, which accelerated Zen~5 AVX-512 KeyGen/Sign by 20--36\%, Zen~5 64\,B Verify by $\approx 15\%$, Xeon Ice Lake short ops by 6--12\%, and Apple ARM64 by $\le 5\%$, while leaving Zen~3 Sign/KeyGen unchanged and cutting Zen~3 64\,B Verify from 62.0 to 57.5\,\textmu s) alongside the Dec.\ 3 (\tg{bec79c7c}) comparator medians for \textbf{SLH-DSA-SHA2-128s} (\tg{sphincsplus} \tg{7ec789a}), \textbf{ML-DSA-44} (faster of \tg{mldsa-\allowbreak native} \tg{c9999d7} and Lean-verified Rust \tg{4d377d81}), and \textbf{FAEST-EM-128s} (\tg{faest-\allowbreak arch-\allowbreak opt} \tg{1d83309}) across six quiet bare-metal CPUs plus one Linux ARM64 VM (4 alternating fresh-process runs/host; run dispersion unreported).
-  \item \textbf{Projected v2.0 \tg{0x58}/\tg{0x59} and Bonsai (Panel C):} \tg{0x58}/\tg{0x59} are not yet implemented in \tg{bench-sigs}; Panel~C scales the measured 3-pass \tg{0x56}/\tg{0x57} medians on Ryzen~9700X and Apple~M6 by compression-count ratios (against v1.0 mean counts) plus an unmeasured 2.5--3.5\,\textmu s peel allowance ($14$--$24\%$ of projected 64\,B verify; assuming unchanged SIMD utilization, message-hash delta, and negligible extra encoding overhead in signing). Bonsai lists Valar Group's published 4-vCPU Custody and physical Ledger Nano S Plus timings~\cite{bonsai2026}, plus modeled single-core Verify ranges from \tg{bench-hashes} serial SHA-2 rates ($\times 1.3$ call overhead, without multi-buffer SIMD batching—an implementation choice favoring wide-SIMD BLAKE3)~\cite{benchhashes2026}.
+  \item \textbf{Measured 7-host medians (Panels A--B):} \tg{bench-sigs} dataset \tg{results/\allowbreak 2026-12-04-\allowbreak blincs-\allowbreak pid58-\allowbreak pid59/} (commit \tg{0833582b}~\cite{benchsigs2026}), measuring \textbf{BLINCS (\tg{0x58}, \tg{signet} \tg{05933b60})} and \textbf{BLINCS-144 (\tg{0x59}, \tg{signet144} \tg{26514a9f})} (both with 3-pass self-verify on crates.io \tg{blake3-\allowbreak servil-\allowbreak core} \tg{=0.15.0}) alongside the Dec.\ 3 (\tg{bec79c7c}) comparator medians packaged in the same raw TSVs for \textbf{SLH-DSA-SHA2-128s} (\tg{sphincsplus} \tg{7ec789a}), \textbf{ML-DSA-44} (faster per host and operation of \tg{mldsa-\allowbreak native} \tg{c9999d7} and Lean-verified Rust \tg{4d377d81}), and \textbf{FAEST-EM-128s} (\tg{faest-\allowbreak arch-\allowbreak opt} \tg{1d83309}) across six quiet bare-metal CPUs plus one Linux ARM64 VM ($n = 32$ samples across 4 alternating fresh-process rounds/host; bare-metal min--max spread $\le 2.5\%$ for \tg{0x58}, $\le 3.1\%$ for \tg{0x59} [$\le 1.2\%$ on 16\,MiB Sign], and $\le 2.7\%$ for \tg{mldsa44\_vg} 16\,MiB Sign, rising to $5.0\% / 3.2\% / 8.6\%$ on the VM; all reported ratios are computed from unrounded medians before rounding).
+  \item \textbf{Published and modeled Bonsai (Panel C):} Valar Group's published 4-vCPU Custody and physical Ledger Nano S Plus timings~\cite{bonsai2026}, plus modeled single-core Verify ranges from \tg{bench-hashes} serial SHA-2 rates ($\times 1.3$ call overhead, without multi-buffer SIMD batching—an implementation choice favoring wide-SIMD BLAKE3)~\cite{benchhashes2026}.
 \end{itemize}
 Note on independence: this report is written by the BLINCS designers, and \tg{bench-sigs} is maintained by a Servil Software Factory contributor.
 
@@ -427,26 +427,26 @@ Note on independence: this report is written by the BLINCS designers, and \tg{be
 \scriptsize
 \setlength{\tabcolsep}{2.0pt}
 \renewcommand{\arraystretch}{1.10}
-\caption{Measured single-core medians (Panels A--B: BLINCS \tg{0x56}/\tg{0x57} re-run Dec.\ 4 \tg{6d702881}; comparators from Dec.\ 3 \tg{bec79c7c} packaged in \tg{2026-12-04-blincs144}~\cite{benchsigs2026}, 6 bare-metal CPUs + 1 VM, 4 runs/host) and explicitly tagged projections/models (Panel C). Bold marks the lowest \emph{measured} median per host and operation (cross-run margins without dispersion are indicative).}
+\caption{Measured single-core medians (Panels A--B: BLINCS \tg{0x58}/\tg{0x59} measured Dec.\ 4 \tg{0833582b}; comparators from Dec.\ 3 \tg{bec79c7c} packaged in \tg{2026-12-04-blincs-pid58-pid59}~\cite{benchsigs2026}, 6 bare-metal CPUs + 1 VM, $n{=}32$ samples/host) and published/modeled Bonsai figures (Panel C). Bold marks the lowest \emph{measured} median per host and operation.}
 \label{tab:bench7}
 \begin{tabularx}{\textwidth}{Y R{15mm} R{15mm} R{11.5mm} R{10.5mm} R{11.5mm} R{14.5mm} R{11.5mm} R{10.5mm} R{11.5mm}}
 \toprule
-\multicolumn{10}{l}{\textbf{Panel A: Measured \tg{bench-sigs} Medians (64\,B Short Messages \& BLINCS v1.0 KeyGen)}} \\
+\multicolumn{10}{l}{\textbf{Panel A: Measured \tg{bench-sigs} Medians (64\,B Short Messages \& BLINCS KeyGen)}} \\
 \midrule
 & \textbf{BLINCS} & \multicolumn{4}{c}{\textbf{64\,B Sign}} & \multicolumn{4}{c}{\textbf{64\,B Verify}} \\
 \cmidrule(lr){2-2}\cmidrule(lr){3-6}\cmidrule(l){7-10}
-\textbf{Machine} & \textbf{KG (56/57)} & \textbf{B-56/57} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} & \textbf{B-56/57} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} \\
+\textbf{Machine} & \textbf{KG (58/59)} & \textbf{B-58/59} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} & \textbf{B-58/59} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} \\
 \midrule
 \hlrow
-\textbf{Ryzen 9700X} (Zen~5) & 68.5/50.8\,ms & 2.77/2.35\,ms & 77.1\,ms & \textbf{37.0\,\textmu s} & 1.34\,ms & 27.8/21.7\,\textmu s & 119\,\textmu s & \textbf{11.1\,\textmu s} & 1.12\,ms \\
-\textbf{EPYC 9255} (Zen~5) & 85.9/63.2\,ms & 3.47/2.93\,ms & 97.6\,ms & \textbf{46.7\,\textmu s} & 1.68\,ms & 35.3/27.4\,\textmu s & 151\,\textmu s & \textbf{13.9\,\textmu s} & 1.41\,ms \\
+\textbf{Ryzen 9700X} (Zen~5) & 27.3/34.4\,ms & 1.34/1.73\,ms & 77.1\,ms & \textbf{37.0\,\textmu s} & 1.34\,ms & 13.8/15.7\,\textmu s & 118\,\textmu s & \textbf{11.1\,\textmu s} & 1.12\,ms \\
+\textbf{EPYC 9255} (Zen~5) & 34.1/43.0\,ms & 1.68/2.16\,ms & 97.6\,ms & \textbf{46.7\,\textmu s} & 1.68\,ms & 17.5/19.8\,\textmu s & 150\,\textmu s & \textbf{13.9\,\textmu s} & 1.41\,ms \\
 \hlrow
-\textbf{Xeon 6330} (Ice Lake) & 298/220\,ms & 12.0/10.1\,ms & 219\,ms & \textbf{116\,\textmu s} & 4.50\,ms & 79.3/59.6\,\textmu s & 373\,\textmu s & \textbf{33.0\,\textmu s} & 3.72\,ms \\
-\textbf{2$\times$ EPYC 7443} (Zen~3) & 312/226\,ms & 12.1/10.1\,ms & 137\,ms & \textbf{64.2\,\textmu s} & 3.04\,ms & 57.5/48.7\,\textmu s & 208\,\textmu s & \textbf{19.1\,\textmu s} & 2.44\,ms \\
+\textbf{Xeon 6330} (Ice Lake) & 119/153\,ms & 5.83/7.50\,ms & 219\,ms & \textbf{116\,\textmu s} & 4.50\,ms & 38.6/46.7\,\textmu s & 373\,\textmu s & \textbf{33.0\,\textmu s} & 3.72\,ms \\
+\textbf{2$\times$ EPYC 7443} (Zen~3) & 121/150\,ms & 5.85/7.18\,ms & 137\,ms & \textbf{64.2\,\textmu s} & 3.04\,ms & 26.3/33.3\,\textmu s & 208\,\textmu s & \textbf{19.1\,\textmu s} & 2.44\,ms \\
 \hlrow
-\textbf{Apple M6}\textsuperscript{\dag} & 161/123\,ms & 6.66/6.04\,ms & 246\,ms & \textbf{29.3\,\textmu s} & 1.82\,ms & 48.1/40.2\,\textmu s & 247\,\textmu s & \textbf{9.2\,\textmu s} & 1.49\,ms \\
-\textbf{Apple M4}\textsuperscript{\dag} & 180/139\,ms & 7.57/6.84\,ms & 283\,ms & \textbf{32.9\,\textmu s} & 2.20\,ms & 53.3/44.8\,\textmu s & 281\,\textmu s & \textbf{10.5\,\textmu s} & 1.81\,ms \\
-\textbf{AmpereOne}\textsuperscript{\dag} (VM) & 826/607\,ms & 31.9/26.1\,ms & 590\,ms & \textbf{93.1\,\textmu s} & 7.24\,ms & 147/121\,\textmu s & 586\,\textmu s & \textbf{28.4\,\textmu s} & 5.60\,ms \\
+\textbf{Apple M6}\textsuperscript{\dag} & 67.7/87.6\,ms & 3.47/4.94\,ms & 246\,ms & \textbf{29.3\,\textmu s} & 1.82\,ms & 19.8/23.4\,\textmu s & 247\,\textmu s & \textbf{9.2\,\textmu s} & 1.49\,ms \\
+\textbf{Apple M4}\textsuperscript{\dag} & 76.2/99.8\,ms & 4.00/5.66\,ms & 282\,ms & \textbf{32.9\,\textmu s} & 2.20\,ms & 22.3/26.4\,\textmu s & 281\,\textmu s & \textbf{10.5\,\textmu s} & 1.81\,ms \\
+\textbf{AmpereOne}\textsuperscript{\dag} (VM) & 323/404\,ms & 15.8/19.4\,ms & 590\,ms & \textbf{93.1\,\textmu s} & 7.24\,ms & 59.3/71.2\,\textmu s & 586\,\textmu s & \textbf{28.4\,\textmu s} & 5.60\,ms \\
 \bottomrule
 \end{tabularx}
 
@@ -457,32 +457,28 @@ Note on independence: this report is written by the BLINCS designers, and \tg{be
 \midrule
 & \multicolumn{4}{c}{\textbf{1\,MiB Verify}} & \multicolumn{4}{c}{\textbf{16\,MiB Sign}} \\
 \cmidrule(lr){2-5}\cmidrule(l){6-9}
-\textbf{Machine} & \textbf{B-56 / B-57} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} & \textbf{B-56 / B-57} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} \\
+\textbf{Machine} & \textbf{B-58 / B-59} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} & \textbf{B-58 / B-59} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} \\
 \midrule
 \hlrow
-\textbf{Ryzen 9700X} & 88.3 / \textbf{81.0\,\textmu s} & 1.72\,ms & 1.36\,ms & 2.56\,ms & 5.70 / \textbf{5.21\,ms} & 128\,ms & 21.6\,ms & 24.4\,ms \\
-\textbf{EPYC 9255} & 109 / \textbf{102\,\textmu s} & 2.18\,ms & 1.71\,ms & 3.23\,ms & 7.12 / \textbf{6.47\,ms} & 162\,ms & 27.3\,ms & 30.8\,ms \\
+\textbf{Ryzen 9700X} & \textbf{74.0} / 76.5\,\textmu s & 1.72\,ms & 1.36\,ms & 2.56\,ms & \textbf{4.27} / 4.66\,ms & 128\,ms & 21.6\,ms & 24.4\,ms \\
+\textbf{EPYC 9255} & \textbf{92.4} / 94.7\,\textmu s & 2.18\,ms & 1.71\,ms & 3.23\,ms & \textbf{5.31} / 5.81\,ms & 162\,ms & 27.3\,ms & 30.8\,ms \\
 \hlrow
-\textbf{Xeon 6330} & 338 / \textbf{317\,\textmu s} & 6.32\,ms & 3.75\,ms & 7.30\,ms & 24.7 / \textbf{22.5\,ms} & 410\,ms & 59.6\,ms & 61.5\,ms \\
-\textbf{2$\times$ EPYC 7443} & 268 / \textbf{258\,\textmu s} & 2.82\,ms & 1.98\,ms & 4.41\,ms & 22.3 / \textbf{19.9\,ms} & 220\,ms & 31.5\,ms & 34.1\,ms \\
+\textbf{Xeon 6330} & \textbf{297} / 305\,\textmu s & 6.32\,ms & 3.75\,ms & 7.30\,ms & \textbf{18.6} / 20.3\,ms & 410\,ms & 59.6\,ms & 61.5\,ms \\
+\textbf{2$\times$ EPYC 7443} & \textbf{237} / 243\,\textmu s & 2.82\,ms & 1.98\,ms & 4.41\,ms & \textbf{16.1} / 17.4\,ms & 220\,ms & 31.5\,ms & 34.1\,ms \\
 \hlrow
-\textbf{Apple M6}\textsuperscript{\dag} & 184 / \textbf{176\,\textmu s} & 1.81\,ms & 847\,\textmu s & 2.21\,ms & 13.4 / \textbf{12.8\,ms} & 297\,ms & 13.4\,ms & 14.0\,ms \\
-\textbf{Apple M4}\textsuperscript{\dag} & 206 / \textbf{197\,\textmu s} & 1.97\,ms & 965\,\textmu s & 2.63\,ms & 15.7 / \textbf{15.0\,ms} & 339\,ms & 15.3\,ms & 15.6\,ms \\
-\textbf{AmpereOne}\textsuperscript{\dag} (VM) & 821 / \textbf{803\,\textmu s} & 3.86\,ms & 2.06\,ms & 9.13\,ms & 69.4 / 63.6\,ms & 698\,ms & \textbf{32.9\,ms} & 64.9\,ms \\
+\textbf{Apple M6}\textsuperscript{\dag} & \textbf{156} / 160\,\textmu s & 1.81\,ms & 846\,\textmu s & 2.21\,ms & \textbf{10.2} / 11.6\,ms & 297\,ms & 13.4\,ms & 14.0\,ms \\
+\textbf{Apple M4}\textsuperscript{\dag} & \textbf{177} / 180\,\textmu s & 1.97\,ms & 965\,\textmu s & 2.63\,ms & \textbf{12.1} / 13.7\,ms & 339\,ms & 15.3\,ms & 15.6\,ms \\
+\textbf{AmpereOne}\textsuperscript{\dag} (VM) & \textbf{735} / 743\,\textmu s & 3.86\,ms & 2.06\,ms & 9.13\,ms & 53.1 / 57.1\,ms & 698\,ms & \textbf{32.9\,ms} & 64.9\,ms \\
 \bottomrule
 \end{tabularx}
 
 \vspace{3pt}
 \begin{tabularx}{\textwidth}{L{34mm} L{26mm} R{16mm} R{17.5mm} R{16.5mm} R{16.5mm} Y}
 \toprule
-\multicolumn{7}{l}{\textbf{Panel C: Projected v2.0 \tg{HC16} (\tg{0x58} / \tg{0x59}) and Published / Modeled Bonsai (\tg{ZPQ-SHA2-160})}} \\
+\multicolumn{7}{l}{\textbf{Panel C: Published and Modeled Bonsai (\tg{ZPQ-SHA2-160}) Comparators}} \\
 \midrule
-\textbf{Scheme (Provenance)} & \textbf{Host} & \textbf{KeyGen} & \textbf{64\,B Sign} & \textbf{64\,B Verify} & \textbf{1\,MiB Verify} & \textbf{Scaling / Measurement Basis} \\
+\textbf{Scheme (Provenance)} & \textbf{Host} & \textbf{KeyGen} & \textbf{64\,B Sign} & \textbf{64\,B Verify} & \textbf{1\,MiB Verify} & \textbf{Measurement / Modeling Basis} \\
 \midrule
-\hlrow
-\textbf{BLINCS (\tg{0x58})} \textit{(proj.)} & Ryzen~9700X / M6 & $\approx$26 / 62\,ms & $\approx$1.34/3.22\,ms & $\approx$11.6 / 18.2\,\textmu s & $\approx$72 / 154\,\textmu s & From \tg{0x56} ($0.384/0.483/0.327\times$) $+2.5$\,\textmu s peel \\
-\hlrow
-\textbf{BLINCS-144 (\tg{0x59})} \textit{(proj.)} & Ryzen~9700X / M6 & $\approx$33 / 81\,ms & $\approx$1.73/4.45\,ms & $\approx$14.7 / 24.3\,\textmu s & $\approx$74 / 160\,\textmu s & From \tg{0x57} ($0.657/0.737/0.517\times$) $+3.5$\,\textmu s peel \\
 \textbf{Bonsai} \textit{(pub.\ Cust.)}\textsuperscript{\ddag} & 4$\times$ x86 vCPU (no SHA-NI) & 3.13\,s med & 142.7\,ms p90 & --- & --- & Author run (commit \tg{9458f21}, 4 cores, pre-48\,B trim)~\cite{bonsai2026} \\
 \textbf{Bonsai} \textit{(pub.\ Reg.)}\textsuperscript{\ddag} & Ledger Nano S Plus & 20.33\,s & 23.96\,s p90 & --- & --- & Author physical device (ST33K1M5, 30 sigs)~\cite{bonsai2026} \\
 \textbf{Bonsai} \textit{(modeled ver.)}\textsuperscript{\S} & Ryzen~9700X / M6 & --- & --- & $\approx$45.5 / 29.9\,\textmu s & $\approx$825 / 533\,\textmu s & $441$ S256 $+ 247$ S512 ($\times 1.3$ call ovh.) + 1\,MiB S512 \\
@@ -490,7 +486,7 @@ Note on independence: this report is written by the BLINCS designers, and \tg{be
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-\textsuperscript{\dag}On ARM64, \tg{sphincsplus} falls back to portable C \tg{ref} without \tg{FEAT\_SHA256}. Whereas the v1.0 comparison read an earlier summary table omitting KeyGen, the raw \tg{2026-12-04-blincs144/raw/*.tsv} files include direct \tg{keygen} rows for all six benchmarked stacks (bare-metal medians: SLH-DSA-128s 10.1--37.1\,ms, faster ML-DSA-44 stack 9.9--29.7\,\textmu s, FAEST-EM $<0.1$\,\textmu s from a supplied 32\,B seed excluding OS RNG). On Apple M4/M6 16\,MiB Sign, \tg{0x57} and ML-DSA-44 sit within 2--5\% across separate benchmark runs with dispersion unreported.
+\textsuperscript{\dag}On ARM64, \tg{sphincsplus} falls back to portable C \tg{ref} without \tg{FEAT\_SHA256}. Raw \tg{2026-12-04-blincs-pid58-pid59/raw/*.tsv} files also record comparator bare-metal KeyGen medians: SLH-DSA-128s 10.1--37.1\,ms, faster ML-DSA-44 stack 9.9--29.7\,\textmu s, FAEST-EM $<0.1$\,\textmu s (from a supplied 32\,B seed excluding OS RNG).
 \textsuperscript{\ddag}Bonsai timings are outside \tg{bench-sigs} (4 vCPUs / hardware wallet).
 \textsuperscript{\S}Modeled from \tg{bench-hashes} serial SHA-256 (26.1 / 17.7\,ns/comp) and SHA-512 (95 / 61.4\,ns/comp; 1\,MiB SHA-512 $\approx 780 / 503$\,\textmu s on 9700X / M6).
 \end{minipage}
@@ -499,127 +495,116 @@ Note on independence: this report is written by the BLINCS designers, and \tg{be
 \begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[font=\scriptsize]
-  \foreach \y in {3.78, 3.20, 2.62, 2.04, 1.46, 0.88, 0.30} {
+  \foreach \y in {3.20, 2.62, 2.04, 1.46, 0.88, 0.30} {
     \draw[rulecol!65,thin,densely dotted] (0,\y) -- (12.45,\y);
   }
   \begin{scope}[xshift=0cm]
-    \node[anchor=west,font=\footnotesize\bfseries,color=accent] at (0,4.30) {64\,B Verify (\textmu s, log scale)};
+    \node[anchor=west,font=\footnotesize\bfseries,color=accent] at (0,3.72) {64\,B Verify (\textmu s, log scale)};
     \foreach \v/\x in {5/0.000, 10/0.576, 50/1.918, 200/3.074, 1000/4.416} {
-      \draw[rulecol,thin] (\x,0.02) -- (\x,4.06);
+      \draw[rulecol,thin] (\x,0.02) -- (\x,3.48);
       \node[below,color=muted] at (\x,-0.01) {\v};
     }
-    % 1. ML-DSA-44 (measured)
-    \node[left] at (-0.1,3.78) {\textbf{ML-DSA-44}};
-    \draw[accent!60,thick] (0.506,3.71) -- (0.663,3.85);
-    \fill[accent] (0.663,3.85) circle (2.1pt);
-    \draw[accent,fill=white,thick] (0.506,3.71) circle (2.0pt);
-    \node[right] at (0.80,3.78) {9.2--11.1\,\textmu s};
+    % 1. ML-DSA-44 (measured: 9700X 11.1->0.660, M6 9.2->0.508)
+    \node[left] at (-0.1,3.20) {\textbf{ML-DSA-44}};
+    \draw[accent!60,thick] (0.508,3.13) -- (0.660,3.27);
+    \fill[accent] (0.660,3.27) circle (2.1pt);
+    \draw[accent,fill=white,thick] (0.508,3.13) circle (2.0pt);
+    \node[right] at (0.80,3.20) {9.2--11.1\,\textmu s};
 
-    % 2. BLINCS 0x58 (projected)
-    \node[left,color=rose] at (-0.1,3.20) {\textbf{BLINCS (0x58)*}};
-    \draw[rose!70,thick,densely dashed] (0.700,3.20) -- (1.075,3.20);
-    \fill[rose] (0.700,3.20) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
-    \draw[rose,fill=white,thick] (1.075,3.20) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
-    \node[right,color=rose] at (1.22,3.20) {\textbf{$\approx$11.6--18.2\,\textmu s}};
+    % 2. BLINCS 0x58 (measured: 9700X 13.8->0.845, M6 19.8->1.147)
+    \node[left,color=rose] at (-0.1,2.62) {\textbf{BLINCS (0x58)}};
+    \draw[rose!70,thick] (0.845,2.62) -- (1.147,2.62);
+    \fill[rose] (0.845,2.62) circle (2.1pt);
+    \draw[rose,fill=white,thick] (1.147,2.62) circle (2.0pt);
+    \node[right,color=rose] at (1.29,2.62) {\textbf{13.8--19.8\,\textmu s}};
 
-    % 3. BLINCS-144 0x59 (projected)
-    \node[left,color=rose!80!black] at (-0.1,2.62) {\textbf{BLINCS-144 (0x59)*}};
-    \draw[rose!55,thick,densely dashed] (0.897,2.62) -- (1.316,2.62);
-    \fill[rose!80!black] (0.897,2.62) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
-    \draw[rose!80!black,fill=white,thick] (1.316,2.62) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
-    \node[right,color=rose!80!black] at (1.46,2.62) {$\approx$14.7--24.3\,\textmu s};
+    % 3. BLINCS-144 0x59 (measured: 9700X 15.7->0.953, M6 23.4->1.284)
+    \node[left,color=rose!80!black] at (-0.1,2.04) {\textbf{BLINCS-144 (0x59)}};
+    \draw[rose!55,thick] (0.953,2.04) -- (1.284,2.04);
+    \fill[rose!80!black] (0.953,2.04) circle (2.1pt);
+    \draw[rose!80!black,fill=white,thick] (1.284,2.04) circle (2.0pt);
+    \node[right,color=rose!80!black] at (1.43,2.04) {15.7--23.4\,\textmu s};
 
-    % 4. BLINCS v1.0 0x57 / 0x56 (measured: 0x57 21.7-40.2 -> 1.222..1.736; 0x56 27.8-48.1 -> 1.429..1.886; plot 0x57 & 0x56 range 21.7-48.1)
-    \node[left,color=rose!65!ink] at (-0.1,2.04) {BLINCS v1 (\tg{57}/\tg{56})};
-    \draw[rose!60,thick] (1.222,2.04) -- (1.886,2.04);
-    \fill[rose!80!ink] (1.222,2.04) circle (2.1pt);
-    \draw[rose!80!ink,fill=white,thick] (1.736,2.04) circle (2.0pt);
-    \fill[rose!45!ink] (1.429,2.04) circle (1.7pt);
-    \draw[rose!45!ink,fill=white,semithick] (1.886,2.04) circle (1.6pt);
-    \node[right,color=muted] at (2.02,2.04) {21.7--48.1\,\textmu s};
-
-    % 5. Bonsai (modeled)
+    % 4. Bonsai (modeled: M6 29.9->1.489, 9700X 45.5->1.839)
     \node[left,color=amber] at (-0.1,1.46) {\textbf{Bonsai*}};
     \draw[amber!70,thick,densely dashed] (1.489,1.46) -- (1.839,1.46);
     \fill[amber] (1.839,1.46) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
     \draw[amber,fill=white,thick] (1.489,1.46) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
     \node[right,color=amber] at (1.98,1.46) {$\approx$29.9--45.5\,\textmu s};
 
-    % 6. SLH-DSA-128s (measured)
+    % 5. SLH-DSA-128s (measured: 9700X 118->2.637, M6 247->3.249)
     \node[left] at (-0.1,0.88) {SLH-DSA-128s};
-    \draw[ink!45,thick] (2.638,0.88) -- (3.249,0.88);
-    \fill[ink] (2.638,0.88) circle (2.1pt);
+    \draw[ink!45,thick] (2.637,0.88) -- (3.249,0.88);
+    \fill[ink] (2.637,0.88) circle (2.1pt);
     \draw[ink,fill=white,thick] (3.249,0.88) circle (2.0pt);
-    \node[right] at (3.38,0.88) {119--247\,\textmu s};
+    \node[right] at (3.38,0.88) {118--247\,\textmu s};
 
-    % 7. FAEST-EM-128s (measured)
+    % 6. FAEST-EM-128s (measured: 9700X 1122->4.512, M6 1491->4.749)
     \node[left] at (-0.1,0.30) {FAEST-EM-128s};
-    \draw[sage!60,thick] (4.511,0.30) -- (4.749,0.30);
-    \fill[sage] (4.511,0.30) circle (2.1pt);
+    \draw[sage!60,thick] (4.512,0.30) -- (4.749,0.30);
+    \fill[sage] (4.512,0.30) circle (2.1pt);
     \draw[sage,fill=white,thick] (4.749,0.30) circle (2.0pt);
     \node[left,color=muted] at (4.30,0.30) {1,120--1,490\,\textmu s};
 
-    \draw[ink,semithick] (0,0.02) -- (0,4.06) (0,0.02) -- (5.65,0.02);
+    \draw[ink,semithick] (0,0.02) -- (0,3.48) (0,0.02) -- (5.65,0.02);
   \end{scope}
 
   \begin{scope}[xshift=6.8cm]
-    \node[anchor=west,font=\footnotesize\bfseries,color=accent] at (0,4.30) {1\,MiB Verify (\textmu s, same log scale)};
+    \node[anchor=west,font=\footnotesize\bfseries,color=accent] at (0,3.72) {1\,MiB Verify (\textmu s, same log scale)};
     \foreach \v/\x in {5/0.000, 10/0.576, 50/1.918, 200/3.074, 1000/4.416} {
-      \draw[rulecol,thin] (\x,0.02) -- (\x,4.06);
+      \draw[rulecol,thin] (\x,0.02) -- (\x,3.48);
       \node[below,color=muted] at (\x,-0.01) {\v};
     }
-    \draw[accent!60,thick] (4.277,3.78) -- (4.672,3.78);
-    \fill[accent] (4.672,3.78) circle (2.1pt);
-    \draw[accent,fill=white,thick] (4.277,3.78) circle (2.0pt);
-    \node[left] at (4.10,3.78) {847--1,360\,\textmu s};
+    % 1. ML-DSA-44 (measured: M6 846->4.277, 9700X 1361->4.673)
+    \draw[accent!60,thick] (4.277,3.20) -- (4.673,3.20);
+    \fill[accent] (4.673,3.20) circle (2.1pt);
+    \draw[accent,fill=white,thick] (4.277,3.20) circle (2.0pt);
+    \node[left] at (4.10,3.20) {846--1,360\,\textmu s};
 
-    \draw[rose!70,thick,densely dashed] (2.223,3.20) -- (2.854,3.20);
-    \fill[rose] (2.223,3.20) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
-    \draw[rose,fill=white,thick] (2.854,3.20) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
-    \node[right,color=rose] at (2.99,3.20) {\textbf{$\approx$72--154\,\textmu s}};
+    % 2. BLINCS 0x58 (measured: 9700X 74.0->2.245, M6 156->2.869)
+    \draw[rose!70,thick] (2.245,2.62) -- (2.869,2.62);
+    \fill[rose] (2.245,2.62) circle (2.1pt);
+    \draw[rose,fill=white,thick] (2.869,2.62) circle (2.0pt);
+    \node[right,color=rose] at (3.01,2.62) {\textbf{74.0--156\,\textmu s}};
 
-    \draw[rose!55,thick,densely dashed] (2.245,2.62) -- (2.889,2.62);
-    \fill[rose!80!black] (2.245,2.62) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
-    \draw[rose!80!black,fill=white,thick] (2.889,2.62) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
-    \node[right,color=rose!80!black] at (3.03,2.62) {$\approx$74--160\,\textmu s};
+    % 3. BLINCS-144 0x59 (measured: 9700X 76.5->2.272, M6 160->2.887)
+    \draw[rose!55,thick] (2.272,2.04) -- (2.887,2.04);
+    \fill[rose!80!black] (2.272,2.04) circle (2.1pt);
+    \draw[rose!80!black,fill=white,thick] (2.887,2.04) circle (2.0pt);
+    \node[right,color=rose!80!black] at (3.03,2.04) {76.5--160\,\textmu s};
 
-    % Measured BLINCS v1.0 1 MiB: 0x57 81.0 (2.320)..176.1 (2.968); 0x56 88.3 (2.392)..183.5 (3.002)
-    \draw[rose!60,thick] (2.320,2.04) -- (3.002,2.04);
-    \fill[rose!80!ink] (2.320,2.04) circle (2.1pt);
-    \draw[rose!80!ink,fill=white,thick] (2.968,2.04) circle (2.0pt);
-    \fill[rose!45!ink] (2.392,2.04) circle (1.7pt);
-    \draw[rose!45!ink,fill=white,semithick] (3.002,2.04) circle (1.6pt);
-    \node[right,color=muted] at (3.14,2.04) {81--184\,\textmu s};
-
+    % 4. Bonsai (modeled: M6 533->3.891, 9700X 825->4.256)
     \draw[amber!70,thick,densely dashed] (3.891,1.46) -- (4.256,1.46);
     \fill[amber] (4.256,1.46) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
     \draw[amber,fill=white,thick] (3.891,1.46) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
     \node[left,color=amber] at (3.72,1.46) {$\approx$533--825\,\textmu s};
 
-    \draw[ink!45,thick] (4.868,0.95) -- (4.911,0.81);
-    \fill[ink] (4.868,0.95) circle (2.1pt);
-    \draw[ink,fill=white,thick] (4.911,0.81) circle (2.0pt);
+    % 5. SLH-DSA-128s (measured: 9700X 1721->4.869, M6 1814->4.913)
+    \draw[ink!45,thick] (4.869,0.95) -- (4.913,0.81);
+    \fill[ink] (4.869,0.95) circle (2.1pt);
+    \draw[ink,fill=white,thick] (4.913,0.81) circle (2.0pt);
     \node[left] at (4.55,0.88) {1,720--1,810\,\textmu s};
 
-    \draw[sage!60,thick] (5.077,0.23) -- (5.200,0.37);
-    \fill[sage] (5.200,0.37) circle (2.1pt);
-    \draw[sage,fill=white,thick] (5.077,0.23) circle (2.0pt);
+    % 6. FAEST-EM-128s (measured: M6 2206->5.076, 9700X 2559->5.199)
+    \draw[sage!60,thick] (5.076,0.23) -- (5.199,0.37);
+    \fill[sage] (5.199,0.37) circle (2.1pt);
+    \draw[sage,fill=white,thick] (5.076,0.23) circle (2.0pt);
     \node[left,color=muted] at (4.86,0.30) {2,210--2,560\,\textmu s};
 
-    \draw[ink,semithick] (0,0.02) -- (0,4.06) (0,0.02) -- (5.65,0.02);
+    \draw[ink,semithick] (0,0.02) -- (0,3.48) (0,0.02) -- (5.65,0.02);
   \end{scope}
 
   \node[anchor=north,font=\scriptsize,color=muted] at (6.2,-0.40) {%
-    Filled = \textbf{Ryzen~9700X} \quad Open = \textbf{Apple~M6} \quad Circles = measured (small = \tg{0x56}) \quad *Diamonds/dashed = projected/modeled (Table~\ref{tab:bench7}C)
+    Filled = \textbf{Ryzen~9700X} \quad Open = \textbf{Apple~M6} \quad Circles = measured (\tg{bench-sigs 0833582b}) \quad *Diamonds/dashed = modeled Bonsai (Table~\ref{tab:bench7}C)
   };
 \end{tikzpicture}
-\caption{Verification latency crossover between 64\,B and 1\,MiB unprehashed payloads on two bare-metal hosts, showing measured v1.0 (\tg{0x57}/\tg{0x56}) alongside projected v2.0 (\tg{0x58}/\tg{0x59}) and modeled Bonsai.}
+\caption{Measured verification latency crossover between 64\,B and 1\,MiB unprehashed payloads on two bare-metal hosts (with modeled serial-SHA-2 Bonsai shown dashed for reference).}
 \label{fig:crossover}
 \end{figure}
 
 \noindent\textbf{Reading the benchmarks.}
-(1)~\emph{Measured v1.0 (\tg{0x56}/\tg{0x57}):} On 64\,B short messages, measured \tg{0x56} signs \textbf{74--230$\times$ slower} than ML-DSA-44 bare-metal (343$\times$ slower on AmpereOne VM) and 2.1--4.4$\times$ slower than FAEST-EM-128s across all seven hosts (\tg{0x57}: 1.7--3.6$\times$ slower than FAEST across all seven hosts), while 64\,B verification is \textbf{1.8--5.2$\times$ slower} than ML-DSA-44 across \tg{0x57}/\tg{0x56} (2.4--5.2$\times$ for \tg{0x56} alone) and \textbf{31--62$\times$ faster} than FAEST-EM-128s. On 1\,MiB unprehashed payloads across all seven tested hosts, measured \tg{0x57} verifies \textbf{2.6--16.8$\times$ faster} than ML-DSA-44 and \textbf{11.4--31.7$\times$ faster} than FAEST-EM-128s. On 16\,MiB signing, measured \tg{0x57} records the lowest median on all four x86-64 hosts (5.21 vs.\ 21.6\,ms ML-DSA-44 on Ryzen~9700X), sits within 2--5\% of ML-DSA-44 on Apple M4/M6, and is 1.9$\times$ slower than ML-DSA-44 on the AmpereOne VM.
-(2)~\emph{Projected v2.0 (\tg{0x58}/\tg{0x59}) and modeled Bonsai:} Moving from v1.0 to $w{=}16$ \tg{HC16} lowers total compression counts by 26--67\% (compared to v1.0 counts in \tg{check\_comparison\_counts.py}), projecting \tg{0x58} 64\,B Sign at $\approx 1.34 / 3.22$\,ms on Ryzen~9700X / M6 (still $\approx 36\times / \approx 110\times$ slower than ML-DSA-44), 64\,B Verify at $\approx 11.6$--$18.2$\,\textmu s ($\approx 1.05\times$ / $\approx 2.0\times$ ML-DSA-44, resting on the unmeasured 2.5\,\textmu s peel allowance; $\approx 82$--$97\times$ below measured FAEST), and 1\,MiB Verify at $\approx 72$--$154$\,\textmu s ($\approx 3.5$--$11\times$ below modeled serial-SHA-512 Bonsai).
+(1)~\emph{Short messages (64\,B):} Measured \tg{0x58} signs \textbf{36--121$\times$ slower} than ML-DSA-44 bare-metal (169$\times$ on AmpereOne VM; \tg{0x59}: 46--172$\times$ bare-metal, 208$\times$ VM), ties FAEST-EM-128s on both Zen~5 CPUs (1.34 / 1.68\,ms; 1.00--2.18$\times$ across all seven hosts; \tg{0x59}: 1.29--2.72$\times$), and signs \textbf{23--71$\times$ faster} than SLH-DSA-SHA2-128s. On 64\,B verification, \tg{0x58} is \textbf{1.17--1.38$\times$ slower} than ML-DSA-44 across all four x86-64 hosts (13.8 vs.\ 11.1\,\textmu s on Ryzen~9700X; 1.17--2.15$\times$ across all seven hosts; \tg{0x59}: 1.41--2.54$\times$), while beating SLH-DSA-SHA2-128s by \textbf{7.9--12.6$\times$} and FAEST-EM-128s by \textbf{75--96$\times$} (\tg{0x59}: 64--80$\times$).
+(2)~\emph{Large unprehashed payloads (1\,MiB Verify \& 16\,MiB Sign):} Across all seven hosts, \tg{0x58} verifies 1\,MiB payloads \textbf{2.8--18.5$\times$ faster} than ML-DSA-44, \textbf{12.4--34.9$\times$ faster} than FAEST-EM-128s, and \textbf{3.4--11.2$\times$ faster} than modeled serial-SHA-512 Bonsai on Ryzen~9700X / M6. On 16\,MiB signing, both \tg{0x58} (\textbf{1.27--5.13$\times$ faster}) and \tg{0x59} (\textbf{1.12--4.69$\times$ faster}) beat ML-DSA-44 on all six bare-metal CPUs (including 10.2 vs.\ 13.4\,ms on Apple~M6 and 12.1 vs.\ 15.3\,ms on Apple~M4, well above the $\le 2.7\%$ bare-metal 16\,MiB run spread), while \tg{0x58} is 1.61$\times$ slower than ML-DSA-44 on the AmpereOne VM.
 
 % ====================================================================
 \section{Proof Methodology and \tg{sm-dspr}-Free Competitor Reductions}
@@ -976,23 +961,23 @@ BLINCS-q32 \tg{HC16} sketch ($[7^3,14]$) & $2^{32}$ & 5,984 & 310.0k* & \textbf{
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-``FORS* (W)'' is the exact-rational single-key worst-loaded-slot Abel floor ($-\log_2 B_{1,2^{-h}}$); ``ITSR (Avg)'' is the numerical Poisson single-trial average-slot approximation (neither is a whole-scheme EUF-CMA bound). *Lower-tree+FORS permutations only (not complete cached signing; $b{=}66$ sketches require $>$64-bit leaf addressing). \textsuperscript{\dag}Mixed midstate SHA-256+SHA-512 compressions (1,339 Verify raw; excludes $2\times$ double signing). \textsuperscript{\ddag}Includes the $2^{-9}$ unconditional live-slot hit probability ($2^{23}/2^{32}$) in the ROM (matching~\cite{bonsai2026}'s $162.8$).
+``FORS* (W)'' is the exact-rational single-key worst-loaded-slot Abel floor ($-\log_2 B_{1,2^{-h}}$; \tg{SLH-DSA-B-q40} shares \tg{0x58}'s value only because it reuses identical FORS parameters, though standard SLH-DSA targets the average-slot ITSR metric); ``ITSR (Avg)'' is the numerical Poisson single-trial average-slot approximation (neither is a whole-scheme EUF-CMA bound). *Lower-tree+FORS permutations only (not complete cached signing; $b{=}66$ sketches require $>$64-bit leaf addressing). \textsuperscript{\dag}Mixed midstate SHA-256+SHA-512 compressions (1,339 Verify raw; excludes $2\times$ double signing). \textsuperscript{\ddag}Includes the $2^{-9}$ unconditional live-slot hit probability ($2^{23}/2^{32}$) in the ROM (matching~\cite{bonsai2026}'s $162.8$).
 \end{minipage}
 \end{table}
 
 {\raggedright\vspace{-2pt}
 \begin{thebibliography}{28}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blincs_spec}
-Servil Software Factory, \emph{BLINCS Specification: \tg{BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14} (\tg{PID = 0x58})}, Version~2.0, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SPEC.pdf}, BLAKE3: \tg{6ddf1e4427de60242d8d5b1d9b5742ef48facf3260548eb44a10f23b86bb37b6}).
+Servil Software Factory, \emph{BLINCS Specification: \tg{BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14} (\tg{PID = 0x58})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SPEC.pdf}, BLAKE3: \tg{6ddf1e4427de60242d8d5b1d9b5742ef48facf3260548eb44a10f23b86bb37b6}).
 
 \bibitem{blincs_sec}
-J.~Hadler, \emph{Security Analysis of BLINCS (\tg{PID = 0x58}, \tg{HC16}, \tg{ctx32})}, Version~2.0, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{9707b19787c4718d6db70229fe550ee466a2f5647179caf0d008a8024c8f3b25}).
+J.~Hadler, \emph{Security Analysis of BLINCS (\tg{PID = 0x58}, \tg{HC16}, \tg{ctx32})}, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{9707b19787c4718d6db70229fe550ee466a2f5647179caf0d008a8024c8f3b25}).
 
 \bibitem{blincs144_spec}
-Servil Software Factory, \emph{BLINCS-144 Specification: \tg{BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14} (\tg{PID = 0x59})}, Version~2.0, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SPEC.pdf}, BLAKE3: \tg{959ec23c2d5ef6816f5fe8af923e201c01d3cc870fcc16eb511bbf5c165119ba}).
+Servil Software Factory, \emph{BLINCS-144 Specification: \tg{BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14} (\tg{PID = 0x59})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SPEC.pdf}, BLAKE3: \tg{959ec23c2d5ef6816f5fe8af923e201c01d3cc870fcc16eb511bbf5c165119ba}).
 
 \bibitem{blincs144_sec}
-J.~Hadler, \emph{Security Analysis of BLINCS-144 (\tg{PID = 0x59}, \tg{HC16}, \tg{ctx32})}, Version~2.0, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{6b8382c8d4e458af6f02385c1e3adcc05f17556f566f460f0393fd27c275c740}).
+J.~Hadler, \emph{Security Analysis of BLINCS-144 (\tg{PID = 0x59}, \tg{HC16}, \tg{ctx32})}, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{6b8382c8d4e458af6f02385c1e3adcc05f17556f566f460f0393fd27c275c740}).
 
 \bibitem{simd_m33}
 Servil Software Factory, \emph{BLINCS SIMD and Cortex-M33 Thumb-2 Assembly Notes} (\tg{history/SIMD\_M33\_REPORT.md}, commit \tg{15f588c}), \url{https://github.com/servil-software-factory/blincs-paper}.
@@ -1001,7 +986,7 @@ Servil Software Factory, \emph{BLINCS SIMD and Cortex-M33 Thumb-2 Assembly Notes
 zkSecurity, \emph{\tg{zk.golf}: Lean-4-Verified Zero-Knowledge Circuit Benchmarks} (\tg{gf2-blake3-compress-canonical} best \tg{sleepdefic1t} $=10{,}298$; \tg{gf2-sha256-compress-canonical} best \tg{remix7531} $=22{,}187$; \tg{gf2-k12-compress-canonical}; \tg{sha256-hash} \& \tg{keccak-f1600} best \tg{rot256}; accessed Dec.\ 2026), \url{https://zk.golf/}.
 
 \bibitem{benchsigs2026}
-D.~Jonte, \emph{\tg{bench-sigs}: Multi-Host Post-Quantum Signature Benchmarks}, commit \tg{6d702881} (\tg{results/2026-12-04-blincs144/}, comparators from \tg{bec79c7c}), Dec.\ 2026, \url{https://devonjonte.github.io/bench-sigs/}.
+D.~Jonte, \emph{\tg{bench-sigs}: Multi-Host Post-Quantum Signature Benchmarks}, commit \tg{0833582b} (\tg{results/2026-12-04-blincs-pid58-pid59/}, comparators from \tg{bec79c7c}), Dec.\ 2026, \url{https://devonjonte.github.io/bench-sigs/}.
 
 \bibitem{benchhashes2026}
 Servil Software Factory, \emph{\tg{bench-hashes}: Cross-Machine Cryptographic Hash Benchmarks}, commit \tg{d4c88a44}, Nov.\ 2026, \url{https://github.com/servil-software-factory/bench-hashes}.
