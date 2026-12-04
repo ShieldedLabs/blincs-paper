@@ -1,134 +1,132 @@
 \documentclass[10pt,letterpaper]{article}
 
-\usepackage[margin=0.67in,top=0.62in,bottom=0.58in,headheight=19pt]{geometry}
-\usepackage{amsmath}
+\usepackage[margin=0.72in,top=0.72in,bottom=0.74in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{fontspec}
 \usepackage{unicode-math}
 \setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,ItalicFont=*-italic,
   BoldFont=*-bold,BoldItalicFont=*-bolditalic,Ligatures=TeX]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,ItalicFont=*-italic,
+  BoldFont=*-bold,BoldItalicFont=*-bolditalic,Scale=0.92]
 \setmathfont{texgyrepagella-math.otf}
 \setmonofont{Inconsolatazi4}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,
   ItalicFont=*-Regular,BoldItalicFont=*-Bold,Scale=MatchLowercase,HyphenChar=None]
 \usepackage{microtype}
-\usepackage{booktabs,tabularx,array}
-\usepackage[table]{xcolor}
-\usepackage{tikz}
-\usepackage[hyphens]{url}
-\usepackage{hyperref}
-\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array,colortbl}
 \usepackage{enumitem}
-\usepackage{caption}
+\usepackage{titlesec}
 \usepackage{fancyhdr}
-\usepackage{placeins}
+\usepackage{tikz}
 \usepackage{needspace}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks,pdfauthor={Servil Software Factory},pdftitle={BLINCS in Context: Post-Quantum Signature Trade-Offs}]{hyperref}
 
-\definecolor{ink}{HTML}{14191F}
-\definecolor{muted}{HTML}{4E5A68}
-\definecolor{rulecol}{HTML}{D4DBE3}
-\definecolor{accent}{HTML}{1B4B72}
-\definecolor{link}{HTML}{0E6251}
-\definecolor{tint}{HTML}{F2F6FA}
-\definecolor{slatetint}{HTML}{F5F7FA}
-\definecolor{rose}{HTML}{9E2A2B}
-\definecolor{sage}{HTML}{1F6F5B}
-
-\hypersetup{
-  colorlinks=true,
-  linkcolor=accent,
-  citecolor=link,
-  urlcolor=accent,
-  pdftitle={Post-Quantum Signature Comparison: BLINCS Against Leading Competitors},
-  pdfauthor={Servil Software Factory}
-}
+\definecolor{ink}{HTML}{1B2330}
+\definecolor{muted}{HTML}{505C6E}
+\definecolor{accent}{HTML}{164E63}
+\definecolor{link}{HTML}{0E5A78}
+\definecolor{tint}{HTML}{EEF5F8}
+\definecolor{slatetint}{HTML}{F3F5F8}
+\definecolor{rulecol}{HTML}{CBD5E1}
+\definecolor{rose}{HTML}{9F1239}
+\definecolor{sage}{HTML}{166534}
+\definecolor{amber}{HTML}{92400E}
 
 \color{ink}
-\interfootnotelinepenalty=10000
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt}
 \widowpenalty=10000
 \clubpenalty=10000
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{2.1pt}
-\setlength{\emergencystretch}{2em}
 \renewcommand{\topfraction}{0.92}
 \renewcommand{\bottomfraction}{0.85}
-\renewcommand{\textfraction}{0.06}
-\renewcommand{\floatpagefraction}{0.88}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.80}
+\setlist{nosep,leftmargin=1.4em,itemsep=2.5pt,topsep=3pt}
 
-\titleformat{\section}{\large\bfseries\color{accent}}{\thesection}{0.6em}{}[\vspace{1.5pt}\titlerule]
-\titlespacing*{\section}{0pt}{6pt}{3pt}
-\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection}{0.55em}{}
-\titlespacing*{\subsection}{0pt}{4.5pt}{1.5pt}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
 
-\captionsetup{font={small},labelfont={bf,color=accent},skip=2.5pt}
-\setlist{nosep,leftmargin=1.35em,itemsep=1.0pt,topsep=1.0pt}
+\titleformat{\section}{\large\sffamily\bfseries\color{accent}}{\thesection}{0.6em}{}[\vspace{2pt}{\color{rulecol}\hrule height 0.7pt}]
+\titleformat{\subsection}{\normalsize\sffamily\bfseries\color{ink}}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{11pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
 
 \pagestyle{fancy}
+\setlength{\headheight}{19pt}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\color{muted}Post-Quantum Signature Comparison: BLINCS vs.\ Competitors}
-\fancyhead[R]{\footnotesize\color{muted}December 2026}
-\fancyfoot[C]{\footnotesize\color{muted}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulecol}\leaders\hrule height \headrulewidth\hfill}}
+\lhead{\footnotesize\sffamily\color{muted}BLINCS v2.0 Comparison}
+\rhead{\footnotesize\sffamily\color{muted}\nouppercase{\leftmark}}
+\cfoot{\footnotesize\sffamily\color{muted}\thepage}
 
-\newcommand{\tg}[1]{\texttt{#1}}
-\newcommand{\hlrow}{\rowcolor{tint}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\tg}[1]{\texttt{#1}}
+\newcommand{\hlrow}{\rowcolor{tint}}
 
 \begin{document}
+\thispagestyle{empty}
 
-% ---- Title ----
-\begin{center}
-  {\LARGE\bfseries\color{accent} Post-Quantum Signature Comparison}\\[3pt]
-  {\large\color{ink} Relative Security and Efficiency of \textbf{BLINCS} Against Leading Competitors}\\[4pt]
-  {\small\color{muted}
-    Servil Software Factory \quad\textperiodcentered{}\quad December 2026 \quad\textperiodcentered{}\quad
-    Target suites: \tg{BLINCS} (\tg{PID = 0x56})~\cite{blincs_spec,blincs_sec} and \tg{BLINCS-144} (\tg{PID = 0x57})~\cite{blincs144_spec,blincs144_sec}}
-\end{center}
+% ---- Header Banner ----
+{\color{accent}\hrule height 2.2pt}
+\vspace{8pt}
+{\LARGE\sffamily\bfseries\color{ink} BLINCS in Context: Post-Quantum Signature Trade-Offs}\\[4pt]
+{\small\sffamily\color{muted} Comparing BLINCS (\tg{PID = 0x58}) and BLINCS-144 (\tg{PID = 0x59}) against SLH-DSA, SP~800-230, Bonsai, HSS/LMS, FAEST~v3, ML-DSA-44, and FN-DSA-512}\\[5pt]
+{\footnotesize\sffamily\color{muted}
+Servil Software Factory \;\textbar\; Version~2.0 (superseding v1.0 \tg{0x56}/\tg{0x57}), December~2026 \;\textbar\;
+Companion to \tg{BLINCS\_SPEC.pdf}, \tg{BLINCS144\_SPEC.pdf}, \& security analyses~\cite{blincs_spec,blincs_sec,blincs144_spec,blincs144_sec}}
+\vspace{6pt}
+{\color{rulecol}\hrule height 0.7pt}
+\vspace{8pt}
 
-\vspace{1pt}
-\noindent\fcolorbox{accent}{tint}{%
-\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
-\small
-\textbf{Summary.}
-\textbf{BLINCS} (\tg{PID = 0x56}: 32\,B VK, 5,760\,B signature) and its alternative $\ge$144-bit variant \textbf{BLINCS-144} (\tg{PID = 0x57}: 40\,B VK, 8,712\,B signature, 160-bit / 20\,B nodes, $w{=}32$, $17{\times}2^{12}$ FORS; core $(\tg{ctx32}, M)$)~\cite{blincs144_spec,blincs144_sec} are \emph{stateless, hash-only} post-quantum signature suites in the SPHINCS+ family built on BLAKE3 (up to $2^{40}$ signatures per key).
-Three trade-offs define their position:
-\begin{itemize}[leftmargin=1.3em,itemsep=1.2pt,topsep=1.5pt]
-  \item \textbf{Security:} Hash-only and stateless---avoiding structured algebraic lattices (ML-DSA, FN-DSA) and stateful rollback hazards (HSS/LMS). Both suites keep every public tree hash and \tg{H\_SUBSET} inside one 64-byte BLAKE3 block, split message hashing from FORS leaf selection, and cap keys at $2^{40}$ signatures (versus $2^{64}$ in SLH-DSA); \tg{0x56}'s conditional standard-model reduction keeps two non-standard assumptions (\tg{u-tsr} and selective-opening one-wayness \tg{sm-ow-open}). For \textbf{BLINCS-144} over core $(\tg{ctx32}, M)$, author-reported ideal-compression analysis~\cite{blincs144_sec} gives a single-key $q_s{=}2^{40}$ FORS occupancy bound $-\log_2 B \ge 147.36$, classical EUF/SUF-CMA advantage $\le 2^{-3.36}$ at $q_c{=}2^{144}$ ($c_{\max} \le 17{,}407$), and Theorem~5 sharp QROM advantage (classical signing) $\le 2^{-17.36}$ at $Q{=}2^{64}$ for $U{=}1, s{=}2^{40}, c_{\max}{=}1$ (the optional external \tg{CtxHash} wrapper is unsalted, with a $2^{128}$ classical collision scale). Separately, concrete instantiation assumes 7-round BLAKE3 meets Theorem~1's eight standard-model properties and retains $\ge$160-bit tree/PRF, 204-bit subset, and 256-bit-output \tg{m-etcr} strength beyond its 128-bit headline claim~\cite[\S5]{blincs144_spec}.
-  \item \textbf{Wire size and setup cost:} 128-bit BLINCS saves 2,096\,B ($-$26.7\%) on signatures versus \mbox{SLH-DSA-128s}, driven by $w{=}64$ and $q_s{=}2^{40}$ (\S\ref{sec:controlled}). Holding the hash fixed at BLAKE3, it cuts warm-cache signing compressions by 52\% versus \mbox{SLH-DSA-B-128s} (256\,KiB internal vs.\ 16\,KiB full cache), at the price of \textbf{11.5$\times$ more} uncached signing work, \textbf{86.6$\times$ more} keygen work, and \textbf{32$\times$ more} top-tree cache (262,128\,B vs.\ 8\,KiB internal; 512\,KiB vs.\ 16\,KiB full). Switching from \tg{0x56} to \textbf{BLINCS-144} ($w{=}32$) adds 2,952\,B ($+$51.2\%) to signatures and $+$25\% to the cache (327,660\,B $\approx$ 320\,KiB) while \emph{reducing} BLAKE3 compressions across every operation ($-$28.6\% keygen, $-$21.8\% cached sign, $-$20.9\% verify). Both suites have larger VK+Sig (5,792\,B / 8,752\,B) than ML-DSA-44 (3,732\,B), \mbox{FAEST-EM-128s} (3,498\,B), stateful HSS/LMS (3,664\,B), SP~800-230 (3,888\,B at $2^{24}$), and padded FN-DSA-512 (1,563\,B).
-  \item \textbf{Measured speed:} In single-core bare-metal runs (\S\ref{sec:bench}; 128-bit BLINCS measured, BLINCS-144 not yet in \tg{bench-sigs}), warm-cache BLINCS runs faster than the measured \mbox{SLH-DSA-SHA2-128s} proxy (inflated by hash and SIMD differences; same-hash BLAKE3 counts give $\approx$2.1$\times$ fewer cached signing compressions and 1.61$\times$ as many verify compressions). Against non-hash competitors, BLINCS trails ML-DSA-44 sharply on 64\,B latency (\textbf{111--240$\times$ slower} bare-metal sign, 344$\times$ on the VM; \textbf{2.7--5.3$\times$ slower} verify; $>$100\,ms vs.\ microsecond keygen) and \mbox{FAEST-EM-128s} on 64\,B sign (2.9--4.0$\times$ slower), while verifying unprehashed \textbf{1\,MiB} payloads \textbf{4.6--14.7$\times$ faster than ML-DSA-44} across six bare-metal CPUs (2.5$\times$ on the VM; pure mode---application pre-hashing changes this).
+% ---- Executive Summary Box (Crisp 4 Bullets + Evidence Line) ----
+\noindent\colorbox{slatetint}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep\relax}
+\small\textbf{\sffamily\color{accent}Executive Summary.}
+\begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
+  \item \textbf{Status and security model.} BLINCS (\tg{0x58}, 128-bit) and BLINCS-144 (\tg{0x59}, $\ge$144-bit target) are stateless hash-based signatures on 7-round BLAKE3 capped at $q_s \le 2^{40}$ signatures per key. Neither is standardized or independently peer-reviewed (nor are the author-derived competitor reductions in Appendix~\ref{app:proofs}); BLINCS-144 further assumes 7-round BLAKE3 strength beyond its 128-bit design claim.
+  \item \textbf{Versus stateless hash-based baselines (SLH-DSA, SP~800-230, Bonsai).} Against standardized \mbox{SLH-DSA-128s} ($2^{64}$ cap, 7,856\,B), BLINCS (\tg{0x58}) gives 6,720\,B signatures ($-14.5\%$), $1.90\times$ fewer 64\,B verification compressions (1,276 exact vs.\ 2,423 uniform-digit mean in same-hash \mbox{SLH-DSA-B-128s}), and $4.33\times$ fewer warm-cache signing compressions (458.7k vs.\ 1.99M). The costs are $33.2\times$ heavier KeyGen (9.73M), $4.47\times$ heavier cold uncached signing, a 256\,KiB non-secret cache, and a $2^{40}$ cap. At a matched $2^{40}$ cap and $[7^4,14]$ geometry (reusing BLINCS's FORS parameters, not ITSR-size-optimized), plain checksum \mbox{SLH-DSA-B} is 112\,B \emph{smaller} (6,608\,B), while BLINCS's full construction cuts warm signing by 15\% (a 92.1k FORS saving---two-thirds from 1-compression binary FORS parent hashing and one-third from paired leaf derivation \tg{PRF\_PAIR}---partially offset by 12.0k extra non-FORS calls) and cuts 64\,B verification by 31\% mean ($-58\%$ provisioned pool). Lower-cap profiles shrink signatures further (SP~800-230: 3,856\,B at $2^{24}$); BLINCS-144 (\tg{0x59}) grows signatures to 9,712\,B for 20\,B nodes and a stronger bounded-query QROM margin.
+  \item \textbf{Versus lattices and FAEST~v3.} Compared to ML-DSA-44 (2,420\,B), FN-DSA-512 (666\,B), and FAEST-EM-128s (3,466\,B), BLINCS (\tg{0x58}) carries $2.8\times$--$10\times$ larger signatures than lattices, orders-of-magnitude heavier KeyGen (projected \tg{0x58} 26--62\,ms vs.\ measured 9.9--10.3\,\textmu s faster-stack ML-DSA-44 on Ryzen~9700X / M6), much slower 64\,B signing (measured v1.0 \tg{0x56}: 74--230$\times$ slower than ML-DSA-44 bare-metal, 343$\times$ on ARM VM; projected v2.0 \tg{0x58}: $\approx 36\times$ / $\approx 110\times$ slower on Ryzen~9700X / M6; modeled M33: 4.46\,s vs.\ 41\,ms), and 1.8--5.2$\times$ slower measured 64\,B verify (\tg{0x57}/\tg{0x56}; 2.4--5.2$\times$ for \tg{0x56} alone; projected \tg{0x58} proximity to ML-DSA depends on an unmeasured peel allowance), in exchange for hash-only hardness, fast pure-mode large-payload verification, and 31--62$\times$ faster measured 64\,B verification than FAEST.
+  \item \textbf{Constrained verifiers (Cortex-M33 and R1CS SNARKs).} An exact hash-call count for fixed 64\,B messages (1,276 BLAKE3 compressions; data-dependent decode peel) avoids checksum worst-case hash inflation, giving a modeled $\approx 15.6$\,ms Cortex-M33 verify ($\approx 3.8$\,KiB SRAM, vs.\ $\approx 94.6$\,s on-device cache build / $\approx 99.05$\,s uncached sign) and the lowest modeled hash-core $\mathbb{F}_2$-R1CS count among the parameter sets costed in Table~\ref{tab:snark} ($\approx 13.1\text{M}$).
 \end{itemize}
+\vspace{1pt}
+{\footnotesize\color{muted}\textbf{Evidence provenance:} Formula arithmetic for wire sizes, hash counts, and modeled figures is checked in \tg{check\_comparison\_counts.py} (external TSVs, specs, and \tg{zk.golf} artifacts are cited, not ingested by the script); desktop host medians were measured on v1.0 (\tg{0x56}/\tg{0x57}) with v2.0 (\tg{0x58}/\tg{0x59}) projected by compression ratios; Cortex-M33 and R1CS figures are modeled.}
 \end{minipage}}
 
-\vspace{2pt}
+\vspace{4pt}
 
-% ---- Table 1: Clean Full-Width Scorecard (NO Status column) ----
+% ---- Table 1: Clean Full-Width Scorecard ----
 \begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{2.9pt}
 \renewcommand{\arraystretch}{1.08}
-\caption{Competitor overview: hardness family, signing cap and statefulness, and raw wire sizes in bytes (excluding protocol framing and certificates).}
+\caption{Competitor overview: hardness family, signing cap and statefulness, and raw wire sizes in bytes (excluding framing and certificates; BLINCS, SLH-DSA-128s/f, Bonsai, and HSS/LMS formulas checked in \tg{check\_comparison\_\allowbreak counts.py}; other rows from cited specifications).}
 \label{tab:scorecard}
-\begin{tabularx}{\textwidth}{L{30mm} L{28mm} L{18.5mm} R{8mm} R{16.5mm} R{15.5mm} Y}
+\begin{tabularx}{\textwidth}{L{31mm} L{28mm} L{18.5mm} R{8mm} R{16.5mm} R{15.5mm} Y}
 \toprule
 \textbf{Scheme} & \textbf{Hardness Family} & \textbf{Cap / State} & \textbf{VK} & \textbf{Sig} & \textbf{VK+Sig} & \textbf{Stated Security Target} \\
 \midrule
 \hlrow
-\textbf{BLINCS} (\tg{0x56}) & Hash (BLAKE3) & $2^{40}$ / no & 32 & 5,760 & 5,792 & 128-bit cl.\ / bdd.\ PQ \\
+\textbf{BLINCS} (\tg{0x58}) & Hash (BLAKE3) & $2^{40}$ / no & 32 & 6,720 & 6,752 & 128-bit cl.\ / bdd.-query PQ \\
 \hlrow
-\textbf{BLINCS-144} (\tg{0x57}) & Hash (BLAKE3) & $2^{40}$ / no & 40 & 8,712 & 8,752 & $\ge$144-bit cl.\ / QROM\textsuperscript{$\diamond$} \\
+\textbf{BLINCS-144} (\tg{0x59}) & Hash (BLAKE3) & $2^{40}$ / no & 40 & 9,712 & 9,752 & $\ge$144-bit cl.\ / bdd.-query QROM\textsuperscript{$\diamond$} \\
 \textbf{SLH-DSA-SHA2-128s} & Hash (SHA-256) & $2^{64}$ / no & 32 & 7,856 & 7,888 & 128-bit (AES-128) \\
 \textbf{SLH-DSA-B-128s} & Hash (BLAKE3) & $2^{64}$ / no & 32 & 7,856 & 7,888 & 128-bit (AES-128) \\
 \textbf{SLH-DSA-128f} & Hash (SHA-2/SHAKE) & $2^{64}$ / no & 32 & 17,088 & 17,120 & 128-bit (AES-128) \\
-\textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & Hash (SHA-256/512) & $2^{21}$--$2^{28}$ / no* & 40 & 7,812 & 7,852 & 160-bit classical* \\
+\textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & Hash (SHA-256/512) & $2^{21}$--$2^{28}$ / no* & 40 & 7,812 & 7,852 & 160-bit cl.\ EUF-CMA target* \\
 \textbf{SP~800-230} ($q{=}2^{24}$) & Hash (SHA-2/SHAKE) & $2^{24}$ / no & 32 & 3,856 & 3,888 & 128-bit (AES-128) \\
 \textbf{leanSPHINCS} line & Hash (Keccak-256) & $2^{32}$ / no & 32 & $\approx$3.3--4.6k\textsuperscript{\dag} & $\approx$3.3--4.6k & 128-bit \\
-\textbf{HSS/LMS} ($20{+}20$) & Hash (SHA-256) & $2^{40}$ / \textbf{yes} & 60 & 3,604 & 3,664 & 32\,B SHA-256 nodes\textsuperscript{\S} \\
+\textbf{HSS/LMS} ($20{+}20$) & Hash (SHA-256) & $2^{40}$ / \textbf{yes} & 60 & 3,604 & 3,664 & 32\,B SHA-256 node width\textsuperscript{\S} \\
 \midrule
 \textbf{FAEST-EM-128s} (v3) & AES-EM + VOLE-ZK & --- / no & 32 & 3,466 & 3,498 & 128-bit (AES-128) \\
 \textbf{FAEST-128s} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 4,066 & 4,098 & 128-bit (AES-128) \\
-\textbf{FAEST-128f} (v3) & AES-128 + VOLE-ZK & --- / no & 32 & 5,170 & 5,202 & 128-bit (AES-128) \\
 \midrule
 \textbf{ML-DSA-44} & Module lattice & --- / no & 1,312 & 2,420 & 3,732 & 128-bit+ (SHA-256 CR) \\
 \textbf{FN-DSA-512} & NTRU lattice & --- / no & 897 & 666\textsuperscript{\ddag} & \textbf{1,563} & 128-bit (AES-128) \\
@@ -136,436 +134,892 @@ Three trade-offs define their position:
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-Targets reflect each source's stated work target (BLINCS targets 128-bit classical EUF-CMA and bounded-query PQ security~\cite[\S5]{blincs_spec}; ``128-bit (AES-128)'' rows target AES-128 key-search work; ML-DSA-44 targets SHA-256 collision-search work as the smallest ML-DSA suite). ``--- / no'' indicates no analogous few-time tree cap. \textsuperscript{$\diamond$}BLINCS-144~\cite{blincs144_spec,blincs144_sec} targets $\ge$144-bit classical EUF/SUF-CMA over core $(\tg{ctx32}, M)$ (author-reported ideal-compression bounds: single-key $q_s{=}2^{40}$ FORS $-\log_2 B \ge 147.36$; classical adv.\ $\le 2^{-3.36}$ at $q_c{=}2^{144}, c_{\max} \le 17{,}407$; Theorem~5 sharp QROM adv., classical signing, $\le 2^{-17.36}$ at $Q{=}2^{64}$ for $U{=}1, s{=}2^{40}, c_{\max}{=}1$; optional unsalted \tg{CtxHash} has a $2^{128}$ classical collision scale). Concrete instantiation separately assumes 7-round BLAKE3 meets Theorem~1's eight properties and retains $\ge$160-bit tree/PRF, 204-bit subset, and 256-bit-output \tg{m-etcr} strength beyond its 128-bit headline claim. *Bonsai~\cite{bonsai2026} targets 160-bit classical preimages with Regular ($2^{21}$) and Custody ($2^{28}$) modes. \textsuperscript{\dag}Research hash-based line (often called ``leanSPHINCS'') combining WOTS+C / hypercube / PORS+FP ($\approx$3,300--4,600\,B)~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}. \textsuperscript{\S}RFC~8554 32\,B SHA-256; SP~800-208 SHA-256/192 (24\,B nodes) yields 2,332\,B signatures at $20{+}20, w{=}8$. \textsuperscript{\ddag}Padded Falcon-512~\cite{prest2020falcon}.
+``128-bit (AES-128)'' rows target AES-128 key-search work; ``128-bit+ (SHA-256 CR)'' targets SHA-256 collision-search work; ``bdd.-query PQ'' = bounded-query post-quantum security; ``--- / no'' indicates no analogous few-time tree cap. \textsuperscript{$\diamond$}Author-reported ideal-compression bounds for BLINCS-144~\cite{blincs144_spec,blincs144_sec} (see Section~\ref{sec:hash_margins}; optional unsalted \tg{CtxHash} has a $2^{128}$ classical collision scale). *Bonsai~\cite{bonsai2026} targets 160-bit classical preimages ($2^{21}$ Regular / $2^{28}$ Custody). \textsuperscript{\dag}Research hash-based line (WOTS+C / hypercube / PORS+FP~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}). \textsuperscript{\S}RFC~8554~\cite{mcgrew2019lms} 32\,B SHA-256 node width (SP~800-208~\cite{nist2020sp800208} 24\,B SHA-256/192 gives 2,332\,B signatures at $20{+}20, w{=}8$); node hash width alone is not a standalone whole-scheme security floor. \textsuperscript{\ddag}Padded Falcon-512~\cite{prest2020falcon}; final FIPS~206 (FN-DSA) framing may differ.
 \end{minipage}
 \end{table}
 
-\section{Relative Security}
+% ====================================================================
+\section{User-Facing Security Properties}
 \label{sec:security}
+% ====================================================================
 
-Comparing post-quantum signatures starts with three security questions: \emph{which mathematical problem must stay hard}, \emph{what separates BLINCS structurally and mathematically from SLH-DSA and Bonsai}, and \emph{how keys fail in real deployments}.
+This section compares security properties directly visible to an application designer: hardness assumptions, security margins and lifetimes, and operational failure modes. Proof techniques and reduction artifacts (such as \tg{sm-dspr} vs.\ \tg{sm-ow-open}) are deferred to Section~\ref{sec:proofs} and Appendix~\ref{app:proofs}.
 
-\subsection{Hardness Families and Proof Coverage}
+\subsection{Hardness Families, Protocol Guarantees, and Review Maturity}
 \label{sec:families}
 
-The competitors represent three distinct hardness bets (Table~\ref{tab:assumptions}):
-\textbf{hash-only schemes} rely exclusively on symmetric hash security;
-\textbf{FAEST~v3}~\cite{baum2023faest,faest2026spec} proves knowledge of an AES-128 or Even--Mansour key via a VOLE-in-the-Head (vector oblivious linear evaluation) zero-knowledge proof, avoiding lattices and per-key signing caps; and
-\textbf{ML-DSA-44}~\cite{nist2024fips204} and \textbf{FN-DSA-512}~\cite{prest2020falcon} rely on structured algebraic lattices (Module-LWE/SIS and NTRU), delivering compact signatures and fast short-message operations.
+The competitors represent three hardness families (Table~\ref{tab:assumptions}):
+\textbf{hash-only schemes} rely exclusively on symmetric hashes;
+\textbf{FAEST~v3}~\cite{baum2023faest,faest2026spec} proves knowledge of an AES-128 or Even--Mansour key via a Vector Oblivious Linear Evaluation (VOLE)-in-the-Head proof without lattices or few-time caps; and
+\textbf{ML-DSA-44}~\cite{nist2024fips204} and \textbf{FN-DSA-512}~\cite{prest2020falcon} rely on algebraic lattices (Module-LWE/SIS and NTRU).
 
 \begin{table}[!htbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2.7pt}
-\renewcommand{\arraystretch}{1.11}
-\caption{Security foundations and proof coverage (EUF/SUF-CMA: existential/strong unforgeability under chosen-message attacks; QROM: quantum random-oracle model).}
+\renewcommand{\arraystretch}{1.10}
+\caption{User-facing security properties: underlying primitive, unforgeability and BUFF guarantees (exclusive ownership, message-bound signatures, non-resignability), and review maturity.}
 \label{tab:assumptions}
-\begin{tabularx}{\textwidth}{L{25mm} L{29mm} L{43mm} Y}
+\begin{tabularx}{\textwidth}{L{27mm} L{30mm} L{43mm} Y}
 \toprule
-\textbf{Scheme} & \textbf{Underlying Primitive} & \textbf{Named Security Assumptions} & \textbf{Proofs \& Peer Review} \\
+\textbf{Scheme} & \textbf{Hardness Primitive} & \textbf{Unforgeability \& BUFF Properties} & \textbf{Maturity \& Independent Review} \\
 \midrule
 \hlrow
-\textbf{BLINCS} (\tg{0x56}) & BLAKE3 (7-round ARX; 1-block tree/\tg{05} calls) &
-  Joint secret PRF, salt-collection PRF, \tg{m-etcr}/\tg{u-tsr} (strong \tg{s-m-etcr}/\tg{s-u-tsr} for SUF), \tg{sm-ow}, \tg{sm-ow-open}, \tg{sm-tcr}, \tg{sm-ud} (62 steps) &
-  Author-reported conditional standard-model EUF/SUF-CMA and ideal-compression classical/multi-user QROM~\cite{blincs_sec}; independent peer review pending. \\
+\textbf{BLINCS} (\tg{0x58}) & 7-round BLAKE3 (16\,B nodes, 32\,B digests) &
+  Author-reported EUF/SUF-CMA \& BUFF (MBS $2^{71.5}$ scale, 64\,b tree-coll.\ limit~\cite{blincs_sec}); hedged (SHOULD) + det.\ opt-out; $q \le 2^{40}$ &
+  Author-written spec/analysis~\cite{blincs_spec,blincs_sec}; \textbf{no independent peer review or standard}. \\
 \hlrow
-\textbf{BLINCS-144} (\tg{0x57}) & BLAKE3 (160-bit / 20\,B nodes; 1-block $\le$56\,B tree, 64\,B \tg{05}, \tg{KDF\_VK} \tg{0B}) &
-  Joint 320-bit PRF, salt PRF, \tg{m-etcr}/\tg{u-tsr} (strong for SUF), \tg{sm-ow}, \tg{sm-ow-open}, \tg{sm-tcr}, \tg{sm-ud} (30 steps) + $\ge$160-bit tree/PRF, 204-bit subset, 256-bit-output \tg{m-etcr} BLAKE3 beyond 128-bit claim &
-  Author-reported conditional standard-model EUF/SUF-CMA, direct ideal-compression classical (without tree indifferentiability), multi-user QROM, BUFF, and AI-ROM/QROM~\cite{blincs144_sec}; experimental, independent peer review pending. \\
-\textbf{SLH-DSA} & SHA-256 (+HMAC/MGF1) or SHAKE256 &
-  PRF, target-collision resistance, chain undetectability (14 steps), decisional 2nd-preimage (\tg{sm-dspr}), \tg{ITSR} &
-  Peer-reviewed CCS~'19 proof (tightness bug repaired in ASIACRYPT~'22~\cite{bernstein2019sphincsplus,hulsing2022sphincsplus}; specified in~\cite{nist2024fips205}). \\
-\textbf{SLH-DSA-B} & BLAKE3 (multi-block tree hashes up to 608\,B) &
-  Same SLH-DSA assumption template instantiated on addressed BLAKE3 &
-  Instantiates SLH-DSA's multi-block interface and \tg{ITSR} on BLAKE3~\cite{deegan2025slhdsab}. \\
-\textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & Truncated SHA-256 / SHA-512 (20\,B nodes) &
-  PRF (HMAC-SHA-512), 2nd-preimage resistance, pruned-sibling PRF (+ WOTS+C smallest-counter signer rule) &
-  \textbf{No whole-scheme proof} or independent review yet; no BUFF properties claimed~\cite{bonsai2026}. \\
+\textbf{BLINCS-144} (\tg{0x59}) & 7-round BLAKE3 (20\,B nodes, 32\,B digests; beyond 128\,b claim) &
+  Author-reported EUF/SUF-CMA \& BUFF (MBS $2^{87.5}$ scale, 80\,b tree-coll.\ limit~\cite{blincs144_sec}); hedged + det.\ opt-out; $q \le 2^{40}$ &
+  Author-written spec/analysis~\cite{blincs144_spec,blincs144_sec}; \textbf{no independent review}; stronger BLAKE3 bet. \\
+\textbf{SLH-DSA-128s/f} & SHA-256 (64-rd) or SHAKE256 (24-rd) &
+  EUF-CMA~\cite{bernstein2019sphincsplus,hulsing2022sphincsplus}; pure-mode PK binding contributes to BUFF~\cite{cremers2021buff}; hedged/det.; $q \le 2^{64}$ &
+  \textbf{NIST FIPS~205}~\cite{nist2024fips205}; years of external cryptanalysis. \\
+\textbf{SLH-DSA-B-128s} & 7-round BLAKE3 (16\,B nodes) &
+  Same SLH-DSA design on BLAKE3; $q \le 2^{64}$ &
+  IETF draft proposal~\cite{deegan2025slhdsab}; not yet standardized. \\
 \textbf{SP~800-230} ($q{=}2^{24}$) & SHA-256 or SHAKE256 &
-  Same SLH-DSA proof family at $2^{24}$ cap &
-  Limited-budget SLH-DSA parameter profile~\cite{nist2026sp800230}. \\
-\textbf{HSS/LMS} (RFC~8554) & SHA-256 (32\,B nodes) &
-  SHA-256 ROM / 2nd-preimage resistance + unique one-time leaf index &
-  RFC~8554~\cite{mcgrew2019lms} (ROM proofs). Simple stateful tree structure; \textbf{leaf index reuse breaks one-time security}. \\
-\textbf{FAEST~v3} & AES-128 / EM + SHAKE &
-  AES-128 or Even--Mansour one-wayness + Fiat--Shamir VOLE-ZK &
-  Peer-reviewed CRYPTO~'23 + ROM/QROM VOLE-ZK analyses~\cite{baum2023faest,faest2026spec}; no few-time signing cap. \\
-\textbf{ML-DSA-44} & Module lattices + SHAKE &
-  Module-LWE, Module-SIS, Self-Target MSIS (Fiat--Shamir with aborts) &
-  Peer-reviewed ROM/QROM proofs~\cite{kiltz2018dilithium} (specified in~\cite{nist2024fips204}); structured algebraic lattices. \\
-\textbf{FN-DSA-512} & NTRU lattice + SHAKE &
-  NTRU / NTRU-SIS in GPV hash-and-sign framework &
-  Peer-reviewed GPV ROM/QROM proofs (Falcon-512~\cite{prest2020falcon}); finite-precision signing needs separate error bounds. \\
+  Same SLH-DSA design with $q \le 2^{24}$ cap &
+  \textbf{NIST SP~800-230} Initial Public Draft (Apr.\ 2026)~\cite{nist2026sp800230}. \\
+\textbf{Bonsai} (\tg{ZPQ-SHA2-160}) & Truncated SHA-256 + SHA-512 (20\,B nodes) &
+  Targets 160-bit cl.\ EUF-CMA ($2^{21}$ Reg / $2^{28}$ Cust); no BUFF properties claimed; deterministic &
+  Experimental Zcash proposal~\cite{bonsai2026}; no external review (README: ``status: research''). \\
+\textbf{HSS/LMS} ($20{+}20$) & Full 32\,B SHA-256 (or 24\,B SHA-256/192) &
+  Stateful EUF-CMA ($q \le 2^{40}$); 32\,B (256\,b cl.\ / 128\,b Grover single-target) or 24\,B (192\,b / 96\,b) nodes; not a standalone whole-scheme floor &
+  \textbf{RFC~8554 / NIST SP~800-208}~\cite{mcgrew2019lms,nist2020sp800208}; mature, widely audited. \\
+\midrule
+\textbf{FAEST~v3} & AES-128 or Even--Mansour + SHAKE/VOLE &
+  EUF-CMA~\cite{baum2023faest,faest2026spec}; no signing cap; symmetric primitive (no algebraic lattices) &
+  NIST PQC Additional Signatures Round~2~\cite{faest2026spec}; active external review. \\
+\textbf{ML-DSA-44} & Module-LWE / Module-SIS + SHAKE256 &
+  EUF-CMA, SUF-CMA, BUFF (pure mode binds $\mathrm{tr} \parallel M$~\cite{cremers2021buff}); no signing cap &
+  \textbf{NIST FIPS~204}~\cite{nist2024fips204}; extensive external cryptanalysis. \\
+\textbf{FN-DSA-512} & NTRU lattice + SHAKE256 &
+  EUF-CMA (BUFF requires PK-binding draft variant); no signing cap &
+  Selected for NIST FIPS~206 (Falcon spec~\cite{prest2020falcon}); extensive lattice analysis. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Inside Hash-Only Security: Structural and Proof Differences vs.\ SLH-DSA and Bonsai}
-\label{sec:hash-security}
+\subsection{Security Margins Inside Hash-Only Schemes}
+\label{sec:hash_margins}
 
-A stateless hash-based keypair owns a giant virtual pool of independent \emph{few-time signing slots} (FORS: $k$ small Merkle trees of $t$ leaves each) sitting across the bottom of a \emph{hypertree} of Merkle trees whose leaves are \emph{Winternitz one-time chains} (WOTS, radix $w$, at most $w{-}1$ hash steps per chain).
-To sign without keeping state, each signature hashes the message and a salt $R$ to pick a random bottom slot (\emph{address}: $2^{63}$ slots in SLH-DSA-128s; $2^{42}$ in BLINCS; $2^{23}$ regular / $2^{32}$ custody in Bonsai), opens $k$ FORS leaves inside that slot, and authenticates that slot up to the public root~\cite{blincs_spec}.
-
-Stripping away hash-function choice and parameter tuning ($q_s{=}2^{40}$, $w{=}64$), BLINCS shares the non-grinding SPHINCS+ skeleton and differs structurally from SLH-DSA in \textbf{three main ways}:
-
+Most stateless hash-only contenders (all except forced-pruning PORS+FP variants) share the SPHINCS+ structure: a salted message digest selects one leaf in a virtual hypertree, revealing one few-time FORS subset authenticated up to \tg{PK.root} via layered one-time keys.
+Four user-visible parameters separate them:
 \begin{enumerate}
-  \item \textbf{Two-stage message-to-FORS split with a per-slot key $K_J$ (\tg{u-tsr} vs.\ \tg{ITSR}) and zero HMAC/MGF1.} SLH-DSA runs one variable-length hash $H_{\mathrm{msg}}(R, \mathrm{PK}, M)$ that outputs both the slot address and all FORS leaf choices together (\tg{ITSR}), prepending $(R, \mathrm{PK}, \mathrm{ctx})$ ahead of $M$ (SHA-2 variants additionally use HMAC in \tg{PRF\_msg} and MGF1 in $H_{\mathrm{msg}}$). BLINCS first derives a dedicated 256-bit key from $(v, R, \mathrm{ctx32})$ to hash raw $M$ from byte~0 into a digest $\mu$ (salted multi-target extended target collision resistance, \tg{m-etcr}) whose low 42 bits pick \emph{only} the slot $J$; a separate single-block hash $H_{\mathrm{sub}}(v, J, K_J, \mu)$ then picks the 15 FORS leaves, excluding $R$ and mixing in a per-slot PRF output $K_J$ (secret until slot $J$ is first signed, committed into the FORS root, and carried in the signature, $+16$\,B).
-  \item \textbf{Binary Merkle folding instead of wide \mbox{multi-block} $T_\ell$ hashes.} SLH-DSA-128s hashes all 35 WOTS endpoints (560\,B payload: 608\,B with 48\,B SHAKE/BLAKE3 framing, or 646\,B full / 582\,B post-midstate in SHA2-128s) and 14 FORS roots (224\,B payload: 272\,B with 48\,B framing, or 310\,B full / 246\,B post-midstate in SHA2-128s; FORS input is wider in \tg{-128f}; Bonsai similarly uses \mbox{multi-block} SHA-512 up to 1,210\,B) via \mbox{multi-block} tweakable hashes. BLINCS replaces both with binary trees of 2-to-1 calls so all five 128-bit public tree domains (\tg{06}--\tg{0A}, keyed by $P = \tg{pk\_seed} \parallel 0^{16}$) and the 256-bit \tg{H\_SUBSET} domain (\tg{05}, keyed by $v$) fit inside \textbf{one 64-byte BLAKE3 block} ($\le 60$\,B input). That fixed-block interface lets the author's idealized proofs (classical and adaptive multi-user QROM~\cite[Thms.~2, 5]{blincs_sec}) model the 64-byte compression function directly rather than treating variable-length keyed hashing as a monolithic random oracle (both are heuristic idealizations; neither proves BLAKE3's 7-round compression function is ideal).
-  \item \textbf{Asymmetric hypertree geometry ($7$-$7$-$7$-$7$-$14$).} Where SLH-DSA uses uniform heights ($9$-$9$-$9$-$9$-$9$-$9$-$9$), BLINCS ($7$-$7$-$7$-$7$-$14$)---like Bonsai ($8$-$8$-$16$ custody, $7$-$7$-$9$ live regular)---puts a tall static tree at the top and shallow dynamic trees below, trading heavier keygen and top-tree caching for cheaper signing layers.
+  \item \textbf{Signing cap and overrun decay.}
+    SLH-DSA caps each key at $2^{64}$ signatures across $2^{63}$--$2^{66}$ slots; BLINCS and BLINCS-144 cap each key at $2^{40}$ across $2^{42}$ slots (mean load $\lambda = 1/4$); SP~800-230 targets $2^{24}$; Bonsai targets $2^{21}$ (Regular, $2^{23}$ live slots, $\lambda = 1/4$) and $2^{28}$ (Custody, $2^{32}$ slots, $\lambda = 1/16$). Because FORS load grows linearly past any stateless cap, exceeding a key's budget degrades FORS occupancy steeply: at $2\times / 4\times / 16\times$ overrun ($2^{41} / 2^{42} / 2^{44}$), BLINCS (\tg{0x58}) worst-slot Abel floor drops from $130.04$ to $125.93 / 120.91 / 107.71$\,bits (BLINCS-144 \tg{0x59}: $147.36 \to 142.69 / 137.00 / 122.07$\,bits); at $128\times$ overrun ($2^{21} \to 2^{28}$), Bonsai Regular's script-checked average-slot ROM estimate drops from $162.8$ to $94.3$\,bits (note both the different metrics and overrun ratios).
+  \item \textbf{Node width and quantum query margins.}
+    Any 16\,B-node scheme (BLINCS \tg{0x58}, SLH-DSA-128s/f, SP~800-230) has a $2^{128}$ single-node preimage space (idealized Grover search takes $\Theta(2^{64})$ sequential iterations; a binding quantum gate-depth cap such as NIST \tg{MAXDEPTH} $\in \{2^{40},\allowbreak 2^{64},\allowbreak 2^{96}\}$ increases total query/gate work~\cite{zalka1999grover}).
+    \textbf{BLINCS-144 (\tg{0x59})} widens nodes to 20\,B (160\,bits) and FORS to $17{\times}2^{12}$: in the v2.0 author-reported ideal-compression analysis~\cite{blincs144_sec}, the single-key worst-loaded-slot FORS bound $-\log_2 B_{1,2^{-42}} \ge 147.36$ (vs.\ $130.04$ for \tg{0x58}) dominates both the classical EUF-CMA bound ($\le 2^{-3.36}$ at $q_c{=}2^{144}$ for messages up to $c_{\max} \le 17{,}407$ compression blocks $\approx 1$\,MiB) and the sharp Quantum Random-Oracle Model (QROM) bound ($\le 2^{-17.36}$ at $Q{=}2^{64}$ quantum oracle queries with $s{=}2^{40}$ classical 64\,B signatures, $U{=}1, c_{\max}{=}1$), leaving both values unchanged to two decimals from v1.0 despite the WOTS upgrade to \tg{HC16}.
+    Bonsai also uses 20\,B nodes on SHA-256/512 (no whole-scheme QROM bound); HSS/LMS uses 32\,B SHA-256 nodes (or optional 24\,B SHA-256/192) at the cost of mutable state.
+  \item \textbf{Hash-primitive maturity.}
+    SLH-DSA, SP~800-230, Bonsai, and HSS/LMS rely on 64-round SHA-256, 80-round SHA-512, or 24-round Keccak-$f[1600]$. BLINCS, BLINCS-144, and SLH-DSA-B rely on 7-round BLAKE3 (128-bit design claim; BLINCS-144 assumes 160-bit node/PRF and 256-bit message-digest strength without structural shortcuts).
+  \item \textbf{Key separation and BUFF binding.}
+    BLINCS, BLINCS-144, and SLH-DSA key public tree hashes with a random per-key \tg{PK.seed} (separating user domains with overwhelming probability). BLINCS binds verifying key and mandatory 32\,B context \tg{ctx32} directly (\tg{0x58} passes $v$ to \tg{KDF\_MSG}; \tg{0x59} passes $K_v = \tg{KDF\_VK}(P; v[20:40))$): its author-reported malicious-key BUFF analysis~\cite[App.~B]{blincs_sec,blincs144_sec} is limited by 64-/80-bit tree-node collision terms; separately, the authors estimate a layer-4 MBS bucket-birthday scale of $2^{71.5} / 2^{87.5}$ candidate messages. Bonsai's modes share \tg{PK.seed} if derived from one master seed and claim no BUFF properties~\cite{bonsai2026}.
 \end{enumerate}
 
-\par\needspace{5\baselineskip}\noindent\textbf{Proof differences and counterbalancing security trade-offs.}
-\begin{itemize}
-  \item \textbf{No decisional second-preimage resistance (\tg{sm-dspr})---traded for \tg{sm-ow-open}.} SPHINCS+/SLH-DSA's standard-model proofs~\cite{bernstein2019sphincsplus,hulsing2022sphincsplus} reduce WOTS/FORS preimage branches through second-preimage resistance plus decisional \tg{sm-dspr}. Because an honest signer never reveals pre-cut chain predecessors or unopened FORS secrets, the author-reported BLINCS reduction~\cite[Thm.~1]{blincs_sec} extracts directly against one-wayness (\tg{sm-ow} for WOTS and selective-opening \tg{sm-ow-open} for FORS; reducing \tg{sm-ow-open} further to plain \tg{sm-ow} incurs a factor $e(15 q_s + 1) \approx 2^{45.35}$ loss in that term at $q_s{=}2^{40}$~\cite[Prop.~1]{blincs_sec}). Avoiding \tg{sm-dspr} is a proof technique rather than an effect of $K_J$, and could in principle be applied to SLH-DSA.
-  \item \textbf{Bespoke subset assumption and chain length.} No standard-model reduction of \tg{u-tsr} or \tg{ITSR} to OWF, TCR, or CR is known. Once a BLINCS slot $J$ has been signed $r$ times (revealing $K_J$ and $\le r$ leaves per FORS tree), an attacker still needs a message routing to $J = \operatorname{low}_{42}(\mu)$; the analysis conservatively grants the most-loaded slot for a fresh subset trial (bounded in expected coverage below). Both schemes also share PRF, multi-target target-collision resistance, and Winternitz chain undetectability (\tg{sm-ud}, summing $w{-}2$ intermediate chain hybrids: 62 steps in BLINCS vs.\ 14 in SLH-DSA-128s, $\approx 2.15$ bits of extra proof-factor loss).
-  \item \textbf{Beyond EUF-CMA: \tg{SUF-CMA}, BUFF, and multi-user / preprocessing design.} Author-reported BLINCS analyses~\cite[Apps.~A--D]{blincs_sec} prove \tg{SUF-CMA} (using strong \tg{s-m-etcr}/\tg{s-u-tsr} in the standard model and matching Theorem~5 in the ideal QROM), Cremers et al.~\cite{cremers2021buff} \tg{BUFF} properties (\tg{DEO}/\tg{CEO}, \tg{MBS}, and the original min-entropy \tg{NR} game without auxiliary info) in the classical ideal compression model---separately noting an upper malicious-signer candidate-message scale of $2^{71.5}$ for layer-4 bucket birthdays in \tg{MBS}---and single-user classical-advice preprocessing bounds (\tg{AI-ROM}/\tg{AI-QROM}). For competitors, Cremers et al.~\cite{cremers2021buff} found NIST Round-3 SPHINCS+ and Dilithium achieved BUFF natively while Falcon did not (later work noted subtleties in the original \tg{NR} definition); peer-reviewed SLH-DSA proofs~\cite{bernstein2019sphincsplus,hulsing2022sphincsplus} establish \tg{EUF-CMA}, ML-DSA-44 targets \tg{SUF-CMA}~\cite{nist2024fips204,kiltz2018dilithium} (binding $\mathrm{pk}$ via $\mathrm{tr} = H(\mathrm{pk})$ into unsalted $\mu = H(\mathrm{tr} \parallel M')$ while keeping signing randomized), and Bonsai has neither a whole-scheme \tg{SUF-CMA} proof nor BUFF claims (its smallest-counter WOTS+C rule is a signer rule)~\cite{bonsai2026}. Both BLINCS (domains \tg{06}--\tg{0A} via \tg{pk\_seed}; \tg{04}--\tg{05} via $v$) and SLH-DSA (via \tg{PK.seed}) diversify public tree hashes per user and salt message hashing with $R$.
-  \item \textbf{Signing caps, QROM bounds, BLINCS-144, and Bonsai's open proof.} In the single-key iid padded-slot experiment conservatively granting the most-loaded of $2^{42}$ slots, exact-rational arithmetic certifies lower bounds on $-\log_2 B$ for the expected coverage probability of a fresh subset trial of \textbf{130.04} at $2^{40}$ draws, degrading smoothly to \textbf{125.93} ($2^{41}$), \textbf{120.91} ($2^{42}$), and \textbf{107.71} ($2^{44}$); keys must retire before $2^{40}$~\cite[\S5]{blincs_spec}~\cite[\S4.1]{blincs_sec}. In the author-reported ideal compression-function QROM (classical signing, no corruptions~\cite[Thm.~5]{blincs_sec}), 128-bit BLINCS's single-user advantage upper bound sits within $\approx 3.2$ bits of $Q^2/2^{128}$ in the reported regimes ($\le 2^{-44.83}$ at $Q{=}2^{40},\, s{=}2^{40}$ for 64\,B and 1\,MiB; $\le 2^{-28.83}$ at $Q{=}2^{48}$ for 64\,B) and remains $\le 2^{-36.78}$ across $U{=}2^{40}$ users signing $2^{80}$ short messages total at $Q{=}2^{40}$ (adaptive corruptions are analyzed in~\cite[App.~C]{blincs_sec}). \textbf{BLINCS-144} (\tg{PID = 0x57}) widens public tree nodes and $K_J$ to 20\,B (160\,bits = $5{\times}\mathrm{u32}$, preserving 32-bit word alignment and 1-block $\le$56\,B tree / 64\,B \tg{H\_SUBSET} calls via a one-time \tg{KDF\_VK} key $K_v$) with $17{\times}2^{12}$ FORS and $w{=}32$ (34 chains, 30 intermediate chain steps). Over core $(\tg{ctx32}, M)$, author-reported analysis gives a single-key $q_s{=}2^{40}$ FORS occupancy bound $-\log_2 B \ge 147.36$ and a direct ideal-compression classical EUF/SUF-CMA bound (avoiding tree-hashing indifferentiability) of $\le 2^{-3.36}$ at $q_c{=}2^{144}$ ($c_{\max} \le 17{,}407$). In the ideal compression QROM (classical signing, covering both EUF-CMA and SUF-CMA; matching adaptive-corruption rows in~\cite[App.~C]{blincs144_sec}), sharp Theorem~5 bounds give $\le 2^{-17.36}$ at $Q{=}2^{64}$ and $\le 2^{-5.36}$ at $Q{=}2^{70}$ for single-user short messages ($U{=}1, s{=}2^{40}, c_{\max}{=}1$; 3-term summary $\le 2^{-17.04}$ and $\le 2^{-5.04}$), and $\le 2^{-12.67}$ at $Q{=}2^{60}$ for $U{=}2^{40}, s{=}2^{80}, c_{\max}{=}1$ (3-term $\le 2^{-12.36}$); single-user \tg{AI-QROM} ($s{=}2^{40}, c_{\max}{=}1$) gives $\le 2^{-35.43}$ at $S_{\mathrm{adv}}{=}2^{64}$ advice bits and $Q{=}2^{48}$~\cite{blincs144_spec,blincs144_sec}. Its specification notes three boundaries: optional \tg{CtxHash(ctx)} remains an unsalted 256-bit hash (128-bit context-collision scale), BUFF bounds follow 160-bit tree nodes (80-bit generic tree-collision bound; $2^{87.5}$ layer-4 bucket-birthday MBS pair scale) and 256-bit \tg{H\_MSG}/\tg{KDF\_VK} chaining values (128-bit), and concrete instantiation assumes 7-round BLAKE3 meets Theorem~1's eight properties and retains $\ge$160-bit tree/PRF, 204-bit subset, and 256-bit-output \tg{m-etcr} strength beyond its conservative 128-bit headline claim. By contrast, \textbf{Bonsai} also uses 160-bit nodes with modeled $-\log_2$ probability per fresh FORS guess of $162.8$/$163.5$ bits (average across keys) and $158.0$/$161.2$ bits (weakest 0.1\% of keys) at its unenforced $2^{21}$/$2^{28}$ caps, but currently has \textbf{no whole-scheme security proof} (pruned siblings, 1-in-512 regular randomizer filtering, and leading-bit WOTS+C remain unproved)~\cite{bonsai2026}.
-\end{itemize}
+\subsection{Operational Failure Modes and Physical Fault Hazards}
+\label{sec:hazards}
 
-\subsection{Operational Failure Modes}
-\label{sec:failures}
+Table~\ref{tab:hazards} summarizes six operational failure modes.
+On physical fault injection, every stateless hypertree scheme shares Castelnovi--Martinelli--Prest tree-grafting faults~\cite{castelnovi2018grafting}: most transient glitches produce an invalid signature (suppressed by BLINCS's $+0.28\% / +0.29\%$ pre-release self-verify), whereas a \emph{coherent} fault that corrupts a lower subtree root before an upper WOTS key signs it still passes \tg{Verify} and leaks a second signature from that WOTS key.
+Two distinctions separate BLINCS (\tg{HC16}), SLH-DSA (\tg{WOTS+}), and Bonsai (\tg{WOTS+C}):
+(1)~Bonsai's counter-grinding \tg{WOTS+C} adds a second silent trigger (skipping the first qualifying counter $c_0$ for a later counter $c_1$ verifies cleanly while leaking a second digit set, motivating Bonsai's recommended $2\times$ double signing~\cite{bonsai2026}), whereas \tg{HC16} carries no counter field and eliminates counter-skip faults by construction.
+(2)~If a 2-signature WOTS reuse occurs on two independent uniform targets, exact-image 5,000-pair Monte Carlo evaluation of Li et al.'s single-trial random-target success exponent $-\log_2 \widehat{\mathbb{E}[P_s]}$~\cite{li2025srcc} (\tg{check\_comparison\_counts.py}) gives $35.8$\,bits (1-SE $[35.7, 35.9]$; \tg{0x58}, $L{=}36$) and $42.8$\,bits (1-SE $[42.5, 43.1]$; \tg{0x59}, $L{=}44$) for \tg{HC16}, versus $18.4$\,bits (1-SE $[18.3, 18.5]$) for classic 128-bit \tg{WOTS+} and $25.2$\,bits (1-SE $[25.1, 25.4]$, compared with $24.9$\,bits in~\cite{li2025srcc}) for segmented \tg{WOTS+CS}. Because $1/\mathbb{E}[P_s]$ does not equal conditional expected search work $\mathbb{E}[1/P_s]$ and physical faults need not yield uniform target pairs, these exponents are comparative sampling diagnostics rather than certified work factors (Bonsai separately reports an estimated $\approx 2^{62}$ post-reuse work figure for its $w{=}8, L{=}53$ \tg{WOTS+C}~\cite{bonsai2026}; preventing key reuse remains essential regardless of encoding).
+Fault-exposed BLINCS signers therefore rely on grafting prevention: BLINCS's height-14 top tree spreads layer-4 targets over $16{,}384$ leaves (vs.\ 512 in uncached SLH-DSA-128s), and Section~7.3 of~\cite{blincs_spec,blincs144_spec} documents KAT-compatible optional (MAY) countermeasures—Subtree Root Children Caching (\tg{SRCC}~\cite{li2025srcc}; 768 / 960\,KiB precomputed layer-3 tuples), redundant layer-3 root checking ($+16.6\% / +17.0\%$ sign work, optionally with lazy SRCC), or $2\times$ double signing.
 
-Real deployments often fail through operational errors rather than mathematical breaks.
-Table~\ref{tab:failures} isolates the concrete state, randomness, fault, and implementation differences across families.
-
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering
-\scriptsize
+\footnotesize
 \setlength{\tabcolsep}{2.4pt}
-\renewcommand{\arraystretch}{1.08}
-\caption{Scheme-specific operational failure modes.}
-\label{tab:failures}
-\begin{tabularx}{\textwidth}{@{}L{17mm} L{38mm} L{35mm} L{24mm} L{22mm} Y@{}}
+\renewcommand{\arraystretch}{1.09}
+\caption{Operational failure modes across post-quantum signature families.}
+\label{tab:hazards}
+\begin{tabularx}{\textwidth}{L{19mm} L{35mm} L{32mm} L{23mm} L{23mm} Y}
 \toprule
-\textbf{Hazard} & \textbf{BLINCS / BLINCS-144 \& SLH-DSA} & \textbf{Bonsai (\tg{ZPQ-SHA2-160})} & \textbf{HSS/LMS} & \textbf{FAEST~v3} & \textbf{ML-DSA-44 \& FN-DSA-512} \\
+\textbf{Hazard} & \textbf{BLINCS (\tg{0x58}/\tg{0x59}) \& SLH-DSA} & \textbf{Bonsai (\tg{ZPQ-SHA2-160})} & \textbf{HSS/LMS} & \textbf{FAEST~v3} & \textbf{ML-DSA-44 \& FN-DSA-512} \\
 \midrule
-\textbf{VM / snapshot rollback} &
-  No monotonic OTS index. BLINCS requires out-of-band approximate aggregate counting across clones to retire before $2^{40}$ (SLH-DSA cap is $2^{64}$). &
-  No OTS index, but tight unenforced $2^{21}$/$2^{28}$ caps require cross-clone counting if software can reach them. &
-  \textbf{Catastrophic.} State must never clone or roll back; reusing an LM-OTS leaf breaks one-time security. &
-  No OTS index state and no few-time signing cap. &
-  No OTS index state and no few-time signing cap. \\
-\addlinespace[3pt]
-\textbf{Signing randomness} &
-  Both support hedged and deterministic modes (repeated signing randomness degrades gracefully; \tg{KeyGen} still requires a CSPRNG). BLINCS recommends (\textsc{should}) hedged signing and suggests a Signet-style persisted pool~\cite[\S7.2]{blincs_spec}. &
-  Deterministic HMAC randomizer search (1 candidate custody; $\approx 512$ candidates regular). &
-  Index advances deterministically; LM-OTS uses randomizer $C$. &
-  PRF-derived signing (optionally hedged with fresh randomness; deterministic if omitted). &
-  ML-DSA: hedged or deterministic. FN-DSA: timing-, precision-, and reuse-sensitive discrete Gaussian sampling. \\
-\addlinespace[3pt]
-\textbf{Hardware faults during signing} &
-  Deterministic upper-tree re-signing enables grafting faults~\cite{castelnovi2018grafting}. BLINCS recommends (\textsc{should}) pre-release self-verify (catches invalid outputs, not coherent faults); double signing is optional (\textsc{may})~\cite[\S7.3]{blincs_spec}. &
-  Grafting faults \emph{plus} WOTS+C counter-skip fault: in its documented counter-skip fault scenario, forgery drops to $\approx 2^{62}$; recommends double signing~\cite{bonsai2026}. &
-  Faults on OTS signing can leak OTS secrets; needs physical or redundant checks. &
-  Faults in VOLE/witness generation need dedicated countermeasures. &
-  Faults in ML-DSA rejection/poly ops or FN-DSA Gaussian/FFT ops can leak keys; need hardening. \\
-\addlinespace[3pt]
-\textbf{Constant-time surface} &
-  Integer bitwise/ARX hash calls; zero floating-point arithmetic. &
-  Integer SHA-256/512; zero floating point (regular search count depends on secret HMAC). &
-  Integer SHA-256 ops + persistent state integrity. &
-  Constant-time AES / subfield ops; larger ZK prover code. &
-  ML-DSA: constant-time NTT/rejection. FN-DSA: binary64 Gaussian sampler hard~\cite{prest2020falcon}. \\
+\textbf{VM / disk rollback} &
+  \textcolor{sage}{\textbf{No persistent OTS index to roll back}} (clones share $2^{40}$/$2^{64}$ cap---cross-clone counting needed; cache rebuildable, check root binding) &
+  \textcolor{sage}{\textbf{No persistent OTS index to roll back}} (clones share $2^{21}/2^{28}$ cap---cross-clone counting needed; cache rebuildable) &
+  \textcolor{rose}{\textbf{Catastrophic}} (reused leaf index breaks OTS) &
+  \textcolor{sage}{No persistent OTS index to reuse} &
+  \textcolor{sage}{No persistent OTS index to reuse} \\
+\textbf{Poor signing RNG} &
+  \textcolor{sage}{\textbf{Hedged/det.}} (secret-keyed PRF randomizer degrades safely) &
+  \textcolor{sage}{\textbf{Deterministic}} (HMAC randomizer) &
+  \textcolor{amber}{LM-OTS $C$ uses RNG} (unless PRF-derived) &
+  \textcolor{sage}{\textbf{Hedged}} (spec hedged mode) &
+  \textcolor{sage}{ML-DSA hedged}; \textcolor{amber}{FN-DSA} needs good sampler entropy \\
+\textbf{Physical fault injection} &
+  \textcolor{amber}{Coherent grafting} (0 counter-skip trigger; single-trial reuse exp.\ 35.8/42.8\,b \tg{HC16} vs.\ 18.4\,b WOTS+; opt.\ SRCC / $+17\%$ L3 / $2\times$ sign) &
+  \textcolor{amber}{Grafting + WOTS+C counter-skip trigger} (reports $\approx 2^{62}$ work; recommends $2\times$ double sign~\cite{bonsai2026}) &
+  \textcolor{amber}{Index / chain glitch} on active OTS &
+  \textcolor{amber}{AES/VOLE fault} can leak witness bits &
+  \textcolor{amber}{Fault on rejection / nonce} leaks secret key \\
+\textbf{Side-channel / impl.\ traps} &
+  Simple symmetric code; protect \tg{SK.seed} PRF calls from DPA &
+  Simple SHA-2 code; protect \tg{SK.seed} calls from DPA &
+  Simple SHA-2 code; protect OTS seeds &
+  Bit-sliced AES + VOLE; moderate complexity &
+  ML-DSA: integer NTT; \textcolor{rose}{FN-DSA}: 64-bit FP Gaussian sampler \\
+\textbf{Cache loss / cold start} &
+  BLINCS: 22.2/22.7$\times$ heavier cold vs.\ warm sign; SLH-DSA: $1.15\times$ &
+  Regular: 10\,KiB cache; Custody: 1.25\,MiB cache (28.4M cold rebuild) &
+  Heavy top-tree rebuild &
+  None &
+  None \\
+\textbf{Cap overrun} &
+  Steep FORS decay past $2^{40}$ (BLINCS) or $2^{64}$ (SLH-DSA) &
+  Steep FORS decay past $2^{21}$ (Reg) / $2^{28}$ (Cust) &
+  Hard stop at $2^{40}$ leaves &
+  None &
+  None \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
+% ====================================================================
 \section{Relative Efficiency}
 \label{sec:efficiency}
+% ====================================================================
 
-Efficiency divides into three measurable dimensions: \emph{hardware-independent work and cache memory}, \emph{what changes when budget and hash family are held fixed}, and \emph{single-core wall-clock latency across short and large payloads}.
-
-\subsection{Intrinsic Work, Cache Memory, and Lifecycle Cost}
+\subsection{Platform-Independent Operation Counts and Caching}
 \label{sec:intrinsic}
 
-Table~\ref{tab:intrinsic} compares platform-independent operation counts in each hash primitive's native unit on 64\,B messages (directly comparable within each single-primitive group; Bonsai sums mixed SHA-256 and SHA-512 calls) alongside persistent caches.
-Four concrete trade-offs emerge directly from the counts:
+Table~\ref{tab:intrinsic} compares exact 64\,B hash operation counts within each primitive family (checked in \tg{check\_comparison\_\allowbreak counts.py}).
+Within BLAKE3, \textbf{BLINCS (\tg{0x58})} needs $1.90\times$ fewer verification compressions (1,276 exact vs.\ 2,422.9 mean) and $4.33\times$ fewer warm-cache signing compressions (458.7k on a 256\,KiB internal-node cache vs.\ 1.99M for \mbox{SLH-DSA-B-128s} even with a 16\,KiB full top-tree cache) at $-14.5\%$ smaller signatures (6,720 vs.\ 7,856\,B).
+Even 160-bit \textbf{BLINCS-144 (\tg{0x59})} uses $1.52\times$ fewer verification compressions (1,595 exact) and $3.63\times$ fewer warm signing compressions (547.0k) than 128-bit \mbox{SLH-DSA-B-128s}, at $+1{,}856$\,B larger signatures.
+The trade-off is BLINCS's height-14 top tree: KeyGen costs $33.2\times$ (\tg{0x58}) or $40.6\times$ (\tg{0x59}) as many compressions as \mbox{SLH-DSA-B-128s}, cold uncached signing costs $4.47\times$ / $5.46\times$ as many, and warm signing stores a 256 / 320\,KiB non-secret cache.
+At a matched $2^{40}$ cap and $[7^4,14]$ geometry (Appendix~\ref{app:matched}, Table~\ref{tab:matched}; reusing BLINCS's FORS parameters, not ITSR-size-optimized), plain checksum \mbox{SLH-DSA-B} is 112\,B smaller (6,608\,B), confirming that BLINCS's size win over FIPS~205 reflects its lower $2^{40}$ cap and geometry, while BLINCS's overall construction buys lower warm signing ($-15\%$, from a 92.1k FORS saving: 61.4k via 1-compression binary FORS parents and 30.7k via \tg{PRF\_PAIR}, minus 12.0k non-FORS offset) and lower 64\,B verification ($-31\%$ mean, $-58\%$ provisioned pool).
 
-\begin{enumerate}
-  \item \textbf{Exact BLAKE3-to-BLAKE3 trade-offs (BLINCS vs.\ BLINCS-144 vs.\ \mbox{SLH-DSA-B-128s}).} Holding the hash fixed at BLAKE3: 128-bit BLINCS saves \textbf{2,096\,B ($-$26.7\%)} on signatures versus \mbox{SLH-DSA-B-128s} (5,760 vs.\ 7,856\,B) and cuts \emph{warm-cache} signing compressions by \textbf{52\%} (948.5k cached model mean without self-verify, or 952.4k with recommended pre-release self-verify, vs.\ 1.99M top-cached), at the cost of \textbf{11.5$\times$ more} \emph{uncached} signing work (26.3M vs.\ 2.28M), \textbf{1.61$\times$ more} verify compressions (3,897.5 vs.\ 2,422.9, from $w{=}64$ vs.\ $w{=}16$), \textbf{86.6$\times$ more} keygen work (25.36M vs.\ 292.9k, from height~14), and \textbf{32$\times$ more} top-tree cache (262,128\,B $\approx$ 256\,KiB vs.\ 8\,KiB internal; 512\,KiB vs.\ 16\,KiB full). Moving from BLINCS (\tg{0x56}) to \textbf{BLINCS-144} (\tg{0x57}) reverses the speed-vs-size trade-off: dropping Winternitz radix from $w{=}64$ (24 chains, 63 max steps) to $w{=}32$ (34 chains, 31 max steps) cuts compressions across \emph{every} operation despite widening nodes to 20\,B and adding two FORS trees---\textbf{$-$28.6\% KeyGen} (18.10M), \textbf{$-$28.4\% fused uncached Sign} (18.84M, derived), \textbf{$-$21.8\% cached Sign} (741.5k 2-pass; 744.6k 3-pass; 63\% below \mbox{SLH-DSA-B-128s}), and \textbf{$-$20.9\% Verify} (3,082.6)---in exchange for 8,712\,B signatures ($+$2,952\,B / $+$51.2\% over \tg{0x56}; $+$856\,B over \mbox{SLH-DSA-128s}) and a 327,660\,B ($\approx$320\,KiB, $+$25\%) internal-node cache.
-  \item \textbf{Bonsai's opposite trade-off (light constant SHA-2 verify vs.\ larger signatures and grinding).} Using base-8 ($w{=}8$) WOTS+C chains with fixed digit sum 232 and 3 layers, Bonsai verifies any valid 64\,B message in an \textbf{exact constant 688 mixed midstate SHA-256/SHA-512 compression calls} (3.2$\times$ fewer calls than SLH-DSA-SHA2-128s's 2,193 SHA-256 compressions). Its dual-mode tree lets a hardware wallet prune to 512 top leaves (10\,KiB cache; $\approx 24$\,s p90 signing on a Ledger Nano S Plus in pre-final tests~\cite{bonsai2026}), while a custody server builds all 65,536 leaves (1.25\,MiB internal-node cache). The price is 7,812\,B signatures (2,052\,B larger than BLINCS, reflecting 160-bit nodes and $w{=}8$), tighter $2^{21}$/$2^{28}$ caps, and $\approx 4{,}141$ counter-grinding trials per layer (plus $\approx 512$ randomizer trials in regular mode).
-  \item \textbf{Embedded profile, fast-sign cache, and multi-key storage.} BLINCS is strongly asymmetric on constrained devices: streaming \textbf{verification} needs no signing cache (32\,B VK, 1-pass streaming, pure integer ARX with zero floating point), whereas fast \textbf{signing} uses the 262,128\,B ($\approx 256$\,KiB) layer-4 internal-node cache (without it, BLINCS rebuilds layer~4 per signature at $\approx 26.3\text{M}$ compressions, 27.7$\times$ more work). Because the cache is \textbf{public}, constrained signers face no confidentiality risk storing it in non-secret external flash---though public does not mean unauthenticated (loaders \textsc{must} check $\mathrm{cache}[1] = v[16:32)$ for root binding and \textsc{should} integrity-protect persisted caches~\cite[\S4.3]{blincs_spec}). Holding \textbf{1,024} RAM-resident BLINCS caches takes $\approx$\textbf{256\,MiB} of RAM, versus \textbf{8\,MiB} for 1,024 SLH-DSA-128s internal caches (\textbf{16\,MiB} full; 64\,KiB uncached secret keys) and \textbf{2.5\,MiB} for 1,024 standard-encoded 2,560\,B ML-DSA-44 secret keys (32\,KiB as seeds).
-  \item \textbf{Streaming passes and HSS/LMS tree setup.} BLINCS, SLH-DSA, and Bonsai all verify in \textbf{1 pass} over the payload; core BLINCS \tg{Sign} makes \textbf{2 passes} over $M$ (salt derivation and salted message digest; \textbf{3 passes} with recommended pre-release self-verify, requiring $M$ to remain immutable across passes~\cite[\S5]{blincs_spec}), whereas ML-DSA hashes $M$ once on sign. Bonsai targets short Zcash transaction digests (32\,B), though signing arbitrary large messages in regular mode re-hashes $M$ across $\approx 512$ randomizer candidates. For stateful \textbf{HSS/LMS} ($h{=}20{+}20, w{=}8$), compact 3,604\,B signatures come with extreme tree-build work ($\approx 18.2\times 10^9$ LM-OTS SHA-256 chain steps to initialize both trees; Table~\ref{tab:intrinsic}).
-\end{enumerate}
-
-\begin{table}[!t]
+\begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{2.2pt}
-\renewcommand{\arraystretch}{1.10}
-\caption{Platform-independent hash operation counts (64\,B messages; BLINCS, SLH-DSA, and HSS/LMS model counts checked by \tg{check\_comparison\_counts.py}; Bonsai counts are source-reported from~\cite{bonsai2026}; native counts comparable within each single-primitive group only, noting Bonsai sums mixed SHA-256 + SHA-512 calls) and persistent top-tree caches. KeyGen counts are fixed formulas (except HSS partial chain-step count); Sign and Verify are model means (Bonsai Verify is an exact constant sum of SHA-256 + SHA-512 calls for fixed 64\,B length).}
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.09}
+\caption{64\,B hash operation counts (comparable strictly within each primitive group; BLINCS and pooled-maximum formulas checked in \tg{check\_comparison\_counts.py}; SLH-DSA and HSS means are exact under uniform target digits; Bonsai KeyGen/Sign are source-reported). SLH-DSA cached Sign assumes a \emph{full} top-tree cache (internal-only caching adds 570 BLAKE3/SHA-2 or 565 SHAKE calls for the active top sibling).}
 \label{tab:intrinsic}
-\begin{tabularx}{\textwidth}{L{31.5mm} L{7.5mm} r r r r r@{\hspace{6pt}} Y}
+\begin{tabularx}{\textwidth}{L{31mm} C{9mm} R{12mm} R{14mm} R{14.5mm} R{14.5mm} R{13mm} Y}
 \toprule
-\textbf{Scheme} & \textbf{Cap} & \textbf{VK+Sig} & \textbf{KeyGen} & \textbf{Sign (unc.)} & \textbf{Sign (cac.)} & \textbf{Verify} & \textbf{Top-Tree Cache \& Passes} \\
+\textbf{Scheme} & \textbf{Cap} & \textbf{VK+Sig} & \textbf{KeyGen} & \textbf{Sign (Unc.)} & \textbf{Sign (Cac.)} & \textbf{Ver Mean} & \textbf{Cache \& Streaming Notes} \\
 \midrule
-\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{BLAKE3}} \textit{(64\,B BLAKE3 compressions)}} \\
+\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{BLAKE3}} \textit{(64\,B compression calls)}} \\
 \hlrow
-\textbf{BLINCS} (\tg{0x56}) & $2^{40}$ & 5,792 & 25.36M & $\approx$26.3M & 948.5k* & 3,897.5* & 256\,KiB int.\ (512\,KiB full); 1-pass ver, 2-pass sign \\
+\textbf{BLINCS} (\tg{0x58}) & $2^{40}$ & 6,752 & 9.73M & 10.19M & \textbf{458.7k}\textsuperscript{*} & \textbf{1,276} & Exact Ver; 256\,KiB int.\ cache; 2p sign / 1p ver \\
 \hlrow
-\textbf{BLINCS-144} (\tg{0x57}) & $2^{40}$ & 8,752 & 18.10M & $\approx$18.8M & \textbf{741.5k}* & 3,082.6* & 320\,KiB int.\ (640\,KiB full); 1-pass ver, 2-pass sign \\
-\textbf{SLH-DSA-B-128s} & $2^{64}$ & 7,888 & 292.9k & 2.28M & 1.99M & 2,422.9 & 8\,KiB int.\ (16\,KiB full) h-9 cache; 1-pass ver \\
-\textbf{SLH-DSA-B-128f} & $2^{64}$ & 17,120 & 4.57k & 109.0k & 104.7k & 6,668.7 & 112\,B int.\ (240\,B full) h-3 cache; fast-sign \\
+\textbf{BLINCS-144} (\tg{0x59}) & $2^{40}$ & 9,752 & 11.89M & 12.44M & 547.0k\textsuperscript{*} & 1,595 & Exact Ver; 320\,KiB int.\ cache; 2p sign / 1p ver \\
+\textbf{SLH-DSA-B-128s} & $2^{64}$ & 7,888 & 292.9k & 2.28M & 1.99M & 2,423 & 16\,KiB full top cache; 2p sign / 1p ver \\
+\textbf{SLH-DSA-B-128f} & $2^{64}$ & 17,120 & 4.6k & 109.0k & 104.7k & 6,669 & 240\,B full top cache; 2p sign / 1p ver \\
 \midrule
-\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{SHA-256 / SHA-512}} \textit{(SHA-256, or mixed SHA-256 + SHA-512 for Bonsai, given public-seed midstate)}} \\
-\textbf{SLH-DSA-SHA2-128s} & $2^{64}$ & 7,888 & 292.4k & 2.22M & 1.93M & 2,193 & 8\,KiB int.\ (16\,KiB full); no midstate: 580k/4.40M/4,316 \\
-\textbf{Bonsai} (Regular) & $2^{21}$ & 7,852 & 222.2k & 416.5k & 194.3k\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & 10\,KiB pruned top tree; $\approx$512 $M$-passes sign, 1-pass ver \\
-\textbf{Bonsai} (Custody) & $2^{28}$ & 7,852 & 28.44M & 28.74M & 302.3k\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & 1.25\,MiB int.\ cache (2.5\,MiB full); 1-pass ver \\
-\textbf{HSS/LMS} ($20{+}20$) & $2^{40}$ & 3,664 & $\approx$18.2B\textsuperscript{\ddag} & --- & --- & 9,016\textsuperscript{\ddag} & Stateful ($w{=}8$, 32\,B nodes); sign depends on traversal \\
+\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{SHA-256 / SHA-512}} \textit{(SHA-256, or mixed SHA-256 + SHA-512 for Bonsai; precomputed midstate + HMAC states)}} \\
+\textbf{SLH-DSA-SHA2-128s} & $2^{64}$ & 7,888 & 292.4k & 2.22M & 1.93M & 2,193 & 16\,KiB full top cache; 2p sign / 1p ver \\
+\textbf{Bonsai} (Regular) & $2^{21}$ & 7,852 & 222.2k & 416.5k & 194.3k\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & Exact Ver (441 S256+247 S512); 10\,KiB; $\approx$512 $M$-p \\
+\textbf{Bonsai} (Custody) & $2^{28}$ & 7,852 & 28.44M & 28.74M & 302.3k\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & Exact Ver; 1.25\,MiB int.\ cache; 2p sign / 1p ver \\
+\textbf{HSS/LMS} ($20{+}20$) & $2^{40}$ & 3,664 & $\approx$18.3B\textsuperscript{\ddag} & --- & --- & 9,016\textsuperscript{\ddag} & Stateful ($w{=}8$ b/digit, 32\,B); sign depends on traversal \\
 \midrule
-\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{Keccak / SHAKE}} \textit{(Keccak-$f[1600]$ permutations)}} \\
-\textbf{\mbox{SLH-DSA-SHAKE-128s}} & $2^{64}$ & 7,888 & 289.8k & 2.20M & 1.91M & 2,153.9 & 8\,KiB int.\ (16\,KiB full) h-9 cache; SHAKE256 \\
-\textbf{\mbox{SLH-DSA-SHAKE-128f}} & $2^{64}$ & 17,120 & 4.53k & 105.9k & 101.7k & 6,289.7 & 112\,B int.\ (240\,B full) h-3 cache; fast-sign \\
+\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{SHAKE256}} \textit{(Keccak-$f[1600]$ permutations, 136\,B rate)}} \\
+\textbf{SLH-DSA-SHAKE-128s} & $2^{64}$ & 7,888 & 289.8k & 2.20M & 1.91M & 2,154 & 16\,KiB full top cache; 2p sign / 1p ver \\
 \bottomrule
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-*BLINCS (\tg{0x56}) Sign uses its 262,128\,B (16,383-node, 1-indexed) internal-node cache, recomputing the height-0 sibling leaf: 948.5k model mean without self-verify (2-pass), or 952.4k (3-pass) with recommended pre-release self-verify ($+3.9\text{k}$, benchmarked in Signet); Verify $= 370 + c_M + {\textstyle\sum_{\ell=0}^4} V_\ell$ ($\mathbb{E}[V_\ell] = 705.30 \Rightarrow 3{,}897.5$ at 64\,B). BLINCS-144 (\tg{0x57}) uses a 327,660\,B internal-node cache: 741.5k cached 2-pass Sign, 744.6k 3-pass Sign+Verify ($+3.1\text{k}$), and Verify $= 449 + c_M + {\textstyle\sum_{\ell=0}^4} V_\ell$ where $V_\ell = 992 - 31\lfloor s_\ell/32\rfloor$ ($\mathbb{E}[V_\ell] = 33{,}697/64 = 526.52 \Rightarrow 3{,}082.6$ at 64\,B; caching $K_v$ saves 1 compression on Sign or Verify, 2 combined)~\cite[\S4.4]{blincs144_spec}; fused uncached Sign (26.3M / 18.84M) and full-tree caches (512 / 640\,KiB, adding height-0 leaves) are derived in \tg{check\_comparison\_counts.py} from each spec's \S4.3--\S4.4 formulas. Cached SLH-DSA Sign reflects a full top-tree cache (16\,KiB for \tg{-128s}), computing only the active top-layer WOTS signature.\par\vspace{1pt}
-\textsuperscript{\dag}Bonsai sums SHA-256 + SHA-512 compressions with $S$-midstate (Verify is 1,339 without midstate; signing excludes $2\times$ double-sign mitigation).\\
-\textsuperscript{\ddag}HSS/LMS ($h{=}20{+}20, w{=}8$, RFC~8554): $2 \times 2^{20}\cdot 34\cdot 255 \approx 18.2\times 10^9$ LM-OTS chain steps before internal hashing; 2-level 64\,B verify mean is $9{,}016.1$ SHA-256 compressions (exact DP: $4{,}447.1$ LM-OTS steps + 2 msg + 18 PK + 1 leaf + $20{\times}2$ 86\,B parent comps per level). FAEST and ML-DSA are compared by wall-clock speed in \S\ref{sec:bench}.
+\textsuperscript{*}Core 2-pass cached Sign; 3-pass Sign+Verify adds $+1{,}276$ ($+0.28\%$, 459,990) for \tg{0x58} or $+1{,}595$ ($+0.29\%$, 548,580) for \tg{0x59}.
+\textsuperscript{\dag}Bonsai Verify ($441$ SHA-256 $+ 247$ SHA-512 $= 688$ midstate; $876+463=1{,}339$ raw) verified from~\cite{bonsai2026}; KeyGen and Sign are source-reported from~\cite{bonsai2026} (excluding $2\times$ double signing).
+\textsuperscript{\ddag}RFC~8554 HSS/LMS ($h{=}20{+}20$, $w{=}8$ bits/digit = radix 256, 32\,B SHA-256): two initial height-20 trees take $\approx 18.30\times 10^9$ SHA-256 compressions including per-leaf PRF seed derivation ($\approx 18.23\times 10^9$ excluding seeds); exact 2-level 64\,B Verify DP mean under uniform target digits is $9{,}016.1$ ($4{,}447.1$ LM-OTS steps + $61$ fixed calls per level).
 \end{minipage}
 \end{table}
 
-\subsection{Controlling for Budget and Hash Family}
-\label{sec:controlled}
+\subsection{Constrained Verifiers: ARM Cortex-M33 and R1CS SNARKs}
+\label{sec:constrained}
 
-Does BLINCS's structure shrink signatures on its own, or do its parameter choices do the work?
-Table~\ref{tab:matched} compares exact-rational controls (checked in \tg{check\_comparison\_counts.py} and \tg{verify\_ufors\_math.py}) matched on budget ($2^{64}$, $2^{40}$) and primitive family, plus an illustrative $q_s{=}2^{32}$ literature comparison:
-(1)~\textbf{At $q_s{=}2^{64}, w{=}16$ (SHAKE), the BLINCS sketch costs $+496$\,B} over FIPS~205 (8,352 vs.\ 7,856\,B); switching to $w{=}64$ saves 1,232\,B at 7 layers (7,120\,B, $-736$\,B vs.\ FIPS~205) at $2.54\times$ higher partial sign (4.92M vs.\ 1.94M) and $2.31\times$ higher verify (5,391 vs.\ 2,336), or 848\,B at 8 layers (7,504\,B, 2.94M partial sign).
-(2)~\textbf{At native $q_s{=}2^{40}$ and $[7^4,14]$ BLAKE3 geometry}, a same-geometry (not ITSR-size-optimized) FIPS-orientation SLH-DSA-B-q40 control with $w{=}64$ (5,728\,B) is 32\,B smaller ($+16$\,B salt, $+16$\,B $K_J$), yet needs $9.4\%$ more cached signing compressions even with a 512\,KiB full cache (1.04M vs.\ 948.5k on BLINCS's 256\,KiB internal cache, from 2-comp 80\,B nodes and \tg{PRF\_PAIR} halving) and $16.3\%$ more verify compressions (4,534 vs.\ 3,897.5, from 2-comp nodes and FIPS digit orientation); at $w{=}16$, it is 848\,B larger (6,608\,B) at roughly half the sign/verify work.
-(3)~At $2^{32}$, the non-grinding Keccak-256 sketch (5,216\,B) sits $\approx 0.6$--$1.9$\,KiB above the illustrative $\approx 3{,}300$--$4{,}600$\,B range reported across grinding \mbox{leanSPHINCS} literature variants~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp} (not a checked primitive-matched control).\looseness=-1
+\textbf{ARM Cortex-M33 (Table~\ref{tab:m33}).}
+BLINCS v2.0's 1-row inverse-recurrence peel~\cite[\S3.5]{blincs_spec,blincs144_spec} decodes \tg{HC16} in place from a single Flash ROM row (2.66\,KiB for \tg{0x58}; 4.30\,KiB for \tg{0x59}) with zero multiplies or divisions.
+Under an instruction-calibrated 100\,MHz Thumb-2 model~\cite{simd_m33}, \textbf{BLINCS (\tg{0x58})} verifies in $\approx 15.6$\,ms average ($\approx 17.5$\,ms rank-0 estimate) using $\approx 3.8$\,KiB estimated SRAM—comparable to modeled midstate Bonsai ($\approx 14.3$\,ms, $\approx 27.0$\,ms raw) and speed-optimized \tg{pqm4} \mbox{ML-DSA-44} ($\approx 15.7$\,ms, $\approx 36$\,KiB stack)—while modeled warm MCU signing takes $\approx 4.46$\,s (using 256\,KiB non-secret external flash—whose loader MUST verify root binding and SHOULD integrity-protect against tampering~\cite[\S4.3]{blincs_spec}—and whose one-time on-device build costs $\approx 94.6$\,s under the same model; cache build plus warm sign is $\approx 99.1$\,s and cold uncached sign is $\approx 99.05$\,s, versus Bonsai's 20.3\,s Ledger setup).
 
-\begin{table}[!t]
+\begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{2.7pt}
-\renewcommand{\arraystretch}{1.08}
-\caption{Matched-budget, matched-family controls (sizes, counts, and FORS* floors verified in \tg{check\_comparison\_counts.py}; sponge sketches are unproved). ``Sign work'' reports cached lower-tree+FORS permutations for $q{=}2^{64}/2^{32}$ sketches alongside full-top-cached Sign for SLH-DSA-SHAKE-128s (16\,KiB) and same-geometry SLH-DSA-B-q40 (512\,KiB) vs.\ BLINCS (256\,KiB internal cache).}
-\label{tab:matched}
-\begin{tabularx}{\textwidth}{@{}Y L{10mm} R{18mm} R{19.5mm} R{16mm} R{14mm} R{12.5mm}@{}}
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.09}
+\caption{ARM Cortex-M33 (100\,MHz, 32-bit Thumb-2, no crypto accelerator) verification and signing estimates. \textbf{M} = instruction/cycle model (not hardware timing); \textbf{P} = published \tg{pqm4} STM32F4 Cortex-M4 measurement~\cite{kannwischer2019pqm4}; \textbf{L} = physical Ledger Nano S Plus~\cite{bonsai2026}.}
+\label{tab:m33}
+\begin{tabularx}{\textwidth}{L{31mm} C{9mm} R{22mm} R{17mm} R{16mm} Y}
 \toprule
-\textbf{Parameterization} & \textbf{Budget} & \textbf{Sig (B)} & \textbf{$\Delta$ vs.\ Base} & \textbf{Sign work} & \textbf{Ver Mean} & \textbf{FORS*} \\
+\textbf{Scheme} & \textbf{Src} & \textbf{64\,B Verify} & \textbf{64\,B Sign} & \textbf{Ver SRAM*} & \textbf{Table / Cache \& Basis} \\
 \midrule
-\textbf{SLH-DSA-SHAKE-128s} (FIPS~205 base) & $2^{64}$ & 7,856 & 0\,B & 1.91M & 2,154 & --- \\
-BLINCS sketch ($w{=}16$, $[9^6,12]$, SHAKE128) & $2^{64}$ & 8,352 & $+496$\,B & 1.94M & 2,336 & 130.93 \\
-BLINCS sketch ($w{=}64$, $[7^6,10,14]$, SHAKE128) & $2^{64}$ & 7,504 & $-352$\,B & 2.94M & 6,119 & 130.93 \\
-BLINCS sketch ($w{=}64$, $[9^6,12]$, SHAKE128) & $2^{64}$ & 7,120 & $-736$\,B & 4.92M & 5,391 & 130.93 \\
+\hlrow
+\textbf{BLINCS} (\tg{0x58}) & M & $\approx$15.6\,ms (17.5 r0) & $\approx$4.46\,s & $\approx$3.8\,KiB & 2.66\,KiB ROM / 256\,KiB flash; 1.15M avg insns \\
+\hlrow
+\textbf{BLINCS-144} (\tg{0x59}) & M & $\approx$22.0\,ms (25.9 r0) & $\approx$5.32\,s & $\approx$5.5\,KiB & 4.30\,KiB ROM / 320\,KiB flash; 1.63M avg insns \\
+\textbf{SLH-DSA-B-128s} & M & $\approx$23.4\,ms avg & $\approx$19.3\,s & $\approx$1.5\,KiB & 0\,B / 16\,KiB full cache; 1.73M avg insns \\
+\textbf{SLH-DSA-SHA2-128s} & M & $\approx$26\,ms avg & $\approx$23\,s & $\approx$1.5\,KiB & 0\,B / 16\,KiB full cache; Thumb-2 SHA-256 \\
+\textbf{Bonsai} (Regular) & M/L & $\approx$14.3\,ms\textsuperscript{\dag} & 24.0\,s p90\textsuperscript{\ddag} & $\approx$2\,KiB & 0\,B / 10\,KiB cache; Ledger ST33K1M5 sign \\
 \midrule
-\textbf{BLINCS} ($w{=}64$, $[7^4,14]$, BLAKE3 base) & $2^{40}$ & 5,760 & 0\,B & 948.5k & 3,898 & 130.04 \\
-SLH-DSA-B-q40 ($w{=}16$, $[7^4,14]$, $15{\times}2^{12}$) & $2^{40}$ & 6,608 & $+848$\,B & 538.9k & 1,852 & --- \\
-SLH-DSA-B-q40 ($w{=}64$, $[7^4,14]$, $15{\times}2^{12}$) & $2^{40}$ & 5,728 & $-32$\,B & 1.04M & 4,534 & --- \\
-\midrule
-\textbf{leanSPHINCS} line (illustrative range) & $2^{32}$ & $\approx$3,300--4,600 & --- & grinding & variable & --- \\
-BLINCS sketch ($w{=}64$, $[7^3,14]$, Keccak-256) & $2^{32}$ & 5,216 & $+0.6$--$1.9$\,KiB & 676k & 3,159 & 130.58 \\
+\textbf{ML-DSA-44} & P & $\approx$15.7\,ms & $\approx$41\,ms & $\approx$36\,KiB\textsuperscript{\S} & 0\,B; \tg{pqm4} STM32F4 speed build (1.57M / 4.1M cyc) \\
+\textbf{FN-DSA-512} & P & \textbf{$\approx$4.7\,ms} & $\approx$390\,ms\textsuperscript{\S} & $\approx$12\,KiB & 0\,B; \tg{pqm4} ver 473k cyc; emulated FP sign ($\approx$39M cyc) \\
 \bottomrule
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-*Certified lower bound on $-\log_2 B$ per fresh FORS subset trial (not a whole-scheme forgery bound; SLH-DSA rows use ITSR, so a security-matched $q{=}2^{40}$ ITSR control could shrink FORS further). Caveats: SHAKE128 has a 168\,B rate (versus 136\,B for SHAKE256), $b{=}66$ sketches require $>$64-bit leaf addressing (native BLINCS uses \tg{le64}), and BLINCS's ideal-compression proof does not transfer automatically to sponges.
+BLAKE3 model inputs~\cite{simd_m33}: 805 insns/full comp, 675.2 (32\,B \tg{0x58}) / 705 (36\,B \tg{0x59}) insns/chain step, 500-sample peel (209k/429k avg; 356k/717k rank-0 ``r0''), 720 insns/comp blended sign, 1.35 CPI (SLH-DSA-B uses the same chain rate as an optimistic lower bound). *Estimated working SRAM (not measured stack high-water).
+\textsuperscript{\dag}$441{\times}1{,}150 + 247{\times}3{,}600 + 30\text{k} = 1.43\text{M}$ cycles (midstate; $2.70\text{M}$ cyc $= 27.0$\,ms raw).
+\textsuperscript{\ddag}Physical Ledger Nano S Plus (ST33K1M5, commit \tg{9458f21}, incl.\ USB/host overhead; distinct hardware platform from 100\,MHz M33 shown for context; setup 20.33\,s, median 22.24\,s, p90 23.96\,s, excl.\ $2\times$ double sign)~\cite{bonsai2026}.
+\textsuperscript{\S}\tg{pqm4} STM32F407 Cortex-M4 cycles scaled to 100\,MHz~\cite{kannwischer2019pqm4} (not M33 timings); stack-optimized ML-DSA-44 cuts RAM to $\sim$10--15\,KiB at higher cycle cost.
 \end{minipage}
 \end{table}
 
-\needspace{15\baselineskip}
-\subsection{Single-Core Multi-Host Benchmarks (Short vs.\ Large Payloads)}
+\textbf{Pure-R1CS SNARK Verification (Table~\ref{tab:snark}).}
+Comparing raw compression counts across different hash functions is misleading because an 80-round 64-bit SHA-512 compression or 24-round Keccak-$f[1600]$ permutation costs far more R1CS constraints than a 7-round 32-bit BLAKE3 compression.
+To compare hash-based verifiers directly in pure R1CS (excluding naive per-chain unrolled circuits), Table~\ref{tab:snark} multiplies each costed scheme's provisioned verification hash calls (sum-of-layer-maxima capacity for fixed-size pooled hash circuits, a sufficient provisioning rule rather than a proved optimal circuit size) by $\mathbb{F}_2$-R1CS per-compression costs anchored to \tg{zk.golf}~\cite{zkgolf2026}:
+Lean-4-verified \textbf{BLAKE3} $= 10{,}298$ constraints (\tg{gf2-blake3-compress-canonical}, \tg{sleepdefic1t}; Flock reference $14{,}512$),
+Lean-4-verified \textbf{SHA-256} $= 22{,}187$ constraints (\tg{gf2-sha256-compress-canonical}, \tg{remix7531}, $2.15\times$ BLAKE3; Flock reference $30{,}632$, $2.11\times$),
+derived \textbf{Keccak-$f[1600]$} $= 38{,}400$ constraints ($24 \times 1{,}600$ nonlinear $\chi$ AND gates over $\mathbb{F}_2$, a direct construction matching \tg{gf2-k12}'s $19{,}200$ for 12 rounds, not a proved minimum), and
+modeled \textbf{SHA-512} $\approx 56{,}817$ constraints (scaled from SHA-256's $22{,}187$ by the modeled 1-bit carry plus $\mathrm{Ch}/\mathrm{Maj}$ AND-gate ratio $58{,}120 / 22{,}696$).
+
+Once primitive R1CS cost is multiplied in, \textbf{BLINCS (\tg{0x58})} has the lowest modeled hash-core $\mathbb{F}_2$-R1CS count among the parameter sets costed in Table~\ref{tab:snark} at \textbf{13.1M constraints}—$1.81\times$ below midstate \textbf{Bonsai} ($\approx 23.8\text{M}$; $3.48\times$ below raw Bonsai $\approx 45.7\text{M}$), $3.23\times$ below \mbox{SLH-DSA-B-128s} (42.5M; or $1.90\times$ below its $\approx 25.0\text{M}$ mean-call cost in trace-dynamic zkVMs), and $6.57\times$ below \mbox{SLH-DSA-SHA2-128s} (86.4M).
+Even 160-bit \textbf{BLINCS-144 (\tg{0x59})} (\textbf{16.4M}) is $1.45\times$ below midstate Bonsai, $2.58\times$ below \mbox{SLH-DSA-B-128s}, and $5.26\times$ below \mbox{SLH-DSA-SHA2-128s}.
+(SP~800-230, SLH-DSA-128f, and concrete \tg{leanSPHINCS} verifiers are not costed in Table~\ref{tab:snark}.)
+These totals measure hash-core R1CS constraints only (not complete verifier circuits, prime-field circuits, or prover time; excluding witness routing, BLINCS's 345 / 425 read-only $Q[0..L{-}2]$ prefix-sum lookups of $\le 126 / 158$\,bits~\cite[\S3.5]{blincs_spec,blincs144_spec}, and dual-chip or midstate-binding constraints for Bonsai and seeded \mbox{SLH-DSA-SHA2} on arbitrary public keys).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.09}
+\caption{Modeled hash-core pure $\mathbb{F}_2$-R1CS counts for 64\,B verification (products checked in \tg{check\_comparison\_\allowbreak counts.py}): provisioned pooled hash calls multiplied by Lean-4-verified \tg{zk.golf} counts (BLAKE3, SHA-256)~\cite{zkgolf2026}, derived Keccak $\chi$-gate count, and modeled SHA-512 count. Excludes routing, decoding/lookup, and padding overhead.}
+\label{tab:snark}
+\begin{tabularx}{\textwidth}{L{34mm} L{26mm} R{17mm} R{19mm} R{13mm} Y}
+\toprule
+\textbf{Scheme} & \textbf{Provisioned Calls} & \textbf{R1CS / Call} & \textbf{Hash-Core R1CS} & \textbf{vs.\ \tg{0x58}} & \textbf{Extra Circuit Notes} \\
+\midrule
+\hlrow
+\textbf{BLINCS} (\tg{0x58}) & 1,276 BLAKE3 & 10,298 & \textbf{13.1M} & \textbf{1.00$\times$} & 1 chip + 345 $Q$-lookups ($\le 126$\,b) \\
+\hlrow
+\textbf{BLINCS-144} (\tg{0x59}) & 1,595 BLAKE3 & 10,298 & \textbf{16.4M} & 1.25$\times$ & 1 chip + 425 $Q$-lookups ($\le 158$\,b) \\
+\textbf{Bonsai} (midstate)\textsuperscript{\dag} & 441 S256 + 247 S512 & 22,187 / $\approx$56.8k* & $\approx$23.8M & 1.81$\times$ & 2 chips (S256+S512); bind midstate \\
+\textbf{SLH-DSA-B-128s} & 4,123 BLAKE3 & 10,298 & 42.5M & 3.23$\times$ & Sum-of-layer-max ($V_{\max}{=}510$) \\
+\textbf{Bonsai} (no midstate)\textsuperscript{\dag} & 876 S256 + 463 S512 & 22,187 / $\approx$56.8k* & $\approx$45.7M & 3.48$\times$ & 2 chips; variable public seed \\
+\textbf{SLH-DSA-SHA2-128s} & 3,893 SHA-256 & 22,187 & 86.4M & 6.57$\times$ & 64-rd SHA-256 + checksum max \\
+\textbf{SLH-DSA-SHAKE-128s} & 3,854 Keccak-$f$ & 38,400 & 148.0M & 11.26$\times$ & Exact $24{\times}1600$ $\chi$ ANDs over $\mathbb{F}_2$ \\
+\textbf{HSS/LMS} ($20{+}20$) & 16,952 SHA-256 & 22,187 & 376.1M & 28.62$\times$ & Stateful ($w{=}8$ b/digit, $V_{\max}{=}8{,}415$) \\
+\bottomrule
+\end{tabularx}
+\par\vspace{2pt}
+\begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
+*SHA-512 over $\mathbb{F}_2$ is modeled from SHA-256's Lean-verified $22{,}187$ via the modeled 1-bit carry+$\mathrm{Ch}/\mathrm{Maj}$ AND-gate ratio ($56{,}817$). Both \tg{zk.golf} canonical compression challenges take variable chaining values and message blocks (\tg{sleepdefic1t}, \tg{remix7531}); over prime-field $\mathbb{F}_p$ R1CS, \tg{zk.golf} records are $\approx 13.1\text{k}$ constraints/block for SHA-256 and $80{,}640$ for Keccak-$f[1600]$, with no prime-field BLAKE3/SHA-512 challenge yet. \textsuperscript{\dag}Bonsai's two-chip count excludes midstate-binding constraints when verifying arbitrary public keys. Non-hash contenders (FAEST~v3 VOLE/AES, ML-DSA-44 NTT/SHAKE256) are algebraic circuits not directly measured by hash-core R1CS counts.
+\end{minipage}
+\end{table}
+
+\subsection{Single-Core Multi-Host Benchmarks and Verification Crossover}
 \label{sec:bench}
 
-Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} report single-core medians from the reproducible \tg{bench-sigs} suite (Dec.\ 3, 2026)~\cite{benchsigs2026} across six bare-metal CPUs and one ARM64 cloud VM.
-Note on independence: this comparison is written by the BLINCS designers, and \tg{bench-sigs} is maintained by a Servil Software Factory contributor, not an independent third party.
-Four stacks are measured head to head (all BLINCS rows in Table~\ref{tab:bench7} measure 128-bit \tg{PID = 0x56}; \tg{BLINCS-144} is not yet in \tg{bench-sigs} and is compared via exact counts in Table~\ref{tab:intrinsic}):
-\textbf{BLINCS} (\tg{Signet}, safe Rust + \tg{blake3-servil-core 0.13.0}, 256\,KiB cache, recommended pre-release self-verify),
-\textbf{SLH-DSA-SHA2-128s proxy} (\tg{sphincs/sphincsplus} SHA2-128s-simple: \tg{sha2-avx2} 8-way AVX2 SHA-256 on x86-64; portable C \tg{ref} on ARM64),
-\textbf{ML-DSA-44} (the faster of \tg{mldsa-native v2.1.0} and a Lean-verified Rust+asm FIPS~204 stack, chosen per host and operation), and
-\textbf{\mbox{FAEST-EM-128s}} (\tg{faest-arch-opt v3.0.0}, native AVX2/VAES/ARMv8-crypto).\footnote{Provenance: \tg{bench-sigs} commit \tg{bec79c7c} (\url{https://devonjonte.github.io/bench-sigs/}, \tg{results/2026-12-03/}); 4 alternating fresh-process runs per host on six quiet bare-metal machines (AC power / \tg{performance} governor) plus one ARM64 cloud VM. Contender revisions: \tg{signet} \tg{2c5d999e}, \tg{sphincsplus} \tg{7ec789a}, \tg{mldsa-native} \tg{c9999d7}, Lean-verified Rust ML-DSA-44 (\tg{4d377d81}), \tg{faest-arch-opt} \tg{1d83309}.}\looseness=-1
+Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} strictly separate \textbf{measured} v1.0 single-core medians from \textbf{projected/modeled} v2.0 and Bonsai estimates:
+\begin{itemize}
+  \item \textbf{Measured baselines (Panels A--B):} \tg{bench-sigs} dataset \tg{results/\allowbreak 2026-12-04-\allowbreak blincs144/} (commit \tg{6d702881}~\cite{benchsigs2026}), which measured \textbf{BLINCS (\tg{0x56}, \tg{signet} \tg{f49f09c})} and \textbf{BLINCS-144 (\tg{0x57}, \tg{signet} \tg{500b9a66})} (both with 3-pass self-verify and updated \tg{signet}/\tg{blake3-\allowbreak servil-\allowbreak core} \tg{bc7fa8f8}, which accelerated Zen~5 AVX-512 KeyGen/Sign by 20--36\%, Zen~5 64\,B Verify by $\approx 15\%$, Xeon Ice Lake short ops by 6--12\%, and Apple ARM64 by $\le 5\%$, while leaving Zen~3 Sign/KeyGen unchanged and cutting Zen~3 64\,B Verify from 62.0 to 57.5\,\textmu s) alongside the Dec.\ 3 (\tg{bec79c7c}) comparator medians for \textbf{SLH-DSA-SHA2-128s} (\tg{sphincsplus} \tg{7ec789a}), \textbf{ML-DSA-44} (faster of \tg{mldsa-\allowbreak native} \tg{c9999d7} and Lean-verified Rust \tg{4d377d81}), and \textbf{FAEST-EM-128s} (\tg{faest-\allowbreak arch-\allowbreak opt} \tg{1d83309}) across six quiet bare-metal CPUs plus one Linux ARM64 VM (4 alternating fresh-process runs/host; run dispersion unreported).
+  \item \textbf{Projected v2.0 \tg{0x58}/\tg{0x59} and Bonsai (Panel C):} \tg{0x58}/\tg{0x59} are not yet implemented in \tg{bench-sigs}; Panel~C scales the measured 3-pass \tg{0x56}/\tg{0x57} medians on Ryzen~9700X and Apple~M6 by compression-count ratios (against v1.0 mean counts) plus an unmeasured 2.5--3.5\,\textmu s peel allowance ($14$--$24\%$ of projected 64\,B verify; assuming unchanged SIMD utilization, message-hash delta, and negligible extra encoding overhead in signing). Bonsai lists Valar Group's published 4-vCPU Custody and physical Ledger Nano S Plus timings~\cite{bonsai2026}, plus modeled single-core Verify ranges from \tg{bench-hashes} serial SHA-2 rates ($\times 1.3$ call overhead, without multi-buffer SIMD batching—an implementation choice favoring wide-SIMD BLAKE3)~\cite{benchhashes2026}.
+\end{itemize}
+Note on independence: this report is written by the BLINCS designers, and \tg{bench-sigs} is maintained by a Servil Software Factory contributor.
 
-\begin{table}[!t]
+\begin{table}[!htbp]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.2pt}
-\renewcommand{\arraystretch}{1.11}
-\caption{Single-core medians across 6 bare-metal CPUs and 1 cloud VM (\tg{bench-sigs}, Dec.\ 3, 2026). Bold marks the lowest observed median per host and operation (four runs/host). ``SLH-128s'' uses the SPHINCS+ SHA2-128s-simple proxy; \textsuperscript{\dag}on ARM64 that backend does not use \tg{FEAT\_SHA256} and falls back to portable C \tg{ref}.}
+\setlength{\tabcolsep}{2.0pt}
+\renewcommand{\arraystretch}{1.10}
+\caption{Measured single-core medians (Panels A--B: BLINCS \tg{0x56}/\tg{0x57} re-run Dec.\ 4 \tg{6d702881}; comparators from Dec.\ 3 \tg{bec79c7c} packaged in \tg{2026-12-04-blincs144}~\cite{benchsigs2026}, 6 bare-metal CPUs + 1 VM, 4 runs/host) and explicitly tagged projections/models (Panel C). Bold marks the lowest \emph{measured} median per host and operation (cross-run margins without dispersion are indicative).}
 \label{tab:bench7}
-\begin{tabularx}{\textwidth}{Y R{11.5mm} R{11.5mm} R{12.5mm} R{11.5mm} R{14mm} R{11.5mm} R{12.5mm} R{11.5mm} R{14mm}}
+\begin{tabularx}{\textwidth}{Y R{15mm} R{15mm} R{11.5mm} R{10.5mm} R{11.5mm} R{14.5mm} R{11.5mm} R{10.5mm} R{11.5mm}}
 \toprule
-\multicolumn{10}{l}{\textbf{Panel A: Short Messages (64\,B)} \textit{and BLINCS KeyGen (building 256\,KiB cache)}} \\
+\multicolumn{10}{l}{\textbf{Panel A: Measured \tg{bench-sigs} Medians (64\,B Short Messages \& BLINCS v1.0 KeyGen)}} \\
 \midrule
 & \textbf{BLINCS} & \multicolumn{4}{c}{\textbf{64\,B Sign}} & \multicolumn{4}{c}{\textbf{64\,B Verify}} \\
 \cmidrule(lr){2-2}\cmidrule(lr){3-6}\cmidrule(l){7-10}
-\textbf{Machine} & \textbf{KeyGen} & \textbf{BLINCS} & \textbf{\mbox{SLH-128s}} & \textbf{\mbox{ML-DSA}} & \textbf{\mbox{FAEST-EM}} & \textbf{BLINCS} & \textbf{\mbox{SLH-128s}} & \textbf{\mbox{ML-DSA}} & \textbf{\mbox{FAEST-EM}} \\
+\textbf{Machine} & \textbf{KG (56/57)} & \textbf{B-56/57} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} & \textbf{B-56/57} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} \\
 \midrule
 \hlrow
-\textbf{Ryzen 9700X} & 105.7\,ms & 4.17\,ms & 77.1\,ms & \textbf{37.0\,\textmu s} & 1.34\,ms & 32.9\,\textmu s & 119\,\textmu s & \textbf{11.1\,\textmu s} & 1.12\,ms \\
-\textbf{EPYC 9255} & 133.6\,ms & 5.26\,ms & 97.6\,ms & \textbf{46.7\,\textmu s} & 1.68\,ms & 41.8\,\textmu s & 151\,\textmu s & \textbf{13.9\,\textmu s} & 1.41\,ms \\
+\textbf{Ryzen 9700X} (Zen~5) & 68.5/50.8\,ms & 2.77/2.35\,ms & 77.1\,ms & \textbf{37.0\,\textmu s} & 1.34\,ms & 27.8/21.7\,\textmu s & 119\,\textmu s & \textbf{11.1\,\textmu s} & 1.12\,ms \\
+\textbf{EPYC 9255} (Zen~5) & 85.9/63.2\,ms & 3.47/2.93\,ms & 97.6\,ms & \textbf{46.7\,\textmu s} & 1.68\,ms & 35.3/27.4\,\textmu s & 151\,\textmu s & \textbf{13.9\,\textmu s} & 1.41\,ms \\
 \hlrow
-\textbf{Xeon 6330} & 317.5\,ms & 12.9\,ms & 219\,ms & \textbf{116\,\textmu s} & 4.50\,ms & 90.3\,\textmu s & 373\,\textmu s & \textbf{33.0\,\textmu s} & 3.72\,ms \\
-\textbf{2$\times$ EPYC 7443} & 310.4\,ms & 12.1\,ms & 137\,ms & \textbf{64.2\,\textmu s} & 3.04\,ms & 62.0\,\textmu s & 208\,\textmu s & \textbf{19.1\,\textmu s} & 2.44\,ms \\
+\textbf{Xeon 6330} (Ice Lake) & 298/220\,ms & 12.0/10.1\,ms & 219\,ms & \textbf{116\,\textmu s} & 4.50\,ms & 79.3/59.6\,\textmu s & 373\,\textmu s & \textbf{33.0\,\textmu s} & 3.72\,ms \\
+\textbf{2$\times$ EPYC 7443} (Zen~3) & 312/226\,ms & 12.1/10.1\,ms & 137\,ms & \textbf{64.2\,\textmu s} & 3.04\,ms & 57.5/48.7\,\textmu s & 208\,\textmu s & \textbf{19.1\,\textmu s} & 2.44\,ms \\
 \hlrow
-\textbf{Apple M6}\textsuperscript{\dag} & 166.4\,ms & 6.83\,ms & 246\,ms & \textbf{29.3\,\textmu s} & 1.82\,ms & 48.3\,\textmu s & 247\,\textmu s & \textbf{9.2\,\textmu s} & 1.49\,ms \\
-\textbf{Apple M4}\textsuperscript{\dag} & 189.6\,ms & 7.88\,ms & 283\,ms & \textbf{32.9\,\textmu s} & 2.20\,ms & 53.9\,\textmu s & 281\,\textmu s & \textbf{10.5\,\textmu s} & 1.81\,ms \\
-\textbf{AmpereOne}\textsuperscript{\dag} (VM) & 825.4\,ms & 32.0\,ms & 590\,ms & \textbf{93.1\,\textmu s} & 7.24\,ms & 146\,\textmu s & 586\,\textmu s & \textbf{28.4\,\textmu s} & 5.60\,ms \\
+\textbf{Apple M6}\textsuperscript{\dag} & 161/123\,ms & 6.66/6.04\,ms & 246\,ms & \textbf{29.3\,\textmu s} & 1.82\,ms & 48.1/40.2\,\textmu s & 247\,\textmu s & \textbf{9.2\,\textmu s} & 1.49\,ms \\
+\textbf{Apple M4}\textsuperscript{\dag} & 180/139\,ms & 7.57/6.84\,ms & 283\,ms & \textbf{32.9\,\textmu s} & 2.20\,ms & 53.3/44.8\,\textmu s & 281\,\textmu s & \textbf{10.5\,\textmu s} & 1.81\,ms \\
+\textbf{AmpereOne}\textsuperscript{\dag} (VM) & 826/607\,ms & 31.9/26.1\,ms & 590\,ms & \textbf{93.1\,\textmu s} & 7.24\,ms & 147/121\,\textmu s & 586\,\textmu s & \textbf{28.4\,\textmu s} & 5.60\,ms \\
 \bottomrule
 \end{tabularx}
 
 \vspace{3pt}
-\begin{tabularx}{\textwidth}{Y R{13.5mm} R{14mm} R{13.5mm} R{14.5mm} R{13.5mm} R{14mm} R{13.5mm} R{14.5mm}}
+\begin{tabularx}{\textwidth}{Y R{16.5mm} R{12mm} R{11.5mm} R{12mm} R{16.5mm} R{12mm} R{11.5mm} R{12mm}}
 \toprule
-\multicolumn{9}{l}{\textbf{Panel B: Unprehashed Large Payloads} \textit{(1\,MiB Verify and 16\,MiB Sign)}} \\
+\multicolumn{9}{l}{\textbf{Panel B: Unprehashed Large Payloads (Measured \tg{bench-sigs}, 1\,MiB Verify \& 16\,MiB Sign)}} \\
 \midrule
 & \multicolumn{4}{c}{\textbf{1\,MiB Verify}} & \multicolumn{4}{c}{\textbf{16\,MiB Sign}} \\
 \cmidrule(lr){2-5}\cmidrule(l){6-9}
-\textbf{Machine} & \textbf{BLINCS} & \textbf{\mbox{SLH-128s}} & \textbf{\mbox{ML-DSA}} & \textbf{\mbox{FAEST-EM}} & \textbf{BLINCS} & \textbf{\mbox{SLH-128s}} & \textbf{\mbox{ML-DSA}} & \textbf{\mbox{FAEST-EM}} \\
+\textbf{Machine} & \textbf{B-56 / B-57} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} & \textbf{B-56 / B-57} & \textbf{SLH-128s} & \textbf{ML-DSA} & \textbf{FAEST} \\
 \midrule
 \hlrow
-\textbf{Ryzen 9700X} & \textbf{92.9\,\textmu s} & 1.72\,ms & 1.36\,ms & 2.56\,ms & \textbf{7.11\,ms} & 128\,ms & 21.6\,ms & 24.4\,ms \\
-\textbf{EPYC 9255} & \textbf{116\,\textmu s} & 2.18\,ms & 1.71\,ms & 3.23\,ms & \textbf{8.90\,ms} & 162\,ms & 27.3\,ms & 30.8\,ms \\
+\textbf{Ryzen 9700X} & 88.3 / \textbf{81.0\,\textmu s} & 1.72\,ms & 1.36\,ms & 2.56\,ms & 5.70 / \textbf{5.21\,ms} & 128\,ms & 21.6\,ms & 24.4\,ms \\
+\textbf{EPYC 9255} & 109 / \textbf{102\,\textmu s} & 2.18\,ms & 1.71\,ms & 3.23\,ms & 7.12 / \textbf{6.47\,ms} & 162\,ms & 27.3\,ms & 30.8\,ms \\
 \hlrow
-\textbf{Xeon 6330} & \textbf{349\,\textmu s} & 6.32\,ms & 3.75\,ms & 7.30\,ms & \textbf{25.7\,ms} & 410\,ms & 59.6\,ms & 61.5\,ms \\
-\textbf{2$\times$ EPYC 7443} & \textbf{272\,\textmu s} & 2.82\,ms & 1.98\,ms & 4.41\,ms & \textbf{22.4\,ms} & 220\,ms & 31.5\,ms & 34.1\,ms \\
+\textbf{Xeon 6330} & 338 / \textbf{317\,\textmu s} & 6.32\,ms & 3.75\,ms & 7.30\,ms & 24.7 / \textbf{22.5\,ms} & 410\,ms & 59.6\,ms & 61.5\,ms \\
+\textbf{2$\times$ EPYC 7443} & 268 / \textbf{258\,\textmu s} & 2.82\,ms & 1.98\,ms & 4.41\,ms & 22.3 / \textbf{19.9\,ms} & 220\,ms & 31.5\,ms & 34.1\,ms \\
 \hlrow
-\textbf{Apple M6}\textsuperscript{\dag} & \textbf{184\,\textmu s} & 1.81\,ms & 847\,\textmu s & 2.21\,ms & 13.5\,ms & 297\,ms & \textbf{13.4\,ms} & 14.0\,ms \\
-\textbf{Apple M4}\textsuperscript{\dag} & \textbf{205\,\textmu s} & 1.97\,ms & 965\,\textmu s & 2.63\,ms & 16.0\,ms & 339\,ms & \textbf{15.3\,ms} & 15.6\,ms \\
-\textbf{AmpereOne}\textsuperscript{\dag} (VM) & \textbf{828\,\textmu s} & 3.86\,ms & 2.06\,ms & 9.13\,ms & 69.3\,ms & 698\,ms & \textbf{32.9\,ms} & 64.9\,ms \\
+\textbf{Apple M6}\textsuperscript{\dag} & 184 / \textbf{176\,\textmu s} & 1.81\,ms & 847\,\textmu s & 2.21\,ms & 13.4 / \textbf{12.8\,ms} & 297\,ms & 13.4\,ms & 14.0\,ms \\
+\textbf{Apple M4}\textsuperscript{\dag} & 206 / \textbf{197\,\textmu s} & 1.97\,ms & 965\,\textmu s & 2.63\,ms & 15.7 / \textbf{15.0\,ms} & 339\,ms & 15.3\,ms & 15.6\,ms \\
+\textbf{AmpereOne}\textsuperscript{\dag} (VM) & 821 / \textbf{803\,\textmu s} & 3.86\,ms & 2.06\,ms & 9.13\,ms & 69.4 / 63.6\,ms & 698\,ms & \textbf{32.9\,ms} & 64.9\,ms \\
+\bottomrule
+\end{tabularx}
+
+\vspace{3pt}
+\begin{tabularx}{\textwidth}{L{34mm} L{26mm} R{16mm} R{17.5mm} R{16.5mm} R{16.5mm} Y}
+\toprule
+\multicolumn{7}{l}{\textbf{Panel C: Projected v2.0 \tg{HC16} (\tg{0x58} / \tg{0x59}) and Published / Modeled Bonsai (\tg{ZPQ-SHA2-160})}} \\
+\midrule
+\textbf{Scheme (Provenance)} & \textbf{Host} & \textbf{KeyGen} & \textbf{64\,B Sign} & \textbf{64\,B Verify} & \textbf{1\,MiB Verify} & \textbf{Scaling / Measurement Basis} \\
+\midrule
+\hlrow
+\textbf{BLINCS (\tg{0x58})} \textit{(proj.)} & Ryzen~9700X / M6 & $\approx$26 / 62\,ms & $\approx$1.34/3.22\,ms & $\approx$11.6 / 18.2\,\textmu s & $\approx$72 / 154\,\textmu s & From \tg{0x56} ($0.384/0.483/0.327\times$) $+2.5$\,\textmu s peel \\
+\hlrow
+\textbf{BLINCS-144 (\tg{0x59})} \textit{(proj.)} & Ryzen~9700X / M6 & $\approx$33 / 81\,ms & $\approx$1.73/4.45\,ms & $\approx$14.7 / 24.3\,\textmu s & $\approx$74 / 160\,\textmu s & From \tg{0x57} ($0.657/0.737/0.517\times$) $+3.5$\,\textmu s peel \\
+\textbf{Bonsai} \textit{(pub.\ Cust.)}\textsuperscript{\ddag} & 4$\times$ x86 vCPU (no SHA-NI) & 3.13\,s med & 142.7\,ms p90 & --- & --- & Author run (commit \tg{9458f21}, 4 cores, pre-48\,B trim)~\cite{bonsai2026} \\
+\textbf{Bonsai} \textit{(pub.\ Reg.)}\textsuperscript{\ddag} & Ledger Nano S Plus & 20.33\,s & 23.96\,s p90 & --- & --- & Author physical device (ST33K1M5, 30 sigs)~\cite{bonsai2026} \\
+\textbf{Bonsai} \textit{(modeled ver.)}\textsuperscript{\S} & Ryzen~9700X / M6 & --- & --- & $\approx$45.5 / 29.9\,\textmu s & $\approx$825 / 533\,\textmu s & $441$ S256 $+ 247$ S512 ($\times 1.3$ call ovh.) + 1\,MiB S512 \\
 \bottomrule
 \end{tabularx}
 \par\vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
-BLINCS KeyGen builds the 262,128\,B cache (106--318\,ms bare-metal; 825\,ms VM); ML-DSA-44 and FAEST-EM-128s generate keys in microseconds, and scaling uncached SLH-DSA-128s Sign by Table~\ref{tab:intrinsic}'s $1/7.6$ count ratio estimates SLH-DSA-128s \textbf{KeyGen} at roughly 10--37\,ms bare-metal ($\approx$78\,ms VM; not directly measured). On Apple M6 16\,MiB Sign, 13.4 vs.\ 13.5\,ms differ by 0.1\,ms (run dispersion unreported). SLH-DSA-128f (unmeasured here) trades 17,088\,B signatures for $\approx 20\times$ fewer signing hashes than SLH-DSA-128s.
+\textsuperscript{\dag}On ARM64, \tg{sphincsplus} falls back to portable C \tg{ref} without \tg{FEAT\_SHA256}. Whereas the v1.0 comparison read an earlier summary table omitting KeyGen, the raw \tg{2026-12-04-blincs144/raw/*.tsv} files include direct \tg{keygen} rows for all six benchmarked stacks (bare-metal medians: SLH-DSA-128s 10.1--37.1\,ms, faster ML-DSA-44 stack 9.9--29.7\,\textmu s, FAEST-EM $<0.1$\,\textmu s from a supplied 32\,B seed excluding OS RNG). On Apple M4/M6 16\,MiB Sign, \tg{0x57} and ML-DSA-44 sit within 2--5\% across separate benchmark runs with dispersion unreported.
+\textsuperscript{\ddag}Bonsai timings are outside \tg{bench-sigs} (4 vCPUs / hardware wallet).
+\textsuperscript{\S}Modeled from \tg{bench-hashes} serial SHA-256 (26.1 / 17.7\,ns/comp) and SHA-512 (95 / 61.4\,ns/comp; 1\,MiB SHA-512 $\approx 780 / 503$\,\textmu s on 9700X / M6).
 \end{minipage}
 \end{table}
-
-Bonsai is outside this suite; in separate pre-final author measurements (commit \tg{9458f21}, prior to a 48\,B signature trim~\cite{bonsai2026}), Regular mode took 20.3\,s setup and 24.0\,s p90 sign on a physical Ledger Nano S Plus, while Custody mode took 3.13\,s setup and 142.7\,ms p90 sign on four x86-64 vCPUs without SHA-NI.
 
 \begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[font=\scriptsize]
-  % Subtle horizontal row guides spanning both panels
-  \foreach \y in {2.22, 1.64, 1.06, 0.48} {
+  \foreach \y in {3.78, 3.20, 2.62, 2.04, 1.46, 0.88, 0.30} {
     \draw[rulecol!65,thin,densely dotted] (0,\y) -- (12.45,\y);
   }
   \begin{scope}[xshift=0cm]
-    \node[anchor=west,font=\footnotesize\bfseries,color=accent] at (0,2.82) {64\,B Verify (\textmu s, log scale)};
-    \foreach \v/\x in {10/0.602, 50/2.000, 200/3.204, 1000/4.602} {
-      \draw[rulecol,thin] (\x,0.15) -- (\x,2.55);
-      \node[below,color=muted] at (\x,0.12) {\v};
+    \node[anchor=west,font=\footnotesize\bfseries,color=accent] at (0,4.30) {64\,B Verify (\textmu s, log scale)};
+    \foreach \v/\x in {5/0.000, 10/0.576, 50/1.918, 200/3.074, 1000/4.416} {
+      \draw[rulecol,thin] (\x,0.02) -- (\x,4.06);
+      \node[below,color=muted] at (\x,-0.01) {\v};
     }
-    % ML-DSA-44: slight vertical stagger only because dots sit 0.16 cm apart (9700X=11.1, M6=9.2)
-    \node[left] at (-0.1,2.22) {\textbf{ML-DSA-44}};
-    \draw[accent!60,thick] (0.530,2.14) -- (0.693,2.30);
-    \fill[accent] (0.693,2.30) circle (2.2pt);
-    \draw[accent,fill=white,thick] (0.530,2.14) circle (2.1pt);
-    \node[right] at (0.84,2.22) {9.2--11.1\,\textmu s};
+    % 1. ML-DSA-44 (measured)
+    \node[left] at (-0.1,3.78) {\textbf{ML-DSA-44}};
+    \draw[accent!60,thick] (0.506,3.71) -- (0.663,3.85);
+    \fill[accent] (0.663,3.85) circle (2.1pt);
+    \draw[accent,fill=white,thick] (0.506,3.71) circle (2.0pt);
+    \node[right] at (0.80,3.78) {9.2--11.1\,\textmu s};
 
-    % BLINCS: 9700X=32.9 (1.637), M6=48.3 (1.970)
-    \node[left,color=rose] at (-0.1,1.64) {\textbf{BLINCS}};
-    \draw[rose!60,thick] (1.637,1.64) -- (1.970,1.64);
-    \fill[rose] (1.637,1.64) circle (2.4pt);
-    \draw[rose,fill=white,thick] (1.970,1.64) circle (2.2pt);
-    \node[right,color=rose] at (2.12,1.64) {\textbf{32.9--48.3\,\textmu s}};
+    % 2. BLINCS 0x58 (projected)
+    \node[left,color=rose] at (-0.1,3.20) {\textbf{BLINCS (0x58)*}};
+    \draw[rose!70,thick,densely dashed] (0.700,3.20) -- (1.075,3.20);
+    \fill[rose] (0.700,3.20) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
+    \draw[rose,fill=white,thick] (1.075,3.20) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
+    \node[right,color=rose] at (1.22,3.20) {\textbf{$\approx$11.6--18.2\,\textmu s}};
 
-    % SLH-DSA-128s: 9700X=118.5 (2.749), M6=246.8 (3.387)
-    \node[left] at (-0.1,1.06) {SLH-DSA-128s};
-    \draw[ink!45,thick] (2.749,1.06) -- (3.387,1.06);
-    \fill[ink] (2.749,1.06) circle (2.2pt);
-    \draw[ink,fill=white,thick] (3.387,1.06) circle (2.1pt);
-    \node[right] at (3.53,1.06) {119--247\,\textmu s};
+    % 3. BLINCS-144 0x59 (projected)
+    \node[left,color=rose!80!black] at (-0.1,2.62) {\textbf{BLINCS-144 (0x59)*}};
+    \draw[rose!55,thick,densely dashed] (0.897,2.62) -- (1.316,2.62);
+    \fill[rose!80!black] (0.897,2.62) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
+    \draw[rose!80!black,fill=white,thick] (1.316,2.62) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
+    \node[right,color=rose!80!black] at (1.46,2.62) {$\approx$14.7--24.3\,\textmu s};
 
-    % FAEST-EM-128s: 9700X=1120 (4.700), M6=1490 (4.948)
-    \node[left] at (-0.1,0.48) {FAEST-EM-128s};
-    \draw[sage!60,thick] (4.700,0.48) -- (4.948,0.48);
-    \fill[sage] (4.700,0.48) circle (2.2pt);
-    \draw[sage,fill=white,thick] (4.948,0.48) circle (2.1pt);
-    \node[left,color=muted] at (4.46,0.48) {1,120--1,490\,\textmu s};
+    % 4. BLINCS v1.0 0x57 / 0x56 (measured: 0x57 21.7-40.2 -> 1.222..1.736; 0x56 27.8-48.1 -> 1.429..1.886; plot 0x57 & 0x56 range 21.7-48.1)
+    \node[left,color=rose!65!ink] at (-0.1,2.04) {BLINCS v1 (\tg{57}/\tg{56})};
+    \draw[rose!60,thick] (1.222,2.04) -- (1.886,2.04);
+    \fill[rose!80!ink] (1.222,2.04) circle (2.1pt);
+    \draw[rose!80!ink,fill=white,thick] (1.736,2.04) circle (2.0pt);
+    \fill[rose!45!ink] (1.429,2.04) circle (1.7pt);
+    \draw[rose!45!ink,fill=white,semithick] (1.886,2.04) circle (1.6pt);
+    \node[right,color=muted] at (2.02,2.04) {21.7--48.1\,\textmu s};
 
-    \draw[ink,semithick] (0,0.15) -- (0,2.55) (0,0.15) -- (5.65,0.15);
+    % 5. Bonsai (modeled)
+    \node[left,color=amber] at (-0.1,1.46) {\textbf{Bonsai*}};
+    \draw[amber!70,thick,densely dashed] (1.489,1.46) -- (1.839,1.46);
+    \fill[amber] (1.839,1.46) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
+    \draw[amber,fill=white,thick] (1.489,1.46) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
+    \node[right,color=amber] at (1.98,1.46) {$\approx$29.9--45.5\,\textmu s};
+
+    % 6. SLH-DSA-128s (measured)
+    \node[left] at (-0.1,0.88) {SLH-DSA-128s};
+    \draw[ink!45,thick] (2.638,0.88) -- (3.249,0.88);
+    \fill[ink] (2.638,0.88) circle (2.1pt);
+    \draw[ink,fill=white,thick] (3.249,0.88) circle (2.0pt);
+    \node[right] at (3.38,0.88) {119--247\,\textmu s};
+
+    % 7. FAEST-EM-128s (measured)
+    \node[left] at (-0.1,0.30) {FAEST-EM-128s};
+    \draw[sage!60,thick] (4.511,0.30) -- (4.749,0.30);
+    \fill[sage] (4.511,0.30) circle (2.1pt);
+    \draw[sage,fill=white,thick] (4.749,0.30) circle (2.0pt);
+    \node[left,color=muted] at (4.30,0.30) {1,120--1,490\,\textmu s};
+
+    \draw[ink,semithick] (0,0.02) -- (0,4.06) (0,0.02) -- (5.65,0.02);
   \end{scope}
 
   \begin{scope}[xshift=6.8cm]
-    \node[anchor=west,font=\footnotesize\bfseries,color=accent] at (0,2.82) {1\,MiB Verify (\textmu s, same log scale)};
-    \foreach \v/\x in {10/0.602, 50/2.000, 200/3.204, 1000/4.602} {
-      \draw[rulecol,thin] (\x,0.15) -- (\x,2.55);
-      \node[below,color=muted] at (\x,0.12) {\v};
+    \node[anchor=west,font=\footnotesize\bfseries,color=accent] at (0,4.30) {1\,MiB Verify (\textmu s, same log scale)};
+    \foreach \v/\x in {5/0.000, 10/0.576, 50/1.918, 200/3.074, 1000/4.416} {
+      \draw[rulecol,thin] (\x,0.02) -- (\x,4.06);
+      \node[below,color=muted] at (\x,-0.01) {\v};
     }
-    % ML-DSA-44: 9700X=1360 (4.869), M6=846.5 (4.457)
-    \draw[accent!60,thick] (4.457,2.22) -- (4.869,2.22);
-    \fill[accent] (4.869,2.22) circle (2.2pt);
-    \draw[accent,fill=white,thick] (4.457,2.22) circle (2.1pt);
-    \node[left] at (4.26,2.22) {847--1,360\,\textmu s};
+    \draw[accent!60,thick] (4.277,3.78) -- (4.672,3.78);
+    \fill[accent] (4.672,3.78) circle (2.1pt);
+    \draw[accent,fill=white,thick] (4.277,3.78) circle (2.0pt);
+    \node[left] at (4.10,3.78) {847--1,360\,\textmu s};
 
-    % BLINCS: 9700X=92.9 (2.538), M6=184.2 (3.133)
-    \draw[rose!60,thick] (2.538,1.64) -- (3.133,1.64);
-    \fill[rose] (2.538,1.64) circle (2.4pt);
-    \draw[rose,fill=white,thick] (3.133,1.64) circle (2.2pt);
-    \node[right,color=rose] at (3.28,1.64) {\textbf{92.9--184\,\textmu s}};
+    \draw[rose!70,thick,densely dashed] (2.223,3.20) -- (2.854,3.20);
+    \fill[rose] (2.223,3.20) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
+    \draw[rose,fill=white,thick] (2.854,3.20) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
+    \node[right,color=rose] at (2.99,3.20) {\textbf{$\approx$72--154\,\textmu s}};
 
-    % SLH-DSA-128s: 9700X=1720 (5.073), M6=1810 (5.117) -- small vertical stagger so markers stay distinct
-    \draw[ink!45,thick] (5.073,1.15) -- (5.117,0.97);
-    \fill[ink] (5.073,1.15) circle (2.2pt);
-    \draw[ink,fill=white,thick] (5.117,0.97) circle (2.1pt);
-    \node[left] at (4.60,1.06) {1,720--1,810\,\textmu s};
+    \draw[rose!55,thick,densely dashed] (2.245,2.62) -- (2.889,2.62);
+    \fill[rose!80!black] (2.245,2.62) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
+    \draw[rose!80!black,fill=white,thick] (2.889,2.62) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
+    \node[right,color=rose!80!black] at (3.03,2.62) {$\approx$74--160\,\textmu s};
 
-    % FAEST-EM-128s: 9700X=2560 (5.419), M6=2210 (5.291) -- small vertical stagger so markers stay distinct
-    \draw[sage!60,thick] (5.291,0.39) -- (5.419,0.57);
-    \fill[sage] (5.419,0.57) circle (2.2pt);
-    \draw[sage,fill=white,thick] (5.291,0.39) circle (2.1pt);
-    \node[left,color=muted] at (4.92,0.48) {2,210--2,560\,\textmu s};
+    % Measured BLINCS v1.0 1 MiB: 0x57 81.0 (2.320)..176.1 (2.968); 0x56 88.3 (2.392)..183.5 (3.002)
+    \draw[rose!60,thick] (2.320,2.04) -- (3.002,2.04);
+    \fill[rose!80!ink] (2.320,2.04) circle (2.1pt);
+    \draw[rose!80!ink,fill=white,thick] (2.968,2.04) circle (2.0pt);
+    \fill[rose!45!ink] (2.392,2.04) circle (1.7pt);
+    \draw[rose!45!ink,fill=white,semithick] (3.002,2.04) circle (1.6pt);
+    \node[right,color=muted] at (3.14,2.04) {81--184\,\textmu s};
 
-    \draw[ink,semithick] (0,0.15) -- (0,2.55) (0,0.15) -- (5.65,0.15);
+    \draw[amber!70,thick,densely dashed] (3.891,1.46) -- (4.256,1.46);
+    \fill[amber] (4.256,1.46) ++(0,2.4pt) -- ++(2.4pt,-2.4pt) -- ++(-2.4pt,-2.4pt) -- ++(-2.4pt,2.4pt) -- cycle;
+    \draw[amber,fill=white,thick] (3.891,1.46) ++(0,2.3pt) -- ++(2.3pt,-2.3pt) -- ++(-2.3pt,-2.3pt) -- ++(-2.3pt,2.3pt) -- cycle;
+    \node[left,color=amber] at (3.72,1.46) {$\approx$533--825\,\textmu s};
+
+    \draw[ink!45,thick] (4.868,0.95) -- (4.911,0.81);
+    \fill[ink] (4.868,0.95) circle (2.1pt);
+    \draw[ink,fill=white,thick] (4.911,0.81) circle (2.0pt);
+    \node[left] at (4.55,0.88) {1,720--1,810\,\textmu s};
+
+    \draw[sage!60,thick] (5.077,0.23) -- (5.200,0.37);
+    \fill[sage] (5.200,0.37) circle (2.1pt);
+    \draw[sage,fill=white,thick] (5.077,0.23) circle (2.0pt);
+    \node[left,color=muted] at (4.86,0.30) {2,210--2,560\,\textmu s};
+
+    \draw[ink,semithick] (0,0.02) -- (0,4.06) (0,0.02) -- (5.65,0.02);
   \end{scope}
 
-  \node[anchor=north,font=\scriptsize,color=muted] at (6.2,-0.32) {%
-    Filled dot = \textbf{Ryzen~9700X} (Zen~5, AVX-512) \qquad Open dot = \textbf{Apple~M6} (ARM64, SME2/NEON) \qquad Medians from Table~\ref{tab:bench7}
+  \node[anchor=north,font=\scriptsize,color=muted] at (6.2,-0.40) {%
+    Filled = \textbf{Ryzen~9700X} \quad Open = \textbf{Apple~M6} \quad Circles = measured (small = \tg{0x56}) \quad *Diamonds/dashed = projected/modeled (Table~\ref{tab:bench7}C)
   };
 \end{tikzpicture}
-\caption{Top-two verification latency reversal between 64\,B and 1\,MiB unprehashed payloads on two representative bare-metal hosts (identical row order and log scale; close marker pairs offset vertically at exact horizontal latency).}
+\caption{Verification latency crossover between 64\,B and 1\,MiB unprehashed payloads on two bare-metal hosts, showing measured v1.0 (\tg{0x57}/\tg{0x56}) alongside projected v2.0 (\tg{0x58}/\tg{0x59}) and modeled Bonsai.}
 \label{fig:crossover}
 \end{figure}
 
-\par\needspace{5\baselineskip}\noindent\textbf{Reading the benchmarks.}
-\begin{enumerate}
-  \item \textbf{Stack-to-stack comparisons conflate hash choice, caching, and SIMD.} On the four x86-64 hosts, both BLINCS (AVX-512/AVX2 BLAKE3) and the SLH-DSA-SHA2-128s proxy (8-way AVX2 SHA-256) use wide SIMD: BLINCS signs \textbf{11.3--18.6$\times$ faster} and verifies \textbf{3.4--4.1$\times$ faster} at 64\,B---combining BLAKE3 throughput, the 256\,KiB cache (which accelerates signing, not verification), and the $2^{40}$ budget. (No SIMD SLH-DSA-B benchmark is included here, so hash choice and construction are not separated in wall-clock time.) On x86-64, \tg{sphincsplus}'s \tg{sha2-avx2} also hashes long messages in scalar C without \tg{SHA-NI}, inflating its 1\,MiB/16\,MiB times (ARM64 fallback noted in Table~\ref{tab:bench7}).
-  \item \textbf{Opposite sign/verify split against FAEST-EM-128s.} Across the six bare-metal hosts, FAEST-EM-128s signs 64\,B messages \textbf{2.9--4.0$\times$ faster} than warm-cache BLINCS (4.4$\times$ on the VM), while BLINCS verifies \textbf{$\approx$31--41$\times$ faster} at 64\,B across all seven hosts and \textbf{12.0--27.8$\times$ faster} at 1\,MiB on bare metal (11.0$\times$ on the VM).
-  \item \textbf{Large payloads: pure mode versus pre-hashing.} Table~\ref{tab:bench7} benchmarks \emph{pure} message signing (the normative default in FIPS~204/205 and BLINCS). On 1\,MiB verification, BLINCS's SIMD BLAKE3 tree hashing beats \mbox{ML-DSA-44}'s serial SHAKE256 by \textbf{4.6--14.7$\times$} across all six bare-metal CPUs (2.5$\times$ on the VM). On 16\,MiB signing, BLINCS's 3-pass BLAKE3 (with recommended self-verify) beats \mbox{ML-DSA-44}'s 1-pass SHAKE256 by \textbf{1.4--3.1$\times$} on x86-64, sits within a few percent on Apple Silicon (where \tg{FEAT\_SHA3} accelerates Keccak; run dispersion is not reported here), and trails by \textbf{2.1$\times$} on the AmpereOne VM. FIPS~204's external-$\mu$ mode moves the same key-bound SHAKE256 work outside the signer without removing it from end-to-end latency, whereas HashML-DSA or an application-level BLAKE3 digest changes the protocol and shifts message hashing to a separate pre-hash (pure ML-DSA already relies on unsalted SHAKE256 collision resistance, while BLINCS uses salted \tg{m-etcr}).
-\end{enumerate}
+\noindent\textbf{Reading the benchmarks.}
+(1)~\emph{Measured v1.0 (\tg{0x56}/\tg{0x57}):} On 64\,B short messages, measured \tg{0x56} signs \textbf{74--230$\times$ slower} than ML-DSA-44 bare-metal (343$\times$ slower on AmpereOne VM) and 2.1--4.4$\times$ slower than FAEST-EM-128s across all seven hosts (\tg{0x57}: 1.7--3.6$\times$ slower than FAEST across all seven hosts), while 64\,B verification is \textbf{1.8--5.2$\times$ slower} than ML-DSA-44 across \tg{0x57}/\tg{0x56} (2.4--5.2$\times$ for \tg{0x56} alone) and \textbf{31--62$\times$ faster} than FAEST-EM-128s. On 1\,MiB unprehashed payloads across all seven tested hosts, measured \tg{0x57} verifies \textbf{2.6--16.8$\times$ faster} than ML-DSA-44 and \textbf{11.4--31.7$\times$ faster} than FAEST-EM-128s. On 16\,MiB signing, measured \tg{0x57} records the lowest median on all four x86-64 hosts (5.21 vs.\ 21.6\,ms ML-DSA-44 on Ryzen~9700X), sits within 2--5\% of ML-DSA-44 on Apple M4/M6, and is 1.9$\times$ slower than ML-DSA-44 on the AmpereOne VM.
+(2)~\emph{Projected v2.0 (\tg{0x58}/\tg{0x59}) and modeled Bonsai:} Moving from v1.0 to $w{=}16$ \tg{HC16} lowers total compression counts by 26--67\% (compared to v1.0 counts in \tg{check\_comparison\_counts.py}), projecting \tg{0x58} 64\,B Sign at $\approx 1.34 / 3.22$\,ms on Ryzen~9700X / M6 (still $\approx 36\times / \approx 110\times$ slower than ML-DSA-44), 64\,B Verify at $\approx 11.6$--$18.2$\,\textmu s ($\approx 1.05\times$ / $\approx 2.0\times$ ML-DSA-44, resting on the unmeasured 2.5\,\textmu s peel allowance; $\approx 82$--$97\times$ below measured FAEST), and 1\,MiB Verify at $\approx 72$--$154$\,\textmu s ($\approx 3.5$--$11\times$ below modeled serial-SHA-512 Bonsai).
 
-\section{Practical Selection Guide}
-\label{sec:choose}
+% ====================================================================
+\section{Proof Methodology and \tg{sm-dspr}-Free Competitor Reductions}
+\label{sec:proofs}
+% ====================================================================
 
-The relative security and efficiency evidence maps onto seven deployment profiles:
+Published hash-based signature analyses use differing proof frameworks, so comparing named assumptions across papers can confuse proof artifacts with design differences.
+For instance, the tight SPHINCS+ / FIPS~205 reduction of H\"ulsing and Kudinov~\cite{hulsing2022sphincsplus} handles WOTS+ chains via \tg{sm-ud}, \tg{sm-tcr}, and preimage assumptions while invoking decisional second-preimage resistance (\tg{sm-dspr}) on FORS leaf preimages; by contrast, the BLINCS analyses~\cite{blincs_sec,blincs144_sec} avoid \tg{sm-dspr} by using selective-opening multi-target one-wayness (\tg{sm-ow-open}) on FORS leaves.
+Thus \tg{sm-dspr} is a proof artifact, not a structural weakness of SLH-DSA: Appendix~\ref{app:proofs} applies $(w{-}2)$ batched \tg{sm-ud} hybrids plus \tg{sm-ow} (WOTS) and \tg{sm-ow-open} (FORS) uniformly to \textbf{SLH-DSA}, \textbf{SLH-DSA-B}, \textbf{SP~800-230}, \textbf{Bonsai Custody mode}, and any specified \textbf{Hypercube-WOTS} hypertree.
+Removing \tg{sm-dspr} does not yield a tighter non-adaptive concrete bound than~\cite{hulsing2022sphincsplus}: reducing \tg{sm-ow-open} back to non-adaptive \tg{sm-ow} incurs an $e(k q_s + 1)$ guessing loss ($\approx 2^{45.35}$ for BLINCS at $q_s{=}2^{40}, k{=}15$, and $\approx 2^{69.25}$ for SLH-DSA-128s at $q_s{=}2^{64}, k{=}14$, as noted in~\cite{blincs_sec}).
+
+Table~\ref{tab:proof_compare} separates proof-artifact differences from genuine structural differences.
+Here \tg{m-etcr} / \tg{u-tsr} denote BLINCS's multi-target digest-collision and user-keyed target-subset-resilience games~\cite{blincs_sec}, \tg{ITSR} is interleaved target subset resilience~\cite{bernstein2019sphincsplus}, $B_{1,2^{-42}}$ is BLINCS's single-key worst-loaded-slot FORS failure bound certified by exact-rational Abel summation (the ``Abel floor''), $K_J$ is BLINCS's per-leaf domain key, \tg{PRF\_PAIR} is its paired 2-output leaf derivation, and \tg{WOTS\_OTK\_NODE} / \tg{H\_COMMIT\_NODE} are its single-block binary folding compressions~\cite{blincs_spec}.
+All reductions in Appendix~\ref{app:proofs} (including SLH-DSA SUF-CMA and Bonsai Custody) are author-derived and have not undergone independent peer review.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.09}
+\caption{Uniform \tg{sm-dspr}-free proof comparison across stateless hash-based schemes (Appendix~\ref{app:proofs}; all reductions below are author-derived).}
+\label{tab:proof_compare}
+\begin{tabularx}{\textwidth}{L{27mm} L{30mm} L{32mm} L{31mm} Y}
+\toprule
+\textbf{Proof Axis} & \textbf{BLINCS (\tg{0x58} / \tg{0x59})} & \textbf{SLH-DSA / SLH-DSA-B / SP~800-230 (Thm.~\ref{thm:slh_tight})} & \textbf{Bonsai Custody (Thm.~\ref{thm:bonsai_best}) / Reg.} & \textbf{Artifact vs.\ Genuine Difference} \\
+\midrule
+\textbf{WOTS \& FORS preimage games} &
+  14 \tg{sm-ud} + \tg{sm-ow} (WOTS) + \tg{sm-ow-open} (FORS) &
+  \textbf{Same}: 14 \tg{sm-ud} + \tg{sm-ow} (WOTS) + \tg{sm-ow-open} (FORS) &
+  6 \tg{sm-ud} + \tg{sm-ow} (WOTS) + \tg{sm-ow-open} (FORS; Cust.) &
+  \textbf{Proof artifact.} Replacing FORS \tg{sm-dspr} with \tg{sm-ow-open} works across all four families. \\
+\textbf{WOTS antichain encoding} &
+  Deterministic \tg{HC16} ($L{=}36/44$, $\Sigma{=}169/219$); 0 grinding &
+  Deterministic base-16 checksum ($L{=}35$); 0 grinding &
+  Grinded WOTS+C ($G$ hash, $L{=}53, \Sigma{=}232$); keyed CR (80\,b standalone; weaker at $\xi_4$) or ROM &
+  \textbf{Genuine difference.} Grinding couples $c_{\mathrm{can}}$ to \tg{PK.seed} (and adds counter-skip trigger). \\
+\textbf{Subset resilience \& FORS metric} &
+  \tg{m-etcr} + \tg{u-tsr}; Abel floor $130.04$/$147.36$\,b (avg $160.97$/$180.20$\,b) &
+  \tg{ITSR} (avg-slot metric); $2^{63}$--$2^{66}$ slots at $q{=}2^{64}$ (or $2^{24}$ in SP~800-230) &
+  Custody: \tg{ITSR} ($163.5$\,b avg); Regular: \textbf{filtered-\tg{ITSR}} ($162.8$\,b ROM avg) &
+  \textbf{Both.} Worst- vs.\ avg-slot is a metric choice; Regular's 512-trial rejection filter is structural. \\
+\textbf{Endpoint hash ($T_\ell$ vs.\ fold)} &
+  1-block binary fold (\tg{WOTS\_OTK\_NODE}, \tg{H\_COMMIT\_NODE}) &
+  Multi-block $T_\ell$ (560--646\,B) and $T_k$; needs multi-block \tg{sm-tcr} &
+  Multi-block SHA-512 $T$ (1,060\,B WOTS, 360\,B FORS) &
+  \textbf{Genuine difference.} Single-block tree calls simplify ideal-comp.\ and QROM bounds. \\
+\textbf{Simulator time (virtual vs.\ online)} &
+  Virtual $O(2^{58.9})$ or visited-only online (App.~E~\cite{blincs_sec}) &
+  Virtual $O(2^{79.8})$ (\tg{-128s}); unused-key extraction (Prop.~\ref{prop:slh_suf}); online separate &
+  Virtual $O(2^{47.2}) + O(N_{\mathrm{wots}}{\cdot}2^{32})$ ($\approx 2^{64}$ worst; $\approx 2^{47.3}$ total ideal-$G$ exp., incl.\ $2^{44}$ grinding) &
+  \textbf{Proof artifact.} Top-down unused-key extraction works for any hypertree; online games are separate. \\
+\textbf{Strong unforgeability (\tg{SUF-CMA})} &
+  Author-derived (\tg{s-m-etcr}, \tg{s-u-tsr}, \tg{sm-tcr}~\cite[App.~A]{blincs_sec}) &
+  Author-derived (\tg{s-m-etcr}, \tg{s-ITSR}, \tg{sm-tcr}; Prop.~\ref{prop:slh_suf}) &
+  Author-derived for Custody (requires consistent deterministic $c$ release) &
+  \textbf{Proof artifact} (for SLH-DSA / Custody); counter-skip faults violate fixture. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ====================================================================
+\appendix
+\section{\tg{sm-dspr}-Free Reductions for Competing SPHINCS-Like Schemes}
+\label{app:proofs}
+% ====================================================================
+
+\emph{Provenance notice:} All theorems and propositions in this appendix are author-derived and have not undergone independent peer review.
+This appendix places abstract checksum-WOTS hypertrees (SLH-DSA, SLH-DSA-B, SP~800-230), Bonsai Custody mode, and Hypercube-WOTS variants inside one uniform \tg{sm-dspr}-free standard-model framework (scoped to each scheme's internal pure-mode message interface; external pre-hash APIs add a separate pre-hash collision term).
+Throughout this appendix, $n$ denotes the node length in \textbf{bytes}, so node strings live in $\{0,1\}^{8n}$ and public seeds live in $\mathcal{P} = \{0,1\}^{8n}$.
+
+\subsection{Common Primitive Security Definitions}
+\label{app:defs}
+
+Let $\mathcal{T}$ be a domain-separated tweak space and let $\mathrm{Th} : \mathcal{P} \times \mathcal{T} \times \mathcal{X} \to \{0,1\}^{8n}$ be a typed tweakable hash family, with $F$ denoting its fixed-$n$-byte-input restriction.
+Write $\mathrm{DIST}(\{T_i\}_{i=1}^p) = 1$ iff the \emph{virtual target list} $T_1, \dots, T_p$ is pairwise distinct both within every call family and across $F$, $H$, $T_{\mathrm{len}}$, and $T_k$ (distinctness is required over the virtual target list submitted to a game, not across repeated signing calls).
+For any concrete instantiation, injectivity must hold on the \emph{actual serialized address bytes} (including compressed 22\,B SHA-2 addresses, layer, tree, type, keypair, chain/step, and global FORS height/index fields; e.g., FIPS~205~\cite{nist2024fips205}, SLH-DSA-B~\cite{deegan2025slhdsab}, and SP~800-230~\cite{nist2026sp800230}).
 
 \begin{itemize}
-  \item \textbf{Stateless hash-only up to $2^{64}$ signs/key with peer-reviewed proofs and broad ecosystem support:} Choose \textbf{\mbox{SLH-DSA}}~\cite{nist2024fips205} (\tg{-128s} for 7,856\,B signatures; \tg{-128f} for faster signing at 17,088\,B).
-  \item \textbf{Low-volume stateless hash-only keys ($\le 2^{24}$ signs/key, e.g., firmware roots, root CAs):} Choose \textbf{SP~800-230} (Initial Public Draft, $q{=}2^{24}$)~\cite{nist2026sp800230} (3,856\,B signatures on SHA-256 or SHAKE256).
-  \item \textbf{Fastest short-message latency among measured stacks, accepting lattice assumptions:} Choose \textbf{\mbox{ML-DSA-44}}~\cite{nist2024fips204} (microsecond keygen/sign/verify; 3,732\,B VK+Sig).
-  \item \textbf{Minimum wire size ($<$2\,KiB) with a hardened signing environment:} Choose \textbf{\mbox{FN-DSA-512} / \mbox{Falcon-512}}~\cite{prest2020falcon} (1,563\,B VK+Sig padded; NTRU lattice; demanding constant-time Gaussian signer).
-  \item \textbf{Symmetric-only assumptions, no few-time tree cap, microsecond keygen, fast signing:} Choose \textbf{FAEST~v3}~\cite{faest2026spec} (\mbox{3,498--5,202\,B} VK+Sig; millisecond verification).
-  \item \textbf{Non-clonable, non-rollbackable hardware state feasible and compact hash-only signatures needed:} Choose \textbf{HSS/LMS}~\cite{mcgrew2019lms} (3,664\,B VK+Sig at 32\,B SHA-256; heavy tree generation).
-  \item \textbf{Stateless hash-only keys optimizing for smaller signatures, higher hash-tree margin, or specialized signers (pending independent \mbox{review}):} Evaluate \textbf{BLINCS} (\tg{0x56})~\cite{blincs_spec} (up to $2^{40}$ signs/key, 5,760\,B signatures, 262,128\,B public cache, fast SIMD and pure-mode large-payload verification), \textbf{BLINCS-144} (\tg{0x57})~\cite{blincs144_spec,blincs144_sec} (targeting $\ge$144-bit classical / 160-bit tree-node margin over core $(\tg{ctx32}, M)$ with 21--29\% fewer modeled 64\,B BLAKE3 compressions than \tg{0x56}, at 8,712\,B signatures, a 327,660\,B public cache, and the stronger BLAKE3 assumption beyond its 128-bit headline claim), or \textbf{Bonsai}~\cite{bonsai2026} (hardware-wallet-oriented SHA-2 design targeting 160-bit classical preimages and 688 mixed SHA-256/SHA-512 constant verification calls, currently lacking a whole-scheme proof and recommending double signing against counter-skip faults).
+  \item \textbf{\tg{sm-tcr} (oracle-query single-function multi-target target collision resistance).}
+    The challenger samples $P \leftarrow_R \mathcal{P}$ silently.
+    In stage~1 (before receiving $P$), $\mathcal{A}_1$ makes at most $p$ adaptive queries $(T_i, M_i)$ to $\mathcal{O}_{\mathrm{Th}}(T_i, M_i) := \mathrm{Th}(P, T_i, M_i)$ with $\mathrm{DIST}(\{T_i\}) = 1$, and outputs state $S$.
+    In stage~2, $\mathcal{A}_2(P, S)$ receives $P$, outputs $(j, M')$, and wins iff $M' \neq M_j$ and $\mathrm{Th}(P, T_j, M') = \mathrm{Th}(P, T_j, M_j)$.
+    Write $\mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(\mathrm{Th}; \xi, p)$ for the maximum winning probability in time $\xi$ (matching~\cite{bernstein2019sphincsplus,blincs_sec}). Because $\mathcal{A}_1$ generates and may retain every honest input $M_j$ in $S$, this single game covers both EUF-CMA and SUF-CMA target collisions.
+  \item \textbf{\tg{sm-ud} (single-function multi-target undetectability).}
+    $\mathcal{A}_1$ outputs $p$ distinct tweaks $\{T_i\}_{i=1}^p \subseteq \mathcal{T}_F$ and state $S$.
+    The challenger samples $P \leftarrow_R \mathcal{P}$, $b \leftarrow_R \{0,1\}$, and either $y_i = F(P, T_i, x_i)$ for $x_i \leftarrow_R \{0,1\}^{8n}$ ($b=0$) or $y_i \leftarrow_R \{0,1\}^{8n}$ ($b=1$), returning $(P, \{y_i\}_{i=1}^p, S)$ to $\mathcal{A}_2$.
+    $\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi, p) := \max |\Pr[\mathcal{A}_2 = 1 \mid b=0] - \Pr[\mathcal{A}_2 = 1 \mid b=1]|$.
+  \item \textbf{\tg{sm-ow} (single-function multi-target one-wayness).}
+    For a typed restriction $\mathrm{Th}_\ell : \mathcal{P} \times \mathcal{T}_\ell \times \{0,1\}^{8\ell} \to \{0,1\}^{8n}$ (in particular $F$ with $\ell = n$), $\mathcal{A}_1$ outputs $p$ distinct tweaks $\{T_i\}_{i=1}^p \subseteq \mathcal{T}_\ell$ and state $S$.
+    The challenger samples $P \leftarrow_R \mathcal{P}$ and $x_i \leftarrow_R \{0,1\}^{8\ell}$, sets $y_i = \mathrm{Th}_\ell(P, T_i, x_i)$, and returns $(P, \{y_i\}_{i=1}^p, S)$ to $\mathcal{A}_2$, which wins by outputting $(j, x')$ with $\mathrm{Th}_\ell(P, T_j, x') = y_j$.
+    Write $\mathrm{InSec}^{\mathrm{sm\text{-}ow}}(\mathrm{Th}_\ell; \xi, p)$.
+  \item \textbf{\tg{sm-ow-open} (selective-opening multi-target one-wayness).}
+    Identical to \tg{sm-ow}, except stage~2 ($\mathcal{A}_2$) also gets an oracle $\mathrm{Open}(i)$ (at most $q_{\mathrm{open}}$ queries) returning $x_i$ and recording $i \in S_{\mathrm{open}}$.
+    $\mathcal{A}_2$ wins by outputting $(j, x')$ with $j \notin S_{\mathrm{open}}$ and $F(P, T_j, x') = y_j$.
+    Write $\mathrm{InSec}^{\mathrm{sm\text{-}ow\text{-}open}}(F;\allowbreak \xi, p, q_{\mathrm{open}})$.
+  \item \textbf{Keyed Collision Resistance (\tg{cr}).}
+    For a keyed hash $G : \mathcal{P} \times \mathcal{D} \to \{0,1\}^{8n}$, the challenger samples $S \leftarrow_R \mathcal{P}$ and gives $S$ to $\mathcal{A}$, which wins by outputting distinct $X \neq X' \in \mathcal{D}$ with $G(S, X) = G(S, X')$.
+    Write $\mathrm{InSec}^{\mathrm{cr}}(G; \xi)$.
+  \item \textbf{Honest-seed chosen-root \tg{ITSR} (and strong \tg{s-m-etcr} / \tg{s-ITSR}).}
+    Let $H_{\mathrm{msg}} : \{0,1\}^{8n} \times \mathcal{V} \times \mathcal{M} \to \{0,1\}^h \times [0, t{-}1]^k$ map $(R, \mathrm{PK}, M)$ to bottom address $J$ and $k$ FORS indices $X = (x_0, \dots, x_{k-1})$, and set $\mathrm{SET}(J, X) := \{(J, r, x_r) : r \in [0, k{-}1]\}$.
+    The challenger samples $\mathrm{PK.seed} \leftarrow_R \{0,1\}^{8n}$ and sends it to $\mathcal{A}_1$, which outputs $\mathrm{PK.root} \in \{0,1\}^{8n}$ and state $S$, fixing $\mathrm{PK} = (\mathrm{PK.seed}, \mathrm{PK.root})$.
+    In stage~2, $\mathcal{A}_2(S)$ makes at most $q_s$ calls to $\mathcal{O}_{\mathrm{itsr}}(M_i)$: on \emph{every} oracle call, $\mathcal{O}_{\mathrm{itsr}}$ independently samples a fresh $R_i \leftarrow_R \{0,1\}^{8n}$, computes $(J_i, X_i) = H_{\mathrm{msg}}(R_i, \mathrm{PK}, M_i)$, and returns $(R_i, J_i, X_i)$ (a simulator memoizes exact $(\mathrm{OptRand}, M)$ repeats outside the oracle without re-querying it).
+    $\mathcal{A}_2$ outputs $(R^*, M^*)$ with $(J^*, X^*) = H_{\mathrm{msg}}(R^*, \mathrm{PK}, M^*)$ and wins \tg{ITSR} iff $M^* \notin \{M_1, \dots, M_{q_s}\}$ and $\mathrm{SET}(J^*, X^*) \subseteq \bigcup_{i=1}^{q_s} \mathrm{SET}(J_i, X_i)$.
+    For SUF-CMA, split this into \tg{s-m-etcr} (wins iff $(R^*, M^*) \notin \{(R_i, M_i)\}$ and $(J^*, X^*) \in \{(J_i, X_i)\}$) and \tg{s-ITSR} (wins iff $(R^*, M^*) \notin \{(R_i, M_i)\}$, $(J^*, X^*) \notin \{(J_i, X_i)\}$, and $\mathrm{SET}(J^*, X^*) \subseteq \bigcup_i \mathrm{SET}(J_i, X_i)$).
+    (This honest-seed chosen-root game is distinct from differently keyed \tg{ITSR} formulations in the literature.)
+  \item \textbf{\tg{PRF} and \tg{PRF\_msg}.}
+    Standard real-or-random pseudorandomness of secret-key derivation $\mathrm{PRF}(\mathrm{SK.seed}, \cdot)$ (at most $q_1$ queries) and message randomizer $\mathrm{PRF}_{\mathrm{msg}}(\mathrm{SK.prf}, \mathrm{OptRand}, M)$ (at most $q_s$ queries).
 \end{itemize}
 
-{\raggedright\vspace{-3pt}
-\begin{thebibliography}{22}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\scriptsize
+\subsection{SLH-DSA, SLH-DSA-B, and SP~800-230 (\tg{sm-dspr}-Free Reduction)}
+\label{app:slh_proof}
+
+Consider any FIPS~205, SLH-DSA-B, or SP~800-230 parameter set with $n$-byte nodes, total hypertree height $h$, $d$ layers of heights $h_0, \dots, h_{d-1}$ ($\sum h_\ell = h$), FORS parameters $(k, a)$ ($t = 2^a$), and Winternitz parameters $w$, $\mathrm{len}_1 = \lceil 8n / \log_2 w \rceil$, $\mathrm{len}_2 = \lfloor \log_w(\mathrm{len}_1(w{-}1)) \rfloor + 1$, $\mathrm{len} = \mathrm{len}_1 + \mathrm{len}_2$, assuming canonical fixed-length wire parsing and $\mathrm{DIST} = 1$ over all virtual tweaks.
+Let $N_{\mathrm{wots}} := \sum_{\ell=0}^{d-1} 2^{h - \sum_{j<\ell} h_j}$.
+In FIPS~205 orientation, signing canonical $n$-byte target $x_{\mathrm{can}}$ with base-$w$ message-and-checksum digits $d_c(x_{\mathrm{can}}) \in [0, w{-}1]$ sets canonical cut $p_{\mathrm{cut}} := d_c(x_{\mathrm{can}})$, releases $z_{p_{\mathrm{cut}}}$, and verification advances $w - 1 - d_c(x_S)$ steps from supplied node $u'_c$ starting at $p_S := d_c(x_S)$ up to $z_{w-1}$.
+A \textbf{suffix fixture} specifies $P$, all FORS leaf secrets/hashes and tree nodes, all hypertree $H$/$T_{\mathrm{len}}$/$T_k$ nodes, and for each WOTS+ chain $(\ell, i, c)$ its canonical cut $p_{\mathrm{cut}}$, its cut-predecessor pair $(z_{p_{\mathrm{cut}}-1}, z_{p_{\mathrm{cut}}} = F(P, \mathrm{ADRS}_{p_{\mathrm{cut}}-1}, z_{p_{\mathrm{cut}}-1}))$ whenever $p_{\mathrm{cut}} \ge 1$, and its real suffix $z_{p_{\mathrm{cut}}}, \dots, z_{w-1}$.
+
+\begin{lemma}[Suffix-Fixture Trace Classification for Checksum-WOTS+ Hypertrees]
+\label{lem:slh_trace}
+Fix any suffix fixture (covering both real virtual trees and hybrid \tg{G5} below). Suppose verification accepts $(M^*, \sigma^*)$ with canonical wire parsing and derived $(J^*, X^*) = H_{\mathrm{msg}}(R^*, \mathrm{PK}, M^*)$. Then at least one of the following holds:
+\begin{enumerate}
+  \item \textbf{\tg{treeOrSuffixColl}:} Verification exhibits a differing-input second preimage for an honest suffix-fixture call to $H$, $T_{\mathrm{len}}$, $T_k$, or a WOTS+ suffix call to $F$ at position $p \ge p_{\mathrm{cut}}$.
+  \item \textbf{\tg{wotsPreimage}:} At some layer $\ell \in [0, d{-}1]$ with verified target $x_S \neq x_{\mathrm{can}}$ and some chain $c \in [0, \mathrm{len}{-}1]$ with $p_{\mathrm{cut}} = d_c(x_{\mathrm{can}}) \ge 1$ and $d_c(x_S) < p_{\mathrm{cut}}$, the verifier's state $x'$ at step $p_{\mathrm{cut}} - 1$ satisfies $F(P, \mathrm{ADRS}_{\ell, i, c, p_{\mathrm{cut}}-1}, x') = z_{p_{\mathrm{cut}}}$.
+  \item \textbf{\tg{forsLeafColl}:} Every layer has $x_S = x_{\mathrm{can}}$, and at some FORS leaf $(J^*, r, x^*_r)$ previously opened during signing, the supplied secret $s'$ differs from the honest secret $s_{J^*, r, x^*_r}$ while hashing to $y_{\mathrm{hon}}$.
+  \item \textbf{\tg{forsPreimage}:} Every layer has $x_S = x_{\mathrm{can}}$, and at some FORS leaf $(J^*, r, x^*_r)$ never opened during signing, the supplied secret $s'$ yields $F(P,\allowbreak \mathrm{ADRS}_{J^*, r, x^*_r},\allowbreak s') = y_{\mathrm{hon}}$.
+  \item \textbf{\tg{allHonest}:} Every layer has $x_S = x_{\mathrm{can}}$, every selected FORS leaf was opened during signing with matching secret $s' = s_{J^*, r, x^*_r}$, and every deterministic authentication field of $\sigma^*$ matches the honest fixture given $(R^*, J^*, X^*)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Walk verification backwards from $\mathrm{PK.root}$ through layers $\ell = d{-}1, \dots, 0$.
+At every honest $H$ or $T_{\mathrm{len}}$ node, either the child payload equals the honest payload or the call triggers \tg{treeOrSuffixColl}.
+If no \tg{treeOrSuffixColl} occurs on layer $\ell$'s authentication path or $T_{\mathrm{len}}$ call, all $\mathrm{len}$ recovered WOTS+ endpoints match $z_{w-1}$.
+Suppose verified target $x_S \neq x_{\mathrm{can}}$ at layer $\ell$.
+Then their message digits $(d'_0, \dots, d'_{\mathrm{len}_1-1}) \neq (d_0, \dots, d_{\mathrm{len}_1-1})$: either some $c < \mathrm{len}_1$ satisfies $d'_c < d_c$, or $d'_c \ge d_c$ for all $c < \mathrm{len}_1$ with at least one strict inequality, forcing checksum $C(x_S) < C(x_{\mathrm{can}})$ and hence $d'_c < d_c$ at the most significant checksum digit $c \ge \mathrm{len}_1$ where they differ.
+Thus some $c \in [0, \mathrm{len}{-}1]$ has $p_S = d'_c < d_c = p_{\mathrm{cut}}$ ($p_{\mathrm{cut}} \ge 1$).
+Walking backwards from $z_{w-1}$ through positions $w{-}2, \dots, p_{\mathrm{cut}}$ yields either \tg{treeOrSuffixColl} at $p \ge p_{\mathrm{cut}}$ or \tg{wotsPreimage} at $p_{\mathrm{cut}} - 1$.
+If instead $x_S = x_{\mathrm{can}}$ at every layer $\ell = d{-}1, \dots, 0$, then every WOTS+ wire element $u'_c$ at layer $\ell$ also agrees with $z_{p_{\mathrm{cut}}}$ (otherwise walking backwards from $z_{w-1}$---or checking $T_{\mathrm{len}}$ when $p_{\mathrm{cut}} = w{-}1$---triggers \tg{treeOrSuffixColl}), and descending $T_k$ and the $k$ FORS paths without \tg{treeOrSuffixColl} forces all $k$ FORS leaf hashes to equal $y_{\mathrm{hon}}$.
+Then either an unopened leaf gives \tg{forsPreimage}, a differing secret on an opened leaf gives \tg{forsLeafColl}, or all deterministic authentication fields equal the honest fixture given $(R^*, J^*, X^*)$, giving \tg{allHonest}.
+\end{proof}
+
+\begin{theorem}[\tg{sm-dspr}-Free Standard-Model EUF-CMA Bound for SLH-DSA, SLH-DSA-B, and SP~800-230]
+\label{thm:slh_tight}
+Under the internal pure-mode interface and pairwise-unique serialized tweaks ($\mathrm{DIST} = 1$), for any time-$\xi$ adversary $\mathcal{A}$ making at most $q_s$ adaptive signing queries:
+\[\begin{aligned}
+\mathrm{InSec}^{\mathrm{euf\text{-}cma}}(\text{SLH-DSA}; \xi, q_s) \;\le\;&
+  \mathrm{InSec}^{\mathrm{prf}}(\mathrm{PRF}; \xi_1, q_1)
+  + \mathrm{InSec}^{\mathrm{prf}}(\mathrm{PRF}_{\mathrm{msg}}; \xi_2, q_s)
+  + \mathrm{InSec}^{\mathrm{itsr}}(H_{\mathrm{msg}}; \xi_3, q_s) \\
+  &+ \mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(\mathrm{Th}; \xi_4, q_2)
+  + (w - 2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_5, q_{3,\mathrm{step}}) \\
+  &+ \mathrm{InSec}^{\mathrm{sm\text{-}ow}}(F; \xi_{6a}, q_{3,\mathrm{wots}})
+  + \mathrm{InSec}^{\mathrm{sm\text{-}ow\text{-}open}}(F; \xi_{6b}, q_{3,\mathrm{fors}}, k q_s),
+\end{aligned}\]
+where $q_{3,\mathrm{fors}} = 2^h k t$, $q_{3,\mathrm{step}} = N_{\mathrm{wots}}\cdot \mathrm{len}$, $q_{3,\mathrm{wots}} = q_{3,\mathrm{step}}(w{-}1)$, $q_1 \le q_{3,\mathrm{fors}} + q_{3,\mathrm{step}}$, and $q_2 = q_{3,\mathrm{fors}} + q_{3,\mathrm{wots}} + 2^h(k(t{-}1)+1) + N_{\mathrm{wots}} + \sum_{\ell=0}^{d-1} 2^{h - \sum_{j\le \ell} h_j}(2^{h_\ell} - 1)$ (selected $N_{\mathrm{wots}}$ and $q_3$ counts in Table~\ref{tab:proof_targets}).
+Under standard RAM/oracle accounting (with message hashing, signing answers, and verification absorbed into the stated caps), times $\xi_1, \xi_2, \xi_3 = \xi + \tau_{\mathrm{sign}}(q_s)$ run in normal KeyGen + $q_s$-signing time; $\xi_4, \xi_5, \xi_{6a}, \xi_{6b} = \xi + O(q_2)$ include constructing the virtual tree (a virtual-tree artifact giving a generic 128-bit \tg{sm-tcr} floor $\approx 2^{-48}$ for \mbox{SLH-DSA-128s} at $\xi_4 \approx 2^{79.8}$, not a weakness of SLH-DSA).
+\end{theorem}
+
+\begin{proof}
+Define six games \tg{G0}--\tg{G5}:
+\begin{itemize}
+  \item \textbf{\tg{G0}:} Real EUF-CMA game ($M^* \notin \{M_1, \dots, M_{q_s}\}$).
+  \item \textbf{\tg{G1}:} Replace $\mathrm{PRF}(\mathrm{SK.seed}, \cdot)$ by independent uniform $n$-byte strings for all FORS leaf secrets and WOTS+ chain starts $z_0$: $|\mathrm{Succ}^{\mathrm{G1}} - \mathrm{Succ}^{\mathrm{G0}}| \le \mathrm{InSec}^{\mathrm{prf}}(\mathrm{PRF}; \xi_1, q_1)$.
+  \item \textbf{\tg{G2}:} Replace $\mathrm{PRF}_{\mathrm{msg}}(\mathrm{SK.prf}, \mathrm{OptRand}, M)$ by a truly random function on exact input pairs $(\mathrm{OptRand}, M)$ (reusing $R_i$ on exact repeats and sampling independent uniform $R_i$ on every novel input), giving $|\mathrm{Succ}^{\mathrm{G2}} - \mathrm{Succ}^{\mathrm{G1}}| \le \mathrm{InSec}^{\mathrm{prf}}(\mathrm{PRF}_{\mathrm{msg}}; \xi_2, q_s)$.
+  \item \textbf{\tg{G3}:} Same signing experiment as \tg{G2}, except $\mathcal{A}$ loses if its forgery satisfies $\mathrm{SET}(J^*, X^*) \subseteq \bigcup_{i=1}^{q_s} \mathrm{SET}(J_i, X_i)$.
+    Build an honest-seed chosen-root \tg{ITSR} adversary $(\mathcal{A}_1, \mathcal{A}_2)$: $\mathcal{A}_1(\mathrm{PK.seed})$ samples uniform layer-$(d{-}1)$ WOTS+ starts only, builds the top XMSS tree to obtain $\mathrm{PK.root}$, and passes those starts and $\mathrm{PK.root}$ in $S$.
+    $\mathcal{A}_2(S)$ memoizes exact $(\mathrm{OptRand}, M)$ repeats outside the oracle; on each novel $(\mathrm{OptRand}_i, M_i)$, it calls $\mathcal{O}_{\mathrm{itsr}}(M_i)$ for a fresh $(R_i, J_i, X_i)$ and lazily samples/memoizes visited FORS leaves and lower-layer WOTS+ starts ($\ell < d{-}1$) as uniform strings.
+    Extracting $(R^*, M^*)$ on forgery gives $\mathrm{Succ}^{\mathrm{G2}} - \mathrm{Succ}^{\mathrm{G3}} \le \mathrm{InSec}^{\mathrm{itsr}}(H_{\mathrm{msg}}; \xi_3, q_s)$ in normal signing time $\xi_3$.
+  \item \textbf{\tg{G4}:} Same signing experiment as \tg{G3}, except $\mathcal{A}$ also loses on \tg{treeOrSuffixColl} or \tg{forsLeafColl}.
+    An \tg{sm-tcr} adversary $\mathcal{B}_4 = (\mathcal{A}_1, \mathcal{A}_2)$ samples uniform FORS secrets and WOTS+ starts in stage~1, constructs the entire virtual structure bottom-up via at most $q_2$ distinct-tweak queries to $\mathcal{O}_{\mathrm{Th}}(T_j, M_j)$ (recording every honest $(T_j, M_j)$), receives $P$ in stage~2, runs $\mathcal{A}(\mathrm{PK})$, and outputs the first differing $(j, M')$ on \tg{treeOrSuffixColl} or \tg{forsLeafColl}: $\mathrm{Succ}^{\mathrm{G3}} - \mathrm{Succ}^{\mathrm{G4}} \le \mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(\mathrm{Th}; \xi_4, q_2)$.
+  \item \textbf{\tg{G4}$(0) \to \dots \to \tg{G4}(w{-}2) =: \tg{G5}$ (batched \tg{sm-ud} hybrids across all $d$ layers):}
+    For $r \in \{0, \dots, w{-}2\}$, construct the suffix fixture bottom-up: build all FORS trees to fix layer-0 canonical targets $x_{\mathrm{can}}^{(0)}$ and cuts $p_{\mathrm{cut}} = d_c(x_{\mathrm{can}}^{(0)})$.
+    Inductively for $\ell = 0, \dots, d{-}1$, start each chain $(\ell, i, c)$ with independent uniform $z_{p_{\mathrm{init}}} \leftarrow_R \{0,1\}^{8n}$ at $p_{\mathrm{init}}(r, p_{\mathrm{cut}}) := \min(r, \max(p_{\mathrm{cut}} - 1, 0))$, step forward to $z_{w-1}$, compress via $T_{\mathrm{len}}$, and climb layer $\ell$ to fix layer $\ell + 1$'s canonical targets.
+    At $r = 0$, $p_{\mathrm{init}} = 0$ on every chain (identical to \tg{G4}); at $r = w{-}2$, every chain with $p_{\mathrm{cut}} \ge 1$ has a freshly uniform, never-revealed cut predecessor $z_{p_{\mathrm{cut}}-1}$ with $z_{p_{\mathrm{cut}}} = F(P, \mathrm{ADRS}_{p_{\mathrm{cut}}-1}, z_{p_{\mathrm{cut}}-1})$.
+    To bridge \tg{G4}$(r{-}1)$ and \tg{G4}$(r)$ ($r \in \{1, \dots, w{-}2\}$), an \tg{sm-ud} distinguisher submits all $q_{3,\mathrm{step}}$ distinct chain-position-$(r{-}1)$ tweaks in stage~1, receives $(P, Y = \{y_{\ell,i,c}\})$, and builds layers $\ell = 0, \dots, d{-}1$ inductively: conditional on $(P, b)$ and layers $< \ell$, layer-$\ell$ canonical targets depend only on $(P, \text{local coins}_{<\ell}, Y_{<\ell})$ and are independent of $Y_\ell$.
+    Chains with $p_{\mathrm{cut}} \le r$ ignore $y_{\ell,i,c}$ and sample local uniform $z_{\max(p_{\mathrm{cut}}-1, 0)}$ (identical in both hybrids); chains with $p_{\mathrm{cut}} \ge r+1$ set $z_r := y_{\ell,i,c}$ and step to $z_{w-1}$.
+    Neither signing nor \tg{G4}'s exclusion test inspects strict-prefix states below $p_{\mathrm{cut}}$.
+    Summing over $r = 1, \dots, w{-}2$ gives $|\mathrm{Succ}^{\mathrm{G5}} - \mathrm{Succ}^{\mathrm{G4}}| \le (w{-}2)\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_5, q_{3,\mathrm{step}})$.
+  \item \textbf{Terminal one-wayness bound for \tg{G5}:}
+    In \tg{G5}, Lemma~\ref{lem:slh_trace} applies to the suffix fixture; since \tg{G3}--\tg{G4} exclude \tg{allHonest} (which implies subset coverage), \tg{treeOrSuffixColl}, and \tg{forsLeafColl}, every winning forgery triggers either \tg{wotsPreimage} or \tg{forsPreimage}.
+    \begin{enumerate}
+      \item \emph{\tg{wotsPreimage} $\to$ plain \tg{sm-ow}:} Submit all $q_{3,\mathrm{wots}}$ chain-step tweaks ($p \in [0, w{-}2]$) in stage~1; receive $(P, \{y_{\ell,i,c,p}\})$. Build FORS locally; inductively for $\ell = 0, \dots, d{-}1$, sample local $z_0$ if $p_{\mathrm{cut}} = 0$ and otherwise set $z_{p_{\mathrm{cut}}} := y_{\ell,i,c,p_{\mathrm{cut}}-1}$ and step to $z_{w-1}$. Answer signing queries from stored $z_{p_{\mathrm{cut}}}$; on \tg{wotsPreimage}, output $(j, x')$ for $\mathrm{ADRS}_{\ell, i, c, p_{\mathrm{cut}}-1}$.
+      \item \emph{\tg{forsPreimage} $\to$ \tg{sm-ow-open}:} Submit all $q_{3,\mathrm{fors}}$ FORS leaf tweaks in stage~1; receive $(P, \{y_{J,r,x}\})$ and $\mathrm{Open}(\cdot)$ (budget $k q_s$). Compute FORS trees from $\{y_{J,r,x}\}$ and build all $d$ WOTS+ layers locally from \tg{G5}'s distribution. Answer signing queries via $\mathrm{Open}$ (memoizing repeats); on \tg{forsPreimage}, output $(j, s')$ for the unopened leaf tweak.
+    \end{enumerate}
+    A union bound yields $\mathrm{Succ}^{\mathrm{G5}} \le \mathrm{InSec}^{\mathrm{sm\text{-}ow}}(F; \xi_{6a}, q_{3,\mathrm{wots}}) + \mathrm{InSec}^{\mathrm{sm\text{-}ow\text{-}open}}(F; \xi_{6b}, q_{3,\mathrm{fors}}, k q_s)$.
+\end{itemize}
+\end{proof}
+
+\begin{proposition}[SUF-CMA Upgrade and Unused-Key Extraction for SLH-DSA]
+\label{prop:slh_suf}
+Replacing $\mathrm{InSec}^{\mathrm{itsr}}(H_{\mathrm{msg}}; \xi_3, q_s)$ in Theorem~\ref{thm:slh_tight} by $\mathrm{InSec}^{\mathrm{s\text{-}m\text{-}etcr}}(H_{\mathrm{msg}};\allowbreak \xi_3, q_s) + \mathrm{InSec}^{\mathrm{s\text{-}itsr}}(H_{\mathrm{msg}};\allowbreak \xi_3, q_s)$ yields an author-derived \tg{sm-dspr}-free \textbf{SUF-CMA} bound for SLH-DSA, SLH-DSA-B, and SP~800-230.
+Independently, as a deterministic trace-extraction property, whenever top-down verification reaches an unused WOTS+ key in a visited subtree without a collision, every valid $n$-byte target $x_S$ has at least one chain $c \in [0, \mathrm{len}{-}1]$ with $d_c(x_S) < w{-}1$, yielding a preimage of the honest endpoint $z_{w-1}$ without referencing unvisited subtrees.
+(Turning this extraction fact into a normal-signing-time online reduction requires separately defining known-$P$ adaptive games and analyzing the joint distribution of challenged endpoints, as done for BLINCS in Appendix~E of~\cite{blincs_sec}, and is not claimed as a corollary of Theorem~\ref{thm:slh_tight}.)
+\end{proposition}
+
+\begin{proof}
+For SUF-CMA, an adversary outputs $(M^*, \sigma^*) \notin \{(M_i, \sigma_i)\}_{i=1}^{q_s}$ (with canonical fixed-length parsing).
+In \tg{G3}, exclude any forgery with $(R^*, M^*) \notin \{(R_i, M_i)\}$ that either repeats a prior digest $(J^*, X^*) \in \{(J_i, X_i)\}$ (bounded by \tg{s-m-etcr}) or has a fresh digest with $\mathrm{SET}(J^*, X^*) \subseteq \bigcup_i \mathrm{SET}(J_i, X_i)$ (bounded by \tg{s-ITSR}).
+Now apply Lemma~\ref{lem:slh_trace} to \emph{both} fresh-$(R^*, M^*)$ and replayed-$(R^*, M^*) = (R_i, M_i)$ forgeries in \tg{G5}:
+in the replay case, $(R^*, M^*) = (R_i, M_i)$ fixes $(J^*, X^*)$ and the honest canonical targets $x_{\mathrm{can}}$, not the reconstructed verified targets $x_S$.
+Lemma~\ref{lem:slh_trace} handles changed verified targets via \tg{treeOrSuffixColl} or \tg{wotsPreimage} (covered identically by \tg{sm-tcr} and \tg{sm-ow}), and if all verified targets equal $x_{\mathrm{can}}$, canonical parsing ensures $\sigma^* \neq \sigma_i$ rules out \tg{allHonest} and forces \tg{treeOrSuffixColl} or \tg{forsLeafColl} (both bounded by \tg{sm-tcr}).
+For the unused-key trace property: if $d_c(x_S) = w{-}1$ for all $c < \mathrm{len}_1$, then checksum $C(x_S) = 0$, forcing $d_{\mathrm{len}_1}(x_S) = 0 < w{-}1$; walking backwards from honest endpoint $z_{w-1}$ on the first chain with $d_c(x_S) < w{-}1$ gives either a suffix collision or an endpoint preimage.
+\end{proof}
+
+\subsection{Bonsai (\tg{ZPQ-SHA2-160}): Custody-Mode Reduction and Regular-Mode Obstacles}
+\label{app:bonsai_proof}
+
+Bonsai (\tg{ZPQ-SHA2-160})~\cite{bonsai2026} uses $n = 20$\,B nodes, FORS $k = 18, a = 10$ ($t = 1{,}024$), a 3-layer hypertree of heights $(8, 8, 16)$ ($h = 32$), and base-8 ($w = 8$) WOTS+C with $\mathrm{len} = 53$ chains, a 4\,B counter $c \in [0, 2^{32}{-}1]$, and digit hash
+\[
+G(S, A, V, c) := \mathrm{first20}\bigl(\mathrm{SHA\text{-}256}(\text{``ZPQ-SHA2-160/WOTS/v1''} \parallel S \parallel A \parallel V \parallel c)\bigr)
+\]
+requiring $\mathrm{msb}(G) = 0$ and $\sum_{c=0}^{52} d_c(G) = 232$ ($139$ verifier chain steps/layer).
+Chain steps evaluate $F(S, A, X) = \mathrm{first20}(\mathrm{SHA\text{-}256}(S \parallel 0^{44} \parallel A \parallel X))$ (106\,B, separated from $G$'s 86\,B ASCII-prefixed input), and tree/endpoint compressions evaluate $T(S, A, X) = \mathrm{first20}(\mathrm{SHA\text{-}512}(S \parallel 0^{108} \parallel A \parallel X))$.
+\textbf{Custody mode} populates the full $2^{32}$ hypertree with zero pruning and accepts the first randomizer $R = \mathrm{HMAC\text{-}SHA\text{-}512}(\mathrm{SK.prf}, \dots)$ per message.
+Because each honest canonical counter $c_{\mathrm{can}}$ is found by searching $c = 0, 1, \dots, c_{\max}^{\mathrm{grind}} - 1$ (with finite cap $c_{\max}^{\mathrm{grind}} = 2^{32}$) for the first qualifying $G(S, A_{\ell,i}, V_{\mathrm{can}}, c)$ \emph{after} $S$ is sampled, $c_{\mathrm{can}}$ depends on $S$ and cannot be queried in stage~1 of non-adaptive \tg{sm-tcr}.
+In the standard model, keyed collision resistance $\mathrm{InSec}^{\mathrm{cr}}(G; \cdot)$ bounds $G$-collisions directly while the finite cap $c_{\max}^{\mathrm{grind}} = 2^{32}$ fixes a deterministic worst-case simulator time (whereas the ideal-$G$ heuristic gives an expected $\approx 4{,}141$ trials/key and failure probability $\approx N_{\mathrm{wots}}(1 - 1/4141)^{2^{32}} \ll 2^{-10^6}$):
+
+\begin{theorem}[\tg{sm-dspr}-Free Standard-Model EUF-CMA / SUF-CMA Bound for Bonsai Custody Mode]
+\label{thm:bonsai_best}
+In the real game and lazy early hybrids (\tg{G0}--\tg{G3}), signing aborts with $\bot$ if any \emph{actually visited} WOTS+C key has no qualifying counter $c < c_{\max}^{\mathrm{grind}} = 2^{32}$.
+Define the global virtual-tree event $\mathrm{Fail}_{\mathrm{grind}}$ over random $S \leftarrow_R \{0,1\}^{160}$ and independent uniform FORS/WOTS+C starts (the post-\tg{G1} tree distribution) to occur if \emph{any} of the $N_{\mathrm{wots}}$ virtual Custody keys lacks a qualifying counter $c < 2^{32}$, and set $\epsilon_{\mathrm{fail}} := \Pr[\mathrm{Fail}_{\mathrm{grind}}]$ (an unreduced statistical property of SHA-256 on this tree distribution, bounded heuristically under ideal $G$ but not by keyed \tg{cr}).
+Assuming every honest signer consistently outputs the unique smallest qualifying counter $c_{\mathrm{can}} < 2^{32}$ (no counter-skip faults), for any time-$\xi$ adversary $\mathcal{A}$ making at most $q_s$ signing queries against \textbf{Bonsai Custody mode}:
+\[\begin{aligned}
+\mathrm{InSec}^{\mathrm{euf\text{-}cma}}(\text{Bonsai-Custody}; \xi, q_s) \;\le\;&
+  \mathrm{InSec}^{\mathrm{prf}}(\mathrm{HMAC}_{\mathrm{key}}; \xi_1, q_1)
+  + \mathrm{InSec}^{\mathrm{prf}}(\mathrm{HMAC}_{R}; \xi_2, q_s) \\
+  &+ \mathrm{InSec}^{\mathrm{itsr}}(H_{\mathrm{msg}}^{\mathrm{2stg}}; \xi_3, q_s)
+  + \epsilon_{\mathrm{fail}}
+  + \mathrm{InSec}^{\mathrm{sm\text{-}tcr}}(F \sqcup T; \xi_4, q_2) \\
+  &+ \mathrm{InSec}^{\mathrm{cr}}(G; \xi_4)
+  + 6\,\mathrm{InSec}^{\mathrm{sm\text{-}ud}}(F; \xi_5, q_{3,\mathrm{step}}) \\
+  &+ \mathrm{InSec}^{\mathrm{sm\text{-}ow}}(F; \xi_{6a}, q_{3,\mathrm{wots}})
+  + \mathrm{InSec}^{\mathrm{sm\text{-}ow\text{-}open}}(F; \xi_{6b}, q_{3,\mathrm{fors}}, 18 q_s),
+\end{aligned}\]
+with $N_{\mathrm{wots}} = 2^{32} + 2^{24} + 2^{16} \approx 2^{32.01}$, $q_{3,\mathrm{fors}} \approx 2^{46.17}$, $q_{3,\mathrm{step}} \approx 2^{37.73}$, $q_{3,\mathrm{wots}} \approx 2^{40.54}$ (Table~\ref{tab:proof_targets}), and $q_2$ the total $F \sqcup T$ virtual-tree call count ($\approx 2^{47.2}$).
+Under standard RAM/oracle accounting (with signing answers, message hashing, and verification absorbed into the stated caps), lazy early reductions run in ordinary KeyGen + signing time $\xi_1, \xi_2, \xi_3 = \xi + \tau_{\mathrm{sign}}^{\mathrm{cap}}(q_s)$ (each visited search capped at $2^{32}$ trials); the post-\tg{G3b} virtual-tree simulators have strict worst-case standard-model runtime $\xi_4, \xi_5, \xi_{6a}, \xi_{6b} = \xi + O(q_2 + N_{\mathrm{wots}} \cdot 2^{32})$ (under ideal $G$, expected virtual-tree grinding work is $\approx 4{,}141 N_{\mathrm{wots}} \approx 2^{44.0}$ calls).
+Replacing \tg{ITSR} by $\mathrm{InSec}^{\mathrm{s\text{-}m\text{-}etcr}} + \mathrm{InSec}^{\mathrm{s\text{-}itsr}}$ upgrades the bound to \textbf{SUF-CMA}.
+(Concrete floor note: standalone 160-bit \tg{cr} on $G$ has an 80-bit classical birthday ceiling, and at this virtual-tree reduction's own runtime $\xi_4$, the generic birthday floor $\xi_4^2 / 2^{161}$ is far weaker---$\approx 2^{-33}$ at $\xi_4 \approx 2^{64}$ and $\approx 2^{-67}$ at $\xi_4 \approx 2^{47.2}$. This is an artifact of the virtual-tree standard-model reduction, not an attack on Bonsai; this keyed-\tg{cr} reduction does not establish 160-bit target resistance, for which a ROM/QROM or alternative argument is needed.)
+\end{theorem}
+
+\begin{proof}
+Follow Theorem~\ref{thm:slh_tight} and Proposition~\ref{prop:slh_suf} through lazy games \tg{G0}--\tg{G3} (where KeyGen builds only the top tree and signing lazily evaluates visited lower keys, returning $\bot$ if an encountered key lacks $c < 2^{32}$, so $\xi_1, \xi_2, \xi_3$ stay in visited-only time).
+Insert an explicit transition \textbf{\tg{G3} $\to$ \tg{G3b}}: in \tg{G3b}, the challenger constructs the entire virtual tree on independent uniform FORS/WOTS+C starts (already decoupled from $\mathrm{HMAC}_{\mathrm{key}}$ in \tg{G1}), checks every virtual WOTS+C key up to $c < 2^{32}$, and immediately aborts the experiment on $\mathrm{Fail}_{\mathrm{grind}}$.
+Whenever $\neg \mathrm{Fail}_{\mathrm{grind}}$ holds, every visited key also has a valid $c_{\mathrm{can}} < 2^{32}$ and \tg{G3} and \tg{G3b} are identically distributed; hence $|\mathrm{Succ}^{\mathrm{G3b}} - \mathrm{Succ}^{\mathrm{G3}}| \le \Pr[\mathrm{Fail}_{\mathrm{grind}}] = \epsilon_{\mathrm{fail}}$ directly on the independent-starts distribution.
+From \tg{G3b} onward, every virtual-tree hybrid applies the same global abort predicate $\mathrm{Fail}_{\mathrm{grind}}$ to the tree generated in that hybrid (without conditioning the challenge distribution on success) with four WOTS+C adaptations:
+(1)~\emph{Antichain classification:} Suppose verified $(V_S, c_S) \neq (V_{\mathrm{can}}, c_{\mathrm{can}})$ at layer $\ell$ after climbing $T$ without a collision.
+Either $G(S, A, V_S, c_S) = G(S, A, V_{\mathrm{can}}, c_{\mathrm{can}})$ (event \tg{gColl}), or the two 160-bit outputs differ with $\mathrm{msb} = 0$, giving distinct 53-digit base-8 vectors of identical sum $232$ and hence some chain $c$ with $d_c(V_S, c_S) < d_c(V_{\mathrm{can}}, c_{\mathrm{can}}) = p_{\mathrm{cut}}$ ($p_{\mathrm{cut}} \ge 1$), producing either a suffix collision under $F$ or a cut-predecessor preimage.
+(2)~\emph{Direct \tg{cr} reduction for \tg{gColl}:} Given $S \leftarrow_R \{0,1\}^{160}$ from the \tg{cr} challenger, $\mathcal{B}_{4g}(S)$ locally samples all FORS secrets and WOTS+C starts, builds the entire Custody virtual tree bottom-up using $S$ (searching $c < 2^{32}$ at each virtual WOTS+C key via $G$, aborting on $\mathrm{Fail}_{\mathrm{grind}}$), runs $\mathcal{A}(\mathrm{PK})$, and answers all $q_s$ signing queries identically to \tg{G3b}. Whenever \tg{gColl} occurs, $\mathcal{B}_{4g}$ outputs the distinct colliding inputs $((A, V_{\mathrm{can}}, c_{\mathrm{can}}), (A, V_S, c_S))$, winning \tg{cr} on $G$ with probability $\ge \Pr[\tg{gColl}]$.
+(3)~\emph{Stage-1 vs.\ stage-2 ordering in \tg{sm-tcr} on $F \sqcup T$:} Because honest $F/T$ chain nodes, endpoints, and tree roots do \emph{not} depend on $c_{\mathrm{can}}$, the \tg{sm-tcr} adversary $\mathcal{B}_4 = (\mathcal{A}_1, \mathcal{A}_2)$ builds the entire virtual $F \sqcup T$ tree via $\mathcal{O}_{F \sqcup T}$ in stage~1 without ever calling $G$; only in stage~2, \emph{after} receiving $S$, does $\mathcal{A}_2(S, \mathrm{st})$ compute canonical counters $c_{\mathrm{can}}$ via $G(S, \cdot)$ (aborting on $\mathrm{Fail}_{\mathrm{grind}}$), answer signing queries, and classify suffixes to output any $F \sqcup T$ collision.
+(4)~\emph{Batched \tg{sm-ud} ($w{-}2 = 6$) and \tg{sm-ow} with grinding:} The stage-1 tweak lists for $F$ in \tg{sm-ud} and \tg{sm-ow} encode $(A, \text{chain}, \text{step})$ only and do not depend on $c_{\mathrm{can}}$.
+In stage~2, given $(S, Y)$, once layers $< \ell$ fix $V_{\mathrm{can}}^{(\ell)}$ using $(S, \text{local coins}_{<\ell}, Y_{<\ell})$, the simulator runs $G(S, A, V_{\mathrm{can}}^{(\ell)}, c)$ locally (up to $2^{32}$ trials, aborting on $\mathrm{Fail}_{\mathrm{grind}}$) to determine $c_{\mathrm{can}}^{(\ell)}$ and $p_{\mathrm{cut}}^{(\ell)}$, which remain conditionally independent of $Y_\ell$ given $(S, b)$ and layers $< \ell$.
+Thus all $6$ \tg{sm-ud} hybrids, plain \tg{sm-ow}, and \tg{sm-ow-open} proceed verbatim; SUF-CMA replay traces follow Proposition~\ref{prop:slh_suf}'s top-down classification verbatim.
+\end{proof}
+
+\noindent\textbf{Key Structural Obstacles for Bonsai Regular Mode (Non-Exhaustive).}
+Extending Theorem~\ref{thm:bonsai_best} to \textbf{Bonsai Regular mode} (live heights $7$-$7$-$9$, $2^{23}$ live slots) introduces additional structural proof obligations beyond Custody mode:
+(1)~\emph{Omitted siblings and out-of-live verifier paths:} Bonsai's verifier does not enforce the Regular live-position restriction. If a forged authentication path routes into a pruned subtree and reconstructs the exact pruned placeholder $P_{\mathrm{sib}}$ at the boundary, the \emph{live parent node receives its honest input} (so no collision occurs at that parent). A full proof must therefore jointly model $\mathrm{HMAC\text{-}SHA\text{-}512}$ under $\mathrm{SK.prf}$ (which keys both pruned-sibling derivation \tg{pruned-node/v3} and randomizer search), bridge the distribution of a uniform 20\,B pruned placeholder to a real $T(S, A, X)$ output distribution (or introduce a target-preimage game for uniform targets), and reduce inverting $P_{\mathrm{sib}}$ from below to multi-block one-wayness of $T$ separately from filtered signing queries.
+(2)~\emph{Rejection-sampled \tg{filtered-ITSR}:} Regular signing tests $\approx 512$ deterministic randomizer candidates until $J(R, M) \in \mathcal{L}_{\mathrm{live}}$ (with bounded termination behavior); conditioning $R$ on $\{J \in \mathcal{L}_{\mathrm{live}}\}$ alters the standard-model distribution of $(R, D)$, requiring a filtered subset-resilience assumption on two-stage SHA-512 (the $2^{-9}$ live-slot hit probability gives the $162.76 \approx 162.8$-bit ROM random-trial approximation in \tg{check\_comparison\_counts.py}, not a standard-model reduction).
+(Separately, in multi-key deployments, deriving Regular and Custody keys from identical $(\mathrm{sk\_seed},\allowbreak \mathrm{sk\_prf},\allowbreak \mathrm{pk\_seed})$ shares $S = \mathrm{PK.seed}$ across modes.)
+
+\subsection{Hypercube WOTS Encoding Transfer and PORS+FP Scope}
+\label{app:lean_proof}
+
+\begin{proposition}[Hypercube WOTS Transfer]
+\label{prop:lean}
+For any specified abstract stateless hypertree obtained from Theorem~\ref{thm:slh_tight} by replacing checksum WOTS+ with a deterministic injective constant-sum Hypercube encoding $\operatorname{Unrank}_{L,w,\Sigma} : \{0,1\}^{8n} \hookrightarrow \mathcal{S}_{L,w,\Sigma}$ satisfying $0 < \Sigma < L(w{-}1)$ (as in BLINCS \tg{0x58}/\tg{0x59} and~\cite{khovratovich2025hypercube}), Lemma~\ref{lem:slh_trace}, Theorem~\ref{thm:slh_tight}, and Proposition~\ref{prop:slh_suf} hold with $q_{3,\mathrm{step}} = N_{\mathrm{wots}}\cdot L$, $(w{-}2)$ \tg{sm-ud} hybrids, and no grinding assumption.
+(Replacing the WOTS encoder in this abstract tree is separate from proving BLINCS's concrete binary folding, paired leaf derivation, or message interface, which are proved in~\cite{blincs_sec,blincs144_sec}.)
+\end{proposition}
+
+\begin{proof}
+For distinct $n$-byte targets $x_S \neq x_{\mathrm{can}}$, injectivity of $\operatorname{Unrank}_{L,w,\Sigma}$ into the constant-sum slice $\sum_{c=0}^{L-1} v_c = \Sigma$ gives distinct vectors $v(x_S) \neq v(x_{\mathrm{can}})$ of identical sum.
+Hence neither $v_c(x_S) \le v_c(x_{\mathrm{can}})$ for all $c$ nor $v_c(x_S) \ge v_c(x_{\mathrm{can}})$ for all $c$ can hold (by symmetry of equal sums), guaranteeing both a coordinate $c_1$ with $v_{c_1}(x_S) < v_{c_1}(x_{\mathrm{can}})$ (required in FIPS signing-cut orientation) and a coordinate $c_2$ with $v_{c_2}(x_S) > v_{c_2}(x_{\mathrm{can}})$ (required in BLINCS verification-length orientation).
+For unused-key extraction, $0 < \Sigma < L(w{-}1)$ guarantees both a coordinate $v_c(x_S) > 0$ (BLINCS verification length) and a coordinate $v_c(x_S) < w{-}1$ (FIPS signing cut).
+In BLINCS verification-length orientation, setting canonical signing cut $p_{\mathrm{cut}} := w - 1 - v_c(x_{\mathrm{can}})$ mirrors the indexing identically; all remaining steps of Lemma~\ref{lem:slh_trace}, Theorem~\ref{thm:slh_tight}, and Proposition~\ref{prop:slh_suf} then follow by symmetry.
+\end{proof}
+
+\noindent\emph{Conditional scope note for PORS+FP (\tg{leanSPHINCS} line):}
+Proposition~\ref{prop:lean} applies only to the WOTS layer. Replacing FORS with a forced-pruning octopus scheme (\tg{PORS+FP}~\cite{abri2025porsfp}) is a separate algorithmic change: a whole-scheme proof for a specific \tg{leanSPHINCS} instantiation additionally requires specifying its concrete verifier, canonical multiproof parsing, trace classification under forced pruning, opening budgets, and filtered subset-resilience game.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{1.08}
+\caption{Abstract virtual-tree target counts ($\log_2$) in the unified \tg{sm-dspr}-free framework (checked in \tg{check\_comparison\_\allowbreak counts.py}).}
+\label{tab:proof_targets}
+\begin{tabularx}{\textwidth}{Y C{11mm} R{17mm} R{17mm} R{17mm} R{17mm} L{28mm}}
+\toprule
+\textbf{Scheme} & $w{-}2$ & $\log_2 N_{\mathrm{wots}}$ & $\log_2 q_{3,\mathrm{fors}}$ & $\log_2 q_{3,\mathrm{step}}$ & $\log_2 q_{3,\mathrm{wots}}$ & \textbf{Extra Encoding Term} \\
+\midrule
+\hlrow
+\textbf{BLINCS} (\tg{0x58}) & 14 & 42.01 & 57.91 & 47.18 & 51.09 & None (deterministic HC16) \\
+\hlrow
+\textbf{BLINCS-144} (\tg{0x59}) & 14 & 42.01 & 58.09 & 47.47 & 51.38 & None (deterministic HC16) \\
+\textbf{SLH-DSA-128s} (Thm.~\ref{thm:slh_tight}) & 14 & 63.00 & 78.81 & 68.13 & 72.04 & None (classic checksum) \\
+\textbf{SLH-DSA-128f} (Thm.~\ref{thm:slh_tight}) & 14 & 66.19 & 77.04 & 71.32 & 75.23 & None (classic checksum) \\
+\textbf{Bonsai Custody} (Thm.~\ref{thm:bonsai_best}) & 6 & 32.01 & 46.17 & 37.73 & 40.54 & Keyed CR on $G$ (see Thm.~\ref{thm:bonsai_best}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ====================================================================
+\section{Controlling for Signing Budget and Hash Family}
+\label{app:matched}
+% ====================================================================
+
+Table~\ref{tab:intrinsic} mixes signing budgets ($2^{21}$--$2^{64}$) and hash families (BLAKE3, SHA-256/512, SHAKE256).
+Table~\ref{tab:matched} separates construction choices from budget and hash primitive across four controlled groups (counts, exact-rational Abel worst-slot floors, and Poisson average-slot approximations verified by \tg{check\_comparison\_\allowbreak counts.py}; SLH-DSA DP means are exact under uniform target digits):
+
+\begin{enumerate}
+  \item \textbf{Same $q{=}2^{40}$ budget and $[7^4,14]$ BLAKE3 geometry:}
+    A same-geometry checksum-WOTS control (\tg{SLH-DSA-B-q40}, $w{=}16, L{=}35, 15{\times}2^{12}$; reusing BLINCS's FORS parameters rather than ITSR-size-optimizing FORS, so a security-matched ITSR control could shrink signatures further) is 112\,B smaller than \textbf{BLINCS (\tg{0x58})} (6,608 vs.\ 6,720\,B: from $+16$\,B salt, $+16$\,B $K_J$, and $+80$\,B for even-$L$ \tg{HC16} $L{=}36$ vs.\ $L{=}35$), yet requires $+17.5\%$ more cached signing compressions even with a $2\times$ larger 512\,KiB full cache (538.9k vs.\ 458.7k on BLINCS's 256\,KiB internal cache; BLINCS saves 92,134 FORS calls---61,425 from 1-comp binary FORS parents and 30,720 from \tg{PRF\_PAIR}, minus 11 commit/setup calls---offset by 11,960 extra non-FORS calls), $+45.1\%$ more mean verify compressions (1,852 vs.\ 1,276), and $2.40\times$ more provisioned pooled-R1CS compressions (3,066 vs.\ 1,276).
+  \item \textbf{Low-volume budgets ($q{=}2^{21}$--$2^{28}$):}
+    \textbf{Bonsai} (\tg{ZPQ-SHA2-160}) trades a smaller signing cap ($2^{21}$ Regular / $2^{28}$ Custody) and 20\,B SHA-256/512 nodes for 7,812\,B signatures, 194.3k / 302.3k cached sign compressions, and 688 midstate verify calls (162.8 / 163.5-bit average-slot ROM FORS approximations, where Regular includes the $2^{-9}$ live-hit factor).
+    \textbf{SP~800-230} ($q{=}2^{24}$) reaches 3,856\,B signatures at 16\,B SHA-2/SHAKE node width.
+  \item \textbf{At $q{=}2^{64}$ on Keccak-$f[1600]$ (SHAKE128 vs.\ SHAKE256):}
+    An unproved BLINCS-style \tg{HC16} sketch ($w{=}16,\allowbreak L{=}36,\allowbreak \Sigma{=}169,\allowbreak [9^6,12],\allowbreak 16{\times}2^{12}$, SHAKE128 168\,B rate) is $+608$\,B larger than FIPS~205 SLH-DSA-SHAKE-128s (8,464 vs.\ 7,856\,B), uses 1.99M lower-tree+FORS permutations (incomplete cached sign; excludes top-layer active WOTS), cuts mean verify by $20\%$ (1,721 vs.\ 2,154), and cuts provisioned pooled permutations by $2.24\times$ (1,721 vs.\ 3,854).
+  \item \textbf{At $q{=}2^{32}$ on Keccak-256:}
+    A non-grinding \tg{HC16} sketch ($[7^3,14], 16{\times}2^{11}$) gives 5,984\,B signatures, 310.0k lower-tree+FORS permutations, and an exact 1,062-permutation verify, sitting $\approx 1.4$--$2.6$\,KiB above the illustrative $\approx 3{,}300$--$4{,}600$\,B range of grinding PORS+FP \tg{leanSPHINCS} variants~\cite{kudinov2022wotsplusc,khovratovich2025hypercube,abri2025porsfp}.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.09}
+\caption{Matched-budget, matched-family controls (BLINCS/SLH/sketch arithmetic, exact-rational Abel worst-slot floors \tg{FORS*}, and Poisson avg-slot \tg{ITSR} approximations checked in \tg{check\_comparison\_counts.py}; Bonsai Sign counts and SP~800-230 wire size from cited sources; sponge sketches are unproved).}
+\label{tab:matched}
+\begin{tabularx}{\textwidth}{@{}Y C{9.5mm} R{14mm} R{15mm} R{14mm} R{14mm} R{14mm} R{18mm}@{}}
+\toprule
+\textbf{Parameterization} & \textbf{Cap} & \textbf{Sig (B)} & \textbf{Sign Work} & \textbf{Ver Mean} & \textbf{Pool Calls} & \textbf{FORS* (W)} & \textbf{ITSR (Avg)} \\
+\midrule
+\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{Group 1: $q{=}2^{40}$ BLAKE3}} \textit{(native BLINCS geometry $[7^4,14]$, $15/17{\times}2^{12}$)}} \\
+\hlrow
+\textbf{BLINCS} (\tg{0x58}, \tg{HC16}) & $2^{40}$ & 6,720 & \textbf{458.7k} & \textbf{1,276} & \textbf{1,276} & 130.04 & 160.97 \\
+\hlrow
+\textbf{BLINCS-144} (\tg{0x59}, \tg{HC16}, 20\,B) & $2^{40}$ & 9,712 & 547.0k & 1,595 & 1,595 & 147.36 & 180.20 \\
+SLH-DSA-B-q40 ($w{=}16$, 512\,KiB full) & $2^{40}$ & 6,608 & 538.9k & 1,852 & 3,066 & 130.04 & 160.97 \\
+SLH-DSA-B-128s (ref., $q{=}2^{64}$, 16\,KiB) & $2^{64}$ & 7,856 & 1.99M & 2,423 & 4,123 & --- & --- \\
+\midrule
+\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{Group 2: Low-Volume Budgets ($q{=}2^{21}$--$2^{28}$)}} \textit{(SHA-256/512 and SHAKE)}} \\
+\textbf{Bonsai} (Regular, SHA-256/512, 20\,B) & $2^{21}$ & 7,812 & 194.3k\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & --- & 162.76\textsuperscript{\ddag} \\
+\textbf{Bonsai} (Custody, SHA-256/512, 20\,B) & $2^{28}$ & 7,812 & 302.3k\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & \textbf{688}\textsuperscript{\dag} & --- & 163.52 \\
+SP~800-230 (SHA-2/SHAKE IPD) & $2^{24}$ & 3,856 & --- & --- & --- & --- & --- \\
+\midrule
+\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{Group 3: $q{=}2^{64}$ Keccak-$f[1600]$}} \textit{(SHAKE256 base vs.\ SHAKE128 sketch)}} \\
+\textbf{SLH-DSA-SHAKE-128s} (FIPS~205) & $2^{64}$ & 7,856 & 1.91M & 2,154 & 3,854 & --- & --- \\
+BLINCS-q64 \tg{HC16} sketch ($[9^6,12]$) & $2^{64}$ & 8,464 & 1.99M* & \textbf{1,721} & \textbf{1,721} & 130.93 & 170.62 \\
+\midrule
+\rowcolor{slatetint}\multicolumn{8}{l}{\textbf{\textcolor{link}{Group 4: $q{=}2^{32}$ Keccak-256}} \textit{(compact stateless sketches)}} \\
+leanSPHINCS line (grinding PORS+FP) & $2^{32}$ & $\approx$3.3--4.6k & grinding & variable & --- & --- & --- \\
+BLINCS-q32 \tg{HC16} sketch ($[7^3,14]$) & $2^{32}$ & 5,984 & 310.0k* & \textbf{1,062} & \textbf{1,062} & 130.58 & 159.38 \\
+\bottomrule
+\end{tabularx}
+\par\vspace{2pt}
+\begin{minipage}{\textwidth}\scriptsize\raggedright\color{muted}
+``FORS* (W)'' is the exact-rational single-key worst-loaded-slot Abel floor ($-\log_2 B_{1,2^{-h}}$); ``ITSR (Avg)'' is the numerical Poisson single-trial average-slot approximation (neither is a whole-scheme EUF-CMA bound). *Lower-tree+FORS permutations only (not complete cached signing; $b{=}66$ sketches require $>$64-bit leaf addressing). \textsuperscript{\dag}Mixed midstate SHA-256+SHA-512 compressions (1,339 Verify raw; excludes $2\times$ double signing). \textsuperscript{\ddag}Includes the $2^{-9}$ unconditional live-slot hit probability ($2^{23}/2^{32}$) in the ROM (matching~\cite{bonsai2026}'s $162.8$).
+\end{minipage}
+\end{table}
+
+{\raggedright\vspace{-2pt}
+\begin{thebibliography}{28}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blincs_spec}
-Servil Software Factory, \emph{BLINCS Specification: \tg{BLINCS-BLAKE3-q40-7-7-7-7-14} (\tg{PID = 0x56})}, Version~1.0, Dec.\ 3, 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SPEC.pdf}, BLAKE3: \tg{549c94fabe72f3ef606c6fbdaa162448f79c67f68f4a65410adf398910ca312d}).
-
-\bibitem{blincs144_spec}
-Servil Software Factory, \emph{BLINCS-144 Specification: \tg{BLINCS-BLAKE3-q40-160-w32-7-7-7-7-14} (\tg{PID = 0x57})}, Version~1.0, Dec.\ 3, 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SPEC.pdf}, BLAKE3: \tg{4dfe0c505c3764a5af74f39ab66387a4a997d4ea873aa80bca14a0f9dd328099}).
-
-\bibitem{blincs144_sec}
-J.~Hadler, \emph{Security Analysis of BLINCS-144 (\tg{PID = 0x57}, \tg{ctx32})}, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{b398174a6ffdaa4cd60ab3fdd19b8fd4f2fe97e494f29c67762524c7ff8ae6c4}).
+Servil Software Factory, \emph{BLINCS Specification: \tg{BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14} (\tg{PID = 0x58})}, Version~2.0, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SPEC.pdf}, BLAKE3: \tg{6ddf1e4427de60242d8d5b1d9b5742ef48facf3260548eb44a10f23b86bb37b6}).
 
 \bibitem{blincs_sec}
-J.~Hadler, \emph{Security Analysis of BLINCS (\tg{PID = 0x56}, \tg{ctx32})}, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{107e37d9f6323d4eae9410f3c0ae6fedc07d652c21e2301eae0707c7166dc186}).
+J.~Hadler, \emph{Security Analysis of BLINCS (\tg{PID = 0x58}, \tg{HC16}, \tg{ctx32})}, Version~2.0, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{9707b19787c4718d6db70229fe550ee466a2f5647179caf0d008a8024c8f3b25}).
+
+\bibitem{blincs144_spec}
+Servil Software Factory, \emph{BLINCS-144 Specification: \tg{BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14} (\tg{PID = 0x59})}, Version~2.0, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SPEC.pdf}, BLAKE3: \tg{959ec23c2d5ef6816f5fe8af923e201c01d3cc870fcc16eb511bbf5c165119ba}).
+
+\bibitem{blincs144_sec}
+J.~Hadler, \emph{Security Analysis of BLINCS-144 (\tg{PID = 0x59}, \tg{HC16}, \tg{ctx32})}, Version~2.0, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{6b8382c8d4e458af6f02385c1e3adcc05f17556f566f460f0393fd27c275c740}).
+
+\bibitem{simd_m33}
+Servil Software Factory, \emph{BLINCS SIMD and Cortex-M33 Thumb-2 Assembly Notes} (\tg{history/SIMD\_M33\_REPORT.md}, commit \tg{15f588c}), \url{https://github.com/servil-software-factory/blincs-paper}.
+
+\bibitem{zkgolf2026}
+zkSecurity, \emph{\tg{zk.golf}: Lean-4-Verified Zero-Knowledge Circuit Benchmarks} (\tg{gf2-blake3-compress-canonical} best \tg{sleepdefic1t} $=10{,}298$; \tg{gf2-sha256-compress-canonical} best \tg{remix7531} $=22{,}187$; \tg{gf2-k12-compress-canonical}; \tg{sha256-hash} \& \tg{keccak-f1600} best \tg{rot256}; accessed Dec.\ 2026), \url{https://zk.golf/}.
 
 \bibitem{benchsigs2026}
-D.~Jonte, \emph{\tg{bench-sigs}: Multi-Host Post-Quantum Signature Benchmarks}, commit \tg{bec79c7c}, Dec.\ 2026, \url{https://devonjonte.github.io/bench-sigs/}.
+D.~Jonte, \emph{\tg{bench-sigs}: Multi-Host Post-Quantum Signature Benchmarks}, commit \tg{6d702881} (\tg{results/2026-12-04-blincs144/}, comparators from \tg{bec79c7c}), Dec.\ 2026, \url{https://devonjonte.github.io/bench-sigs/}.
+
+\bibitem{benchhashes2026}
+Servil Software Factory, \emph{\tg{bench-hashes}: Cross-Machine Cryptographic Hash Benchmarks}, commit \tg{d4c88a44}, Nov.\ 2026, \url{https://github.com/servil-software-factory/bench-hashes}.
 
 \bibitem{bonsai2026}
-Valar Group, \emph{Bonsai (\tg{ZPQ-SHA2-160}): Experimental Hash-Based Signatures for Zcash Transparent Outputs}, 2026, \url{https://github.com/valargroup/bonsai}.
+Valar Group, \emph{Bonsai (\tg{ZPQ-SHA2-160}): Experimental Hash-Based Signatures for Zcash Transparent Outputs} (specification inspected at commit \tg{1e06d5a}; published benchmarks at commit \tg{9458f21}), 2026, \url{https://github.com/valargroup/bonsai}.
+
+\bibitem{kannwischer2019pqm4}
+M.~J.~Kannwischer, J.~Rijneveld, P.~Schwabe, and K.~Stoffelen, ``\tg{pqm4}: Testing and Benchmarking NIST PQC on ARM Cortex-M4,'' \emph{NIST PQC Standardization Conference}, 2019 (STM32F407 \tg{m4speed} Dilithium2/ML-DSA-44 and Falcon-512 cycle tables at \url{https://github.com/mupq/pqm4/blob/master/benchmarks.md}).
 
 \bibitem{nist2024fips204}
 NIST, \emph{Module-Lattice-Based Digital Signature Standard (ML-DSA)}, FIPS~204, Aug.\ 2024, \url{https://doi.org/10.6028/NIST.FIPS.204}.
 
 \bibitem{nist2024fips205}
 NIST, \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS~205, Aug.\ 2024, \url{https://doi.org/10.6028/NIST.FIPS.205}.
+
+\bibitem{nist2020sp800208}
+D.~A.~Cooper et al., \emph{Recommendation for Stateful Hash-Based Signature Schemes}, NIST SP~800-208, Oct.\ 2020, \url{https://doi.org/10.6028/NIST.SP.800-208}.
 
 \bibitem{nist2026sp800230}
 NIST, \emph{Stateful and Limited-Use Stateless Hash-Based Signatures}, SP~800-230 (Initial Public Draft), Apr.\ 2026, \url{https://doi.org/10.6028/NIST.SP.800-230.ipd}.
@@ -578,7 +1032,7 @@ D.~J.~Bernstein, A.~H\"ulsing, S.~K\"olbl, R.~Niederhagen, J.~Rijneveld, and P.~
 A.~H\"ulsing and M.~Kudinov, ``Recovering the Tight Security Proof of SPHINCS+,'' \emph{ASIACRYPT 2022}, LNCS 13794, pp.~3--33, \url{https://doi.org/10.1007/978-3-031-22972-5_1}.
 
 \bibitem{deegan2025slhdsab}
-C.~Deegan et al., ``SLH-DSA-B: Instantiating SLH-DSA with BLAKE3,'' IETF Internet-Draft / proposal, 2025.
+C.~Deegan et al., ``SLH-DSA-B: Instantiating SLH-DSA with BLAKE3,'' IETF Internet-Draft (\tg{draft-deegan-slh-dsa-b}, individual submission), 2025.
 
 \bibitem{mcgrew2019lms}
 D.~McGrew, M.~Curcio, and S.~Fluhrer, \emph{Leighton--Micali Hash-Based Signatures}, RFC~8554, Apr.\ 2019, \url{https://doi.org/10.17487/RFC8554}.
@@ -588,9 +1042,6 @@ C.~Baum et al., \emph{FAEST~v3: Algorithm Specifications}, NIST PQC Additional S
 
 \bibitem{baum2023faest}
 C.~Baum et al., ``Publicly Verifiable Zero-Knowledge and Post-Quantum Signatures from VOLE-in-the-Head,'' \emph{CRYPTO 2023}, LNCS 14085, pp.~581--615, \url{https://doi.org/10.1007/978-3-031-38554-4_19}.
-
-\bibitem{kiltz2018dilithium}
-E.~Kiltz, V.~Lyubashevsky, and C.~Schaffner, ``A Concrete Treatment of Fiat--Shamir Signatures in the Quantum Random-Oracle Model,'' \emph{EUROCRYPT 2018}, LNCS 10822, pp.~552--586, \url{https://doi.org/10.1007/978-3-319-78372-7_18}.
 
 \bibitem{prest2020falcon}
 T.~Prest et al., \emph{FALCON: Fast-Fourier Lattice-based Compact Signatures over NTRU}, NIST PQC Round~3 Specification, 2020, \url{https://falcon-sign.info/}.
@@ -609,7 +1060,12 @@ C.~Cremers, S.~D\"uzl\"u, R.~Fiedler, M.~Fischlin, and C.~Janson, ``BUFFing Sign
 
 \bibitem{castelnovi2018grafting}
 L.~Castelnovi, A.~Martinelli, and T.~Prest, ``Grafting Trees: A Fault Attack against the SPHINCS Framework,'' \emph{PQCrypto 2018}, LNCS 10786, pp.~165--184, \url{https://doi.org/10.1007/978-3-319-79063-3_8}.
+
+\bibitem{li2025srcc}
+Y.~Li, T.~Yan, G.~Liu, S.~Yao, N.~He, H.~Wen, and Y.~Xue, ``Fault Attack Countermeasures for SPHINCS+: WOTS+ with Checksum Segmentation and Subtree Root Children Caching,'' \emph{IACR TCHES}, 2026, \url{https://tches.iacr.org/index.php/TCHES/article/view/13073}.
+
+\bibitem{zalka1999grover}
+C.~Zalka, ``Grover's Quantum Searching Algorithm is Optimal,'' \emph{Phys.\ Rev.\ A}, 60(4):2746--2751, 1999.
 \end{thebibliography}
 }
-
 \end{document}

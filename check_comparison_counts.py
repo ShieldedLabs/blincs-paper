@@ -1,472 +1,687 @@
 #!/usr/bin/env python3
+"""Verification & modeling script for BLINCS_COMPARISON.tex (run with `python3 -B`, NOT `-O`).
+
+Explicitly separates five categories of verified quantities:
+  1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS, SLH-DSA-128s/f, Bonsai,
+     HSS/LMS), 64 B compression/permutation counts, pooled-R1CS worst-case hash
+     calls, Q-table 126/158-bit prefix-sum widths, Layer-3 SRCC arithmetic, and
+     Appendix A virtual-tree target counts.
+  2. ZKGOLF F2-R1CS HASH-CORE MODEL: Lean-4-verified pure R1CS-over-GF(2)
+     per-compression counts from https://zk.golf/ (BLAKE3=10,298; SHA-256=22,187),
+     derived Keccak-f[1600] chi-gate count (38,400), and modeled SHA-512 count
+     (56,817 via 1-bit carry+Ch/Maj AND-gate ratio) multiplied by verification calls.
+  3. EXACT-RATIONAL CERTIFICATES: single-key worst-loaded-slot Abel FORS occupancy
+     floors (-log2 B_{1,2^-42}, etc.) with zero floating-point reliance.
+  4. NUMERICAL APPROXIMATIONS & MONTE CARLO ESTIMATES: Poisson average-slot FORS
+     trial floors and exact-image 5,000-pair Monte Carlo post-reuse WOTS security
+     (validated against brute-force enumeration on small truncated instances).
+  5. PROJECTION MODELS: Cortex-M33 instruction/cycle models and desktop 0x58/0x59
+     compression-ratio scaling from recorded 2026-12-04 bench-sigs 0x56/0x57 medians.
 """
-Exact-rational reproducibility verifier for selected counts, sizes, occupancy bounds,
-and benchmark ratios in BLINCS_COMPARISON.tex (Tables 1, 4, 5, and 6).
-
-Zero external dependencies (Python 3 stdlib only, exact integer and Fraction arithmetic).
-Uses explicit check() guards (never stripped under python3 -O / -BO) to verify:
-  1. Exact wire sizes (VK, Sig, VK+Sig) and top-tree cache sizes (internal-only vs. full).
-  2. Exact WOTS+ verifier chain-step means (w = 16, 32, and 64) via exact DP in both
-     BLINCS digit orientation (verifier walks d_c) and FIPS 205 orientation (verifier walks w-1-d_c).
-  3. Table 4 platform-independent hash operation counts (64 B messages; Bonsai counts are from Valar Group's Bonsai spec):
-     - BLINCS (BLAKE3, PID = 0x56: KeyGen, 2-pass cached Sign, 3-pass cached Sign+Verify, uncached, Verify)
-     - BLINCS-144 (BLAKE3, PID = 0x57, n = 20 B, w = 32, 17x2^12 FORS: KeyGen, 2-pass/3-pass cached Sign, uncached, Verify)
-     - SLH-DSA-B-128s / -128f (unkeyed BLAKE3 instantiation)
-     - SLH-DSA-SHA2-128s (public-seed midstate SHA-256)
-     - SLH-DSA-SHAKE-128s / -128f (Keccak-f[1600])
-     - HSS/LMS (RFC 8554 32 B SHA-256 and SP 800-208 24 B SHA-256/192 at h = 20+20, w = 8)
-  4. Table 5 matched-budget, matched-family SHAKE128 (q_s = 2^64) & Keccak-256 (q_s = 2^32) sketches,
-     exact integer-rational FORS* occupancy bounds (130.93 / 130.04 / 130.58), and
-     same-geometry q_s = 2^40 plain FIPS-orientation SLH-DSA-B-q40 controls (w = 16 and w = 64).
-  5. Table 6 derived headline speed ratios across all 6 bare-metal CPUs + 1 ARM64 VM (exact Fraction).
-
-Run with: python3 -BO check_comparison_counts.py
-"""
-
-from __future__ import annotations
 
 import math
+import random
 from fractions import Fraction
 
 
-def check(cond: bool, msg: str) -> None:
-    if not cond:
-        raise AssertionError(msg)
-
-
-def b3_comps(n: int) -> int:
-    """Exact BLAKE3 64-byte compression count for an n-byte message."""
-    if n == 0:
+def b3_comps(n_bytes: int) -> int:
+    if n_bytes == 0:
         return 1
-    blocks = (n + 63) // 64
-    chunks = (n + 1023) // 1024
-    return blocks + (chunks - 1)
+    chunks = (n_bytes + 1023) // 1024
+    leaves = (n_bytes + 63) // 64
+    return leaves + (chunks - 1)
 
 
-def sha256_comps(n: int) -> int:
-    """Exact SHA-256 compression count for an n-byte input (9-byte padding overhead)."""
-    return (n + 9 + 63) // 64
+def sha256_comps(n_bytes: int) -> int:
+    return (n_bytes + 9 + 63) // 64
 
 
-def shake_perms(n: int, rate: int) -> int:
-    """Exact sponge absorb permutations (1-byte domain/pad overhead) for rate in {136, 168}."""
-    return (n + 1 + rate - 1) // rate
+def sha512_comps(n_bytes: int) -> int:
+    return (n_bytes + 17 + 127) // 128
 
 
-def exact_wots_verifier_mean(n_bits: int, w: int) -> tuple[int, int, int, Fraction, Fraction]:
-    """Exact WOTS verifier chain-step means for an n_bits uniform target over radix w.
+def shake_perms(n_bytes: int, rate: int) -> int:
+    return (n_bytes + 1 + rate - 1) // rate
 
-    Returns (len1, len2, len_total, mean_blincs, mean_fips):
-      - mean_blincs: BLINCS orientation (verifier walks d_c on message digits and c_j on checksum digits)
-      - mean_fips:   FIPS 205 orientation (verifier walks w-1-d_c on message digits and w-1-c_j on checksum digits)
-    Note: checksum asymmetry (and partial top digit at w=64) makes mean_blincs != mean_fips.
-    """
-    log2_w = int(round(math.log2(w)))
-    check(1 << log2_w == w, f"radix {w} not power of 2")
-    len1 = (n_bits + log2_w - 1) // log2_w
-    top_bits = n_bits - (len1 - 1) * log2_w
+
+def wots_dp_stats(n_bits: int, w: int):
+    lg = int(round(math.log2(w)))
+    assert (1 << lg) == w
+    L1 = (n_bits + lg - 1) // lg
+    top_bits = n_bits - (L1 - 1) * lg
     top_max = (1 << top_bits) - 1
-    max_csum = len1 * (w - 1)
-    len2 = int(math.floor(math.log(max_csum, w))) + 1
-
-    # Exact distribution of checksum s = sum_{c=0}^{len1-1} (w-1 - d_c)
-    dp: dict[int, int] = {0: 1}
-    for c in range(len1):
-        dmax = top_max if c == len1 - 1 else (w - 1)
-        ndp: dict[int, int] = {}
+    max_s = L1 * (w - 1)
+    L2 = int(math.floor(math.log(max_s, w))) + 1
+    dp = {0: 1}
+    for c in range(L1):
+        dmax = top_max if c == L1 - 1 else (w - 1)
+        ndp = {}
         for s, cnt in dp.items():
             for d in range(dmax + 1):
                 ns = s + ((w - 1) - d)
                 ndp[ns] = ndp.get(ns, 0) + cnt
         dp = ndp
-
-    total = sum(dp.values())
-    check(total == (1 << n_bits), f"DP total {total} != 2^{n_bits}")
-
-    num_blincs = 0
-    num_fips = 0
+    tot = sum(dp.values())
+    assert tot == (1 << n_bits)
+    vf_num, vf_max = 0, -1
     for s, cnt in dp.items():
-        csum_digits = []
-        rem = s
-        for _ in range(len2):
-            csum_digits.append(rem % w)
+        rem, csum = s, []
+        for _ in range(L2):
+            csum.append(rem % w)
             rem //= w
-        check(rem == 0, "checksum overflow")
-        v_blincs = (len1 * (w - 1) - s) + sum(csum_digits)
-        v_fips = s + sum((w - 1) - d for d in csum_digits)
-        check(v_blincs + v_fips == (len1 + len2) * (w - 1), "pointwise orientation sum mismatch")
-        num_blincs += cnt * v_blincs
-        num_fips += cnt * v_fips
-
-    return len1, len2, len1 + len2, Fraction(num_blincs, total), Fraction(num_fips, total)
+        vf = s + sum((w - 1) - d for d in csum)
+        vf_num += cnt * vf
+        if vf > vf_max:
+            vf_max = vf
+    return L1, L2, L1 + L2, Fraction(vf_num, tot), vf_max
 
 
-def certify_fors_occupancy_floor(b: int, qs_exp: int, k: int, a: int, floor_x100: int) -> Fraction:
-    """Certify -log2(B) >= floor_x100 / 100 per fresh FORS trial using pure exact integer arithmetic.
-
-    Uses the exact tail upper bound Pr[max_load >= i] <= min(1, 2^b * lambda^i / i!) with lambda = 2^(qs_exp - b)
-    and exact Fraction accumulation: E[N^k] <= sum_{i>=1} (i^k - (i-1)^k) * min(1, 2^b * lambda^i / i!).
-    At the cutoff i_max, explicitly checks that the consecutive-term ratio including the polynomial
-    growth factor ((i+1)/i)^k is strictly < 1/2 so 2 * term_i_max is a strict geometric tail upper bound,
-    then certifies prob_ub^100 * 2^floor_x100 <= 1 in exact integers (zero float reliance).
-    """
-    lam = Fraction(1 << qs_exp, 1 << b)
-    two_b = 1 << b
-    two_ak = 1 << (a * k)
-    bound = Fraction(0)
-    lam_pow = Fraction(1)
-    fact = 1
-    closed = False
-    for i in range(1, 300):
-        lam_pow *= lam
-        fact *= i
-        tail_i = min(Fraction(1), Fraction(two_b) * lam_pow / fact)
-        term = Fraction(i**k - (i - 1) ** k) * tail_i
-        bound += term
-        if i > 10 and tail_i < Fraction(1, 10**60):
-            # Strict ratio bound on all subsequent terms j >= i:
-            # ((j+1)^k - j^k) / (j^k - (j-1)^k) <= ((j+1)/j)^k <= ((i+1)/i)^k, and tail_{j+1}/tail_j <= lam/(i+1).
-            ratio_ub = Fraction((i + 1) ** k, i**k) * lam / (i + 1)
-            check(ratio_ub < Fraction(1, 2), f"tail ratio {ratio_ub} >= 1/2 at i={i}")
-            # sum_{m>=1} ratio_ub^m = ratio_ub / (1 - ratio_ub) < 1, so adding `term` strictly bounds the infinite tail.
-            bound += term
-            closed = True
-            break
-    check(closed, "FORS tail cutoff not reached")
-    prob_ub = bound / two_ak
-    check(prob_ub > 0, "non-positive FORS bound")
-    # Exact integer certificate: prob_ub <= 2^(-floor_x100 / 100)  <=>  num^100 * 2^floor_x100 <= den^100
-    check(
-        (prob_ub.numerator ** 100) * (1 << floor_x100) <= (prob_ub.denominator ** 100),
-        f"exact integer certificate failed for floor {floor_x100/100:.2f}",
-    )
-    # Also check tightness: the next hundredth (floor_x100 + 1) is NOT certified
-    check(
-        (prob_ub.numerator ** 100) * (1 << (floor_x100 + 1)) > (prob_ub.denominator ** 100),
-        f"floor {floor_x100/100:.2f} is not tight to 0.01 bits",
-    )
-    return prob_ub
-
-
-def verify_blincs_and_slh_table4() -> None:
-    print("== 1. Table 1 & Table 4: Exact wire sizes, caches, and 64 B operation counts ==")
-    _, _, L64, mean_w64_blincs, mean_w64_fips = exact_wots_verifier_mean(128, 64)
-    check(L64 == 24, f"L64 {L64} != 24")
-    check(mean_w64_blincs == Fraction(90279, 128), f"BLINCS w=64 mean {mean_w64_blincs} != 90279/128")
-    check(mean_w64_fips == Fraction(103257, 128), f"FIPS w=64 mean {mean_w64_fips} != 103257/128")
-
-    _, _, L16, mean_w16_blincs, mean_w16_fips = exact_wots_verifier_mean(128, 16)
-    check(L16 == 35, f"L16 {L16} != 35")
-    check(mean_w16_blincs + mean_w16_fips == 35 * 15, "w=16 sum mismatch")
-
-    # Active top-layer WOTS signature cost when the full top Merkle tree is cached:
-    # signer computes L sk seeds + (L*(w-1) - V_ver) chain steps (no unused suffixes, no T_L).
-    active_w16_fips = Fraction(L16 + L16 * 15) - mean_w16_fips
-    active_w64_fips = Fraction(L64 + L64 * 63) - mean_w64_fips
-
-    # --- BLINCS (PID = 0x56, ctx32) ---
-    blincs_vk = 32
-    blincs_sig = 32 + 16 + 15 * 16 * 13 + 5 * 24 * 16 + 42 * 16
-    check(blincs_sig == 5760 and blincs_vk + blincs_sig == 5792, "BLINCS wire size mismatch")
-    blincs_cache_int = ((1 << 14) - 1) * 16
-    blincs_cache_full = ((1 << 15) - 1) * 16
-    check(blincs_cache_int == 262128 and blincs_cache_full == 524272, "BLINCS cache mismatch")
-
-    wots_pk_b3 = 12 + 24 * 63 + 23  # 1,547
-    blincs_kg = (1 << 14) * wots_pk_b3 + ((1 << 14) - 1)
-    check(blincs_kg == 25362431, f"BLINCS KG {blincs_kg} != 25,362,431")
-    blincs_ver = Fraction(370 + 1) + 5 * mean_w64_blincs  # 64 B -> c_M = 1
-    check(round(float(blincs_ver), 1) == 3897.5, f"BLINCS Verify {float(blincs_ver):.2f} != 3897.5")
-    blincs_sign_cac_nosv = Fraction(949249 + 2) - mean_w64_blincs
-    blincs_sign_cac_sv = Fraction(949619 + 3) + 4 * mean_w64_blincs
-    check(round(float(blincs_sign_cac_nosv), 1) == 948545.7, f"BLINCS 2-pass sign {float(blincs_sign_cac_nosv):.1f}")
-    check(round(float(blincs_sign_cac_sv), 1) == 952443.2, f"BLINCS 3-pass sign {float(blincs_sign_cac_sv):.1f}")
-    # Uncached fused 2-pass Sign rebuilds the full height-14 top tree (saving separate active-leaf + sibling work):
-    # total = FORS + layers 0..3 + layer-4 KeyGen + 5 (salt/msg/subset) = blincs_kg + blincs_sign_cac_nosv - wots_pk_b3 - (12 + 24*63 - mean_w64_blincs)
-    blincs_sign_unc_fused = blincs_kg + blincs_sign_cac_nosv - wots_pk_b3 - (Fraction(12 + 24 * 63) - mean_w64_blincs)
-    check(blincs_sign_unc_fused == 26308611, f"BLINCS fused unc {blincs_sign_unc_fused} != 26,308,611")
-    check(round(float(blincs_sign_unc_fused) / 1e6, 1) == 26.3, "BLINCS unc rounded != 26.3M")
-    print(f"  BLINCS: VK+Sig={blincs_vk+blincs_sig} B | cache={blincs_cache_int:,d} B int / {blincs_cache_full:,d} B full")
-    print(f"          KG={blincs_kg:,d} | Sign(unc)={int(blincs_sign_unc_fused):,d} | Sign(2p)={float(blincs_sign_cac_nosv):,.1f} | Sign(3p)={float(blincs_sign_cac_sv):,.1f} | Ver={float(blincs_ver):.1f}")
-
-    # --- BLINCS-144 (PID = 0x57, n = 20 B = 160 bits, w = 32, FORS 17x2^12, HT [7,7,7,7,14]) ---
-    _, _, L32, mean_w32_blincs, _ = exact_wots_verifier_mean(160, 32)
-    check(L32 == 34, f"L32 {L32} != 34")
-    check(mean_w32_blincs == Fraction(33697, 64), f"BLINCS-144 w=32 mean {mean_w32_blincs} != 33697/64")
-    b144_vk = 40
-    b144_sig = 32 + 20 + 17 * 20 * 13 + 5 * 34 * 20 + 42 * 20
-    check(b144_sig == 8712 and b144_vk + b144_sig == 8752, "BLINCS-144 wire size mismatch")
-    b144_cache_int = ((1 << 14) - 1) * 20
-    b144_cache_full = ((1 << 15) - 1) * 20
-    check(b144_cache_int == 327660 and b144_cache_full == 655340, "BLINCS-144 cache mismatch")
-    wots_pk_144 = 17 + 34 * 31 + 33  # 1,104
-    b144_kg = (1 << 14) * wots_pk_144 + ((1 << 14) - 1)
-    check(b144_kg == 18104319, f"BLINCS-144 KG {b144_kg} != 18,104,319")
-    b144_ver = Fraction(449 + 1) + 5 * mean_w32_blincs  # 64 B -> c_M = 1
-    check(round(float(b144_ver), 1) == 3082.6, f"BLINCS-144 Verify {float(b144_ver):.2f} != 3082.6")
-    b144_sign_cac_nosv = Fraction(742018 + 2) - mean_w32_blincs
-    b144_sign_cac_sv = Fraction(742467 + 3) + 4 * mean_w32_blincs
-    check(round(float(b144_sign_cac_nosv), 1) == 741493.5, f"BLINCS-144 2-pass sign {float(b144_sign_cac_nosv):.1f}")
-    check(round(float(b144_sign_cac_sv), 1) == 744576.1, f"BLINCS-144 3-pass sign {float(b144_sign_cac_sv):.1f}")
-    b144_sign_unc_fused = b144_kg + b144_sign_cac_nosv - wots_pk_144 - (Fraction(17 + 34 * 31) - mean_w32_blincs)
-    check(b144_sign_unc_fused == 18844164, f"BLINCS-144 fused unc {b144_sign_unc_fused} != 18,844,164")
-    check(round(float(b144_sign_unc_fused) / 1e6, 2) == 18.84, "BLINCS-144 unc rounded != 18.84M")
-    check(b144_sig - blincs_sig == 2952, "BLINCS-144 sig delta != +2952")
-    check(round(100.0 * (b144_sig - blincs_sig) / blincs_sig, 1) == 51.2, "BLINCS-144 sig % != +51.2%")
-    check(round(100.0 * (1.0 - b144_kg / blincs_kg), 1) == 28.6, "BLINCS-144 KG % != -28.6%")
-    check(round(100.0 * (1.0 - float(b144_sign_unc_fused / blincs_sign_unc_fused)), 1) == 28.4, "BLINCS-144 unc % != -28.4%")
-    check(round(100.0 * (1.0 - float(b144_sign_cac_nosv / blincs_sign_cac_nosv)), 1) == 21.8, "BLINCS-144 cac % != -21.8%")
-    check(round(100.0 * (1.0 - float(b144_ver / blincs_ver)), 1) == 20.9, "BLINCS-144 ver % != -20.9%")
-    check(round(100.0 * (b144_cache_int - blincs_cache_int) / blincs_cache_int, 1) == 25.0, "BLINCS-144 cache % != +25.0%")
-    print(f"  BLINCS-144: VK+Sig={b144_vk+b144_sig} B | cache={b144_cache_int:,d} B int / {b144_cache_full:,d} B full")
-    print(f"              KG={b144_kg:,d} | Sign(unc)={int(b144_sign_unc_fused):,d} | Sign(2p)={float(b144_sign_cac_nosv):,.1f} | Sign(3p)={float(b144_sign_cac_sv):,.1f} | Ver={float(b144_ver):.1f}")
-
-    # --- SLH-DSA-B-128s / -128f (unkeyed BLAKE3: PK.seed(16) || ADRS(32) || data) ---
-    slh_b = {}
-    for label, h, d, a, k, exp_sig, exp_kg, exp_unc, exp_cac_disp, exp_ver in [
-        ("SLH-DSA-B-128s", 63, 7, 12, 14, 7856, 292862, 2279391, "1.99M", 2422.9),
-        ("SLH-DSA-B-128f", 66, 22, 6, 33, 17088, 4574, 109023, "104.7k", 6668.7),
-    ]:
-        hl = h // d
-        sig = 16 + 16 * k * (a + 1) + d * 16 * L16 + 16 * h
-        check(sig == exp_sig, f"{label} sig {sig} != {exp_sig}")
-        tlen = b3_comps(48 + 16 * L16)  # 608 B -> 10
-        tk = b3_comps(48 + 16 * k)      # 272 B -> 5 (-128s), 576 B -> 9 (-128f)
-        wots_pk = L16 + L16 * 15 + tlen  # 570
-        kg = (1 << hl) * wots_pk + ((1 << hl) - 1) * 2
-        fors = k * ((1 << a) + (1 << a) + ((1 << a) - 1) * 2) + tk
-        sign_unc = d * kg + fors + 4  # PRF_msg (2) + H_msg (2)
-        # Intrinsic full top-tree cache: lower (d-1) trees + FORS + active top WOTS sig + PRF/H_msg
-        sign_cac_full = Fraction((d - 1) * kg + fors + 4) + active_w16_fips
-        ver = 2 + k + k * a * 2 + tk + d * (mean_w16_fips + tlen) + h * 2
-        check(kg == exp_kg, f"{label} KG {kg} != {exp_kg}")
-        check(sign_unc == exp_unc, f"{label} unc {sign_unc} != {exp_unc}")
-        disp = f"{float(sign_cac_full)/1e6:.2f}M" if sign_cac_full >= 1_000_000 else f"{float(sign_cac_full)/1e3:.1f}k"
-        check(disp == exp_cac_disp, f"{label} cac {disp} != {exp_cac_disp} (exact {float(sign_cac_full):.1f})")
-        check(round(float(ver), 1) == exp_ver, f"{label} ver {float(ver):.1f} != {exp_ver}")
-        slh_b[label] = (sig, kg, sign_unc, sign_cac_full, ver, ((1 << hl) - 1) * 16, ((1 << (hl + 1)) - 1) * 16)
-        print(f"  {label}: VK+Sig={32+sig} B | cache={slh_b[label][5]:,d} B int / {slh_b[label][6]:,d} B full | KG={kg:,d} | unc={sign_unc:,d} | cac={float(sign_cac_full):,.1f} | Ver={float(ver):.1f}")
-
-    # Check exact BLINCS vs SLH-DSA-B-128s ratios cited in text
-    sb_sig, sb_kg, sb_unc, sb_cac, sb_ver, sb_cint, sb_cfull = slh_b["SLH-DSA-B-128s"]
-    check(sb_sig - blincs_sig == 2096, "sig saving != 2096")
-    check(round(100.0 * (sb_sig - blincs_sig) / sb_sig, 1) == 26.7, "sig saving % != 26.7%")
-    check(round(100.0 * (1.0 - float(blincs_sign_cac_nosv / sb_cac))) == 52, "warm sign % != 52%")
-    check(round(100.0 * (1.0 - float(blincs_sign_cac_sv / sb_cac))) == 52, "warm sign (sv) % != 52%")
-    check(round(float(blincs_sign_unc_fused) / sb_unc, 1) == 11.5, "unc ratio != 11.5x")
-    check(round(float(blincs_ver / sb_ver), 2) == 1.61, "ver ratio != 1.61x")
-    check(round(blincs_kg / sb_kg, 1) == 86.6, "KG ratio != 86.6x")
-    check(round(blincs_cache_int / sb_cint, 1) == 32.1 and round(blincs_cache_full / sb_cfull, 1) == 32.0, "cache ratio != 32x")
-    check(round(100.0 * (1.0 - float(b144_sign_cac_nosv / sb_cac))) == 63, "BLINCS-144 vs SLH-DSA-B-128s sign % != 63%")
-    check(b144_sig - sb_sig == 856, "BLINCS-144 vs SLH-DSA-128s sig delta != +856")
-    check(round(float(blincs_sign_unc_fused / blincs_sign_cac_nosv), 1) == 27.7, "cold/warm ratio != 27.7x")
-
-    # --- SLH-DSA-SHA2-128s (midstate on PK.seed || 0^48; SHA-256 only, no SHA-512) ---
-    h, d, a, k, hl = 63, 7, 12, 14, 9
-    tlen_s2 = sha256_comps(22 + 16 * L16)  # 10
-    tk_s2 = sha256_comps(22 + 16 * k)      # 4
-    wots_s2 = L16 + L16 * 15 + tlen_s2     # 570
-    kg_s2 = (1 << hl) * wots_s2 + ((1 << hl) - 1)
-    fors_s2 = k * (2 * (1 << a) + ((1 << a) - 1)) + tk_s2
-    # H_msg = SHA-256(R(16)||PK.seed(16)||PK.root(16)||M(64) = 112 B -> 2 comps) + MGF1-SHA256(68 B -> 2 comps) = 4 comps
-    hmsg_s2 = sha256_comps(48 + 64) + sha256_comps(16 + 16 + 32 + 4)  # 2 + 2 = 4
-    prfmsg_s2 = 5  # HMAC-SHA-256(SK.prf, opt_rand || M) on 64 B -> 2 inner + 1 outer + 2 keypad = 5 comps
-    sign_unc_s2 = d * kg_s2 + fors_s2 + prfmsg_s2 + hmsg_s2
-    sign_cac_s2 = Fraction((d - 1) * kg_s2 + fors_s2 + prfmsg_s2 + hmsg_s2) + active_w16_fips
-    ver_s2 = hmsg_s2 + k + k * a + tk_s2 + d * (mean_w16_fips + tlen_s2) + h
-    check(hmsg_s2 == 4, f"SHA2 H_msg {hmsg_s2} != 4")
-    check(kg_s2 == 292351 and kg_s2 + 1 == 292352 and round(sign_unc_s2 / 1e6, 2) == 2.22 and round(float(sign_cac_s2) / 1e6, 2) == 1.93, "SHA2-128s mismatch")
-    check(round(float(ver_s2)) == 2193, f"SHA2-128s ver {float(ver_s2):.1f} != 2193")
-    check(round(sign_unc_s2 / kg_s2, 1) == 7.6, "SHA2-128s sign/kg ratio != 7.6")
-    # Without PK.seed midstate, every tweaked call (F/H/PRF/T_len/T_k) pays +1 compression for the 64 B PK.seed||0^48 block
-    wots_s2_nm = 2 * L16 + 2 * L16 * 15 + (tlen_s2 + 1)
-    kg_s2_nm = (1 << hl) * wots_s2_nm + ((1 << hl) - 1) * 2
-    fors_s2_nm = k * (4 * (1 << a) + ((1 << a) - 1) * 2) + (tk_s2 + 1)
-    sign_unc_s2_nm = d * kg_s2_nm + fors_s2_nm + prfmsg_s2 + hmsg_s2
-    ver_s2_nm = hmsg_s2 + 2 * k + 2 * k * a + (tk_s2 + 1) + d * (2 * mean_w16_fips + (tlen_s2 + 1)) + 2 * h
-    check(round(kg_s2_nm / 1e3) == 580 and round(sign_unc_s2_nm / 1e6, 2) == 4.40 and round(float(ver_s2_nm)) == 4316,
-          f"SHA2-128s no-midstate mismatch: {kg_s2_nm}/{sign_unc_s2_nm}/{float(ver_s2_nm):.1f}")
-    print(f"  SLH-DSA-SHA2-128s (given midstate): KG={kg_s2:,d} (incl. 1-comp setup: {kg_s2+1:,d}) | unc={sign_unc_s2:,d} | cac={float(sign_cac_s2):,.1f} | Ver={float(ver_s2):.1f} (no-mid: {kg_s2_nm:,d}/{sign_unc_s2_nm:,d}/{float(ver_s2_nm):.1f})")
-
-    # --- SLH-DSA-SHAKE-128s / -128f (SHAKE256, rate = 136 B, exact 1-byte pad via shake_perms) ---
-    for label, h, d, a, k, exp_kg, exp_unc, exp_cac_disp, exp_ver in [
-        ("SLH-DSA-SHAKE-128s", 63, 7, 12, 14, 289791, 2200560, "1.91M", 2153.9),
-        ("SLH-DSA-SHAKE-128f", 66, 22, 6, 33, 4527, 105904, "101.7k", 6289.7),
-    ]:
-        hl = h // d
-        tlen_k = shake_perms(48 + 16 * L16, 136)  # 608 B -> 5
-        tk_k = shake_perms(48 + 16 * k, 136)      # 272 B -> 3 (-128s), 576 B -> 5 (-128f)
-        hmsg_k = shake_perms(48 + 64, 136)        # 112 B -> 1
-        prfmsg_k = shake_perms(32 + 64, 136)      # 96 B -> 1
-        wots_k = L16 + L16 * 15 + tlen_k          # 565
-        kg_k = (1 << hl) * wots_k + ((1 << hl) - 1)
-        fors_k = k * (2 * (1 << a) + ((1 << a) - 1)) + tk_k
-        sign_unc_k = d * kg_k + fors_k + prfmsg_k + hmsg_k
-        sign_cac_k = Fraction((d - 1) * kg_k + fors_k + prfmsg_k + hmsg_k) + active_w16_fips
-        ver_k = hmsg_k + k + k * a + tk_k + d * (mean_w16_fips + tlen_k) + h
-        check(kg_k == exp_kg and sign_unc_k == exp_unc, f"{label} mismatch: kg={kg_k}, unc={sign_unc_k}")
-        disp = f"{float(sign_cac_k)/1e6:.2f}M" if sign_cac_k >= 1_000_000 else f"{float(sign_cac_k)/1e3:.1f}k"
-        check(disp == exp_cac_disp, f"{label} cac {disp} != {exp_cac_disp} (exact {float(sign_cac_k):.1f})")
-        check(round(float(ver_k), 1) == exp_ver, f"{label} ver {float(ver_k):.1f} != {exp_ver}")
-        print(f"  {label}: KG={kg_k:,d} | unc={sign_unc_k:,d} | cac={float(sign_cac_k):,.1f} | Ver={float(ver_k):.1f}")
-
-    # --- HSS/LMS (RFC 8554, h = 20 + 20, w = 8, 32 B SHA-256) ---
-    lms_sig_32 = 4 + 4 + 32 + 34 * 32 + 4 + 20 * 32
-    hss_vk_32 = 4 + 4 + 4 + 16 + 32
-    hss_sig_32 = 4 + lms_sig_32 + (hss_vk_32 - 4) + lms_sig_32
-    check(hss_vk_32 == 60 and hss_sig_32 == 3604, f"HSS-32 mismatch: {hss_vk_32}, {hss_sig_32}")
-    lms_sig_24 = 4 + 4 + 24 + 26 * 24 + 4 + 20 * 24
-    hss_sig_24 = 4 + 2 * lms_sig_24 + (4 + 4 + 16 + 24)
-    check(hss_sig_24 == 2332, f"HSS-24 mismatch: {hss_sig_24}")
-    hss_kg_steps = 2 * (1 << 20) * 34 * 255
-    check(round(hss_kg_steps / 1e9, 1) == 18.2, "HSS KG steps != 18.2B")
-    # Exact DP for LM-OTS SHA256_N32_W8 (32 bytes -> 32 msg digits + 2 base-256 checksum digits, verifier walks 255-d)
-    dp_lm = [1]
+def lm_ots_w8_256_stats():
+    """Exact DP for RFC 8554 LM-OTS (n=32 B, w=8 bits/digit -> radix 256, L=34)."""
+    dp = {0: 1}
     for _ in range(32):
-        ndp = [0] * (len(dp_lm) + 255)
-        pref = [0] * (len(dp_lm) + 1)
-        for idx, val in enumerate(dp_lm):
-            pref[idx + 1] = pref[idx] + val
-        for s_val in range(len(ndp)):
-            lo = max(0, s_val - 255)
-            hi = min(len(dp_lm) - 1, s_val)
-            ndp[s_val] = pref[hi + 1] - pref[lo]
-        dp_lm = ndp
-    check(sum(dp_lm) == (1 << 256), "LM-OTS DP total != 2^256")
-    lm_v_mean = Fraction(sum(cnt * (s_val + (255 - (s_val >> 8)) + (255 - (s_val & 255))) for s_val, cnt in enumerate(dp_lm)), 1 << 256)
-    # Per level: msg hash (54+64=118 B -> 2; child pk 54+56=110 B -> 2), chain steps (55 B -> 1 each),
-    # PK hash (22+34*32=1110 B -> 18), leaf (54 B -> 1), 20 internal parents (86 B -> 2 each = 40)
-    hss_ver_per_lvl = sha256_comps(54 + 64) + lm_v_mean + sha256_comps(22 + 34 * 32) + sha256_comps(54) + 20 * sha256_comps(86)
-    hss_ver_exact = 2 * hss_ver_per_lvl
-    check(round(float(lm_v_mean), 1) == 4447.1 and round(float(hss_ver_exact)) == 9016,
-          f"HSS exact verify mismatch: lm={float(lm_v_mean):.2f}, tot={float(hss_ver_exact):.2f}")
-    print(f"  HSS/LMS (20+20, w=8): 32 B VK={hss_vk_32} B, Sig={hss_sig_32} B | 24 B (SP 800-208) Sig={hss_sig_24} B | KG steps={hss_kg_steps:,d} | Ver={float(hss_ver_exact):.1f}")
+        ndp = {}
+        for s, cnt in dp.items():
+            for b in range(256):
+                ns = s + (255 - b)
+                ndp[ns] = ndp.get(ns, 0) + cnt
+        dp = ndp
+    tot = sum(dp.values())
+    assert tot == (1 << 256)
+    num, vmax = 0, -1
+    for s, cnt in dp.items():
+        v = s + (255 - (s >> 8)) + (255 - (s & 255))
+        num += cnt * v
+        if v > vmax:
+            vmax = v
+    return Fraction(num, tot), vmax
 
 
-def verify_table5_and_matched_q40() -> None:
-    print("\n== 2. Table 5 sketches, FORS* occupancy bounds, & same-geometry q_s = 2^40 plain SLH-DSA-B controls ==")
-    _, _, L16, mw16_b, mw16_f = exact_wots_verifier_mean(128, 16)
-    _, _, L64, mw64_b, mw64_f = exact_wots_verifier_mean(128, 64)
+def build_hc_table(L: int, w: int, S: int):
+    T = [[0] * (S + 1) for _ in range(L + 1)]
+    T[0][0] = 1
+    for m in range(1, L + 1):
+        for s in range(S + 1):
+            T[m][s] = sum(T[m - 1][s - d] for d in range(min(w, s + 1)))
+    return T
 
-    # Exact integer-certified FORS* occupancy lower bounds (zero float reliance)
-    certify_fors_occupancy_floor(b=66, qs_exp=64, k=16, a=12, floor_x100=13093)
-    certify_fors_occupancy_floor(b=42, qs_exp=40, k=15, a=12, floor_x100=13004)
-    certify_fors_occupancy_floor(b=42, qs_exp=40, k=17, a=12, floor_x100=14736)
-    certify_fors_occupancy_floor(b=35, qs_exp=32, k=16, a=11, floor_x100=13058)
-    print("  FORS* exact integer-certified occupancy floors: q64 >= 130.93, q40(0x56) >= 130.04, q40(BLINCS-144) >= 147.36, q32 >= 130.58")
 
-    # Exact Table 5 q_s = 2^64 SHAKE128 sketches (matching verify_ufors_math.py):
-    # b=66 (requires >64-bit address field), FORS 16x2^12, R=32, K_J=16 (H_COMMIT folds 17 leaves -> 16 calls).
-    base_sig = 7856
-    pk_w16 = 18 + 35 * 15 + 34  # 577
-    pk_w64 = 12 + 24 * 63 + 23  # 1,547
-    q64_rows = [
-        ("SHAKE128-q64 w=16 [9^6,12]",    [9, 9, 9, 9, 9, 9, 12],     35, pk_w16, mw16_b, 8352,  +496, 1939450, 2336.1),
-        ("SHAKE128-q64 w=64 [7^6,10,14]", [7, 7, 7, 7, 7, 7, 10, 14], 24, pk_w64, mw64_b, 7504,  -352, 2937849, 6119.4),
-        ("SHAKE128-q64 w=64 [9^6,12]",    [9, 9, 9, 9, 9, 9, 12],     24, pk_w64, mw64_b, 7120,  -736, 4919290, 5391.1),
-    ]
-    for label, hs, L, pk_c, mv, exp_sig, exp_delta, exp_part, exp_ver in q64_rows:
-        d = len(hs)
-        check(sum(hs) == 66, f"{label} sum != 66")
-        sig = 32 + 16 + 16 * 16 * 13 + d * L * 16 + 66 * 16
-        part = 16 * (2048 + 4096 + 4095) + 16 + sum((1 << h) * pk_c + ((1 << h) - 1) for h in hs[:-1])
-        ver = 3 + 16 + 16 * 12 + 16 + d * (mv + (L - 1)) + 66
-        check(sig == exp_sig and sig - base_sig == exp_delta, f"{label} sig={sig} != {exp_sig}")
-        check(part == exp_part, f"{label} part={part} != {exp_part}")
-        check(round(float(ver), 1) == exp_ver, f"{label} ver={float(ver):.1f} != {exp_ver}")
-        print(f"  {label}: sig={sig:,d} B ({exp_delta:+d} B) | L+F={part:,d} | Ver={float(ver):.1f}")
+def build_q_table(T, L: int, S: int):
+    """Cumulative prefix-sum table Q[m][s] = sum_{j=0}^{s} T[m][j] for m in 0..L-2."""
+    Q = []
+    for m in range(L - 1):
+        row, acc = [], 0
+        for s in range(S + 1):
+            acc += T[m][s]
+            row.append(acc)
+        Q.append(row)
+    return Q
 
-    check(8352 - 7120 == 1232 and 7120 - 5760 == 1360 and +496 - 1232 - 1360 == -2096, "q64->q40 decomposition mismatch")
-    check(round(4919290 / 1939450, 2) == 2.54 and round(5391.1 / 2336.1, 2) == 2.31, "w16->w64 ratios mismatch")
-    check(round(2937849 / 1939450, 2) == 1.51, "8-layer w64 ratio mismatch")
 
-    # Keccak-256 q32 sketch: b=35, d=4 [7,7,7,14], w=64 (L=24), FORS 16x2^11, R=32, K_J=16
-    sig_q32 = 32 + 16 + 16 * 16 * 12 + 4 * 24 * 16 + 35 * 16
-    part_q32 = 16 * (1024 + 2048 + 2047) + 16 + 3 * (128 * pk_w64 + 127)
-    ver_q32 = 3 + 16 + 16 * 11 + 16 + 4 * (mw64_b + 23) + 35
-    check(sig_q32 == 5216 and part_q32 == 676349 and round(float(ver_q32), 1) == 3159.2, "q32 sketch mismatch")
-    print(f"  Keccak256-q32 w=64 [7^3,14]: sig={sig_q32:,d} B | L+F={part_q32:,d} | Ver={float(ver_q32):.1f}")
+def unrank_hc(T, L: int, w: int, S: int, y: int):
+    s, out = S, []
+    for c in range(L):
+        m = L - 1 - c
+        for d in range(min(w, s + 1)):
+            cnt = T[m][s - d]
+            if y < cnt:
+                out.append(d)
+                s -= d
+                break
+            y -= cnt
+    assert s == 0 and len(out) == L
+    return out
 
-    # Same-geometry q_s = 2^40 plain FIPS-orientation SLH-DSA-B-q40 controls
-    # (same h=42, [7^4,14], FORS 15x2^12, R=16 B, no K_J, 512 KiB full top-tree cache, FIPS 205 WOTS orientation).
-    # Note: this is a geometry-matched control, NOT a security-matched ITSR-size-optimized control.
-    blincs_sign_2p = Fraction(949249 + 2) - mw64_b
-    blincs_ver_64 = Fraction(371) + 5 * mw64_b
-    for label, w, L, mv_f, exp_sig, exp_cac_disp, exp_ver in [
-        ("SLH-DSA-B-q40 (w=16, FIPS dir, [7^4,14], 15x2^12)", 16, L16, mw16_f, 6608, "538.9k", 1851.6),
-        ("SLH-DSA-B-q40 (w=64, FIPS dir, [7^4,14], 15x2^12)", 64, L64, mw64_f, 5728, "1.04M",  4534.5),
+
+def count_dom_hc_exact_image(u, vmax, S: int) -> int:
+    """EXACT count of vectors v in encoder image I = {Unrank(y) : 0 <= y < M}
+    satisfying 0 <= v_c <= u_c for all c and sum(v_c) == S, where vmax = Unrank(M - 1).
+    """
+    dp0 = [0] * (S + 1)
+    dp1 = [0] * (S + 1)
+    dp1[0] = 1
+    for uc, mc in zip(u, vmax):
+        ndp0 = [0] * (S + 1)
+        ndp1 = [0] * (S + 1)
+        win = 0
+        for s in range(S + 1):
+            win += dp0[s]
+            if s > uc:
+                win -= dp0[s - uc - 1]
+            ndp0[s] = win
+        lim = min(uc, mc)
+        for s in range(S + 1):
+            v = dp1[s]
+            if v == 0:
+                continue
+            for d in range(lim + 1):
+                ns = s + d
+                if ns > S:
+                    break
+                if d == mc:
+                    ndp1[ns] += v
+                else:
+                    ndp0[ns] += v
+        dp0, dp1 = ndp0, ndp1
+    return dp0[S] + dp1[S]
+
+
+def test_exact_image_dp_exhaustive():
+    """Exhaustively validate count_dom_hc_exact_image against brute-force enumeration
+    on a small truncated lexicographic slice with nontrivial coordinate caps.
+    """
+    L, w, S = 5, 4, 7
+    T = build_hc_table(L, w, S)
+    total_slice = T[L][S]
+    all_vecs = [unrank_hc(T, L, w, S, y) for y in range(total_slice)]
+    # Test multiple partial image truncations M < total_slice and nontrivial caps u
+    for M in [1, 7, 31, total_slice // 2, total_slice - 5, total_slice]:
+        image = all_vecs[:M]
+        vmax = image[-1]
+        for u in ([3, 3, 3, 3, 3], [2, 3, 1, 2, 3], [1, 2, 3, 2, 1], [3, 1, 2, 2, 2], vmax):
+            bf = sum(1 for v in image if all(vc <= uc for vc, uc in zip(v, u)))
+            got = count_dom_hc_exact_image(u, vmax, S)
+            assert got == bf, f"Mismatch M={M} u={u}: got {got} != bf {bf}"
+
+
+def wots_digits(y: int, nbits: int, w: int):
+    lg = int(round(math.log2(w)))
+    L1 = (nbits + lg - 1) // lg
+    L2 = int(math.floor(math.log(L1 * (w - 1), w))) + 1
+    md = []
+    for _ in range(L1):
+        md.append(y & (w - 1))
+        y >>= lg
+    csum = sum((w - 1) - d for d in md)
+    cd = []
+    for _ in range(L2):
+        cd.append(csum % w)
+        csum //= w
+    return md + cd
+
+
+def count_wots_forge_1seg(b, nbits: int, w: int) -> int:
+    lg = int(round(math.log2(w)))
+    L1 = (nbits + lg - 1) // lg
+    L2 = len(b) - L1
+    Delta = sum((w - 1) - b[i] for i in range(L1)) - sum(b[L1 + j] * (w ** j) for j in range(L2))
+    max_d = max(0, Delta)
+    dp = [0] * (max_d + 1)
+    dp[0] = 1
+    for i in range(L1):
+        cap = (w - 1) - b[i]
+        ndp = [0] * (max_d + 1)
+        win = 0
+        for s in range(max_d + 1):
+            win += dp[s]
+            if s > cap:
+                win -= dp[s - cap - 1]
+            ndp[s] = win
+        dp = ndp
+    tot = 0
+
+    def rec(j, rem):
+        nonlocal tot
+        if rem < 0:
+            return
+        if j == L2:
+            tot += dp[rem]
+            return
+        step = w ** j
+        for d in range((w - 1) - b[L1 + j] + 1):
+            r = rem - d * step
+            if r < 0:
+                break
+            rec(j + 1, r)
+
+    rec(0, Delta)
+    return tot
+
+
+def exact_floor_neg_log2_x100(frac: Fraction) -> int:
+    num, den = frac.numerator, frac.denominator
+    assert num > 0 and den > 0
+    k = den.bit_length() - num.bit_length()
+    while num * (1 << (k + 1)) <= den:
+        k += 1
+    while num * (1 << k) > den:
+        k -= 1
+    rem_num, rem_den = den, num * (1 << k)
+    lo, hi = 0, 100
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if (rem_num ** 100) >= (rem_den ** 100) * (1 << mid):
+            lo = mid
+        else:
+            hi = mid
+    return 100 * k + lo
+
+
+def fmt_x100(e: int) -> str:
+    return f"{e // 100}.{e % 100:02d}"
+
+
+def exact_abel_fors_bound(h_bits: int, t: int, k: int, n_exp: int, U: int = 1) -> str:
+    n = 1 << n_exp
+    alpha = Fraction(1, 1 << h_bits)
+    cutoff = Fraction(1, 1 << 220)
+    a_r = Fraction(U << h_bits, 1)
+    total = Fraction(0)
+    p_prev = Fraction(0)
+    for r in range(1, min(t, n) + 1):
+        a_r = a_r * (n - r + 1) * alpha / r
+        if a_r < cutoff:
+            total += (Fraction(1) - p_prev) * a_r
+            return fmt_x100(exact_floor_neg_log2_x100(total))
+        p_r = Fraction(r, t) ** k
+        dp = p_r - p_prev
+        total += dp * (a_r if a_r < 1 else Fraction(1))
+        p_prev = p_r
+    return fmt_x100(exact_floor_neg_log2_x100(total))
+
+
+def fors_avg_slot_poisson(h_live: int, h_total: int, q_s: int, k: int, a: int, r_cap: int = 80) -> float:
+    lam = Fraction(q_s, 1 << h_live)
+    t = 1 << a
+    p_hit_sum = Fraction(0, 1)
+    lam_pow = Fraction(1, 1)
+    fact = 1
+    for r in range(1, r_cap + 1):
+        lam_pow *= lam
+        fact *= r
+        p_cov = (Fraction(1, 1) - Fraction(t - 1, t) ** r) ** k
+        p_hit_sum += (lam_pow / fact) * p_cov
+    p_live = Fraction(1, 1 << (h_total - h_live))
+    B = float(p_hit_sum * p_live) * math.exp(-float(lam))
+    return -math.log2(B)
+
+
+def peel_work_stats(T, L: int, S: int, w: int = 16, n_bits: int = 128):
+    def count_iters(r_val: int) -> int:
+        s_rem, tot = S, 0
+        for c in range(L):
+            m = L - 1 - c
+            for d in range(min(w, s_rem + 1)):
+                cnt = T[m][s_rem - d]
+                if r_val < cnt:
+                    s_rem -= d
+                    break
+                r_val -= cnt
+            if m > 0:
+                tot += s_rem + 1
+        return tot
+
+    rng = random.Random(42)
+    avg_it = sum(count_iters(rng.randrange(1 << n_bits)) for _ in range(500)) / 500.0
+    max_it = count_iters(0)
+    return avg_it, max_it
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError("check_comparison_counts.py must be run WITHOUT -O so all assertions execute!")
+    test_exact_image_dp_exhaustive()
+
+    print("=" * 78)
+    print("1. EXACT IDENTITIES: BLINCS (0x58) & BLINCS-144 (0x59) + Q-TABLE WIDTHS")
+    print("=" * 78)
+    T58 = build_hc_table(36, 16, 169)
+    T59 = build_hc_table(44, 16, 219)
+    Q58 = build_q_table(T58, 36, 169)
+    Q59 = build_q_table(T59, 44, 219)
+    assert T58[36][169] >= (1 << 128) and T58[36][168] < (1 << 128)
+    assert T59[44][219] >= (1 << 160) and T59[44][218] < (1 << 160)
+    # Exact bit widths of Q[0..L-2][*] prefix-sum lookup tables & lookup/ROM counts
+    q58_bits = max(max(row) for row in Q58).bit_length()
+    q59_bits = max(max(row) for row in Q59).bit_length()
+    assert q58_bits <= 126 and q59_bits <= 158, f"Q widths: {q58_bits}, {q59_bits}"
+    # 5 layers * (2 * L - 3) Q-table lookups (345 / 425); 1-row ROM sizes (S+1)*16 / (S+1)*20 B
+    assert (5 * (2 * 36 - 3), 5 * (2 * 44 - 3)) == (345, 425)
+    assert ((169 + 1) * 16, (219 + 1) * 20) == (2720, 4400)
+    assert round(2720 / 1024, 2) == 2.66 and round(4400 / 1024, 2) == 4.30
+
+    # Wire & VK sizes across Table 1 hash-based schemes
+    vk58, sig58 = 32, 32 + 16 + 15 * 16 * 13 + 5 * 36 * 16 + 42 * 16
+    vk59, sig59 = 40, 32 + 20 + 17 * 20 * 13 + 5 * 44 * 20 + 42 * 20
+    vk_slh, sig_slh_s = 32, 16 * (1 + 14 * 13 + 7 * 35 + 63)
+    sig_slh_f = 16 * (1 + 33 * 7 + 22 * 35 + 66)
+    vk_bon, sig_bon = 40, 20 + 18 * 220 + 3 * 1064 + 32 * 20
+    vk_hss, sig_hss_32 = 60, 4 + 2 * (4 + 4 + 32 + 34 * 32 + 4 + 20 * 32) + 56
+    sig_hss_24 = 4 + 2 * (4 + 4 + 24 + 26 * 24 + 4 + 20 * 24) + 48
+    assert (vk58, sig58, vk58 + sig58) == (32, 6720, 6752)
+    assert (vk59, sig59, vk59 + sig59) == (40, 9712, 9752)
+    assert (vk_slh, sig_slh_s, sig_slh_f) == (32, 7856, 17088)
+    assert (vk_bon, sig_bon, vk_bon + sig_bon) == (40, 7812, 7852)
+    assert (vk_hss, sig_hss_32, vk_hss + sig_hss_32, sig_hss_24) == (60, 3604, 3664, 2332)
+    assert ((1 << 14) - 1) * 16 == 262128 and ((1 << 14) - 1) * 20 == 327660
+
+    wots58_leaf = 18 + 36 * 15 + 35
+    kg58 = (1 << 14) * wots58_leaf + ((1 << 14) - 1)
+    fors58 = 15 * (2048 + 4096 + 4095) + 15 + 1
+    low58 = 4 * (128 * wots58_leaf + 127)
+    l4_act58 = 18 + 36 * 15 - 169
+    ver58_fixed = 3 + 1 + 15 + 180 + 15 + 5 * 35 + 42
+    ver58 = ver58_fixed + 5 * 169
+    # Setup calls: 0x58 uses 7 (PRF_R, KDF_MSG, H_MSGx3, PRF_KJ, KDF_KJ); 0x59 uses 8 (+KDF_VK).
+    sign58_2p = 7 + fors58 + low58 + l4_act58 + wots58_leaf
+    sign58_3p = sign58_2p + ver58
+    unc58 = 7 + fors58 + low58 + kg58
+    assert (wots58_leaf, kg58, ver58, sign58_2p, sign58_3p, unc58) == (
+        593, 9732095, 1276, 458714, 459990, 10189827
+    )
+
+    wots59_leaf = 22 + 44 * 15 + 43
+    kg59 = (1 << 14) * wots59_leaf + ((1 << 14) - 1)
+    fors59 = 17 * (2048 + 4096 + 4095) + 17 + 1
+    low59 = 4 * (128 * wots59_leaf + 127)
+    l4_act59 = 22 + 44 * 15 - 219
+    ver59_fixed = 4 + 1 + 17 + 204 + 17 + 5 * 43 + 42
+    ver59 = ver59_fixed + 5 * 219
+    sign59_2p = 8 + fors59 + low59 + l4_act59 + wots59_leaf
+    sign59_3p = sign59_2p + ver59
+    unc59 = 8 + fors59 + low59 + kg59
+    assert (wots59_leaf, kg59, ver59, sign59_2p, sign59_3p, unc59) == (
+        725, 11894783, 1595, 546985, 548580, 12440580
+    )
+    print(f"BLINCS 0x58:     Sig={sig58} KG={kg58:,} Sign2p={sign58_2p:,} Ver={ver58} Q_bits={q58_bits}")
+    print(f"BLINCS-144 0x59: Sig={sig59} KG={kg59:,} Sign2p={sign59_2p:,} Ver={ver59} Q_bits={q59_bits}")
+
+    print("\n" + "=" * 78)
+    print("2. EXACT IDENTITIES: COMPETITOR COUNTS & ZKGOLF F2-R1CS HASH MODEL")
+    print("=" * 78)
+    L1, L2, L16, m16f, fmax16 = wots_dp_stats(128, 16)
+    assert (L1, L2, L16, fmax16) == (32, 3, 35, 510)
+
+    tlen_b, tk_b = b3_comps(48 + 16 * 35), b3_comps(48 + 16 * 14)
+    wots_b = 35 + 35 * 15 + tlen_b
+    kg_sb = 512 * wots_b + 511 * 2
+    fors_sb = 14 * (2 * 4096 + 4095 * 2) + tk_b
+    unc_sb = 7 * kg_sb + fors_sb + 4
+    cac_sb_full = Fraction(6 * kg_sb + fors_sb + 4) + Fraction(35 + 35 * 15) - m16f
+    ver_sb_mean = 2 + 14 + 14 * 12 * 2 + tk_b + 7 * (m16f + tlen_b) + 63 * 2
+    ver_sb_pool = 2 + 14 + 14 * 12 * 2 + tk_b + 7 * (fmax16 + tlen_b) + 63 * 2
+    assert (kg_sb, unc_sb, ver_sb_pool, wots_b) == (292862, 2279391, 4123, 570)
+    assert round(float(cac_sb_full) / 1e6, 2) == 1.99 and round(float(ver_sb_mean)) == 2423
+
+    tk_bf = b3_comps(48 + 16 * 33)
+    kg_sbf = 8 * wots_b + 7 * 2
+    fors_sbf = 33 * (2 * 64 + 63 * 2) + tk_bf
+    unc_sbf = 22 * kg_sbf + fors_sbf + 4
+    cac_sbf_full = Fraction(21 * kg_sbf + fors_sbf + 4) + Fraction(35 + 35 * 15) - m16f
+    ver_sbf_mean = 2 + 33 + 33 * 6 * 2 + tk_bf + 22 * (m16f + tlen_b) + 66 * 2
+    ver_sbf_pool = 2 + 33 + 33 * 6 * 2 + tk_bf + 22 * (fmax16 + tlen_b) + 66 * 2
+    assert (kg_sbf, unc_sbf, ver_sbf_pool) == (4574, 109023, 12012)
+    assert round(float(cac_sbf_full) / 1e3, 1) == 104.7 and round(float(ver_sbf_mean)) == 6669
+
+    # SHA-256 SLH-DSA assumes precomputed public-seed midstate AND HMAC inner/outer keyed states (+3)
+    tlen_s2, tk_s2 = sha256_comps(22 + 16 * 35), sha256_comps(22 + 16 * 14)
+    hmsg_s2 = sha256_comps(48 + 64) + sha256_comps(16 + 16 + 32 + 4)
+    wots_s2 = 35 + 35 * 15 + tlen_s2
+    kg_s2 = 512 * wots_s2 + 511
+    fors_s2 = 14 * (2 * 4096 + 4095) + tk_s2
+    unc_s2 = 7 * kg_s2 + fors_s2 + hmsg_s2 + 3
+    cac_s2_full = Fraction(6 * kg_s2 + fors_s2 + hmsg_s2 + 3) + Fraction(35 + 35 * 15) - m16f
+    ver_s2_mean = hmsg_s2 + 14 + 14 * 12 + tk_s2 + 7 * (m16f + tlen_s2) + 63
+    ver_s2_pool = hmsg_s2 + 14 + 14 * 12 + tk_s2 + 7 * (fmax16 + tlen_s2) + 63
+    assert (kg_s2, unc_s2, ver_s2_pool, wots_s2) == (292351, 2218486, 3893, 570)
+    assert round(float(cac_s2_full) / 1e6, 2) == 1.93 and round(float(ver_s2_mean)) == 2193
+
+    tlen_k, tk_k = shake_perms(48 + 16 * 35, 136), shake_perms(48 + 16 * 14, 136)
+    wots_k = 35 + 35 * 15 + tlen_k
+    kg_k = 512 * wots_k + 511
+    fors_k = 14 * (2 * 4096 + 4095) + tk_k
+    unc_k = 7 * kg_k + fors_k + 2
+    cac_k_full = Fraction(6 * kg_k + fors_k + 2) + Fraction(35 + 35 * 15) - m16f
+    ver_k_mean = 1 + 14 + 14 * 12 + tk_k + 7 * (m16f + tlen_k) + 63
+    ver_k_pool = 1 + 14 + 14 * 12 + tk_k + 7 * (fmax16 + tlen_k) + 63
+    assert (kg_k, unc_k, ver_k_pool, wots_k) == (289791, 2200560, 3854, 565)
+    assert round(float(cac_k_full) / 1e6, 2) == 1.91 and round(float(ver_k_mean)) == 2154
+
+    bon_sig = sig_bon
+    bon_v256_mid = 18 + 3 * sha256_comps(86) + 3 * 139
+    bon_v512_mid = sha512_comps(144) + sha512_comps(128) + 180 + sha512_comps(382) + 3 * sha512_comps(1082) + 32
+    bon_v256_raw = 36 + 3 * sha256_comps(86) + 3 * 139 * 2
+    bon_v512_raw = sha512_comps(144) + sha512_comps(128) + 360 + sha512_comps(510) + 3 * sha512_comps(1210) + 64
+    assert (bon_sig, bon_v256_mid, bon_v512_mid, bon_v256_mid + bon_v512_mid) == (7812, 441, 247, 688)
+    assert (bon_v256_raw, bon_v512_raw, bon_v256_raw + bon_v512_raw) == (876, 463, 1339)
+
+    lm_mean, lm_max = lm_ots_w8_256_stats()
+    assert abs(float(lm_mean) - 4447.1) < 0.1 and lm_max == 8415
+    hss_fixed_lvl = sha256_comps(54 + 64) + sha256_comps(22 + 34 * 32) + sha256_comps(54) + 20 * sha256_comps(86)
+    hss_ver_mean = 2 * (hss_fixed_lvl + lm_mean)
+    hss_ver_pool = 2 * (hss_fixed_lvl + lm_max)
+    # RFC 8554 HSS/LMS (20+20, w=8 b/digit, 32 B): 2 initial height-20 trees
+    # Per LM-OTS leaf: 34 seed PRF + 34*255 chain + T_pk(22+34*32) + leaf(54) = 34 + 8670 + 18 + 1 = 8723 comps
+    hss_kg_2trees = 2 * ((1 << 20) * (34 + 34 * 255 + sha256_comps(22 + 34 * 32) + 1) + ((1 << 20) - 1) * 2)
+    assert abs(float(hss_ver_mean) - 9016.1) < 0.1 and hss_ver_pool == 16952
+    assert round(hss_kg_2trees / 1e9, 1) == 18.3
+
+    # R1CS-over-GF(2) per-call costs:
+    # - Lean-4-verified zk.golf records: BLAKE3=10,298 (sleepdefic1t), SHA-256=22,187 (remix7531)
+    # - Derived over F_2: Keccak-f[1600] = 24 * 1,600 = 38,400 chi AND gates (matches gf2-k12's 19,200)
+    # - Modeled over F_2: SHA-512 scaled from SHA-256's 22,187 by 1-bit carry+Ch/Maj AND ratio
+    #   (760*63 + 160*64) / (600*31 + 128*32) = 58,120 / 22,696 -> 56,817 constraints
+    r1cs_b3 = 10298
+    r1cs_s256 = 22187
+    s256_ands = 600 * 31 + 128 * 32   # 22,696
+    s512_ands = 760 * 63 + 160 * 64   # 58,120
+    r1cs_s512 = round(r1cs_s256 * s512_ands / s256_ands)
+    r1cs_keccak = 24 * 1600           # 38,400
+    assert (r1cs_b3, r1cs_s256, r1cs_s512, r1cs_keccak) == (10298, 22187, 56817, 38400)
+
+    c58 = ver58 * r1cs_b3
+    c59 = ver59 * r1cs_b3
+    c_bon_mid = bon_v256_mid * r1cs_s256 + bon_v512_mid * r1cs_s512
+    c_bon_raw = bon_v256_raw * r1cs_s256 + bon_v512_raw * r1cs_s512
+    c_sb = ver_sb_pool * r1cs_b3
+    c_sb_mean = float(ver_sb_mean) * r1cs_b3
+    c_s2 = ver_s2_pool * r1cs_s256
+    c_sk = ver_k_pool * r1cs_keccak
+    c_hss = hss_ver_pool * r1cs_s256
+    assert round(c58 / 1e6, 1) == 13.1 and round(c59 / 1e6, 1) == 16.4
+    assert round(c_bon_mid / 1e6, 1) == 23.8 and round(c_bon_raw / 1e6, 1) == 45.7
+    assert round(c_sb / 1e6, 1) == 42.5 and round(c_sb_mean / 1e6, 1) == 25.0
+    assert round(c_s2 / 1e6, 1) == 86.4 and round(c_sk / 1e6, 1) == 148.0 and round(c_hss / 1e6, 1) == 376.1
+    assert (round(c59 / c58, 2), round(c_bon_mid / c58, 2), round(c_sb / c58, 2),
+            round(c_bon_raw / c58, 2), round(c_s2 / c58, 2), round(c_sk / c58, 2),
+            round(c_hss / c58, 2)) == (1.25, 1.81, 3.23, 3.48, 6.57, 11.26, 28.62)
+    assert round(c_bon_mid / c59, 2) == 1.45 and round(c_sb / c59, 2) == 2.58 and round(c_s2 / c59, 2) == 5.26
+    # Bonsai WOTS+C expected grinding trials & virtual-tree + ideal-G expected total (~2^47.3)
+    T_bon = build_hc_table(53, 8, 232)
+    bon_expected_trials = (1 << 160) / T_bon[53][232]
+    assert abs(bon_expected_trials - 4141) < 5
+    bon_n_wots = (1 << 32) + (1 << 24) + (1 << 16)
+    bon_q2 = ((1 << 32) * 18 * 1024 + bon_n_wots * 53 * 7
+              + (1 << 32) * (18 * 1023 + 1) + bon_n_wots
+              + (1 << 24) * 255 + (1 << 16) * 255 + 65535)
+    assert abs(math.log2(bon_q2) - 47.2) < 0.06
+    assert abs(math.log2(bon_q2 + bon_expected_trials * bon_n_wots) - 47.3) < 0.06
+    print(f"zk.golf F2-R1CS/call: B3={r1cs_b3:,}, S256={r1cs_s256:,} ({r1cs_s256/r1cs_b3:.2f}x), S512~{r1cs_s512:,} ({r1cs_s512/r1cs_b3:.2f}x), Keccak={r1cs_keccak:,} ({r1cs_keccak/r1cs_b3:.2f}x)")
+    print(f"Hash-core F2-R1CS (M): 0x58={c58/1e6:.1f}, 0x59={c59/1e6:.1f} ({c59/c58:.2f}x), Bonsai-mid={c_bon_mid/1e6:.1f} ({c_bon_mid/c58:.2f}x), Bonsai-raw={c_bon_raw/1e6:.1f} ({c_bon_raw/c58:.2f}x), SLH-B={c_sb/1e6:.1f} ({c_sb/c58:.2f}x), SLH-SHA2={c_s2/1e6:.1f} ({c_s2/c58:.2f}x), SLH-SHAKE={c_sk/1e6:.1f} ({c_sk/c58:.2f}x), HSS={c_hss/1e6:.1f} ({c_hss/c58:.2f}x)")
+
+    print("\n" + "=" * 78)
+    print("3. PROOF TARGET COUNTS, ABEL FLOORS, POISSON AVG-SLOT & APPENDIX B CONTROLS")
+    print("=" * 78)
+    for label, h, heights, a, k, w, L, exp in [
+        ("BLINCS 0x58", 42, [7, 7, 7, 7, 14], 12, 15, 16, 36, (42.01, 57.91, 47.18, 51.09)),
+        ("BLINCS 0x59", 42, [7, 7, 7, 7, 14], 12, 17, 16, 44, (42.01, 58.09, 47.47, 51.38)),
+        ("SLH-128s",    63, [9] * 7,          12, 14, 16, 35, (63.00, 78.81, 68.13, 72.04)),
+        ("SLH-128f",    66, [3] * 22,          6, 33, 16, 35, (66.19, 77.04, 71.32, 75.23)),
+        ("Bonsai Cust", 32, [8, 8, 16],       10, 18,  8, 53, (32.01, 46.17, 37.73, 40.54)),
     ]:
-        sig = 16 + 15 * 16 * 13 + 5 * L * 16 + 42 * 16
-        tlen = b3_comps(48 + 16 * L)
-        tk = b3_comps(48 + 16 * 15)
-        wots_pk = L + L * (w - 1) + tlen
-        active_wots_sig = Fraction(L + L * (w - 1)) - mv_f
-        kg = (1 << 14) * wots_pk + ((1 << 14) - 1) * 2
-        fors = 15 * (2 * (1 << 12) + ((1 << 12) - 1) * 2) + tk
-        lower = 4 * ((1 << 7) * wots_pk + ((1 << 7) - 1) * 2)
-        sign_cac = Fraction(fors + lower + 4) + active_wots_sig
-        ver = 2 + 15 + 15 * 12 * 2 + tk + 5 * (mv_f + tlen) + 42 * 2
-        check(sig == exp_sig, f"{label} sig {sig} != {exp_sig}")
-        disp = f"{float(sign_cac)/1e6:.2f}M" if sign_cac >= 1_000_000 else f"{float(sign_cac)/1e3:.1f}k"
-        check(disp == exp_cac_disp, f"{label} cac {disp} != {exp_cac_disp} (exact {float(sign_cac):.1f})")
-        check(round(float(ver), 1) == exp_ver, f"{label} ver {float(ver):.1f} != {exp_ver}")
-        if w == 64:
-            sign_pct = round(100.0 * float((sign_cac - blincs_sign_2p) / blincs_sign_2p), 1)
-            ver_pct = round(100.0 * float((ver - blincs_ver_64) / blincs_ver_64), 1)
-            check(sign_pct == 9.4 and ver_pct == 16.3, f"w=64 q40 deltas: sign +{sign_pct}%, ver +{ver_pct}%")
-        print(f"  {label}: sig={sig:,d} B (delta vs BLINCS={sig-5760:+d} B) | KG={kg:,d} | Sign(512KiB cac)={float(sign_cac):,.1f} | Ver={float(ver):.1f}")
+        N_wots, cum = 0, 0
+        for hl in heights:
+            N_wots += 1 << (h - cum)
+            cum += hl
+        vals = (math.log2(N_wots), math.log2((1 << h) * k * (1 << a)),
+                math.log2(N_wots * L), math.log2(N_wots * L * (w - 1)))
+        for g, e in zip(vals, exp):
+            assert abs(g - e) < 0.01, f"{label}: {g} != {e}"
 
+    assert (exact_abel_fors_bound(42, 4096, 15, 40),
+            exact_abel_fors_bound(42, 4096, 17, 40),
+            exact_abel_fors_bound(66, 4096, 16, 64),
+            exact_abel_fors_bound(35, 2048, 16, 32)) == ("130.04", "147.36", "130.93", "130.58")
+    # BLINCS overrun Abel floors at 2^41, 2^42, 2^44 signatures
+    assert (exact_abel_fors_bound(42, 4096, 15, 41),
+            exact_abel_fors_bound(42, 4096, 15, 42),
+            exact_abel_fors_bound(42, 4096, 15, 44)) == ("125.93", "120.91", "107.71")
+    assert (exact_abel_fors_bound(42, 4096, 17, 41),
+            exact_abel_fors_bound(42, 4096, 17, 42),
+            exact_abel_fors_bound(42, 4096, 17, 44)) == ("142.69", "137.00", "122.07")
+    assert abs(fors_avg_slot_poisson(42, 42, 1 << 40, 15, 12) - 160.97) < 0.02
+    assert abs(fors_avg_slot_poisson(42, 42, 1 << 40, 17, 12) - 180.20) < 0.02
+    assert abs(fors_avg_slot_poisson(66, 66, 1 << 64, 16, 12) - 170.62) < 0.02
+    assert abs(fors_avg_slot_poisson(35, 35, 1 << 32, 16, 11) - 159.38) < 0.02
+    assert abs(fors_avg_slot_poisson(23, 32, 1 << 21, 18, 10) - 162.76) < 0.02
+    assert abs(fors_avg_slot_poisson(23, 32, 1 << 28, 18, 10, r_cap=120) - 94.3) < 0.1
+    assert abs(fors_avg_slot_poisson(32, 32, 1 << 28, 18, 10) - 163.52) < 0.02
 
-def verify_table6_ratios() -> None:
-    print("\n== 3. Table 6 derived headline benchmark ratios (exact Fraction, 6 bare-metal CPUs + 1 VM) ==")
-    F = Fraction
-    # (host, is_bm, b_sign_us, s_sign_us, m_sign_us, f_sign_us, b_ver_us, s_ver_us, m_ver_us, f_ver_us, b_1m_us, m_1m_us, f_1m_us, b_16m_ms, m_16m_ms)
-    rows = [
-        ("Ryzen 9700X",  True,  F("4170"),  F("77100"),  F("37.0"),  F("1340"), F("32.9"),  F("119"), F("11.1"), F("1120"), F("92.9"),  F("1360"), F("2560"), F("7.11"), F("21.6")),
-        ("EPYC 9255",    True,  F("5260"),  F("97600"),  F("46.7"),  F("1680"), F("41.8"),  F("151"), F("13.9"), F("1410"), F("116.0"), F("1710"), F("3230"), F("8.90"), F("27.3")),
-        ("Xeon 6330",    True,  F("12900"), F("219000"), F("116.0"), F("4500"), F("90.3"),  F("373"), F("33.0"), F("3720"), F("349.0"), F("3750"), F("7300"), F("25.70"), F("59.6")),
-        ("2x EPYC 7443", True,  F("12100"), F("137000"), F("64.2"),  F("3040"), F("62.0"),  F("208"), F("19.1"), F("2440"), F("272.0"), F("1980"), F("4410"), F("22.40"), F("31.5")),
-        ("Apple M6",     True,  F("6830"),  F("246000"), F("29.3"),  F("1820"), F("48.3"),  F("247"), F("9.2"),  F("1490"), F("184.0"), F("847"),  F("2210"), F("13.50"), F("13.4")),
-        ("Apple M4",     True,  F("7880"),  F("283000"), F("32.9"),  F("2200"), F("53.9"),  F("281"), F("10.5"), F("1810"), F("205.0"), F("965"),  F("2630"), F("16.00"), F("15.3")),
-        ("AmpereOne VM", False, F("32000"), F("590000"), F("93.1"),  F("7240"), F("146.0"), F("586"), F("28.4"), F("5600"), F("828.0"), F("2060"), F("9130"), F("69.30"), F("32.9")),
+    # Appendix B matched controls + exact FORS signing-saving decomposition
+    tlen_q, tk_q = b3_comps(48 + 16 * 35), b3_comps(48 + 16 * 15)
+    wots_q = 35 + 35 * 15 + tlen_q
+    fors_q = 15 * (2 * 4096 + 4095 * 2) + tk_q
+    scac_q = Fraction(fors_q + 4 * (128 * wots_q + 127 * 2) + 4) + Fraction(35 + 35 * 15) - m16f
+    ver_q_m = 2 + 15 + 15 * 12 * 2 + tk_q + 5 * (m16f + tlen_q) + 42 * 2
+    ver_q_p = 2 + 15 + 15 * 12 * 2 + tk_q + 5 * (fmax16 + tlen_q) + 42 * 2
+    assert (fors_q, fors58, fors_q - fors58) == (245735, 153601, 92134)
+    # Exact FORS saving breakdown: 61,425 (1-comp binary FORS parent) + 30,720 (PRF_PAIR) - 11 (commit/setup)
+    assert 15 * 4095 == 61425 and 15 * (4096 - 2048) == 30720 and (61425 + 30720 - 11) == 92134
+    assert (16 + 15 * 16 * 13 + 5 * 35 * 16 + 42 * 16, ver_q_p) == (6608, 3066)
+    assert abs(float(scac_q) - 538887.9) < 0.2 and abs(float(ver_q_m) - 1851.6) < 0.2
+    assert (32 + 16 + 16 * 16 * 13 + 7 * 36 * 16 + 66 * 16, 16 * (2048 + 4096 + 4095) + 16 + 6 * (512 * 593 + 511),
+            3 + 16 + 16 * 12 + 16 + 7 * (169 + 35) + 66) == (8464, 1988602, 1721)
+    assert (32 + 16 + 16 * 16 * 12 + 4 * 36 * 16 + 35 * 16, 16 * (1024 + 2048 + 2047) + 16 + 3 * (128 * 593 + 127),
+            3 + 16 + 16 * 11 + 16 + 4 * (169 + 35) + 35) == (5984, 310013, 1062)
+    print("All proof targets, Abel floors, Poisson approximations, and Appendix B controls PASSED.")
+
+    print("\n" + "=" * 78)
+    print("4. EXACT-IMAGE MONTE CARLO POST-REUSE SECURITY (5,000 PAIRS)")
+    print("=" * 78)
+    N_mc = 5000
+    def report_mc(label: str, ps, exp_b: float, tol: float = 0.45):
+        mean_p = sum(ps) / len(ps)
+        var_p = sum((p - mean_p) ** 2 for p in ps) / (len(ps) - 1)
+        se_p = math.sqrt(var_p / len(ps))
+        b_mid = -math.log2(mean_p)
+        b_lo = -math.log2(mean_p + se_p)
+        b_hi = -math.log2(max(mean_p - se_p, 1e-300))
+        assert abs(b_mid - exp_b) < tol, f"{label}: {b_mid:.2f} vs {exp_b}"
+        print(f"  {label:18s}: -log2(mean P_s) = {b_mid:.2f} b (1-SE: [{b_lo:.2f}, {b_hi:.2f}])")
+
+    for seed, label, T, L, S, nb, exp_b in [
+        (13058, "HC16 0x58 (L=36)", T58, 36, 169, 128, 35.82),
+        (13059, "HC16 0x59 (L=44)", T59, 44, 219, 160, 42.80),
+    ]:
+        rng = random.Random(seed)
+        vmax = unrank_hc(T, L, 16, S, (1 << nb) - 1)
+        assert count_dom_hc_exact_image([15] * L, vmax, S) == (1 << nb)
+        ps = [count_dom_hc_exact_image(
+            [max(a, b) for a, b in zip(unrank_hc(T, L, 16, S, rng.randrange(1 << nb)),
+                                       unrank_hc(T, L, 16, S, rng.randrange(1 << nb)))],
+            vmax, S) / (1 << nb) for _ in range(N_mc)]
+        report_mc(label, ps, exp_b, tol=0.05)
+
+    # Classic 128-bit WOTS+ (L=35) and 2-segment WOTS+CS (L=36, 64+64b) on 5,000 pairs
+    rng_w = random.Random(13073)
+    ps_wots = [count_wots_forge_1seg(
+        [min(a, b) for a, b in zip(wots_digits(rng_w.randrange(1 << 128), 128, 16),
+                                   wots_digits(rng_w.randrange(1 << 128), 128, 16))],
+        128, 16) / (1 << 128) for _ in range(N_mc)]
+    report_mc("WOTS+ 128b (L=35)", ps_wots, 18.43, tol=0.05)
+
+    rng_cs = random.Random(13074)
+    ps_cs = [(count_wots_forge_1seg(
+        [min(a, b) for a, b in zip(wots_digits(rng_cs.randrange(1 << 64), 64, 16),
+                                   wots_digits(rng_cs.randrange(1 << 64), 64, 16))],
+        64, 16) * count_wots_forge_1seg(
+        [min(a, b) for a, b in zip(wots_digits(rng_cs.randrange(1 << 64), 64, 16),
+                                   wots_digits(rng_cs.randrange(1 << 64), 64, 16))],
+        64, 16)) / (1 << 128) for _ in range(N_mc)]
+    report_mc("WOTS+CS 2x64b (36)", ps_cs, 25.24, tol=0.05)
+
+    print("\n" + "=" * 78)
+    print("5. CORTEX-M33, SRCC & DESKTOP PROJECTION MODELS")
+    print("=" * 78)
+    l3_58, l3_59 = 128 * wots58_leaf + 127, 128 * wots59_leaf + 127
+    assert (l3_58, l3_59, 64 * wots58_leaf + 63, 64 * wots59_leaf + 63) == (76031, 92927, 38015, 46463)
+    assert ((1 << 14) * 3 * 16, (1 << 14) * 3 * 20) == (768 * 1024, 960 * 1024)
+    assert (bon_v256_mid * 1150 + bon_v512_mid * 3600 + 30000) == 1426350
+    assert (bon_v256_raw * 1150 + bon_v512_raw * 3600 + 30000) == 2704200
+    for name, T, L, S, nbits, w_insns, n_fixed, n_chain, ch_insns, sign_c, exp_avg, exp_max, exp_s in [
+        ("0x58", T58, 36, 169, 128, 14, ver58_fixed, 5 * 169, 675.2, sign58_2p, 15.6, 17.5, 4.46),
+        ("0x59", T59, 44, 219, 160, 18, ver59_fixed, 5 * 219, 705.0, sign59_2p, 22.0, 25.9, 5.32),
+    ]:
+        avg_it, max_it = peel_work_stats(T, L, S, 16, nbits)
+        v_avg = (n_fixed * 805 + n_chain * ch_insns + 5 * avg_it * w_insns + 25000) * 1.35 / 1e5
+        v_max = (n_fixed * 805 + n_chain * ch_insns + 5 * max_it * w_insns + 25000) * 1.35 / 1e5
+        s_sec = sign_c * 720 * 1.35 / 1e8
+        assert abs(v_avg - exp_avg) < 0.1 and abs(v_max - exp_max) < 0.1 and abs(s_sec - exp_s) < 0.02
+    # BLINCS 0x58 on-device 256 KiB cache build, cold uncached sign, & SLH-DSA-B M33 model
+    kg58_m33_s = kg58 * 720 * 1.35 / 1e8
+    unc58_m33_s = unc58 * 720 * 1.35 / 1e8
+    sb_ver_m33_ms = (float(ver_sb_mean - 7 * m16f) * 805 + float(7 * m16f) * 675.2 + 25000) * 1.35 / 1e5
+    sb_sign_m33_s = float(cac_sb_full) * 720 * 1.35 / 1e8
+    assert abs(kg58_m33_s - 94.6) < 0.1 and abs(unc58_m33_s - 99.05) < 0.05
+    assert abs(sb_ver_m33_ms - 23.4) < 0.2 and abs(sb_sign_m33_s - 19.3) < 0.1
+
+    # Desktop compression-ratio projections from Table 7A recorded 0x56/0x57 medians (all 12 Panel C cells)
+    r58_kg, r58_s, r58_v = kg58 / 25362431.0, sign58_3p / 952377.0, ver58 / 3897.5
+    r59_kg, r59_s, r59_v = kg59 / 18104319.0, sign59_3p / 744544.0, ver59 / 3082.6
+    v58_9700, v58_m6 = 27.8 * r58_v + 2.5, 48.1 * r58_v + 2.5
+    v59_9700, v59_m6 = 21.7 * r59_v + 3.5, 40.2 * r59_v + 3.5
+    assert abs(68.5 * r58_kg - 26.3) < 0.2 and abs(161 * r58_kg - 61.8) < 0.2
+    assert abs(2.77 * r58_s - 1.34) < 0.02 and abs(6.66 * r58_s - 3.22) < 0.02
+    assert abs(v58_9700 - 11.6) < 0.1 and abs(v58_m6 - 18.2) < 0.1
+    assert abs((88.3 - 27.8 + v58_9700) - 72.1) < 0.2 and abs((183.5 - 48.1 + v58_m6) - 153.6) < 0.5
+    assert abs(50.8 * r59_kg - 33.4) < 0.2 and abs(123 * r59_kg - 80.8) < 0.2
+    assert abs(2.35 * r59_s - 1.73) < 0.02 and abs(6.04 * r59_s - 4.45) < 0.02
+    assert abs(v59_9700 - 14.7) < 0.1 and abs(v59_m6 - 24.3) < 0.1
+    assert abs((81.0 - 21.7 + v59_9700) - 74.0) < 0.2 and abs((176.1 - 40.2 + v59_m6) - 160.2) < 0.3
+    bon_9700 = (441 * 26.1 + 247 * 95.0) * 1.3 / 1000.0
+    bon_m6 = (441 * 17.7 + 247 * 61.4) * 1.3 / 1000.0
+    assert abs(bon_9700 - 45.5) < 0.1 and abs(bon_m6 - 29.9) < 0.1
+    assert abs((bon_9700 + 780.0) - 825.5) < 0.6 and abs((bon_m6 + 503.0) - 532.9) < 0.5
+    assert abs(2.5 / v58_m6 - 0.137) < 0.002 and abs(3.5 / v59_9700 - 0.238) < 0.002
+
+    # Guessing losses e*(k*q_s + 1) for reducing sm-ow-open back to non-adaptive sm-ow
+    assert abs(math.log2(math.e * (15 * (1 << 40) + 1)) - 45.35) < 0.01
+    assert abs(math.log2(math.e * (14 * (1 << 64) + 1)) - 69.25) < 0.01
+
+    # Check reported Table 7A/7B measured ranges (7 hosts)
+    # Tuples: (b56_s_ms, b57_s_ms, mldsa_s_us, faest_s_ms, b56_v_us, b57_v_us, mldsa_v_us, faest_v_us,
+    #          b57_1m_us, mldsa_1m_us, faest_1m_us, b57_16m_ms, mldsa_16m_ms)
+    hosts_bm = [
+        (2.77, 2.35, 37.0, 1.34, 27.8, 21.7, 11.1, 1120,  81.0, 1360, 2560,  5.21, 21.6),
+        (3.47, 2.93, 46.7, 1.68, 35.3, 27.4, 13.9, 1410, 102.0, 1710, 3230,  6.47, 27.3),
+        (12.0, 10.1, 116., 4.50, 79.3, 59.6, 33.0, 3720, 317.0, 3750, 7300, 22.50, 59.6),
+        (12.1, 10.1, 64.2, 3.04, 57.5, 48.7, 19.1, 2440, 258.0, 1980, 4410, 19.90, 31.5),
+        (6.66, 6.04, 29.3, 1.82, 48.1, 40.2,  9.2, 1490, 176.0,  847, 2210, 12.80, 13.4),
+        (7.57, 6.84, 32.9, 2.20, 53.3, 44.8, 10.5, 1810, 197.0,  965, 2630, 15.00, 15.3),
     ]
-    bm = [r for r in rows if r[1]]
-    vm = [r for r in rows if not r[1]][0]
-    x86 = bm[:4]
+    vm = (31.9, 26.1, 93.1, 7.24, 147.0, 121.0, 28.4, 5600, 803.0, 2060, 9130, 63.6, 32.9)
+    all_h = hosts_bm + [vm]
+    s56_ml = [h[0] * 1000 / h[2] for h in hosts_bm]
+    assert round(min(s56_ml)) == 74 and round(max(s56_ml)) == 230 and round(vm[0] * 1000 / vm[2]) == 343
+    v56_ml = [h[4] / h[6] for h in all_h]
+    v57_ml = [h[5] / h[6] for h in all_h]
+    assert round(min(v57_ml), 1) == 1.8 and round(min(v56_ml), 1) == 2.4 and round(max(v56_ml), 1) == 5.2
+    s56_fa = [h[0] / h[3] for h in all_h]
+    s57_fa = [h[1] / h[3] for h in all_h]
+    assert round(min(s57_fa), 1) == 1.7 and round(max(s57_fa), 1) == 3.6
+    assert round(min(s56_fa), 1) == 2.1 and round(max(s56_fa), 1) == 4.4
+    fa_v = [h[7] / h[4] for h in all_h] + [h[7] / h[5] for h in all_h]
+    assert round(min(fa_v)) == 31 and round(max(fa_v)) == 62
+    m1_ml = [h[9] / h[8] for h in all_h]
+    m1_fa = [h[10] / h[8] for h in all_h]
+    assert round(min(m1_ml), 1) == 2.6 and round(max(m1_ml), 1) == 16.8
+    assert round(min(m1_fa), 1) == 11.4 and round(max(m1_fa), 1) == 31.7
+    assert round(vm[11] / vm[12], 1) == 1.9
+    # Apple M4/M6 16 MiB Sign margins (2-5%): M4 15.0 vs 15.3 (2.0%), M6 12.8 vs 13.4 (4.5%)
+    assert abs((15.3 - 15.0) / 15.3 - 0.020) < 0.002 and abs((13.4 - 12.8) / 13.4 - 0.045) < 0.002
 
-    def rnd(x: Fraction, digits: int = 0) -> Fraction:
-        scale = 10**digits
-        return Fraction(round(x * scale), scale)
-
-    ml_sign_bm = [r[2] / r[4] for r in bm]
-    ml_ver_bm = [r[6] / r[8] for r in bm]
-    ml_1m_bm = [r[11] / r[10] for r in bm]
-    faest_sign_bm = [r[2] / r[5] for r in bm]
-    faest_ver_all = [r[9] / r[6] for r in rows]
-    faest_1m_bm = [r[12] / r[10] for r in bm]
-    slh_sign_x86 = [r[3] / r[2] for r in x86]
-    slh_ver_x86 = [r[7] / r[6] for r in x86]
-    ml_16m_x86 = [r[14] / r[13] for r in x86]
-
-    check(rnd(min(ml_sign_bm)) == 111 and rnd(max(ml_sign_bm)) == 240, "ML sign BM mismatch")
-    check(rnd(vm[2] / vm[4]) == 344, "ML sign VM mismatch")
-    check(rnd(min(ml_ver_bm), 2) == F("2.74") and rnd(max(ml_ver_bm), 2) == F("5.25"), "ML ver BM mismatch")
-    check(rnd(min(ml_1m_bm), 1) == F("4.6") and rnd(max(ml_1m_bm), 1) == F("14.7"), "ML 1M BM mismatch")
-    check(rnd(vm[11] / vm[10], 1) == F("2.5"), "ML 1M VM mismatch")
-    check(rnd(min(faest_sign_bm), 1) == F("2.9") and rnd(max(faest_sign_bm), 1) == F("4.0"), "FAEST sign BM mismatch")
-    check(rnd(vm[2] / vm[5], 1) == F("4.4"), "FAEST sign VM mismatch")
-    check(rnd(min(faest_ver_all)) == 31 and rnd(max(faest_ver_all)) == 41, "FAEST ver all mismatch")
-    check(rnd(min(faest_1m_bm), 1) == F("12.0") and rnd(max(faest_1m_bm), 1) == F("27.8"), "FAEST 1M BM mismatch")
-    check(rnd(vm[12] / vm[10], 1) == F("11.0"), "FAEST 1M VM mismatch")
-    check(rnd(min(slh_sign_x86), 1) == F("11.3") and rnd(max(slh_sign_x86), 1) == F("18.6"), "SLH sign x86 mismatch")
-    check(rnd(min(slh_ver_x86), 1) == F("3.4") and rnd(max(slh_ver_x86), 1) == F("4.1"), "SLH ver x86 mismatch")
-    check(rnd(min(ml_16m_x86), 1) == F("1.4") and rnd(max(ml_16m_x86), 1) == F("3.1"), "ML 16M x86 mismatch")
-    check(rnd(vm[13] / vm[14], 1) == F("2.1"), "ML 16M VM mismatch")
-    print(f"  All 14 Table 6 derived displayed-median ratio assertions verified via exact Fraction (ML-DSA 64B sign {float(min(ml_sign_bm)):.1f}-{float(max(ml_sign_bm)):.1f}x, ver {float(min(ml_ver_bm)):.2f}-{float(max(ml_ver_bm)):.2f}x, 1MiB ver {float(min(ml_1m_bm)):.2f}-{float(max(ml_1m_bm)):.2f}x).")
+    print("ALL ASSERTIONS IN check_comparison_counts.py EXECUTED (NO -O) AND PASSED.")
 
 
 if __name__ == "__main__":
-    verify_blincs_and_slh_table4()
-    verify_table5_and_matched_q40()
-    verify_table6_ratios()
-    print("\nALL BLINCS_COMPARISON EXACT COUNTS, SIZES, FORS BOUNDS, AND RATIO ASSERTIONS PASSED.")
+    main()
