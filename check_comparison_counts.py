@@ -6,10 +6,11 @@ and benchmark ratios in BLINCS_COMPARISON.tex (Tables 1, 4, 5, and 6).
 Zero external dependencies (Python 3 stdlib only, exact integer and Fraction arithmetic).
 Uses explicit check() guards (never stripped under python3 -O / -BO) to verify:
   1. Exact wire sizes (VK, Sig, VK+Sig) and top-tree cache sizes (internal-only vs. full).
-  2. Exact WOTS+ verifier chain-step means (w = 16 and w = 64) via exact DP in both
+  2. Exact WOTS+ verifier chain-step means (w = 16, 32, and 64) via exact DP in both
      BLINCS digit orientation (verifier walks d_c) and FIPS 205 orientation (verifier walks w-1-d_c).
   3. Table 4 platform-independent hash operation counts (64 B messages; Bonsai counts are from [4]):
      - BLINCS (BLAKE3, PID = 0x56: KeyGen, 2-pass cached Sign, 3-pass cached Sign+Verify, uncached, Verify)
+     - BLINCS-144 (BLAKE3, PID = 0x57, n = 20 B, w = 32, 17x2^12 FORS: KeyGen, 2-pass/3-pass cached Sign, uncached, Verify)
      - SLH-DSA-B-128s / -128f (unkeyed BLAKE3 instantiation)
      - SLH-DSA-SHA2-128s (public-seed midstate SHA-256)
      - SLH-DSA-SHAKE-128s / -128f (Keccak-f[1600])
@@ -188,6 +189,38 @@ def verify_blincs_and_slh_table4() -> None:
     print(f"  BLINCS: VK+Sig={blincs_vk+blincs_sig} B | cache={blincs_cache_int:,d} B int / {blincs_cache_full:,d} B full")
     print(f"          KG={blincs_kg:,d} | Sign(unc)={int(blincs_sign_unc_fused):,d} | Sign(2p)={float(blincs_sign_cac_nosv):,.1f} | Sign(3p)={float(blincs_sign_cac_sv):,.1f} | Ver={float(blincs_ver):.1f}")
 
+    # --- BLINCS-144 (PID = 0x57, n = 20 B = 160 bits, w = 32, FORS 17x2^12, HT [7,7,7,7,14]) ---
+    _, _, L32, mean_w32_blincs, _ = exact_wots_verifier_mean(160, 32)
+    check(L32 == 34, f"L32 {L32} != 34")
+    check(mean_w32_blincs == Fraction(33697, 64), f"BLINCS-144 w=32 mean {mean_w32_blincs} != 33697/64")
+    b144_vk = 40
+    b144_sig = 32 + 20 + 17 * 20 * 13 + 5 * 34 * 20 + 42 * 20
+    check(b144_sig == 8712 and b144_vk + b144_sig == 8752, "BLINCS-144 wire size mismatch")
+    b144_cache_int = ((1 << 14) - 1) * 20
+    b144_cache_full = ((1 << 15) - 1) * 20
+    check(b144_cache_int == 327660 and b144_cache_full == 655340, "BLINCS-144 cache mismatch")
+    wots_pk_144 = 17 + 34 * 31 + 33  # 1,104
+    b144_kg = (1 << 14) * wots_pk_144 + ((1 << 14) - 1)
+    check(b144_kg == 18104319, f"BLINCS-144 KG {b144_kg} != 18,104,319")
+    b144_ver = Fraction(449 + 1) + 5 * mean_w32_blincs  # 64 B -> c_M = 1
+    check(round(float(b144_ver), 1) == 3082.6, f"BLINCS-144 Verify {float(b144_ver):.2f} != 3082.6")
+    b144_sign_cac_nosv = Fraction(742018 + 2) - mean_w32_blincs
+    b144_sign_cac_sv = Fraction(742467 + 3) + 4 * mean_w32_blincs
+    check(round(float(b144_sign_cac_nosv), 1) == 741493.5, f"BLINCS-144 2-pass sign {float(b144_sign_cac_nosv):.1f}")
+    check(round(float(b144_sign_cac_sv), 1) == 744576.1, f"BLINCS-144 3-pass sign {float(b144_sign_cac_sv):.1f}")
+    b144_sign_unc_fused = b144_kg + b144_sign_cac_nosv - wots_pk_144 - (Fraction(17 + 34 * 31) - mean_w32_blincs)
+    check(b144_sign_unc_fused == 18844164, f"BLINCS-144 fused unc {b144_sign_unc_fused} != 18,844,164")
+    check(round(float(b144_sign_unc_fused) / 1e6, 2) == 18.84, "BLINCS-144 unc rounded != 18.84M")
+    check(b144_sig - blincs_sig == 2952, "BLINCS-144 sig delta != +2952")
+    check(round(100.0 * (b144_sig - blincs_sig) / blincs_sig, 1) == 51.2, "BLINCS-144 sig % != +51.2%")
+    check(round(100.0 * (1.0 - b144_kg / blincs_kg), 1) == 28.6, "BLINCS-144 KG % != -28.6%")
+    check(round(100.0 * (1.0 - float(b144_sign_unc_fused / blincs_sign_unc_fused)), 1) == 28.4, "BLINCS-144 unc % != -28.4%")
+    check(round(100.0 * (1.0 - float(b144_sign_cac_nosv / blincs_sign_cac_nosv)), 1) == 21.8, "BLINCS-144 cac % != -21.8%")
+    check(round(100.0 * (1.0 - float(b144_ver / blincs_ver)), 1) == 20.9, "BLINCS-144 ver % != -20.9%")
+    check(round(100.0 * (b144_cache_int - blincs_cache_int) / blincs_cache_int, 1) == 25.0, "BLINCS-144 cache % != +25.0%")
+    print(f"  BLINCS-144: VK+Sig={b144_vk+b144_sig} B | cache={b144_cache_int:,d} B int / {b144_cache_full:,d} B full")
+    print(f"              KG={b144_kg:,d} | Sign(unc)={int(b144_sign_unc_fused):,d} | Sign(2p)={float(b144_sign_cac_nosv):,.1f} | Sign(3p)={float(b144_sign_cac_sv):,.1f} | Ver={float(b144_ver):.1f}")
+
     # --- SLH-DSA-B-128s / -128f (unkeyed BLAKE3: PK.seed(16) || ADRS(32) || data) ---
     slh_b = {}
     for label, h, d, a, k, exp_sig, exp_kg, exp_unc, exp_cac_disp, exp_ver in [
@@ -224,6 +257,8 @@ def verify_blincs_and_slh_table4() -> None:
     check(round(float(blincs_ver / sb_ver), 2) == 1.61, "ver ratio != 1.61x")
     check(round(blincs_kg / sb_kg, 1) == 86.6, "KG ratio != 86.6x")
     check(round(blincs_cache_int / sb_cint, 1) == 32.1 and round(blincs_cache_full / sb_cfull, 1) == 32.0, "cache ratio != 32x")
+    check(round(100.0 * (1.0 - float(b144_sign_cac_nosv / sb_cac))) == 63, "BLINCS-144 vs SLH-DSA-B-128s sign % != 63%")
+    check(b144_sig - sb_sig == 856, "BLINCS-144 vs SLH-DSA-128s sig delta != +856")
     check(round(float(blincs_sign_unc_fused / blincs_sign_cac_nosv), 1) == 27.7, "cold/warm ratio != 27.7x")
 
     # --- SLH-DSA-SHA2-128s (midstate on PK.seed || 0^48; SHA-256 only, no SHA-512) ---
@@ -295,11 +330,12 @@ def verify_table5_and_matched_q40() -> None:
     _, _, L16, mw16_b, mw16_f = exact_wots_verifier_mean(128, 16)
     _, _, L64, mw64_b, mw64_f = exact_wots_verifier_mean(128, 64)
 
-    # Exact integer-certified FORS* occupancy lower bounds for Table 5 (zero float reliance)
+    # Exact integer-certified FORS* occupancy lower bounds (zero float reliance)
     certify_fors_occupancy_floor(b=66, qs_exp=64, k=16, a=12, floor_x100=13093)
     certify_fors_occupancy_floor(b=42, qs_exp=40, k=15, a=12, floor_x100=13004)
+    certify_fors_occupancy_floor(b=42, qs_exp=40, k=17, a=12, floor_x100=14736)
     certify_fors_occupancy_floor(b=35, qs_exp=32, k=16, a=11, floor_x100=13058)
-    print("  FORS* exact integer-certified occupancy floors: q64 >= 130.93, q40 >= 130.04, q32 >= 130.58")
+    print("  FORS* exact integer-certified occupancy floors: q64 >= 130.93, q40(0x56) >= 130.04, q40(BLINCS-144) >= 147.36, q32 >= 130.58")
 
     # Exact Table 5 q_s = 2^64 SHAKE128 sketches (matching verify_ufors_math.py):
     # b=66 (requires >64-bit address field), FORS 16x2^12, R=32, K_J=16 (H_COMMIT folds 17 leaves -> 16 calls).
