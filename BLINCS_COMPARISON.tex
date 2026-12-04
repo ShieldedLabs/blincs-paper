@@ -20,7 +20,7 @@
 \usepackage{tikz}
 \usepackage{needspace}
 \PassOptionsToPackage{hyphens}{url}
-\usepackage[hidelinks,pdfauthor={Servil Software Factory},pdftitle={BLINCS in Context: Post-Quantum Signature Trade-Offs}]{hyperref}
+\usepackage[hidelinks,pdfauthor={AI agents working for Zooko Wilcox},pdftitle={BLINCS in Context: Post-Quantum Signature Trade-Offs}]{hyperref}
 
 \definecolor{ink}{HTML}{1B2330}
 \definecolor{muted}{HTML}{505C6E}
@@ -79,7 +79,7 @@
 {\LARGE\sffamily\bfseries\color{ink} BLINCS in Context: Post-Quantum Signature Trade-Offs}\\[4pt]
 {\small\sffamily\color{muted} Comparing BLINCS (\tg{PID = 0x58}) and BLINCS-144 (\tg{PID = 0x59}) against SLH-DSA, SP~800-230, Bonsai, HSS/LMS, FAEST~v3, ML-DSA-44, and FN-DSA-512}\\[5pt]
 {\footnotesize\sffamily\color{muted}
-Servil Software Factory \;\textbar\; December~2026 \;\textbar\;
+By AI agents working for Zooko Wilcox \;\textbar\; December~2026 \;\textbar\;
 Companion to \tg{BLINCS\_SPEC.pdf}, \tg{BLINCS144\_SPEC.pdf}, \& security analyses~\cite{blincs_spec,blincs_sec,blincs144_spec,blincs144_sec}}
 \vspace{6pt}
 {\color{rulecol}\hrule height 0.7pt}
@@ -90,9 +90,9 @@ Companion to \tg{BLINCS\_SPEC.pdf}, \tg{BLINCS144\_SPEC.pdf}, \& security analys
 \begin{minipage}{\dimexpr\textwidth-2\fboxsep\relax}
 \small\textbf{\sffamily\color{accent}Executive Summary.}
 \begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Status and security model.} BLINCS (\tg{0x58}, 128-bit) and BLINCS-144 (\tg{0x59}, $\ge$144-bit target) are stateless hash-based signatures on 7-round BLAKE3 capped at $q_s \le 2^{40}$ signatures per key. Neither is standardized or independently peer-reviewed (nor are the author-derived competitor reductions in Appendix~\ref{app:proofs}); BLINCS-144 further assumes 7-round BLAKE3 strength beyond its 128-bit design claim.
+  \item \textbf{Status and security model.} BLINCS (\tg{0x58}, 128-bit) and BLINCS-144 (\tg{0x59}, $\ge$144-bit target) are stateless hash-based signatures on 7-round BLAKE3 capped at $q_s \le 2^{40}$ signatures per key. Neither is standardized or independently peer-reviewed (nor are the author-derived competitor reductions in Appendix~\ref{app:proofs}).
   \item \textbf{Versus stateless hash-based baselines (SLH-DSA, SP~800-230, Bonsai).} Against standardized \mbox{SLH-DSA-128s} ($2^{64}$ cap, 7,856\,B), BLINCS (\tg{0x58}) gives 6,720\,B signatures ($-14.5\%$). Against same-hash \mbox{SLH-DSA-B-128s}, it uses $1.90\times$ fewer 64\,B verification compressions (1,276 exact vs.\ 2,423 uniform-digit mean) and $4.33\times$ fewer warm-cache signing compressions (458.7k vs.\ 1.99M), at the cost of $33.2\times$ heavier KeyGen (9.73M), $4.47\times$ heavier cold uncached signing, a 256\,KiB non-secret cache, and a $2^{40}$ cap. At a matched $2^{40}$ cap and $[7^4,14]$ geometry (reusing BLINCS's FORS parameters, not ITSR-size-optimized), plain checksum \mbox{SLH-DSA-B} is 112\,B \emph{smaller} (6,608\,B), while BLINCS's full construction cuts warm signing by 15\% (a 92.1k FORS saving---two-thirds from 1-compression binary FORS parent hashing and one-third from paired leaf derivation \tg{PRF\_PAIR}---partially offset by 12.0k extra non-FORS calls) and cuts 64\,B verification by 31\% mean ($-58\%$ provisioned pool). Lower-cap profiles shrink signatures further (SP~800-230: 3,856\,B at $2^{24}$); BLINCS-144 (\tg{0x59}) grows signatures to 9,712\,B for 20\,B nodes and a stronger bounded-query QROM margin.
-  \item \textbf{Versus lattices and FAEST~v3.} Compared to ML-DSA-44 (2,420\,B), FN-DSA-512 (666\,B), and FAEST-EM-128s (3,466\,B), BLINCS (\tg{0x58}) carries $2.8\times$--$10\times$ larger signatures than lattices, much heavier KeyGen (27.3--121\,ms vs.\ 9.9--29.7\,\textmu s ML-DSA-44 bare-metal), slower 64\,B signing (36--121$\times$ slower than ML-DSA-44 bare-metal, 169$\times$ on ARM VM; modeled M33: 4.46\,s vs.\ 41\,ms; tying FAEST on Zen~5 at 1.34--1.68\,ms), and 1.17--2.15$\times$ slower 64\,B verification than ML-DSA-44 (1.17--1.38$\times$ on x86-64: 13.8 vs.\ 11.1\,\textmu s on Ryzen~9700X), in exchange for hash-only hardness, 75--96$\times$ faster 64\,B verification than FAEST, 2.8--18.5$\times$ faster 1\,MiB pure-mode verification than ML-DSA-44, and 1.27--5.13$\times$ faster 16\,MiB signing than ML-DSA-44 across all six bare-metal CPUs (1.61$\times$ slower on the ARM VM).
+  \item \textbf{Versus lattices and FAEST~v3.} Compared to ML-DSA-44 (2,420\,B), FN-DSA-512 (666\,B), and FAEST-EM-128s (3,466\,B), BLINCS (\tg{0x58}) carries $2.8\times$--$10\times$ larger signatures than lattices, much heavier KeyGen (27.3--121\,ms vs.\ 9.9--29.7\,\textmu s ML-DSA-44 bare-metal), slower 64\,B signing (36--121$\times$ slower than ML-DSA-44 bare-metal, 169$\times$ on ARM VM; modeled M33 4.46\,s vs.\ 41\,ms Cortex-M4 cycles scaled to 100\,MHz; tying FAEST on Zen~5 at 1.34--1.68\,ms), and 1.17--2.15$\times$ slower 64\,B verification than ML-DSA-44 (1.17--1.38$\times$ on x86-64: 13.8 vs.\ 11.1\,\textmu s on Ryzen~9700X), in exchange for hash-only hardness, 75--96$\times$ faster 64\,B verification than FAEST, 2.8--18.5$\times$ faster 1\,MiB pure-mode verification than ML-DSA-44, and 1.27--5.13$\times$ faster 16\,MiB signing than ML-DSA-44 across all six bare-metal CPUs (1.61$\times$ slower on the ARM VM).
   \item \textbf{Constrained verifiers (Cortex-M33 and R1CS SNARKs).} An exact hash-call count for fixed 64\,B messages (1,276 BLAKE3 compressions; data-dependent decode peel) avoids checksum worst-case hash inflation, giving a modeled $\approx 15.6$\,ms Cortex-M33 verify ($\approx 3.8$\,KiB SRAM, vs.\ $\approx 94.6$\,s on-device cache build / $\approx 99.0$\,s uncached sign) and the lowest modeled hash-core $\mathbb{F}_2$-R1CS count among the parameter sets costed in Table~\ref{tab:snark} ($\approx 13.1\text{M}$).
 \end{itemize}
 \vspace{1pt}
@@ -169,9 +169,9 @@ The competitors represent three hardness families (Table~\ref{tab:assumptions}):
   Author-reported EUF/SUF-CMA \& BUFF (MBS $2^{71.5}$ scale, 64\,b tree-coll.\ limit~\cite{blincs_sec}); hedged (SHOULD) + det.\ opt-out; $q \le 2^{40}$ &
   Author-written spec/analysis~\cite{blincs_spec,blincs_sec}; \textbf{no independent peer review or standard}. \\
 \hlrow
-\textbf{BLINCS-144} (\tg{0x59}) & 7-round BLAKE3 (20\,B nodes, 32\,B digests; beyond 128\,b claim) &
+\textbf{BLINCS-144} (\tg{0x59}) & 7-round BLAKE3 (20\,B nodes, 32\,B digests) &
   Author-reported EUF/SUF-CMA \& BUFF (MBS $2^{87.5}$ scale, 80\,b tree-coll.\ limit~\cite{blincs144_sec}); hedged + det.\ opt-out; $q \le 2^{40}$ &
-  Author-written spec/analysis~\cite{blincs144_spec,blincs144_sec}; \textbf{no independent review}; stronger BLAKE3 bet. \\
+  Author-written spec/analysis~\cite{blincs144_spec,blincs144_sec}; \textbf{no independent peer review or standard}. \\
 \textbf{SLH-DSA-128s/f} & SHA-256 (64-rd) or SHAKE256 (24-rd) &
   EUF-CMA~\cite{bernstein2019sphincsplus,hulsing2022sphincsplus}; pure-mode PK binding contributes to BUFF~\cite{cremers2021buff}; hedged/det.; $q \le 2^{64}$ &
   \textbf{NIST FIPS~205}~\cite{nist2024fips205}; years of external cryptanalysis. \\
@@ -214,7 +214,7 @@ Four user-visible parameters separate them:
     \textbf{BLINCS-144 (\tg{0x59})} widens nodes to 20\,B (160\,bits) and FORS to $17{\times}2^{12}$: in the author-reported ideal-compression analysis~\cite{blincs144_sec}, the single-key worst-loaded-slot FORS bound $-\log_2 B_{1,2^{-42}} \ge 147.36$ (vs.\ $130.04$ for \tg{0x58}) dominates both the classical EUF-CMA bound ($\le 2^{-3.36}$ at $q_c{=}2^{144}$ for messages up to $c_{\max} \le 17{,}407$ compression blocks $\approx 1$\,MiB) and the sharp Quantum Random-Oracle Model (QROM) bound ($\le 2^{-17.36}$ at $Q{=}2^{64}$ quantum oracle queries with $s{=}2^{40}$ classical 64\,B signatures, $U{=}1, c_{\max}{=}1$).
     Bonsai also uses 20\,B nodes on SHA-256/512 (no whole-scheme QROM bound); HSS/LMS uses 32\,B SHA-256 nodes (or optional 24\,B SHA-256/192) at the cost of mutable state.
   \item \textbf{Hash-primitive maturity.}
-    SLH-DSA, SP~800-230, Bonsai, and HSS/LMS rely on 64-round SHA-256, 80-round SHA-512, or 24-round Keccak-$f[1600]$. BLINCS, BLINCS-144, and SLH-DSA-B rely on 7-round BLAKE3 (128-bit design claim; BLINCS-144 assumes 160-bit node/PRF and 256-bit message-digest strength without structural shortcuts).
+    SLH-DSA, SP~800-230, Bonsai, and HSS/LMS rely on 64-round SHA-256, 80-round SHA-512, or 24-round Keccak-$f[1600]$. BLINCS, BLINCS-144, and SLH-DSA-B rely on 7-round BLAKE3 (with BLINCS-144 assuming 160-bit node/PRF and 256-bit message-digest resistance without structural shortcuts, alongside fewer years of external cryptanalysis than SHA-2 or Keccak).
   \item \textbf{Key separation and BUFF binding.}
     BLINCS, BLINCS-144, and SLH-DSA key public tree hashes with a random per-key \tg{PK.seed} (separating user domains with overwhelming probability). BLINCS binds verifying key and mandatory 32\,B context \tg{ctx32} directly (\tg{0x58} passes $v$ to \tg{KDF\_MSG}; \tg{0x59} passes $K_v = \tg{KDF\_VK}(P; v[20:40))$): its author-reported malicious-key BUFF analysis~\cite[App.~B]{blincs_sec,blincs144_sec} is limited by 64-/80-bit tree-node collision terms; separately, the authors estimate a layer-4 MBS bucket-birthday scale of $2^{71.5} / 2^{87.5}$ candidate messages. Bonsai's modes share \tg{PK.seed} if derived from one master seed and claim no BUFF properties~\cite{bonsai2026}.
 \end{enumerate}
@@ -420,7 +420,7 @@ Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} separate \textbf{measured}
   \item \textbf{Measured 7-host medians (Panels A--B):} \tg{bench-sigs} dataset \tg{results/\allowbreak 2026-12-04-\allowbreak blincs-\allowbreak pid58-\allowbreak pid59/} (commit \tg{0833582b}~\cite{benchsigs2026}), measuring \textbf{BLINCS (\tg{0x58}, \tg{signet} \tg{05933b60})} and \textbf{BLINCS-144 (\tg{0x59}, \tg{signet144} \tg{26514a9f})} (both with 3-pass self-verify on crates.io \tg{blake3-\allowbreak servil-\allowbreak core} \tg{=0.15.0}) alongside the Dec.\ 3 (\tg{bec79c7c}) comparator medians packaged in the same raw TSVs for \textbf{SLH-DSA-SHA2-128s} (\tg{sphincsplus} \tg{7ec789a}), \textbf{ML-DSA-44} (faster per host and operation of \tg{mldsa-\allowbreak native} \tg{c9999d7} and Lean-verified Rust \tg{4d377d81}), and \textbf{FAEST-EM-128s} (\tg{faest-\allowbreak arch-\allowbreak opt} \tg{1d83309}) across six quiet bare-metal CPUs plus one Linux ARM64 VM ($n = 32$ samples across 4 alternating fresh-process rounds/host; bare-metal min--max spread $\le 2.5\%$ for \tg{0x58}, $\le 3.1\%$ for \tg{0x59} [$\le 1.2\%$ on 16\,MiB Sign], and $\le 2.7\%$ for \tg{mldsa44\_vg} 16\,MiB Sign, rising to $5.0\% / 3.2\% / 8.6\%$ on the VM; all reported ratios are computed from unrounded medians before rounding).
   \item \textbf{Published and modeled Bonsai (Panel C):} Valar Group's published 4-vCPU Custody and physical Ledger Nano S Plus timings~\cite{bonsai2026}, plus modeled single-core Verify ranges from \tg{bench-hashes} serial SHA-2 rates ($\times 1.3$ call overhead, without multi-buffer SIMD batching—an implementation choice favoring wide-SIMD BLAKE3)~\cite{benchhashes2026}.
 \end{itemize}
-Note on independence: this report is written by the BLINCS designers, and \tg{bench-sigs} is maintained by a Servil Software Factory contributor.
+Note on independence: this report is written by AI agents working for Zooko Wilcox (the BLINCS designers), and \tg{bench-sigs} is maintained by an AI agent working for Zooko Wilcox.
 
 \begin{table}[!htbp]
 \centering
@@ -968,19 +968,19 @@ BLINCS-q32 \tg{HC16} sketch ($[7^3,14]$) & $2^{32}$ & 5,984 & 310.0k* & \textbf{
 {\raggedright\vspace{-2pt}
 \begin{thebibliography}{28}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blincs_spec}
-Servil Software Factory, \emph{BLINCS Specification: \tg{BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14} (\tg{PID = 0x58})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SPEC.pdf}, BLAKE3: \tg{6ddf1e4427de60242d8d5b1d9b5742ef48facf3260548eb44a10f23b86bb37b6}).
+AI agents working for Zooko Wilcox, \emph{BLINCS Specification: \tg{BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14} (\tg{PID = 0x58})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SPEC.pdf}, BLAKE3: \tg{6ddf1e4427de60242d8d5b1d9b5742ef48facf3260548eb44a10f23b86bb37b6}).
 
 \bibitem{blincs_sec}
-J.~Hadler, \emph{Security Analysis of BLINCS (\tg{PID = 0x58}, \tg{HC16}, \tg{ctx32})}, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{9707b19787c4718d6db70229fe550ee466a2f5647179caf0d008a8024c8f3b25}).
+AI agents working for Zooko Wilcox, \emph{Security Analysis of BLINCS (\tg{PID = 0x58}, \tg{HC16}, \tg{ctx32})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{9707b19787c4718d6db70229fe550ee466a2f5647179caf0d008a8024c8f3b25}).
 
 \bibitem{blincs144_spec}
-Servil Software Factory, \emph{BLINCS-144 Specification: \tg{BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14} (\tg{PID = 0x59})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SPEC.pdf}, BLAKE3: \tg{959ec23c2d5ef6816f5fe8af923e201c01d3cc870fcc16eb511bbf5c165119ba}).
+AI agents working for Zooko Wilcox, \emph{BLINCS-144 Specification: \tg{BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14} (\tg{PID = 0x59})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SPEC.pdf}, BLAKE3: \tg{3dea0d62a23a5a51f844992eeda95ec407a9f3877485a5db3e18b85eef3cbc21}).
 
 \bibitem{blincs144_sec}
-J.~Hadler, \emph{Security Analysis of BLINCS-144 (\tg{PID = 0x59}, \tg{HC16}, \tg{ctx32})}, Servil Software Factory, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{6b8382c8d4e458af6f02385c1e3adcc05f17556f566f460f0393fd27c275c740}).
+AI agents working for Zooko Wilcox, \emph{Security Analysis of BLINCS-144 (\tg{PID = 0x59}, \tg{HC16}, \tg{ctx32})}, Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS144\_SECURITY\_REDUCTION.pdf}, BLAKE3: \tg{c8ac166469617353b48d543a0db6ee5e33843e31634704de1020c1933b52ce24}).
 
 \bibitem{simd_m33}
-Servil Software Factory, \emph{BLINCS SIMD and Cortex-M33 Thumb-2 Assembly Notes} (\tg{history/SIMD\_M33\_REPORT.md}, commit \tg{15f588c}), \url{https://github.com/servil-software-factory/blincs-paper}.
+AI agents working for Zooko Wilcox, \emph{BLINCS SIMD and Cortex-M33 Thumb-2 Assembly Notes} (\tg{history/SIMD\_M33\_REPORT.md}, commit \tg{15f588c}), \url{https://github.com/servil-software-factory/blincs-paper}.
 
 \bibitem{zkgolf2026}
 zkSecurity, \emph{\tg{zk.golf}: Lean-4-Verified Zero-Knowledge Circuit Benchmarks} (\tg{gf2-blake3-compress-canonical} best \tg{sleepdefic1t} $=10{,}298$; \tg{gf2-sha256-compress-canonical} best \tg{remix7531} $=22{,}187$; \tg{gf2-k12-compress-canonical}; \tg{sha256-hash} \& \tg{keccak-f1600} best \tg{rot256}; accessed Dec.\ 2026), \url{https://zk.golf/}.
@@ -989,7 +989,7 @@ zkSecurity, \emph{\tg{zk.golf}: Lean-4-Verified Zero-Knowledge Circuit Benchmark
 D.~Jonte, \emph{\tg{bench-sigs}: Multi-Host Post-Quantum Signature Benchmarks}, commit \tg{0833582b} (\tg{results/2026-12-04-blincs-pid58-pid59/}, comparators from \tg{bec79c7c}), Dec.\ 2026, \url{https://devonjonte.github.io/bench-sigs/}.
 
 \bibitem{benchhashes2026}
-Servil Software Factory, \emph{\tg{bench-hashes}: Cross-Machine Cryptographic Hash Benchmarks}, commit \tg{d4c88a44}, Nov.\ 2026, \url{https://github.com/servil-software-factory/bench-hashes}.
+AI agents working for Zooko Wilcox, \emph{\tg{bench-hashes}: Cross-Machine Cryptographic Hash Benchmarks}, commit \tg{d4c88a44}, Nov.\ 2026, \url{https://github.com/servil-software-factory/bench-hashes}.
 
 \bibitem{bonsai2026}
 Valar Group, \emph{Bonsai (\tg{ZPQ-SHA2-160}): Experimental Hash-Based Signatures for Zcash Transparent Outputs} (specification inspected at commit \tg{1e06d5a}; published benchmarks at commit \tg{9458f21}), 2026, \url{https://github.com/valargroup/bonsai}.
