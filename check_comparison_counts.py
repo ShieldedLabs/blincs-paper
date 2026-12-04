@@ -355,33 +355,48 @@ def main():
     assert (vk_hss, sig_hss_32, vk_hss + sig_hss_32, sig_hss_24) == (60, 3604, 3664, 2332)
     assert ((1 << 14) - 1) * 16 == 262128 and ((1 << 14) - 1) * 20 == 327660
 
+    # Exact per-domain serialized input lengths -> BLAKE3 compressions (Specs §2.2, 64 B message c_M=1):
+    # Single-block (<=64 B): PRF_PAIR(16), PRF_KEY(16), KDF_VK(36, 0x59), H_SUBSET(60/64),
+    #   FORS_LEAF(32/36), CHAIN_STEP(32/36), WOTS_OTK_NODE(48/56), NODE(48/56), H_COMMIT_NODE(48/56).
+    # Multi-block core domains: KDF_SALT(128 B = 2, signer-only), KDF_MSG(96 B = 2), H_SALT(c_M), H_MSG(c_M).
+    assert all(b3_comps(n) == 1 for n in (16, 32, 36, 48, 56, 60, 64))
+    assert (b3_comps(96), b3_comps(128)) == (2, 2)
+    c_m64 = b3_comps(64)
+    assert c_m64 == 1
+    pre58_sign = b3_comps(128) + c_m64 + b3_comps(96) + c_m64 + b3_comps(16) + b3_comps(60)  # 8
+    pre58_ver = b3_comps(96) + c_m64 + b3_comps(60)  # 4 (KDF_MSG=2 + H_MSG=1 + H_SUBSET=1)
+    assert (pre58_sign, pre58_ver) == (8, 4)
+
     wots58_leaf = 18 + 36 * 15 + 35
     kg58 = (1 << 14) * wots58_leaf + ((1 << 14) - 1)
-    fors58 = 15 * (2048 + 4096 + 4095) + 15 + 1
+    fors58 = 15 * (2048 + 4096 + 4095) + 15  # 153,600 (15 trees + 15 H_COMMIT_NODE folds)
     low58 = 4 * (128 * wots58_leaf + 127)
     l4_act58 = 18 + 36 * 15 - 169
-    ver58_fixed = 3 + 1 + 15 + 180 + 15 + 5 * 35 + 42
+    ver58_fixed = pre58_ver + 15 + 180 + 15 + 5 * 35 + 42
     ver58 = ver58_fixed + 5 * 169
-    # Setup calls: 0x58 uses 7 (PRF_R, KDF_MSG, H_MSGx3, PRF_KJ, KDF_KJ); 0x59 uses 8 (+KDF_VK).
-    sign58_2p = 7 + fors58 + low58 + l4_act58 + wots58_leaf
+    sign58_2p = pre58_sign + fors58 + low58 + l4_act58 + wots58_leaf
     sign58_3p = sign58_2p + ver58
-    unc58 = 7 + fors58 + low58 + kg58
-    assert (wots58_leaf, kg58, ver58, sign58_2p, sign58_3p, unc58) == (
-        593, 9732095, 1276, 458714, 459990, 10189827
+    unc58 = pre58_sign + fors58 + low58 + kg58
+    assert (wots58_leaf, fors58, kg58, ver58, sign58_2p, sign58_3p, unc58) == (
+        593, 153600, 9732095, 1276, 458714, 459990, 10189827
     )
+
+    pre59_sign = b3_comps(36) + b3_comps(128) + c_m64 + b3_comps(96) + c_m64 + b3_comps(16) + b3_comps(64)  # 9 (+KDF_VK)
+    pre59_ver = b3_comps(36) + b3_comps(96) + c_m64 + b3_comps(64)  # 5 (KDF_VK=1 + KDF_MSG=2 + H_MSG=1 + H_SUBSET=1)
+    assert (pre59_sign, pre59_ver) == (9, 5)
 
     wots59_leaf = 22 + 44 * 15 + 43
     kg59 = (1 << 14) * wots59_leaf + ((1 << 14) - 1)
-    fors59 = 17 * (2048 + 4096 + 4095) + 17 + 1
+    fors59 = 17 * (2048 + 4096 + 4095) + 17  # 174,080 (17 trees + 17 H_COMMIT_NODE folds)
     low59 = 4 * (128 * wots59_leaf + 127)
     l4_act59 = 22 + 44 * 15 - 219
-    ver59_fixed = 4 + 1 + 17 + 204 + 17 + 5 * 43 + 42
+    ver59_fixed = pre59_ver + 17 + 204 + 17 + 5 * 43 + 42
     ver59 = ver59_fixed + 5 * 219
-    sign59_2p = 8 + fors59 + low59 + l4_act59 + wots59_leaf
+    sign59_2p = pre59_sign + fors59 + low59 + l4_act59 + wots59_leaf
     sign59_3p = sign59_2p + ver59
-    unc59 = 8 + fors59 + low59 + kg59
-    assert (wots59_leaf, kg59, ver59, sign59_2p, sign59_3p, unc59) == (
-        725, 11894783, 1595, 546985, 548580, 12440580
+    unc59 = pre59_sign + fors59 + low59 + kg59
+    assert (wots59_leaf, fors59, kg59, ver59, sign59_2p, sign59_3p, unc59) == (
+        725, 174080, 11894783, 1595, 546985, 548580, 12440580
     )
     print(f"BLINCS 0x58:     Sig={sig58} KG={kg58:,} Sign2p={sign58_2p:,} Ver={ver58} Q_bits={q58_bits}")
     print(f"BLINCS-144 0x59: Sig={sig59} KG={kg59:,} Sign2p={sign59_2p:,} Ver={ver59} Q_bits={q59_bits}")
@@ -544,9 +559,11 @@ def main():
     scac_q = Fraction(fors_q + 4 * (128 * wots_q + 127 * 2) + 4) + Fraction(35 + 35 * 15) - m16f
     ver_q_m = 2 + 15 + 15 * 12 * 2 + tk_q + 5 * (m16f + tlen_q) + 42 * 2
     ver_q_p = 2 + 15 + 15 * 12 * 2 + tk_q + 5 * (fmax16 + tlen_q) + 42 * 2
-    assert (fors_q, fors58, fors_q - fors58) == (245735, 153601, 92134)
-    # Exact FORS saving breakdown: 61,425 (1-comp binary FORS parent) + 30,720 (PRF_PAIR) - 11 (commit/setup)
-    assert 15 * 4095 == 61425 and 15 * (4096 - 2048) == 30720 and (61425 + 30720 - 11) == 92134
+    assert (fors_q, fors58, fors_q - fors58) == (245735, 153600, 92135)
+    # Exact FORS saving breakdown: 61,425 (1-comp binary FORS parent) + 30,720 (PRF_PAIR) - 10 (15 H_COMMIT_NODE vs 5-comp T_k)
+    assert 15 * 4095 == 61425 and 15 * (4096 - 2048) == 30720 and (61425 + 30720 - (15 - tk_q)) == 92135
+    non_fors_offset = (fors_q - fors58) - (scac_q - sign58_2p)
+    assert abs(float(non_fors_offset) - 11961.1) < 0.2
     assert (16 + 15 * 16 * 13 + 5 * 35 * 16 + 42 * 16, ver_q_p) == (6608, 3066)
     assert abs(float(scac_q) - 538887.9) < 0.2 and abs(float(ver_q_m) - 1851.6) < 0.2
     assert (32 + 16 + 16 * 16 * 13 + 7 * 36 * 16 + 66 * 16, 16 * (2048 + 4096 + 4095) + 16 + 6 * (512 * 593 + 511),
@@ -618,13 +635,22 @@ def main():
         v_max = (n_fixed * 805 + n_chain * ch_insns + 5 * max_it * w_insns + 25000) * 1.35 / 1e5
         s_sec = sign_c * 720 * 1.35 / 1e8
         assert abs(v_avg - exp_avg) < 0.1 and abs(v_max - exp_max) < 0.1 and abs(s_sec - exp_s) < 0.02
-    # BLINCS 0x58 on-device 256 KiB cache build, cold uncached sign, & SLH-DSA-B M33 model
+    # BLINCS 0x58 on-device 256 KiB cache build, cold uncached sign, & SLH-DSA-B / SHA2 M33 models
     kg58_m33_s = kg58 * 720 * 1.35 / 1e8
     unc58_m33_s = unc58 * 720 * 1.35 / 1e8
     sb_ver_m33_ms = (float(ver_sb_mean - 7 * m16f) * 805 + float(7 * m16f) * 675.2 + 25000) * 1.35 / 1e5
     sb_sign_m33_s = float(cac_sb_full) * 720 * 1.35 / 1e8
+    s2_ver_m33_ms = (float(ver_s2_mean) * 1150 + 30000) / 1e5
+    s2_sign_m33_s = float(cac_s2_full) * 1150 / 1e8
     assert abs(kg58_m33_s - 94.6) < 0.1 and abs(unc58_m33_s - 99.05) < 0.05
     assert abs(sb_ver_m33_ms - 23.4) < 0.2 and abs(sb_sign_m33_s - 19.3) < 0.1
+    assert abs(s2_ver_m33_ms - 25.5) < 0.1 and abs(s2_sign_m33_s - 22.2) < 0.1
+    # pqm4 commit 0dd10ee5 STM32F407 m4f/m4fstack cycle->100 MHz ms & stack KiB conversions (Table 5)
+    assert (round(1421623 / 1e5, 1), round(3943121 / 1e5, 1)) == (14.2, 39.4)
+    assert (round(3242333 / 1e5, 1), round(12134284 / 1e5, 1)) == (32.4, 121.3)
+    assert (round(396949 / 1e5, 1), round(22469685 / 1e5)) == (4.0, 225)
+    assert (round(8912 / 1024, 1), round(44816 / 1024, 1), round(2712 / 1024, 1), round(5080 / 1024, 1)) == (8.7, 43.8, 2.6, 5.0)
+    assert (round(2976 / 1024, 1), round(41952 / 1024)) == (2.9, 41)
 
     # Bonsai serial SHA-2 desktop Verify model (bench-hashes d4c88a44, 9700X / M6)
     bon_9700 = (441 * 26.1 + 247 * 95.0) * 1.3 / 1000.0
