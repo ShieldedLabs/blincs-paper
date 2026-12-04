@@ -97,14 +97,13 @@ static void b3_chunk_cv(const uint32_t key[8], const uint8_t *data, size_t len,
 
 static void b3_hash_mode(const uint32_t key[8], const uint8_t *data, size_t len,
                          uint32_t flags, uint8_t *out, size_t outlen) {
-    /* Supports arbitrary len, outlen <= 64 */
     uint32_t out16[16];
     if (len <= 1024) {
         b3_chunk_cv(key, data, len, 0, flags, 1, out16);
         words_to_bytes(out16, out, outlen);
         return;
     }
-    uint32_t stack[55][8]; /* 54 left-subtree CVs + 1 final unmerged chunk CV for up to 2^54 chunks */
+    uint32_t stack[55][8];
     int sp = 0;
     uint64_t total_chunks = ((uint64_t)(len - 1) / 1024ULL) + 1ULL;
     for (uint64_t c = 0; c < total_chunks; c++) {
@@ -144,11 +143,9 @@ static void b3_hash_mode(const uint32_t key[8], const uint8_t *data, size_t len,
 static void b3_keyed_xof(const uint32_t key[8], const uint8_t *in, size_t inlen, uint8_t *out, size_t outlen) {
     b3_hash_mode(key, in, inlen, KEYED_HASH, out, outlen);
 }
-
 static void b3_hash_std(const uint8_t *in, size_t inlen, uint8_t out[32]) {
     b3_hash_mode(B3_IV, in, inlen, 0, out, 32);
 }
-
 static void b3_derive_key(const char *ctx, const uint8_t *mat, size_t matlen, uint8_t out[32]) {
     uint8_t ctx_key_bytes[32];
     b3_hash_mode(B3_IV, (const uint8_t *)ctx, strlen(ctx), DERIVE_KEY_CONTEXT, ctx_key_bytes, 32);
@@ -156,7 +153,6 @@ static void b3_derive_key(const char *ctx, const uint8_t *mat, size_t matlen, ui
     bytes_to_words(ctx_key_bytes, 32, ctx_key, 8);
     b3_hash_mode(ctx_key, mat, matlen, DERIVE_KEY_MATERIAL, out, 32);
 }
-
 static inline void b3_keyed_1blk(const uint32_t key[8], const uint8_t *in, uint32_t inlen, uint8_t *out, size_t outlen) {
     uint32_t m[16], out16[16];
     bytes_to_words(in, inlen, m, 16);
@@ -164,266 +160,7 @@ static inline void b3_keyed_1blk(const uint32_t key[8], const uint8_t *in, uint3
     words_to_bytes(out16, out, outlen);
 }
 
-/* ===== BLINCS-144 (PID = 0x57, n = 20, w = 32, L = 34, FORS = 17 x 2^12, HT = [7,7,7,7,14]) ===== */
-#define PID144 0x57u
-#define N144   20
-#define W144   32
-#define L144   34
-#define K144   17
-#define A144   12
-#define T144   4096
-#define SIGLEN 8712
-
-static inline void put_le32(uint8_t *p, uint32_t v) {
-    p[0]=v&0xFF; p[1]=(v>>8)&0xFF; p[2]=(v>>16)&0xFF; p[3]=(v>>24)&0xFF;
-}
-static inline void put_le64(uint8_t *p, uint64_t v) {
-    for (int i = 0; i < 8; i++) p[i] = (uint8_t)((v >> (8*i)) & 0xFFu);
-}
-static inline uint64_t get_le64(const uint8_t *p) {
-    uint64_t v = 0;
-    for (int i = 0; i < 8; i++) v |= ((uint64_t)p[i]) << (8*i);
-    return v;
-}
-static inline void pack_hdr16(uint8_t out[16], uint8_t tag, uint8_t a, uint8_t b, uint64_t idx, uint32_t w3) {
-    out[0] = PID144; out[1] = tag; out[2] = a; out[3] = b;
-    put_le64(out + 4, idx);
-    put_le32(out + 12, w3);
-}
-
-static void encode_w32(const uint8_t y[20], int digits[34], int *s_out, int *v_out) {
-    int s = 0, vsum = 0;
-    for (int c = 0; c < 32; c++) {
-        int bit = 5 * c;
-        int byte_idx = bit >> 3;
-        int bit_off = bit & 7;
-        uint32_t val = (uint32_t)y[byte_idx] | ((byte_idx + 1 < 20) ? ((uint32_t)y[byte_idx + 1] << 8) : 0u);
-        int d = (int)((val >> bit_off) & 31u);
-        digits[c] = d;
-        s += (31 - d);
-        vsum += d;
-    }
-    digits[32] = s & 31;
-    digits[33] = s >> 5;
-    vsum += digits[32] + digits[33];
-    if (s_out) *s_out = s;
-    if (v_out) *v_out = vsum;
-}
-
-static void fold_nodes(const uint32_t P[8], uint8_t tag, uint8_t lbyte, uint64_t idx,
-                       const uint8_t *leaves, int count, uint8_t root_out[20]) {
-    uint8_t cur[34][20], nxt[34][20];
-    memcpy(cur, leaves, (size_t)count * 20);
-    int n = count, h = 0;
-    uint8_t buf[56];
-    while (n > 1) {
-        int m = 0;
-        for (int k = 0; k + 1 < n; k += 2) {
-            pack_hdr16(buf, tag, lbyte, (uint8_t)h, idx, (uint32_t)m);
-            memcpy(buf + 16, cur[k], 20);
-            memcpy(buf + 36, cur[k + 1], 20);
-            b3_keyed_1blk(P, buf, 56, nxt[m], 20);
-            m++;
-        }
-        if (n & 1) {
-            memcpy(nxt[m], cur[n - 1], 20);
-            m++;
-        }
-        memcpy(cur, nxt, (size_t)m * 20);
-        n = m;
-        h++;
-    }
-    memcpy(root_out, cur[0], 20);
-}
-
-static void wots_pk(const uint32_t S[8], const uint32_t P[8], uint8_t l, uint64_t i, uint8_t out_pk[20]) {
-    uint8_t endpoints[34][20];
-    uint8_t hdr[16], pair40[40], cbuf[36];
-    for (int pair = 0; pair < 17; pair++) {
-        pack_hdr16(hdr, 0x01, l, 1, i, (uint32_t)pair);
-        b3_keyed_1blk(S, hdr, 16, pair40, 40);
-        for (int half = 0; half < 2; half++) {
-            int c = 2 * pair + half;
-            uint8_t z[20];
-            memcpy(z, pair40 + 20 * half, 20);
-            for (int p = 0; p < 31; p++) {
-                pack_hdr16(cbuf, 0x07, l, (uint8_t)c, i, (uint32_t)p);
-                memcpy(cbuf + 16, z, 20);
-                b3_keyed_1blk(P, cbuf, 36, z, 20);
-            }
-            memcpy(endpoints[c], z, 20);
-        }
-    }
-    fold_nodes(P, 0x08, l, i, &endpoints[0][0], 34, out_pk);
-}
-
-static void wots_pk_and_sign(const uint32_t S[8], const uint32_t P[8], uint8_t l, uint64_t i,
-                             const uint8_t *msg_opt, uint8_t *sig_out_opt, uint8_t out_pk[20]) {
-    int digits[34];
-    if (msg_opt && sig_out_opt) encode_w32(msg_opt, digits, NULL, NULL);
-    uint8_t endpoints[34][20], hdr[16], pair40[40], cbuf[36];
-    for (int pair = 0; pair < 17; pair++) {
-        pack_hdr16(hdr, 0x01, l, 1, i, (uint32_t)pair);
-        b3_keyed_1blk(S, hdr, 16, pair40, 40);
-        for (int half = 0; half < 2; half++) {
-            int c = 2 * pair + half;
-            uint8_t z[20];
-            memcpy(z, pair40 + 20 * half, 20);
-            int cut = (msg_opt && sig_out_opt) ? (31 - digits[c]) : -1;
-            if (cut == 0) memcpy(sig_out_opt + c * 20, z, 20);
-            for (int p = 0; p < 31; p++) {
-                pack_hdr16(cbuf, 0x07, l, (uint8_t)c, i, (uint32_t)p);
-                memcpy(cbuf + 16, z, 20);
-                b3_keyed_1blk(P, cbuf, 36, z, 20);
-                if (p + 1 == cut) memcpy(sig_out_opt + c * 20, z, 20);
-            }
-            memcpy(endpoints[c], z, 20);
-        }
-    }
-    fold_nodes(P, 0x08, l, i, &endpoints[0][0], 34, out_pk);
-}
-
-static void wots_sign(const uint32_t S[8], const uint32_t P[8], uint8_t l, uint64_t i,
-                      const uint8_t msg[20], uint8_t sig_out[34 * 20]) {
-    int digits[34];
-    encode_w32(msg, digits, NULL, NULL);
-    uint8_t hdr[16], pair40[40], cbuf[36];
-    for (int pair = 0; pair < 17; pair++) {
-        pack_hdr16(hdr, 0x01, l, 1, i, (uint32_t)pair);
-        b3_keyed_1blk(S, hdr, 16, pair40, 40);
-        for (int half = 0; half < 2; half++) {
-            int c = 2 * pair + half;
-            uint8_t z[20];
-            memcpy(z, pair40 + 20 * half, 20);
-            int steps = 31 - digits[c];
-            for (int p = 0; p < steps; p++) {
-                pack_hdr16(cbuf, 0x07, l, (uint8_t)c, i, (uint32_t)p);
-                memcpy(cbuf + 16, z, 20);
-                b3_keyed_1blk(P, cbuf, 36, z, 20);
-            }
-            memcpy(sig_out + c * 20, z, 20);
-        }
-    }
-}
-
-static void wots_verify_pk(const uint32_t P[8], uint8_t l, uint64_t i,
-                           const uint8_t msg[20], const uint8_t sig_in[34 * 20],
-                           uint8_t out_pk[20], int *steps_out) {
-    int digits[34], vsum = 0;
-    encode_w32(msg, digits, NULL, &vsum);
-    if (steps_out) *steps_out = vsum;
-    uint8_t endpoints[34][20], cbuf[36];
-    for (int c = 0; c < 34; c++) {
-        uint8_t z[20];
-        memcpy(z, sig_in + c * 20, 20);
-        int start = 31 - digits[c];
-        for (int p = start; p < 31; p++) {
-            pack_hdr16(cbuf, 0x07, l, (uint8_t)c, i, (uint32_t)p);
-            memcpy(cbuf + 16, z, 20);
-            b3_keyed_1blk(P, cbuf, 36, z, 20);
-        }
-        memcpy(endpoints[c], z, 20);
-    }
-    fold_nodes(P, 0x08, l, i, &endpoints[0][0], 34, out_pk);
-}
-
-static void climb_merkle(const uint32_t P[8], uint8_t lbyte, uint64_t tree_id,
-                         uint32_t start_idx, int height, const uint8_t leaf[20],
-                         const uint8_t *auth, uint8_t root_out[20]) {
-    uint8_t cur[20], buf[56];
-    memcpy(cur, leaf, 20);
-    for (int h = 0; h < height; h++) {
-        uint32_t u = start_idx >> (h + 1);
-        int bit = (int)((start_idx >> h) & 1u);
-        pack_hdr16(buf, 0x09, lbyte, (uint8_t)h, tree_id, u);
-        if (bit == 0) {
-            memcpy(buf + 16, cur, 20);
-            memcpy(buf + 36, auth + h * 20, 20);
-        } else {
-            memcpy(buf + 16, auth + h * 20, 20);
-            memcpy(buf + 36, cur, 20);
-        }
-        b3_keyed_1blk(P, buf, 56, cur, 20);
-    }
-    memcpy(root_out, cur, 20);
-}
-
-static void build_sub_tree(const uint32_t P[8], uint8_t lbyte, uint64_t tree_id,
-                           uint32_t base_g, int height, const uint8_t *leaves,
-                           uint32_t active_local, uint8_t *auth_out, uint8_t root_out[20]) {
-    int n = 1 << height;
-    uint8_t *cur = (uint8_t *)malloc((size_t)n * 20);
-    uint8_t *nxt = (uint8_t *)malloc((size_t)(n / 2) * 20);
-    if (!cur || !nxt) { fprintf(stderr, "FATAL OOM in build_sub_tree\n"); exit(1); }
-    memcpy(cur, leaves, (size_t)n * 20);
-    uint8_t buf[56];
-    for (int h = 0; h < height; h++) {
-        if (auth_out) {
-            uint32_t sib = (active_local >> h) ^ 1u;
-            memcpy(auth_out + h * 20, cur + (size_t)sib * 20, 20);
-        }
-        int half = n >> 1;
-        uint32_t parent_base = base_g >> (h + 1);
-        for (int u = 0; u < half; u++) {
-            pack_hdr16(buf, 0x09, lbyte, (uint8_t)h, tree_id, parent_base + (uint32_t)u);
-            memcpy(buf + 16, cur + (size_t)(2*u) * 20, 20);
-            memcpy(buf + 36, cur + (size_t)(2*u + 1) * 20, 20);
-            b3_keyed_1blk(P, buf, 56, nxt + (size_t)u * 20, 20);
-        }
-        memcpy(cur, nxt, (size_t)half * 20);
-        n = half;
-    }
-    memcpy(root_out, cur, 20);
-    free(cur); free(nxt);
-}
-
-static void print_hex(FILE *f, const uint8_t *b, size_t n) {
-    for (size_t i = 0; i < n; i++) fprintf(f, "%02x", b[i]);
-}
-
-/* Global layer-4 cache (1-indexed 16,384 x 20B) + leaves */
-static uint8_t g_l4_leaves[16384][20];
-static uint8_t g_l4_cache[16384][20];
-
-static void keygen_internal(const uint8_t S_b[32], const uint8_t pk_seed[20],
-                            uint8_t v_out[40], uint8_t kv_out[32]) {
-    uint32_t S[8], P[8];
-    uint8_t P_b[32] = {0};
-    memcpy(P_b, pk_seed, 20);
-    bytes_to_words(S_b, 32, S, 8);
-    bytes_to_words(P_b, 32, P, 8);
-
-    for (uint32_t i = 0; i < 16384; i++) {
-        wots_pk(S, P, 4, i, g_l4_leaves[i]);
-    }
-    /* Fold into 1-indexed internal cache: height 1 at [8192..16383], ..., height 14 at [1] */
-    uint8_t buf[56];
-    for (uint32_t u = 0; u < 8192; u++) {
-        pack_hdr16(buf, 0x09, 4, 0, 0, u);
-        memcpy(buf + 16, g_l4_leaves[2*u], 20);
-        memcpy(buf + 36, g_l4_leaves[2*u + 1], 20);
-        b3_keyed_1blk(P, buf, 56, g_l4_cache[8192 + u], 20);
-    }
-    for (int h = 1; h < 14; h++) {
-        uint32_t cnt = 1u << (13 - h);
-        uint32_t dst_base = 1u << (13 - h);
-        uint32_t src_base = 1u << (14 - h);
-        for (uint32_t u = 0; u < cnt; u++) {
-            pack_hdr16(buf, 0x09, 4, (uint8_t)h, 0, u);
-            memcpy(buf + 16, g_l4_cache[src_base + 2*u], 20);
-            memcpy(buf + 36, g_l4_cache[src_base + 2*u + 1], 20);
-            b3_keyed_1blk(P, buf, 56, g_l4_cache[dst_base + u], 20);
-        }
-    }
-    memcpy(v_out, pk_seed, 20);
-    memcpy(v_out + 20, g_l4_cache[1], 20);
-    uint8_t kv_in[36] = {0};
-    kv_in[0] = PID144; kv_in[1] = 0x0B;
-    memcpy(kv_in + 16, g_l4_cache[1], 20);
-    b3_keyed_1blk(P, kv_in, 36, kv_out, 32);
-}
-
-/* Minimal standalone SHA-256 (FIPS 180-4) so gen_kat.c emits complete JSON directly */
+/* Minimal standalone SHA-256 (FIPS 180-4) */
 static void sha256_hash(const uint8_t *data, size_t len, uint8_t out[32]) {
     static const uint32_t K[64] = {
         0x428a2f98u,0x71374491u,0xb5c0fbcfu,0xe9b5dba5u,0x3956c25bu,0x59f111f1u,0x923f82a4u,0xab1c5ed5u,
@@ -476,18 +213,404 @@ static void sha256_hash(const uint8_t *data, size_t len, uint8_t out[32]) {
     }
 }
 
+/* ===== Exact 192-bit unsigned integer arithmetic (pure ISO C11, zero overflow on T[L][S] and Q[L-1][S]) ===== */
+typedef struct { uint32_t w[6]; } U192;
+
+static inline U192 u192_zero(void) { U192 r = {{0,0,0,0,0,0}}; return r; }
+static inline U192 u192_one(void)  { U192 r = {{1,0,0,0,0,0}}; return r; }
+
+static inline U192 u192_from_le(const uint8_t *b, int nbytes) {
+    U192 r = u192_zero();
+    for (int i = 0; i < nbytes; i++) {
+        r.w[i >> 2] |= ((uint32_t)b[i]) << ((i & 3) * 8);
+    }
+    return r;
+}
+
+static inline U192 u192_add(U192 a, U192 b) {
+    U192 r;
+    uint64_t c = 0;
+    for (int i = 0; i < 6; i++) {
+        uint64_t s = (uint64_t)a.w[i] + (uint64_t)b.w[i] + c;
+        r.w[i] = (uint32_t)s;
+        c = s >> 32;
+    }
+    return r;
+}
+
+static inline U192 u192_sub(U192 a, U192 b) {
+    U192 r;
+    uint64_t borrow = 0;
+    for (int i = 0; i < 6; i++) {
+        uint64_t ai = a.w[i];
+        uint64_t bi = (uint64_t)b.w[i] + borrow;
+        if (ai >= bi) { r.w[i] = (uint32_t)(ai - bi); borrow = 0; }
+        else { r.w[i] = (uint32_t)((1ULL << 32) + ai - bi); borrow = 1; }
+    }
+    return r;
+}
+
+static inline int u192_lt(U192 a, U192 b) {
+    for (int i = 5; i >= 0; i--) {
+        if (a.w[i] != b.w[i]) return a.w[i] < b.w[i];
+    }
+    return 0;
+}
+
+static inline int u192_eq(U192 a, U192 b) {
+    for (int i = 0; i < 6; i++) if (a.w[i] != b.w[i]) return 0;
+    return 1;
+}
+
+/* ===== Parameterized Hypercube BLINCS Suite Engine (PID = 0x58 & PID = 0x59) ===== */
+#define MAX_N    20
+#define MAX_L    44
+#define MAX_S    219
+#define MAX_K    17
+#define MAX_SIG  9712
+#define W_HC     16
+
 typedef struct {
-    uint8_t K_salt[32], R[32], K_v[32], K_1[32], mu[32], K_J[20], X[32];
-    uint64_t J;
-    int xs[17];
-    uint8_t fors_root_0[20], fors_root_16[20];
-    uint8_t vals[6][20];
-    int l0_digits[34], l0_s, l0_V;
-    uint64_t ver_total_comps;
-    uint8_t sig[SIGLEN];
-    uint8_t sig_b3[32];
-    uint8_t sig_sha256[32];
-} SignTrace;
+    const char *suite_name;
+    uint8_t pid;
+    int nB;          /* 16 or 20 */
+    int L;           /* 36 or 44 (even) */
+    int S_fix;       /* 169 or 219 */
+    int k_fors;      /* 15 or 17 */
+    int has_kdf_vk;  /* 0 (0x58) or 1 (0x59) */
+    size_t v_len;    /* 32 or 40 */
+    size_t sig_len;  /* 6720 or 9712 */
+    U192 T[MAX_L + 1][MAX_S + 1];
+    U192 Q[MAX_L][MAX_S + 1];
+} Suite;
+
+static void suite_init(Suite *st, int is_144) {
+    memset(st, 0, sizeof(*st));
+    if (!is_144) {
+        st->suite_name = "BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14";
+        st->pid = 0x58u; st->nB = 16; st->L = 36; st->S_fix = 169;
+        st->k_fors = 15; st->has_kdf_vk = 0; st->v_len = 32; st->sig_len = 6720;
+    } else {
+        st->suite_name = "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14";
+        st->pid = 0x59u; st->nB = 20; st->L = 44; st->S_fix = 219;
+        st->k_fors = 17; st->has_kdf_vk = 1; st->v_len = 40; st->sig_len = 9712;
+    }
+    st->T[0][0] = u192_one();
+    for (int c = 1; c <= st->L; c++) {
+        U192 acc = u192_zero();
+        for (int s = 0; s <= st->S_fix; s++) {
+            acc = u192_add(acc, st->T[c - 1][s]);
+            if (s >= W_HC) acc = u192_sub(acc, st->T[c - 1][s - W_HC]);
+            st->T[c][s] = acc;
+        }
+    }
+    for (int m = 0; m < st->L; m++) {
+        U192 acc = u192_zero();
+        for (int s = 0; s <= st->S_fix; s++) {
+            acc = u192_add(acc, st->T[m][s]);
+            st->Q[m][s] = acc;
+        }
+    }
+    /* Verify |S_{L,16,S}| >= 2^(8*nB) and every T[L-1][s] and Q[0..L-2][s] fits in 8*nB bits! */
+    U192 two_n = u192_zero();
+    two_n.w[st->nB / 4] = 1u;
+    if (u192_lt(st->T[st->L][st->S_fix], two_n)) {
+        fprintf(stderr, "FATAL slice size < 2^(8*nB)\n"); exit(1);
+    }
+    for (int s = 0; s <= st->S_fix; s++) {
+        if (!u192_lt(st->T[st->L - 1][s], two_n)) {
+            fprintf(stderr, "FATAL T[L-1][%d] overflow\n", s); exit(1);
+        }
+        for (int m = 0; m < st->L - 1; m++) {
+            if (!u192_lt(st->Q[m][s], two_n)) {
+                fprintf(stderr, "FATAL Q[%d][%d] overflow\n", m, s); exit(1);
+            }
+        }
+    }
+}
+
+/* Method 1 (full DP) + Method 2 (in-place 1-row M33 inverse recurrence) + Method 3 (SNARK Rank_Q check) */
+static void encode_hc16_checked(const Suite *st, const uint8_t *y_bytes, int digits[MAX_L]) {
+    U192 y = u192_from_le(y_bytes, st->nB);
+
+    /* Method 1: Full DP table T[m][s] */
+    U192 r = y;
+    int rem = st->S_fix;
+    for (int c = 0; c < st->L; c++) {
+        int m = st->L - 1 - c;
+        int hi = (rem < W_HC - 1) ? rem : (W_HC - 1);
+        int chosen = -1;
+        for (int d = 0; d <= hi; d++) {
+            U192 cnt = st->T[m][rem - d];
+            if (u192_lt(r, cnt)) { chosen = d; break; }
+            r = u192_sub(r, cnt);
+        }
+        if (chosen < 0) { fprintf(stderr, "FATAL Unrank failed\n"); exit(1); }
+        digits[c] = chosen;
+        rem -= chosen;
+    }
+    if (rem != 0 || !u192_eq(r, u192_zero())) { fprintf(stderr, "FATAL Unrank postcondition\n"); exit(1); }
+
+    /* Method 2: In-place 1-row inverse recurrence (Cortex-M33 algorithm, starting ONLY from row = T[L-1][0..S]) */
+    U192 row[MAX_S + 1];
+    memcpy(row, st->T[st->L - 1], (size_t)(st->S_fix + 1) * sizeof(U192));
+    U192 r2 = y;
+    int rem2 = st->S_fix;
+    for (int c = 0; c < st->L; c++) {
+        int m = st->L - 1 - c;
+        int hi = (rem2 < W_HC - 1) ? rem2 : (W_HC - 1);
+        int chosen = -1;
+        for (int d = 0; d <= hi; d++) {
+            U192 cnt = row[rem2 - d];
+            if (u192_lt(r2, cnt)) { chosen = d; break; }
+            r2 = u192_sub(r2, cnt);
+        }
+        if (chosen != digits[c]) { fprintf(stderr, "FATAL 1-row peel mismatch at c=%d\n", c); exit(1); }
+        rem2 -= chosen;
+        if (m > 0) {
+            U192 old_prev = u192_zero();
+            for (int s = 0; s <= rem2; s++) {
+                U192 old_cur = row[s];
+                U192 v = u192_sub(old_cur, old_prev);
+                if (s >= W_HC) v = u192_add(v, row[s - W_HC]);
+                row[s] = v;
+                old_prev = old_cur;
+            }
+        }
+    }
+
+    /* Method 3: SNARK prefix-sum Rank_Q(digits) == y */
+    U192 rank = u192_zero();
+    int rem3 = st->S_fix;
+    int dsum = 0;
+    for (int c = 0; c < st->L - 1; c++) {
+        int m = st->L - 1 - c;
+        U192 diff = u192_sub(st->Q[m][rem3], st->Q[m][rem3 - digits[c]]);
+        rank = u192_add(rank, diff);
+        rem3 -= digits[c];
+        dsum += digits[c];
+    }
+    dsum += digits[st->L - 1];
+    if (dsum != st->S_fix || rem3 != digits[st->L - 1] || !u192_eq(rank, y)) {
+        fprintf(stderr, "FATAL SNARK Rank_Q mismatch\n"); exit(1);
+    }
+}
+
+static inline void put_le32(uint8_t *p, uint32_t v) {
+    p[0]=v&0xFFu; p[1]=(v>>8)&0xFFu; p[2]=(v>>16)&0xFFu; p[3]=(v>>24)&0xFFu;
+}
+static inline void put_le64(uint8_t *p, uint64_t v) {
+    for (int i = 0; i < 8; i++) p[i] = (uint8_t)((v >> (8*i)) & 0xFFu);
+}
+static inline uint64_t get_le64(const uint8_t *p) {
+    uint64_t v = 0;
+    for (int i = 0; i < 8; i++) v |= ((uint64_t)p[i]) << (8*i);
+    return v;
+}
+static inline void pack_hdr16(uint8_t pid, uint8_t out[16], uint8_t tag, uint8_t a, uint8_t b, uint64_t idx, uint32_t w3) {
+    out[0] = pid; out[1] = tag; out[2] = a; out[3] = b;
+    put_le64(out + 4, idx);
+    put_le32(out + 12, w3);
+}
+
+static void fold_nodes(const Suite *st, const uint32_t P[8], uint8_t tag, uint8_t lbyte, uint64_t idx,
+                       const uint8_t *leaves, int count, uint8_t *root_out) {
+    uint8_t cur[MAX_L][MAX_N], nxt[MAX_L][MAX_N];
+    for (int i = 0; i < count; i++) memcpy(cur[i], leaves + (size_t)i * (size_t)st->nB, (size_t)st->nB);
+    int n = count, h = 0;
+    uint8_t buf[56];
+    uint32_t inlen = (uint32_t)(16 + 2 * st->nB);
+    while (n > 1) {
+        int m = 0;
+        for (int k = 0; k + 1 < n; k += 2) {
+            pack_hdr16(st->pid, buf, tag, lbyte, (uint8_t)h, idx, (uint32_t)m);
+            memcpy(buf + 16, cur[k], (size_t)st->nB);
+            memcpy(buf + 16 + st->nB, cur[k + 1], (size_t)st->nB);
+            b3_keyed_1blk(P, buf, inlen, nxt[m], (size_t)st->nB);
+            m++;
+        }
+        if (n & 1) {
+            memcpy(nxt[m], cur[n - 1], (size_t)st->nB);
+            m++;
+        }
+        for (int i = 0; i < m; i++) memcpy(cur[i], nxt[i], (size_t)st->nB);
+        n = m;
+        h++;
+    }
+    memcpy(root_out, cur[0], (size_t)st->nB);
+}
+
+static void wots_pk_and_sign(const Suite *st, const uint32_t S[8], const uint32_t P[8],
+                             uint8_t l, uint64_t i,
+                             const uint8_t *msg_opt, uint8_t *sig_out_opt, uint8_t *out_pk) {
+    int digits[MAX_L];
+    if (msg_opt && sig_out_opt) encode_hc16_checked(st, msg_opt, digits);
+    uint8_t endpoints[MAX_L][MAX_N], hdr[16], pairbuf[40], cbuf[36];
+    uint32_t c_inlen = (uint32_t)(16 + st->nB);
+    for (int pair = 0; pair < st->L / 2; pair++) {
+        pack_hdr16(st->pid, hdr, 0x01, l, 1, i, (uint32_t)pair);
+        b3_keyed_1blk(S, hdr, 16, pairbuf, (size_t)(2 * st->nB));
+        for (int half = 0; half < 2; half++) {
+            int c = 2 * pair + half;
+            uint8_t z[MAX_N];
+            memcpy(z, pairbuf + (size_t)(half * st->nB), (size_t)st->nB);
+            int cut = (msg_opt && sig_out_opt) ? (15 - digits[c]) : -1;
+            if (cut == 0) memcpy(sig_out_opt + (size_t)(c * st->nB), z, (size_t)st->nB);
+            for (int p = 0; p < 15; p++) {
+                pack_hdr16(st->pid, cbuf, 0x07, l, (uint8_t)c, i, (uint32_t)p);
+                memcpy(cbuf + 16, z, (size_t)st->nB);
+                b3_keyed_1blk(P, cbuf, c_inlen, z, (size_t)st->nB);
+                if (p + 1 == cut) memcpy(sig_out_opt + (size_t)(c * st->nB), z, (size_t)st->nB);
+            }
+            memcpy(endpoints[c], z, (size_t)st->nB);
+        }
+    }
+    uint8_t flat[MAX_L * MAX_N];
+    for (int c = 0; c < st->L; c++) memcpy(flat + (size_t)(c * st->nB), endpoints[c], (size_t)st->nB);
+    fold_nodes(st, P, 0x08, l, i, flat, st->L, out_pk);
+}
+
+static void wots_sign(const Suite *st, const uint32_t S[8], const uint32_t P[8],
+                      uint8_t l, uint64_t i, const uint8_t *msg, uint8_t *sig_out) {
+    int digits[MAX_L];
+    encode_hc16_checked(st, msg, digits);
+    uint8_t hdr[16], pairbuf[40], cbuf[36];
+    uint32_t c_inlen = (uint32_t)(16 + st->nB);
+    for (int pair = 0; pair < st->L / 2; pair++) {
+        pack_hdr16(st->pid, hdr, 0x01, l, 1, i, (uint32_t)pair);
+        b3_keyed_1blk(S, hdr, 16, pairbuf, (size_t)(2 * st->nB));
+        for (int half = 0; half < 2; half++) {
+            int c = 2 * pair + half;
+            uint8_t z[MAX_N];
+            memcpy(z, pairbuf + (size_t)(half * st->nB), (size_t)st->nB);
+            int steps = 15 - digits[c];
+            for (int p = 0; p < steps; p++) {
+                pack_hdr16(st->pid, cbuf, 0x07, l, (uint8_t)c, i, (uint32_t)p);
+                memcpy(cbuf + 16, z, (size_t)st->nB);
+                b3_keyed_1blk(P, cbuf, c_inlen, z, (size_t)st->nB);
+            }
+            memcpy(sig_out + (size_t)(c * st->nB), z, (size_t)st->nB);
+        }
+    }
+}
+
+static void wots_verify_pk(const Suite *st, const uint32_t P[8], uint8_t l, uint64_t i,
+                           const uint8_t *msg, const uint8_t *sig_in, uint8_t *out_pk, int *steps_out) {
+    int digits[MAX_L];
+    encode_hc16_checked(st, msg, digits);
+    if (steps_out) *steps_out = st->S_fix;
+    uint8_t flat[MAX_L * MAX_N], cbuf[36];
+    uint32_t c_inlen = (uint32_t)(16 + st->nB);
+    for (int c = 0; c < st->L; c++) {
+        uint8_t z[MAX_N];
+        memcpy(z, sig_in + (size_t)(c * st->nB), (size_t)st->nB);
+        int start = 15 - digits[c];
+        for (int p = start; p < 15; p++) {
+            pack_hdr16(st->pid, cbuf, 0x07, l, (uint8_t)c, i, (uint32_t)p);
+            memcpy(cbuf + 16, z, (size_t)st->nB);
+            b3_keyed_1blk(P, cbuf, c_inlen, z, (size_t)st->nB);
+        }
+        memcpy(flat + (size_t)(c * st->nB), z, (size_t)st->nB);
+    }
+    fold_nodes(st, P, 0x08, l, i, flat, st->L, out_pk);
+}
+
+static void climb_merkle(const Suite *st, const uint32_t P[8], uint8_t lbyte, uint64_t tree_id,
+                         uint32_t start_idx, int height, const uint8_t *leaf,
+                         const uint8_t *auth, uint8_t *root_out) {
+    uint8_t cur[MAX_N], buf[56];
+    memcpy(cur, leaf, (size_t)st->nB);
+    uint32_t inlen = (uint32_t)(16 + 2 * st->nB);
+    for (int h = 0; h < height; h++) {
+        uint32_t u = start_idx >> (h + 1);
+        int bit = (int)((start_idx >> h) & 1u);
+        pack_hdr16(st->pid, buf, 0x09, lbyte, (uint8_t)h, tree_id, u);
+        if (bit == 0) {
+            memcpy(buf + 16, cur, (size_t)st->nB);
+            memcpy(buf + 16 + st->nB, auth + (size_t)(h * st->nB), (size_t)st->nB);
+        } else {
+            memcpy(buf + 16, auth + (size_t)(h * st->nB), (size_t)st->nB);
+            memcpy(buf + 16 + st->nB, cur, (size_t)st->nB);
+        }
+        b3_keyed_1blk(P, buf, inlen, cur, (size_t)st->nB);
+    }
+    memcpy(root_out, cur, (size_t)st->nB);
+}
+
+static void build_sub_tree(const Suite *st, const uint32_t P[8], uint8_t lbyte, uint64_t tree_id,
+                           uint32_t base_g, int height, const uint8_t *leaves,
+                           uint32_t active_local, uint8_t *auth_out, uint8_t *root_out) {
+    int n = 1 << height;
+    uint8_t *cur = (uint8_t *)malloc((size_t)n * (size_t)st->nB);
+    uint8_t *nxt = (uint8_t *)malloc((size_t)(n / 2) * (size_t)st->nB);
+    if (!cur || !nxt) { fprintf(stderr, "FATAL OOM in build_sub_tree\n"); exit(1); }
+    memcpy(cur, leaves, (size_t)n * (size_t)st->nB);
+    uint8_t buf[56];
+    uint32_t inlen = (uint32_t)(16 + 2 * st->nB);
+    for (int h = 0; h < height; h++) {
+        if (auth_out) {
+            uint32_t sib = (active_local >> h) ^ 1u;
+            memcpy(auth_out + (size_t)(h * st->nB), cur + (size_t)sib * (size_t)st->nB, (size_t)st->nB);
+        }
+        int half = n >> 1;
+        uint32_t parent_base = base_g >> (h + 1);
+        for (int u = 0; u < half; u++) {
+            pack_hdr16(st->pid, buf, 0x09, lbyte, (uint8_t)h, tree_id, parent_base + (uint32_t)u);
+            memcpy(buf + 16, cur + (size_t)(2*u) * (size_t)st->nB, (size_t)st->nB);
+            memcpy(buf + 16 + st->nB, cur + (size_t)(2*u + 1) * (size_t)st->nB, (size_t)st->nB);
+            b3_keyed_1blk(P, buf, inlen, nxt + (size_t)u * (size_t)st->nB, (size_t)st->nB);
+        }
+        memcpy(cur, nxt, (size_t)half * (size_t)st->nB);
+        n = half;
+    }
+    memcpy(root_out, cur, (size_t)st->nB);
+    free(cur); free(nxt);
+}
+
+static uint8_t g_l4_leaves[16384][MAX_N];
+static uint8_t g_l4_cache[16384][MAX_N];
+
+static void keygen_internal(const Suite *st, const uint8_t S_b[32], const uint8_t *pk_seed,
+                            uint8_t *v_out, uint8_t kv_out[32]) {
+    uint32_t S[8], P[8];
+    uint8_t P_b[32] = {0};
+    memcpy(P_b, pk_seed, (size_t)st->nB);
+    bytes_to_words(S_b, 32, S, 8);
+    bytes_to_words(P_b, 32, P, 8);
+
+    for (uint32_t i = 0; i < 16384; i++) {
+        wots_pk_and_sign(st, S, P, 4, i, NULL, NULL, g_l4_leaves[i]);
+    }
+    uint8_t buf[56];
+    uint32_t inlen = (uint32_t)(16 + 2 * st->nB);
+    for (uint32_t u = 0; u < 8192; u++) {
+        pack_hdr16(st->pid, buf, 0x09, 4, 0, 0, u);
+        memcpy(buf + 16, g_l4_leaves[2*u], (size_t)st->nB);
+        memcpy(buf + 16 + st->nB, g_l4_leaves[2*u + 1], (size_t)st->nB);
+        b3_keyed_1blk(P, buf, inlen, g_l4_cache[8192 + u], (size_t)st->nB);
+    }
+    for (int h = 1; h < 14; h++) {
+        uint32_t cnt = 1u << (13 - h);
+        uint32_t dst_base = 1u << (13 - h);
+        uint32_t src_base = 1u << (14 - h);
+        for (uint32_t u = 0; u < cnt; u++) {
+            pack_hdr16(st->pid, buf, 0x09, 4, (uint8_t)h, 0, u);
+            memcpy(buf + 16, g_l4_cache[src_base + 2*u], (size_t)st->nB);
+            memcpy(buf + 16 + st->nB, g_l4_cache[src_base + 2*u + 1], (size_t)st->nB);
+            b3_keyed_1blk(P, buf, inlen, g_l4_cache[dst_base + u], (size_t)st->nB);
+        }
+    }
+    memcpy(v_out, pk_seed, (size_t)st->nB);
+    memcpy(v_out + st->nB, g_l4_cache[1], (size_t)st->nB);
+    if (st->has_kdf_vk) {
+        uint8_t kv_in[36] = {0};
+        kv_in[0] = st->pid; kv_in[1] = 0x0B;
+        memcpy(kv_in + 16, g_l4_cache[1], (size_t)st->nB);
+        b3_keyed_1blk(P, kv_in, 36, kv_out, 32);
+    } else {
+        memcpy(kv_out, v_out, 32);
+    }
+}
 
 static uint64_t b3_comps_u64(size_t msglen) {
     if (msglen == 0) return 1ULL;
@@ -496,27 +619,32 @@ static uint64_t b3_comps_u64(size_t msglen) {
     return blks + chunks - 1ULL;
 }
 
-static int verify_sig(const uint8_t *v, size_t v_len,
+static int verify_sig(const Suite *st, const uint8_t *v, size_t v_len,
                       const uint8_t *ctx32, size_t ctx_len,
                       const uint8_t *msg, size_t msglen,
                       const uint8_t *sig, size_t sig_len,
                       uint64_t *comps_out) {
-    if (!v || !ctx32 || !sig || v_len != 40 || ctx_len != 32 || sig_len != SIGLEN) {
+    if (!v || !ctx32 || !sig || v_len != st->v_len || ctx_len != 32 || sig_len != st->sig_len) {
         return 0;
     }
     uint8_t P_b[32] = {0};
-    memcpy(P_b, v, 20);
+    memcpy(P_b, v, (size_t)st->nB);
     uint32_t P[8], Kv[8], K1[8];
     bytes_to_words(P_b, 32, P, 8);
 
-    uint8_t kv_in[36] = {0}, kv_b[32];
-    kv_in[0] = PID144; kv_in[1] = 0x0B;
-    memcpy(kv_in + 16, v + 20, 20);
-    b3_keyed_1blk(P, kv_in, 36, kv_b, 32);
+    uint8_t kv_b[32];
+    if (st->has_kdf_vk) {
+        uint8_t kv_in[36] = {0};
+        kv_in[0] = st->pid; kv_in[1] = 0x0B;
+        memcpy(kv_in + 16, v + st->nB, (size_t)st->nB);
+        b3_keyed_1blk(P, kv_in, 36, kv_b, 32);
+    } else {
+        memcpy(kv_b, v, 32);
+    }
     bytes_to_words(kv_b, 32, Kv, 8);
 
     uint8_t kmsg_in[96] = {0}, k1_b[32];
-    kmsg_in[0] = PID144; kmsg_in[1] = 0x04;
+    kmsg_in[0] = st->pid; kmsg_in[1] = 0x04;
     memcpy(kmsg_in + 32, sig, 32);
     memcpy(kmsg_in + 64, ctx32, 32);
     b3_keyed_xof(Kv, kmsg_in, 96, k1_b, 32);
@@ -527,30 +655,30 @@ static int verify_sig(const uint8_t *v, size_t v_len,
     uint64_t J = get_le64(mu) & ((1ULL << 42) - 1ULL);
 
     uint8_t hsub_in[64] = {0}, X[32];
-    hsub_in[0] = PID144; hsub_in[1] = 0x05;
+    hsub_in[0] = st->pid; hsub_in[1] = 0x05;
     put_le64(hsub_in + 4, J);
-    memcpy(hsub_in + 12, sig + 32, 20);
-    memcpy(hsub_in + 32, mu, 32);
-    b3_keyed_1blk(Kv, hsub_in, 64, X, 32);
+    memcpy(hsub_in + 12, sig + 32, (size_t)st->nB);
+    memcpy(hsub_in + 12 + st->nB, mu, 32);
+    b3_keyed_1blk(Kv, hsub_in, (uint32_t)(12 + st->nB + 32), X, 32);
 
-    uint8_t commit_leaves[18][20];
-    memcpy(commit_leaves[0], sig + 32, 20);
-    size_t off = 52;
-    for (int r = 0; r < 17; r++) {
+    uint8_t commit_leaves[(MAX_K + 1) * MAX_N];
+    memcpy(commit_leaves, sig + 32, (size_t)st->nB);
+    size_t off = (size_t)(32 + st->nB);
+    for (int r = 0; r < st->k_fors; r++) {
         int bit = 12 * r;
         int bi = bit >> 3, bo = bit & 7;
         uint32_t w = (uint32_t)X[bi] | ((uint32_t)X[bi+1] << 8) | ((bi+2<32)?((uint32_t)X[bi+2]<<16):0u);
         int xr = (int)((w >> bo) & 0xFFFu);
         uint32_t g = (uint32_t)(4096 * r + xr);
-        uint8_t lbuf[36], leaf[20];
-        pack_hdr16(lbuf, 0x06, 0, 0, J, g);
-        memcpy(lbuf + 16, sig + off, 20);
-        b3_keyed_1blk(P, lbuf, 36, leaf, 20);
-        climb_merkle(P, 0xFF, J, g, 12, leaf, sig + off + 20, commit_leaves[r + 1]);
-        off += 13 * 20;
+        uint8_t lbuf[36], leaf[MAX_N];
+        pack_hdr16(st->pid, lbuf, 0x06, 0, 0, J, g);
+        memcpy(lbuf + 16, sig + off, (size_t)st->nB);
+        b3_keyed_1blk(P, lbuf, (uint32_t)(16 + st->nB), leaf, (size_t)st->nB);
+        climb_merkle(st, P, 0xFF, J, g, 12, leaf, sig + off + st->nB, commit_leaves + (size_t)((r + 1) * st->nB));
+        off += (size_t)(13 * st->nB);
     }
-    uint8_t val[20];
-    fold_nodes(P, 0x0A, 0, J, &commit_leaves[0][0], 18, val);
+    uint8_t val[MAX_N];
+    fold_nodes(st, P, 0x0A, 0, J, commit_leaves, st->k_fors + 1, val);
 
     const int hs[5] = {7, 7, 7, 7, 14};
     const int shifts[5] = {0, 7, 14, 21, 28};
@@ -559,197 +687,224 @@ static int verify_sig(const uint8_t *v, size_t v_len,
         uint64_t idx = J >> shifts[l];
         uint64_t tree_id = idx >> hs[l];
         uint32_t kl = (uint32_t)(idx & ((1ULL << hs[l]) - 1ULL));
-        uint8_t pk[20];
-        int st = 0;
-        wots_verify_pk(P, (uint8_t)l, idx, val, sig + off, pk, &st);
-        v_steps_sum += st;
-        off += 34 * 20;
-        climb_merkle(P, (uint8_t)l, tree_id, kl, hs[l], pk, sig + off, val);
-        off += (size_t)hs[l] * 20;
+        uint8_t leaf[MAX_N];
+        int steps = 0;
+        wots_verify_pk(st, P, (uint8_t)l, idx, val, sig + off, leaf, &steps);
+        v_steps_sum += steps;
+        off += (size_t)(st->L * st->nB);
+        climb_merkle(st, P, (uint8_t)l, tree_id, kl, hs[l], leaf, sig + off, val);
+        off += (size_t)(hs[l] * st->nB);
     }
+    if (off != st->sig_len) return 0;
     if (comps_out) {
-        *comps_out = 449ULL + b3_comps_u64(msglen) + (uint64_t)v_steps_sum;
+        uint64_t pre = (st->has_kdf_vk ? 4ULL : 3ULL) + b3_comps_u64(msglen);
+        uint64_t fors_c = (uint64_t)(st->k_fors * (1 + 12 + 1));
+        uint64_t otk_c = (uint64_t)(5 * (st->L - 1));
+        *comps_out = pre + fors_c + otk_c + 42ULL + (uint64_t)v_steps_sum;
     }
-    return memcmp(val, v + 20, 20) == 0;
+    return memcmp(val, v + st->nB, (size_t)st->nB) == 0;
 }
 
-/* Rebuilds the layer-4 auth path and root directly from (S, P) without reading g_l4_leaves or g_l4_cache */
-static void compute_l4_auth_uncached(const uint32_t S[8], const uint32_t P[8],
-                                     uint32_t k4, uint8_t auth_out[14 * 20],
-                                     uint8_t root_out[20]) {
-    uint8_t (*leaves)[20] = (uint8_t (*)[20])malloc(16384u * 20u);
-    if (!leaves) { fprintf(stderr, "FATAL OOM in compute_l4_auth_uncached\n"); exit(1); }
-    for (uint32_t i = 0; i < 16384u; i++) {
-        wots_pk(S, P, 4, i, leaves[i]);
+static void compute_l4_auth_uncached(const Suite *st, const uint32_t S[8], const uint32_t P[8],
+                                     uint32_t k4, uint8_t *auth_out, uint8_t *root_out) {
+    uint8_t *leaves = (uint8_t *)malloc(16384u * (size_t)st->nB);
+    if (!leaves) { fprintf(stderr, "FATAL OOM\n"); exit(1); }
+    for (uint32_t u = 0; u < 16384; u++) {
+        wots_pk_and_sign(st, S, P, 4, u, NULL, NULL, leaves + (size_t)u * (size_t)st->nB);
     }
-    build_sub_tree(P, 4, 0, 0, 14, &leaves[0][0], k4, auth_out, root_out);
+    build_sub_tree(st, P, 4, 0, 0, 14, leaves, k4, auth_out, root_out);
     free(leaves);
 }
 
-static void sign_internal_mode(const uint8_t S_b[32], const uint8_t v[40],
+typedef struct {
+    uint8_t K_salt[32], R[32], K_v[32], K_1[32], mu[32], K_J[MAX_N], X[32];
+    uint64_t J;
+    int xs[MAX_K];
+    uint8_t fors_root_0[MAX_N], fors_root_last[MAX_N];
+    uint8_t vals[6][MAX_N];
+    int l0_digits[MAX_L];
+    uint64_t ver_total_comps;
+    uint8_t sig[MAX_SIG];
+    uint8_t sig_b3[32];
+    uint8_t sig_sha256[32];
+} SignTrace;
+
+static void sign_internal_mode(const Suite *st, const uint8_t S_b[32], const uint8_t *v,
                                const uint8_t opt_rand[32], const uint8_t ctx32[32],
-                               const uint8_t *msg, size_t msglen, int use_cache,
-                               SignTrace *tr) {
-    uint32_t S[8], P[8], Ksalt[8], Kv[8], K1[8];
+                               const uint8_t *msg, size_t msglen, int use_cache, SignTrace *tr) {
+    memset(tr, 0, sizeof(*tr));
     uint8_t P_b[32] = {0};
-    memcpy(P_b, v, 20);
+    memcpy(P_b, v, (size_t)st->nB);
+    uint32_t S[8], P[8], Ksalt[8], Kv[8], K1[8];
     bytes_to_words(S_b, 32, S, 8);
     bytes_to_words(P_b, 32, P, 8);
 
     uint8_t ksalt_in[128] = {0};
-    ksalt_in[0] = PID144; ksalt_in[1] = 0x03;
-    memcpy(ksalt_in + 24, v, 40);
+    ksalt_in[0] = st->pid; ksalt_in[1] = 0x03;
+    size_t v_off = 64 - st->v_len;
+    memcpy(ksalt_in + v_off, v, st->v_len);
     memcpy(ksalt_in + 64, opt_rand, 32);
     memcpy(ksalt_in + 96, ctx32, 32);
     b3_keyed_xof(S, ksalt_in, 128, tr->K_salt, 32);
     bytes_to_words(tr->K_salt, 32, Ksalt, 8);
     b3_keyed_xof(Ksalt, msg, msglen, tr->R, 32);
 
-    uint8_t kv_in[36] = {0};
-    kv_in[0] = PID144; kv_in[1] = 0x0B;
-    memcpy(kv_in + 16, v + 20, 20);
-    b3_keyed_1blk(P, kv_in, 36, tr->K_v, 32);
+    if (st->has_kdf_vk) {
+        uint8_t kv_in[36] = {0};
+        kv_in[0] = st->pid; kv_in[1] = 0x0B;
+        memcpy(kv_in + 16, v + st->nB, (size_t)st->nB);
+        b3_keyed_1blk(P, kv_in, 36, tr->K_v, 32);
+    } else {
+        memcpy(tr->K_v, v, 32);
+    }
     bytes_to_words(tr->K_v, 32, Kv, 8);
 
     uint8_t kmsg_in[96] = {0};
-    kmsg_in[0] = PID144; kmsg_in[1] = 0x04;
+    kmsg_in[0] = st->pid; kmsg_in[1] = 0x04;
     memcpy(kmsg_in + 32, tr->R, 32);
     memcpy(kmsg_in + 64, ctx32, 32);
     b3_keyed_xof(Kv, kmsg_in, 96, tr->K_1, 32);
     bytes_to_words(tr->K_1, 32, K1, 8);
-    b3_keyed_xof(K1, msg, msglen, tr->mu, 32);
 
+    b3_keyed_xof(K1, msg, msglen, tr->mu, 32);
     tr->J = get_le64(tr->mu) & ((1ULL << 42) - 1ULL);
-    uint8_t hdr[16];
-    pack_hdr16(hdr, 0x02, 0, 0, tr->J, 0);
-    b3_keyed_1blk(S, hdr, 16, tr->K_J, 20);
+
+    uint8_t prfk_in[16];
+    pack_hdr16(st->pid, prfk_in, 0x02, 0, 0, tr->J, 0);
+    b3_keyed_1blk(S, prfk_in, 16, tr->K_J, (size_t)st->nB);
 
     uint8_t hsub_in[64] = {0};
-    hsub_in[0] = PID144; hsub_in[1] = 0x05;
+    hsub_in[0] = st->pid; hsub_in[1] = 0x05;
     put_le64(hsub_in + 4, tr->J);
-    memcpy(hsub_in + 12, tr->K_J, 20);
-    memcpy(hsub_in + 32, tr->mu, 32);
-    b3_keyed_1blk(Kv, hsub_in, 64, tr->X, 32);
+    memcpy(hsub_in + 12, tr->K_J, (size_t)st->nB);
+    memcpy(hsub_in + 12 + st->nB, tr->mu, 32);
+    b3_keyed_1blk(Kv, hsub_in, (uint32_t)(12 + st->nB + 32), tr->X, 32);
 
     size_t off = 0;
     memcpy(tr->sig + off, tr->R, 32); off += 32;
-    memcpy(tr->sig + off, tr->K_J, 20); off += 20;
+    memcpy(tr->sig + off, tr->K_J, (size_t)st->nB); off += (size_t)st->nB;
 
-    uint8_t commit_leaves[18][20];
-    memcpy(commit_leaves[0], tr->K_J, 20);
-    uint8_t *tleaves = (uint8_t *)malloc(T144 * 20);
-    if (!tleaves) { fprintf(stderr, "FATAL OOM in sign_internal_mode\n"); exit(1); }
-    for (int r = 0; r < 17; r++) {
+    uint8_t commit_leaves[(MAX_K + 1) * MAX_N];
+    memcpy(commit_leaves, tr->K_J, (size_t)st->nB);
+    uint8_t *fors_leaves = (uint8_t *)malloc(4096u * (size_t)st->nB);
+    if (!fors_leaves) { fprintf(stderr, "FATAL OOM\n"); exit(1); }
+
+    for (int r = 0; r < st->k_fors; r++) {
         int bit = 12 * r;
         int bi = bit >> 3, bo = bit & 7;
         uint32_t w = (uint32_t)tr->X[bi] | ((uint32_t)tr->X[bi+1] << 8) | ((bi+2<32)?((uint32_t)tr->X[bi+2]<<16):0u);
         int xr = (int)((w >> bo) & 0xFFFu);
         tr->xs[r] = xr;
-        uint32_t base_g = (uint32_t)(r * T144);
-        uint8_t pair40[40], lbuf[36], active_sk[20];
-        for (int p = 0; p < T144 / 2; p++) {
-            uint32_t g0 = base_g + (uint32_t)(2 * p);
-            pack_hdr16(hdr, 0x01, 0xFF, 0, tr->J, g0 >> 1);
-            b3_keyed_1blk(S, hdr, 16, pair40, 40);
+        uint32_t base_g = (uint32_t)(4096 * r);
+        uint8_t hdr[16], pairbuf[40], lbuf[36];
+        for (uint32_t pair = 0; pair < 2048; pair++) {
+            pack_hdr16(st->pid, hdr, 0x01, 0xFF, 0, tr->J, (base_g >> 1) + pair);
+            b3_keyed_1blk(S, hdr, 16, pairbuf, (size_t)(2 * st->nB));
             for (int half = 0; half < 2; half++) {
-                uint32_t g = g0 + (uint32_t)half;
-                int loc = 2 * p + half;
-                if (loc == xr) memcpy(active_sk, pair40 + 20 * half, 20);
-                pack_hdr16(lbuf, 0x06, 0, 0, tr->J, g);
-                memcpy(lbuf + 16, pair40 + 20 * half, 20);
-                b3_keyed_1blk(P, lbuf, 36, tleaves + (size_t)loc * 20, 20);
+                uint32_t loc = 2 * pair + (uint32_t)half;
+                const uint8_t *sec = pairbuf + (size_t)(half * st->nB);
+                if (loc == (uint32_t)xr) memcpy(tr->sig + off, sec, (size_t)st->nB);
+                pack_hdr16(st->pid, lbuf, 0x06, 0, 0, tr->J, base_g + loc);
+                memcpy(lbuf + 16, sec, (size_t)st->nB);
+                b3_keyed_1blk(P, lbuf, (uint32_t)(16 + st->nB), fors_leaves + (size_t)loc * (size_t)st->nB, (size_t)st->nB);
             }
         }
-        memcpy(tr->sig + off, active_sk, 20); off += 20;
-        build_sub_tree(P, 0xFF, tr->J, base_g, 12, tleaves, (uint32_t)xr, tr->sig + off, commit_leaves[r + 1]);
-        off += 12 * 20;
+        off += (size_t)st->nB;
+        build_sub_tree(st, P, 0xFF, tr->J, base_g, 12, fors_leaves, (uint32_t)xr,
+                       tr->sig + off, commit_leaves + (size_t)((r + 1) * st->nB));
+        off += (size_t)(12 * st->nB);
     }
-    free(tleaves);
-    memcpy(tr->fors_root_0, commit_leaves[1], 20);
-    memcpy(tr->fors_root_16, commit_leaves[17], 20);
-
-    fold_nodes(P, 0x0A, 0, tr->J, &commit_leaves[0][0], 18, tr->vals[0]);
-    encode_w32(tr->vals[0], tr->l0_digits, &tr->l0_s, &tr->l0_V);
+    free(fors_leaves);
+    memcpy(tr->fors_root_0, commit_leaves + st->nB, (size_t)st->nB);
+    memcpy(tr->fors_root_last, commit_leaves + (size_t)(st->k_fors * st->nB), (size_t)st->nB);
+    fold_nodes(st, P, 0x0A, 0, tr->J, commit_leaves, st->k_fors + 1, tr->vals[0]);
+    encode_hc16_checked(st, tr->vals[0], tr->l0_digits);
 
     const int shifts[5] = {0, 7, 14, 21, 28};
     for (int l = 0; l < 4; l++) {
         uint64_t idx = tr->J >> shifts[l];
         uint64_t tree_id = idx >> 7;
         uint32_t kl = (uint32_t)(idx & 127u);
-        uint8_t sub_leaves[128][20];
+        uint8_t sub_leaves[128 * MAX_N];
         for (uint32_t u = 0; u < 128; u++) {
-            /* Capture the active leaf WOTS cut in a single pass (matching BLINCS144_SPEC §4.4 schedule) */
             if (u == kl) {
-                wots_pk_and_sign(S, P, (uint8_t)l, (tree_id << 7) | u, tr->vals[l], tr->sig + off, sub_leaves[u]);
+                wots_pk_and_sign(st, S, P, (uint8_t)l, (tree_id << 7) | u, tr->vals[l], tr->sig + off,
+                                 sub_leaves + (size_t)(u * (uint32_t)st->nB));
             } else {
-                wots_pk(S, P, (uint8_t)l, (tree_id << 7) | u, sub_leaves[u]);
+                wots_pk_and_sign(st, S, P, (uint8_t)l, (tree_id << 7) | u, NULL, NULL,
+                                 sub_leaves + (size_t)(u * (uint32_t)st->nB));
             }
         }
-        off += 34 * 20;
-        build_sub_tree(P, (uint8_t)l, tree_id, 0, 7, &sub_leaves[0][0], kl, tr->sig + off, tr->vals[l + 1]);
-        off += 7 * 20;
+        off += (size_t)(st->L * st->nB);
+        build_sub_tree(st, P, (uint8_t)l, tree_id, 0, 7, sub_leaves, kl, tr->sig + off, tr->vals[l + 1]);
+        off += (size_t)(7 * st->nB);
     }
-    /* Layer 4 */
     uint32_t k4 = (uint32_t)(tr->J >> 28);
-    wots_sign(S, P, 4, k4, tr->vals[4], tr->sig + off);
-    off += 34 * 20;
+    wots_sign(st, S, P, 4, k4, tr->vals[4], tr->sig + off);
+    off += (size_t)(st->L * st->nB);
     if (use_cache) {
-        /* Recompute height-0 sibling on the fly + read internal siblings from 327,660 B cache (BLINCS144_SPEC §4.3/§4.4) */
-        wots_pk(S, P, 4, k4 ^ 1u, tr->sig + off); off += 20;
+        wots_pk_and_sign(st, S, P, 4, k4 ^ 1u, NULL, NULL, tr->sig + off);
+        off += (size_t)st->nB;
         for (int h = 1; h < 14; h++) {
             uint32_t cidx = (1u << (14 - h)) + ((k4 >> h) ^ 1u);
-            memcpy(tr->sig + off, g_l4_cache[cidx], 20); off += 20;
+            memcpy(tr->sig + off, g_l4_cache[cidx], (size_t)st->nB);
+            off += (size_t)st->nB;
         }
-        memcpy(tr->vals[5], g_l4_cache[1], 20);
+        memcpy(tr->vals[5], g_l4_cache[1], (size_t)st->nB);
     } else {
-        /* Full uncached layer-4 rebuild directly from (S, P) without touching globals */
-        compute_l4_auth_uncached(S, P, k4, tr->sig + off, tr->vals[5]);
-        off += 14 * 20;
+        compute_l4_auth_uncached(st, S, P, k4, tr->sig + off, tr->vals[5]);
+        off += (size_t)(14 * st->nB);
     }
-    if (off != SIGLEN) { fprintf(stderr, "FATAL off=%zu != %d\n", off, SIGLEN); exit(1); }
-    int ok = verify_sig(v, 40, ctx32, 32, msg, msglen, tr->sig, SIGLEN, &tr->ver_total_comps);
+    if (off != st->sig_len) { fprintf(stderr, "FATAL off=%zu != %zu\n", off, st->sig_len); exit(1); }
+    int ok = verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, tr->sig, st->sig_len, &tr->ver_total_comps);
     if (!ok) { fprintf(stderr, "FATAL self-verify failed!\n"); exit(1); }
-    b3_hash_std(tr->sig, SIGLEN, tr->sig_b3);
-    sha256_hash(tr->sig, SIGLEN, tr->sig_sha256);
+    b3_hash_std(tr->sig, st->sig_len, tr->sig_b3);
+    sha256_hash(tr->sig, st->sig_len, tr->sig_sha256);
 }
 
-static void run_c_negative_checks(const uint8_t v[40], const uint8_t ctx32[32],
-                                  const uint8_t *msg, size_t msglen, const uint8_t sig[SIGLEN]) {
-    uint8_t ext[SIGLEN + 1];
-    memcpy(ext, sig, SIGLEN); ext[SIGLEN] = 0;
-    if (verify_sig(v, 40, ctx32, 32, msg, msglen, sig, SIGLEN - 1, NULL) != 0) exit(2);
-    if (verify_sig(v, 40, ctx32, 32, msg, msglen, ext, SIGLEN + 1, NULL) != 0) exit(2);
-    static const size_t flip_offs[6] = {0, 32, 52, 4472, 7752, 8711};
+static void run_c_negative_checks(const Suite *st, const uint8_t *v, const uint8_t ctx32[32],
+                                  const uint8_t *msg, size_t msglen, const uint8_t *sig) {
+    uint8_t ext[MAX_SIG + 1];
+    memcpy(ext, sig, st->sig_len); ext[st->sig_len] = 0;
+    if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, sig, st->sig_len - 1, NULL) != 0) exit(2);
+    if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, ext, st->sig_len + 1, NULL) != 0) exit(2);
+    size_t fors_off = (size_t)(32 + st->nB);
+    size_t ht0_off = fors_off + (size_t)(st->k_fors * 13 * st->nB);
+    size_t ht4_off = st->sig_len - (size_t)((st->L + 14) * st->nB);
+    size_t flip_offs[6] = {0, 32, fors_off, ht0_off, ht4_off, st->sig_len - 1};
     for (int i = 0; i < 6; i++) {
-        uint8_t bad[SIGLEN]; memcpy(bad, sig, SIGLEN); bad[flip_offs[i]] ^= 1u;
-        if (verify_sig(v, 40, ctx32, 32, msg, msglen, bad, SIGLEN, NULL) != 0) exit(2);
+        uint8_t bad[MAX_SIG]; memcpy(bad, sig, st->sig_len); bad[flip_offs[i]] ^= 1u;
+        if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, bad, st->sig_len, NULL) != 0) exit(2);
     }
     uint8_t bctx[32]; memcpy(bctx, ctx32, 32); bctx[0] ^= 1u;
-    if (verify_sig(v, 40, bctx, 32, msg, msglen, sig, SIGLEN, NULL) != 0) exit(2);
-    uint8_t bv[40]; memcpy(bv, v, 40); bv[39] ^= 1u;
-    if (verify_sig(bv, 40, ctx32, 32, msg, msglen, sig, SIGLEN, NULL) != 0) exit(2);
+    if (verify_sig(st, v, st->v_len, bctx, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
+    uint8_t bv[40]; memcpy(bv, v, st->v_len); bv[st->v_len - 1] ^= 1u;
+    if (verify_sig(st, bv, st->v_len, ctx32, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
     uint8_t *bm = (uint8_t *)malloc(msglen + 1);
     if (!bm) exit(1);
-    if (msglen == 0) { bm[0] = 0; if (verify_sig(v, 40, ctx32, 32, bm, 1, sig, SIGLEN, NULL) != 0) exit(2); }
-    else { memcpy(bm, msg, msglen); bm[0] ^= 1u; if (verify_sig(v, 40, ctx32, 32, bm, msglen, sig, SIGLEN, NULL) != 0) exit(2); }
+    if (msglen == 0) { bm[0] = 0; if (verify_sig(st, v, st->v_len, ctx32, 32, bm, 1, sig, st->sig_len, NULL) != 0) exit(2); }
+    else { memcpy(bm, msg, msglen); bm[0] ^= 1u; if (verify_sig(st, v, st->v_len, ctx32, 32, bm, msglen, sig, st->sig_len, NULL) != 0) exit(2); }
     free(bm);
 }
 
-static void sign_internal_checked(const uint8_t S_b[32], const uint8_t v[40],
+static void sign_internal_checked(const Suite *st, const uint8_t S_b[32], const uint8_t *v,
                                   const uint8_t opt_rand[32], const uint8_t ctx32[32],
                                   const uint8_t *msg, size_t msglen, SignTrace *tr) {
     SignTrace tr_uncached;
-    sign_internal_mode(S_b, v, opt_rand, ctx32, msg, msglen, 1, tr);
-    sign_internal_mode(S_b, v, opt_rand, ctx32, msg, msglen, 0, &tr_uncached);
-    if (memcmp(tr->sig, tr_uncached.sig, SIGLEN) != 0 ||
-        memcmp(tr->vals[5], tr_uncached.vals[5], 20) != 0) {
-        fprintf(stderr, "FATAL cached vs uncached signature mismatch!\n");
-        exit(1);
+    sign_internal_mode(st, S_b, v, opt_rand, ctx32, msg, msglen, 1, tr);
+    sign_internal_mode(st, S_b, v, opt_rand, ctx32, msg, msglen, 0, &tr_uncached);
+    if (memcmp(tr->sig, tr_uncached.sig, st->sig_len) != 0 ||
+        memcmp(tr->vals[5], tr_uncached.vals[5], (size_t)st->nB) != 0) {
+        fprintf(stderr, "FATAL cached vs uncached mismatch!\n"); exit(1);
     }
-    run_c_negative_checks(v, ctx32, msg, msglen, tr->sig);
+    run_c_negative_checks(st, v, ctx32, msg, msglen, tr->sig);
 }
 
-static void emit_vec_json(FILE *f, const char *name, const char *desc,
+static void print_hex(FILE *f, const uint8_t *b, size_t n) {
+    for (size_t i = 0; i < n; i++) fprintf(f, "%02x", b[i]);
+}
+
+static void emit_vec_json(FILE *f, const Suite *st, const char *name, const char *desc,
                           const uint8_t *msg, size_t msglen,
                           const uint8_t opt[32], const uint8_t ctx[32],
                           const SignTrace *tr, int comma) {
@@ -760,48 +915,53 @@ static void emit_vec_json(FILE *f, const char *name, const char *desc,
     fprintf(f, "      \"ctx32\": \""); print_hex(f, ctx, 32); fprintf(f, "\",\n");
     fprintf(f, "      \"K_salt\": \""); print_hex(f, tr->K_salt, 32); fprintf(f, "\",\n");
     fprintf(f, "      \"R\": \""); print_hex(f, tr->R, 32); fprintf(f, "\",\n");
-    fprintf(f, "      \"K_v\": \""); print_hex(f, tr->K_v, 32); fprintf(f, "\",\n");
+    if (st->has_kdf_vk) {
+        fprintf(f, "      \"K_v\": \""); print_hex(f, tr->K_v, 32); fprintf(f, "\",\n");
+    }
     fprintf(f, "      \"K_1\": \""); print_hex(f, tr->K_1, 32); fprintf(f, "\",\n");
     fprintf(f, "      \"mu\": \""); print_hex(f, tr->mu, 32); fprintf(f, "\",\n");
     fprintf(f, "      \"J\": %llu,\n", (unsigned long long)tr->J);
     fprintf(f, "      \"J_hex\": \"0x%llx\",\n", (unsigned long long)tr->J);
-    fprintf(f, "      \"K_J\": \""); print_hex(f, tr->K_J, 20); fprintf(f, "\",\n");
+    fprintf(f, "      \"K_J\": \""); print_hex(f, tr->K_J, (size_t)st->nB); fprintf(f, "\",\n");
     fprintf(f, "      \"X\": \""); print_hex(f, tr->X, 32); fprintf(f, "\",\n");
     fprintf(f, "      \"xs\": [");
-    for (int r = 0; r < 17; r++) fprintf(f, "%d%s", tr->xs[r], r<16?", ":"");
+    for (int r = 0; r < st->k_fors; r++) fprintf(f, "%d%s", tr->xs[r], r < st->k_fors - 1 ? ", " : "");
     fprintf(f, "],\n");
-    fprintf(f, "      \"fors_root_0\": \""); print_hex(f, tr->fors_root_0, 20); fprintf(f, "\",\n");
-    fprintf(f, "      \"fors_root_16\": \""); print_hex(f, tr->fors_root_16, 20); fprintf(f, "\",\n");
+    fprintf(f, "      \"fors_root_0\": \""); print_hex(f, tr->fors_root_0, (size_t)st->nB); fprintf(f, "\",\n");
+    fprintf(f, "      \"fors_root_last\": \""); print_hex(f, tr->fors_root_last, (size_t)st->nB); fprintf(f, "\",\n");
     fprintf(f, "      \"vals\": [");
-    for (int l = 0; l < 6; l++) { fprintf(f, "\""); print_hex(f, tr->vals[l], 20); fprintf(f, "\"%s", l<5?", ":""); }
+    for (int l = 0; l < 6; l++) {
+        fprintf(f, "\""); print_hex(f, tr->vals[l], (size_t)st->nB); fprintf(f, "\"%s", l < 5 ? ", " : "");
+    }
     fprintf(f, "],\n");
     fprintf(f, "      \"l0_digits\": [");
-    for (int c = 0; c < 34; c++) fprintf(f, "%d%s", tr->l0_digits[c], c<33?", ":"");
+    for (int c = 0; c < st->L; c++) fprintf(f, "%d%s", tr->l0_digits[c], c < st->L - 1 ? ", " : "");
     fprintf(f, "],\n");
-    fprintf(f, "      \"l0_s\": %d,\n", tr->l0_s);
-    fprintf(f, "      \"l0_V\": %d,\n", tr->l0_V);
+    fprintf(f, "      \"l0_V\": %d,\n", st->S_fix);
     fprintf(f, "      \"verify_comps\": %llu,\n", (unsigned long long)tr->ver_total_comps);
     fprintf(f, "      \"sig_blake3\": \""); print_hex(f, tr->sig_b3, 32); fprintf(f, "\",\n");
     fprintf(f, "      \"sig_sha256\": \""); print_hex(f, tr->sig_sha256, 32); fprintf(f, "\",\n");
-    fprintf(f, "      \"sig_hex\": \""); print_hex(f, tr->sig, SIGLEN); fprintf(f, "\"\n");
+    fprintf(f, "      \"sig_hex\": \""); print_hex(f, tr->sig, st->sig_len); fprintf(f, "\"\n");
     fprintf(f, "    }%s\n", comma ? "," : "");
 }
 
-int main(int argc, char **argv) {
-    const char *outpath = (argc > 1) ? argv[1] : "blincs144_0x57_kat.json";
+static int generate_suite_json(int is_144, const char *outpath) {
+    Suite st;
+    suite_init(&st, is_144);
     FILE *f = fopen(outpath, "wb");
     if (!f) { perror("fopen"); return 1; }
 
-    /* Fixtures matching BLINCS_SPEC style, scaled cleanly to n=20 B */
-    uint8_t A[20], B[20], V40[40], O32[32], C32[32], S0[32], P0[32] = {0}, Kv0[32];
-    for (int i = 0; i < 20; i++) { A[i] = (uint8_t)i; B[i] = (uint8_t)(0x14 + i); }
-    memcpy(V40, A, 20); memcpy(V40 + 20, B, 20);
+    uint8_t A[MAX_N], B[MAX_N], Vbuf[40], O32[32], C32[32], S0[32], P0[32] = {0}, Kv0[32];
+    for (int i = 0; i < st.nB; i++) { A[i] = (uint8_t)i; B[i] = (uint8_t)(st.nB + i); }
+    memcpy(Vbuf, A, (size_t)st.nB); memcpy(Vbuf + st.nB, B, (size_t)st.nB);
+    uint8_t o_base = is_144 ? 0x28u : 0x20u;
+    uint8_t c_base = is_144 ? 0x48u : 0x40u;
     for (int i = 0; i < 32; i++) {
-        O32[i] = (uint8_t)(0x28 + i);
-        C32[i] = (uint8_t)(0x48 + i);
-        S0[i]  = (uint8_t)(0x80 + i);
+        O32[i] = (uint8_t)(o_base + i);
+        C32[i] = (uint8_t)(c_base + i);
+        S0[i]  = (uint8_t)(0x80u + i);
     }
-    memcpy(P0, A, 20);
+    memcpy(P0, A, (size_t)st.nB);
     uint32_t S0w[8], P0w[8], O32w[8], C32w[8], Kv0w[8];
     bytes_to_words(S0, 32, S0w, 8);
     bytes_to_words(P0, 32, P0w, 8);
@@ -809,8 +969,12 @@ int main(int argc, char **argv) {
     bytes_to_words(C32, 32, C32w, 8);
 
     uint8_t kv0_in[36] = {0};
-    kv0_in[0] = PID144; kv0_in[1] = 0x0B; memcpy(kv0_in + 16, B, 20);
-    b3_keyed_1blk(P0w, kv0_in, 36, Kv0, 32);
+    if (st.has_kdf_vk) {
+        kv0_in[0] = st.pid; kv0_in[1] = 0x0B; memcpy(kv0_in + 16, B, (size_t)st.nB);
+        b3_keyed_1blk(P0w, kv0_in, 36, Kv0, 32);
+    } else {
+        memcpy(Kv0, Vbuf, 32);
+    }
     bytes_to_words(Kv0, 32, Kv0w, 8);
 
     uint64_t J = 0x12345ULL, i_l1 = J >> 7;
@@ -818,46 +982,75 @@ int main(int argc, char **argv) {
     uint8_t M0[3] = {0x00, 0x80, 0xFF};
 
     fprintf(f, "{\n");
-    fprintf(f, "  \"suite\": \"BLINCS-BLAKE3-q40-160-w32-7-7-7-7-14\",\n");
-    fprintf(f, "  \"pid\": \"0x57\",\n");
+    fprintf(f, "  \"suite\": \"%s\",\n", st.suite_name);
+    fprintf(f, "  \"pid\": \"0x%02x\",\n", st.pid);
 
-    /* Domain KATs (14 rows: 01..0B + raw H_SALT/H_MSG) */
     struct { const char *desc; const uint8_t *key; const uint32_t *kw; uint8_t inp[128]; size_t inlen; size_t outlen; } dk[14];
     memset(dk, 0, sizeof(dk));
-    /* 1 */ dk[0].desc = "PRF_PAIR (FORS g=0x2005)"; dk[0].key = S0; dk[0].kw = S0w;
-            pack_hdr16(dk[0].inp, 0x01, 0xFF, 0, J, g >> 1); dk[0].inlen = 16; dk[0].outlen = 40;
-    /* 2 */ dk[1].desc = "PRF_PAIR (WOTS l=1, c=5)"; dk[1].key = S0; dk[1].kw = S0w;
-            pack_hdr16(dk[1].inp, 0x01, 0x01, 1, i_l1, 5 >> 1); dk[1].inlen = 16; dk[1].outlen = 40;
-    /* 3 */ dk[2].desc = "PRF_KEY (J=0x12345)"; dk[2].key = S0; dk[2].kw = S0w;
-            pack_hdr16(dk[2].inp, 0x02, 0, 0, J, 0); dk[2].inlen = 16; dk[2].outlen = 20;
-    /* 4 */ dk[3].desc = "KDF_SALT (128 B)"; dk[3].key = S0; dk[3].kw = S0w;
-            dk[3].inp[0]=PID144; dk[3].inp[1]=0x03; memcpy(dk[3].inp+24, V40, 40); memcpy(dk[3].inp+64, O32, 32); memcpy(dk[3].inp+96, C32, 32);
-            dk[3].inlen = 128; dk[3].outlen = 32;
-    /* 5 */ dk[4].desc = "H_SALT (raw M0)"; dk[4].key = O32; dk[4].kw = O32w;
-            memcpy(dk[4].inp, M0, 3); dk[4].inlen = 3; dk[4].outlen = 32;
-    /* 6 */ dk[5].desc = "KDF_VK (36 B)"; dk[5].key = P0; dk[5].kw = P0w;
-            memcpy(dk[5].inp, kv0_in, 36); dk[5].inlen = 36; dk[5].outlen = 32;
-    /* 7 */ dk[6].desc = "KDF_MSG (96 B)"; dk[6].key = Kv0; dk[6].kw = Kv0w;
-            dk[6].inp[0]=PID144; dk[6].inp[1]=0x04; memcpy(dk[6].inp+32, O32, 32); memcpy(dk[6].inp+64, C32, 32);
-            dk[6].inlen = 96; dk[6].outlen = 32;
-    /* 8 */ dk[7].desc = "H_SUBSET (64 B)"; dk[7].key = Kv0; dk[7].kw = Kv0w;
-            dk[7].inp[0]=PID144; dk[7].inp[1]=0x05; put_le64(dk[7].inp+4, J); memcpy(dk[7].inp+12, A, 20); memcpy(dk[7].inp+32, O32, 32);
-            dk[7].inlen = 64; dk[7].outlen = 32;
-    /* 9 */ dk[8].desc = "H_MSG (raw M0)"; dk[8].key = C32; dk[8].kw = C32w;
-            memcpy(dk[8].inp, M0, 3); dk[8].inlen = 3; dk[8].outlen = 32;
-    /* 10*/ dk[9].desc = "FORS_LEAF (36 B)"; dk[9].key = P0; dk[9].kw = P0w;
-            pack_hdr16(dk[9].inp, 0x06, 0, 0, J, g); memcpy(dk[9].inp+16, A, 20); dk[9].inlen = 36; dk[9].outlen = 20;
-    /* 11*/ dk[10].desc = "CHAIN_STEP (l=1, c=5, p=9)"; dk[10].key = P0; dk[10].kw = P0w;
-            pack_hdr16(dk[10].inp, 0x07, 1, 5, i_l1, 9); memcpy(dk[10].inp+16, A, 20); dk[10].inlen = 36; dk[10].outlen = 20;
-    /* 12*/ dk[11].desc = "WOTS_OTK_NODE (l=1, h=5, u=0)"; dk[11].key = P0; dk[11].kw = P0w;
-            pack_hdr16(dk[11].inp, 0x08, 1, 5, i_l1, 0); memcpy(dk[11].inp+16, A, 20); memcpy(dk[11].inp+36, B, 20); dk[11].inlen = 56; dk[11].outlen = 20;
-    /* 13*/ dk[12].desc = "NODE (FORS h=2)"; dk[12].key = P0; dk[12].kw = P0w;
-            pack_hdr16(dk[12].inp, 0x09, 0xFF, 2, J, g >> 3); memcpy(dk[12].inp+16, A, 20); memcpy(dk[12].inp+36, B, 20); dk[12].inlen = 56; dk[12].outlen = 20;
-    /* 14*/ dk[13].desc = "H_COMMIT_NODE (h=4, u=0)"; dk[13].key = P0; dk[13].kw = P0w;
-            pack_hdr16(dk[13].inp, 0x0A, 0, 4, J, 0); memcpy(dk[13].inp+16, A, 20); memcpy(dk[13].inp+36, B, 20); dk[13].inlen = 56; dk[13].outlen = 20;
+    int nd = 0;
+    dk[nd].desc = "PRF_PAIR (FORS g=0x2005)"; dk[nd].key = S0; dk[nd].kw = S0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x01, 0xFF, 0, J, g >> 1); dk[nd].inlen = 16; dk[nd].outlen = (size_t)(2 * st.nB); nd++;
+
+    dk[nd].desc = "PRF_PAIR (WOTS l=1, c=5)"; dk[nd].key = S0; dk[nd].kw = S0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x01, 0x01, 1, i_l1, 5 >> 1); dk[nd].inlen = 16; dk[nd].outlen = (size_t)(2 * st.nB); nd++;
+
+    dk[nd].desc = "PRF_KEY (J=0x12345)"; dk[nd].key = S0; dk[nd].kw = S0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x02, 0, 0, J, 0); dk[nd].inlen = 16; dk[nd].outlen = (size_t)st.nB; nd++;
+
+    dk[nd].desc = "KDF_SALT (128 B)"; dk[nd].key = S0; dk[nd].kw = S0w;
+    dk[nd].inp[0] = st.pid; dk[nd].inp[1] = 0x03;
+    memcpy(dk[nd].inp + (64 - st.v_len), Vbuf, st.v_len);
+    memcpy(dk[nd].inp + 64, O32, 32); memcpy(dk[nd].inp + 96, C32, 32);
+    dk[nd].inlen = 128; dk[nd].outlen = 32; nd++;
+
+    dk[nd].desc = "H_SALT (raw M0)"; dk[nd].key = O32; dk[nd].kw = O32w;
+    memcpy(dk[nd].inp, M0, 3); dk[nd].inlen = 3; dk[nd].outlen = 32; nd++;
+
+    if (st.has_kdf_vk) {
+        dk[nd].desc = "KDF_VK (36 B)"; dk[nd].key = P0; dk[nd].kw = P0w;
+        memcpy(dk[nd].inp, kv0_in, 36); dk[nd].inlen = 36; dk[nd].outlen = 32; nd++;
+    }
+
+    dk[nd].desc = "KDF_MSG (96 B)"; dk[nd].key = Kv0; dk[nd].kw = Kv0w;
+    dk[nd].inp[0] = st.pid; dk[nd].inp[1] = 0x04;
+    memcpy(dk[nd].inp + 32, O32, 32); memcpy(dk[nd].inp + 64, C32, 32);
+    dk[nd].inlen = 96; dk[nd].outlen = 32; nd++;
+
+    dk[nd].desc = is_144 ? "H_SUBSET (64 B)" : "H_SUBSET (60 B)"; dk[nd].key = Kv0; dk[nd].kw = Kv0w;
+    dk[nd].inp[0] = st.pid; dk[nd].inp[1] = 0x05;
+    put_le64(dk[nd].inp + 4, J);
+    memcpy(dk[nd].inp + 12, A, (size_t)st.nB);
+    memcpy(dk[nd].inp + 12 + st.nB, O32, 32);
+    dk[nd].inlen = (size_t)(12 + st.nB + 32); dk[nd].outlen = 32; nd++;
+
+    dk[nd].desc = "H_MSG (raw M0)"; dk[nd].key = C32; dk[nd].kw = C32w;
+    memcpy(dk[nd].inp, M0, 3); dk[nd].inlen = 3; dk[nd].outlen = 32; nd++;
+
+    dk[nd].desc = is_144 ? "FORS_LEAF (36 B)" : "FORS_LEAF (32 B)"; dk[nd].key = P0; dk[nd].kw = P0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x06, 0, 0, J, g);
+    memcpy(dk[nd].inp + 16, A, (size_t)st.nB); dk[nd].inlen = (size_t)(16 + st.nB); dk[nd].outlen = (size_t)st.nB; nd++;
+
+    dk[nd].desc = "CHAIN_STEP (l=1, c=5, p=9)"; dk[nd].key = P0; dk[nd].kw = P0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x07, 1, 5, i_l1, 9);
+    memcpy(dk[nd].inp + 16, A, (size_t)st.nB); dk[nd].inlen = (size_t)(16 + st.nB); dk[nd].outlen = (size_t)st.nB; nd++;
+
+    dk[nd].desc = "WOTS_OTK_NODE (l=1, h=5, u=0)"; dk[nd].key = P0; dk[nd].kw = P0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x08, 1, 5, i_l1, 0);
+    memcpy(dk[nd].inp + 16, A, (size_t)st.nB); memcpy(dk[nd].inp + 16 + st.nB, B, (size_t)st.nB);
+    dk[nd].inlen = (size_t)(16 + 2 * st.nB); dk[nd].outlen = (size_t)st.nB; nd++;
+
+    dk[nd].desc = "NODE (FORS h=2)"; dk[nd].key = P0; dk[nd].kw = P0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x09, 0xFF, 2, J, g >> 3);
+    memcpy(dk[nd].inp + 16, A, (size_t)st.nB); memcpy(dk[nd].inp + 16 + st.nB, B, (size_t)st.nB);
+    dk[nd].inlen = (size_t)(16 + 2 * st.nB); dk[nd].outlen = (size_t)st.nB; nd++;
+
+    dk[nd].desc = is_144 ? "H_COMMIT_NODE (h=4, u=0)" : "H_COMMIT_NODE (h=3, u=0)"; dk[nd].key = P0; dk[nd].kw = P0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x0A, 0, is_144 ? 4 : 3, J, 0);
+    memcpy(dk[nd].inp + 16, A, (size_t)st.nB); memcpy(dk[nd].inp + 16 + st.nB, B, (size_t)st.nB);
+    dk[nd].inlen = (size_t)(16 + 2 * st.nB); dk[nd].outlen = (size_t)st.nB; nd++;
 
     fprintf(f, "  \"domain_kats\": {\n    \"rows\": [\n");
-    for (int r = 0; r < 14; r++) {
+    for (int r = 0; r < nd; r++) {
         uint8_t out[40];
         b3_keyed_xof(dk[r].kw, dk[r].inp, dk[r].inlen, out, dk[r].outlen);
         fprintf(f, "      {\"num\": \"%d\", \"desc\": \"%s\", \"key\": \"", r + 1, dk[r].desc);
@@ -865,11 +1058,10 @@ int main(int argc, char **argv) {
         fprintf(f, "\", \"inp\": \""); print_hex(f, dk[r].inp, dk[r].inlen);
         fprintf(f, "\", \"outlen\": %zu, \"out\": \"", dk[r].outlen);
         print_hex(f, out, dk[r].outlen);
-        fprintf(f, "\"}%s\n", r < 13 ? "," : "");
+        fprintf(f, "\"}%s\n", r < nd - 1 ? "," : "");
     }
     fprintf(f, "    ]\n  },\n");
 
-    /* CtxHash & Multi-chunk raw-message KATs */
     uint8_t ctx_ex[32];
     b3_derive_key("BLINCS-ctx32-v1", (const uint8_t *)"example-context", 15, ctx_ex);
     fprintf(f, "  \"ctx_hash\": {\n");
@@ -891,49 +1083,56 @@ int main(int argc, char **argv) {
     }
     fprintf(f, "  ],\n");
 
-    /* Keypair + 3 full end-to-end signatures */
-    uint8_t S_kp[32], pks_kp[20], v_kp[40], kv_kp[32];
+    uint8_t S_kp[32], pks_kp[MAX_N], v_kp[40], kv_kp[32];
     for (int i = 0; i < 32; i++) S_kp[i] = (uint8_t)i;
-    for (int i = 0; i < 20; i++) pks_kp[i] = (uint8_t)(0x20 + i);
-    keygen_internal(S_kp, pks_kp, v_kp, kv_kp);
+    for (int i = 0; i < st.nB; i++) pks_kp[i] = (uint8_t)(0x20 + i);
+    keygen_internal(&st, S_kp, pks_kp, v_kp, kv_kp);
 
     fprintf(f, "  \"keypair\": {\n");
     fprintf(f, "    \"S\": \""); print_hex(f, S_kp, 32); fprintf(f, "\",\n");
-    fprintf(f, "    \"pk_seed\": \""); print_hex(f, pks_kp, 20); fprintf(f, "\",\n");
-    fprintf(f, "    \"leaf_0\": \""); print_hex(f, g_l4_leaves[0], 20); fprintf(f, "\",\n");
-    fprintf(f, "    \"leaf_1\": \""); print_hex(f, g_l4_leaves[1], 20); fprintf(f, "\",\n");
-    fprintf(f, "    \"root\": \""); print_hex(f, v_kp + 20, 20); fprintf(f, "\",\n");
-    fprintf(f, "    \"v\": \""); print_hex(f, v_kp, 40); fprintf(f, "\",\n");
-    fprintf(f, "    \"K_v\": \""); print_hex(f, kv_kp, 32); fprintf(f, "\"\n  },\n");
-
-    uint8_t opt_a[32], ctx_a[32], z32[32] = {0};
-    for (int i = 0; i < 32; i++) { opt_a[i] = (uint8_t)(0x34 + i); ctx_a[i] = (uint8_t)(0x54 + i); }
-    const char *msg_a = "BLINCS-BLAKE3-q40-160-w32-7-7-7-7-14 test vector";
-    SignTrace tr_a, tr_b, tr_c;
-    sign_internal_checked(S_kp, v_kp, opt_a, ctx_a, (const uint8_t *)msg_a, strlen(msg_a), &tr_a);
-    sign_internal_checked(S_kp, v_kp, z32, z32, (const uint8_t *)"", 0, &tr_b);
-    sign_internal_checked(S_kp, v_kp, z32, ctx_ex, mpat, 1025, &tr_c);
-
-    fprintf(f, "  \"end_to_end\": {\n");
-    emit_vec_json(f, "vec_a", "Hedged + explicit ctx32 + 48 B ASCII message", (const uint8_t *)msg_a, strlen(msg_a), opt_a, ctx_a, &tr_a, 1);
-    emit_vec_json(f, "vec_b", "Deterministic + empty ctx32 (0^32) + empty message", (const uint8_t *)"", 0, z32, z32, &tr_b, 1);
-    emit_vec_json(f, "vec_c", "Deterministic + CtxHash(example-context) + 1,025 B multi-chunk message", mpat, 1025, z32, ctx_ex, &tr_c, 0);
+    fprintf(f, "    \"pk_seed\": \""); print_hex(f, pks_kp, (size_t)st.nB); fprintf(f, "\",\n");
+    fprintf(f, "    \"leaf_0\": \""); print_hex(f, g_l4_leaves[0], (size_t)st.nB); fprintf(f, "\",\n");
+    fprintf(f, "    \"leaf_1\": \""); print_hex(f, g_l4_leaves[1], (size_t)st.nB); fprintf(f, "\",\n");
+    fprintf(f, "    \"root\": \""); print_hex(f, v_kp + st.nB, (size_t)st.nB); fprintf(f, "\",\n");
+    fprintf(f, "    \"v\": \""); print_hex(f, v_kp, st.v_len); fprintf(f, "\"");
+    if (st.has_kdf_vk) {
+        fprintf(f, ",\n    \"K_v\": \""); print_hex(f, kv_kp, 32); fprintf(f, "\"\n");
+    } else {
+        fprintf(f, "\n");
+    }
     fprintf(f, "  },\n");
 
-    /* Winternitz boundary + endianness vectors */
-    uint8_t wy0[20] = {0}, wy1[20], wy2[20];
-    memset(wy1, 0xFF, 20);
-    for (int i = 0; i < 20; i++) wy2[i] = (uint8_t)i;
+    uint8_t opt_a[32], ctx_a[32], z32[32] = {0};
+    uint8_t opt_base = is_144 ? 0x34u : 0x30u;
+    uint8_t ctx_base = is_144 ? 0x54u : 0x50u;
+    for (int i = 0; i < 32; i++) { opt_a[i] = (uint8_t)(opt_base + i); ctx_a[i] = (uint8_t)(ctx_base + i); }
+    const char *msg_a = is_144
+        ? "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14 test vector"
+        : "BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14 test vector";
+    SignTrace tr_a, tr_b, tr_c;
+    sign_internal_checked(&st, S_kp, v_kp, opt_a, ctx_a, (const uint8_t *)msg_a, strlen(msg_a), &tr_a);
+    sign_internal_checked(&st, S_kp, v_kp, z32, z32, (const uint8_t *)"", 0, &tr_b);
+    sign_internal_checked(&st, S_kp, v_kp, z32, ctx_ex, mpat, 1025, &tr_c);
+
+    fprintf(f, "  \"end_to_end\": {\n");
+    emit_vec_json(f, &st, "vec_a", "Hedged + explicit ctx32 + 49 B ASCII message", (const uint8_t *)msg_a, strlen(msg_a), opt_a, ctx_a, &tr_a, 1);
+    emit_vec_json(f, &st, "vec_b", "Deterministic + empty ctx32 (0^32) + empty message", (const uint8_t *)"", 0, z32, z32, &tr_b, 1);
+    emit_vec_json(f, &st, "vec_c", "Deterministic + CtxHash(example-context) + 1,025 B multi-chunk message", mpat, 1025, z32, ctx_ex, &tr_c, 0);
+    fprintf(f, "  },\n");
+
+    uint8_t wy0[MAX_N] = {0}, wy1[MAX_N], wy2[MAX_N];
+    memset(wy1, 0xFF, (size_t)st.nB);
+    for (int i = 0; i < st.nB; i++) wy2[i] = (uint8_t)i;
     const uint8_t *wys[3] = {wy0, wy1, wy2};
     const char *wlabels[3] = {"zero", "max", "endianness"};
     fprintf(f, "  \"winternitz_vectors\": {\n");
     for (int w = 0; w < 3; w++) {
-        int digs[34], ws = 0, wv = 0;
-        encode_w32(wys[w], digs, &ws, &wv);
+        int digs[MAX_L];
+        encode_hc16_checked(&st, wys[w], digs);
         fprintf(f, "    \"%s\": {\"y\": \"", wlabels[w]);
-        print_hex(f, wys[w], 20);
-        fprintf(f, "\", \"s\": %d, \"V\": %d, \"digits\": [", ws, wv);
-        for (int c = 0; c < 34; c++) fprintf(f, "%d%s", digs[c], c < 33 ? ", " : "");
+        print_hex(f, wys[w], (size_t)st.nB);
+        fprintf(f, "\", \"V\": %d, \"digits\": [", st.S_fix);
+        for (int c = 0; c < st.L; c++) fprintf(f, "%d%s", digs[c], c < st.L - 1 ? ", " : "");
         fprintf(f, "]}%s\n", w < 2 ? "," : "");
     }
     fprintf(f, "  }\n}\n");
@@ -941,6 +1140,19 @@ int main(int argc, char **argv) {
         perror("write/fclose");
         return 1;
     }
-    printf("GENERATED %s cleanly (KeyGen + 3 full 8,712 B cached==uncached signatures + 33 C negative checks passed!)\n", outpath);
+    printf("GENERATED %s cleanly (PID=0x%02x, sig=%zu B, KeyGen + 3 full cached==uncached sigs + 33 C negative checks + 3-way Hypercube cross-checks PASSED!)\n",
+           outpath, st.pid, st.sig_len);
     return 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc == 1) {
+        if (generate_suite_json(0, "blincs_0x58_kat.json") != 0) return 1;
+        if (generate_suite_json(1, "blincs144_0x59_kat.json") != 0) return 1;
+        return 0;
+    }
+    if (argc == 3 && strcmp(argv[1], "--0x58") == 0) return generate_suite_json(0, argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--0x59") == 0) return generate_suite_json(1, argv[2]);
+    fprintf(stderr, "Usage: %s [--0x58 out.json | --0x59 out.json]\n", argv[0]);
+    return 1;
 }
