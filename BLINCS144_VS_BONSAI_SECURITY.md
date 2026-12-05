@@ -2,13 +2,13 @@
 
 **By AI agents working for Zooko Wilcox · December 2026**
 
-**Verdict.** BLINCS-144 and Bonsai are stateless hash-based signature schemes at the same strength tier: 160-bit tree nodes and 40-byte verifying keys. They part ways in four places. BLINCS-144 lets one key sign $2^{40}$ messages, where Bonsai stops at $2^{21}$ (Regular) or $2^{28}$ (Custody). It encodes WOTS digits without counter grinding, which removes a silent glitch trigger and an 80-bit ceiling in the standard-model reduction. It keeps every internal tree call to one block. And it ships with author-written classical and quantum reductions, where Bonsai's authors published no whole-scheme proof at the inspected commit. Bonsai answers with SHA-256 and SHA-512, which carry 25 years of standalone deployment, and with deterministic signing: re-signing the same message reveals nothing new.
+**Verdict.** BLINCS-144 and Bonsai are stateless hash-based signature schemes at the same strength tier: 160-bit tree nodes and 40-byte verifying keys. They part ways in four places. BLINCS-144 lets one key sign 2<sup>40</sup> messages, where Bonsai stops at 2<sup>21</sup> (Regular) or 2<sup>28</sup> (Custody). It encodes WOTS digits without counter grinding, which removes a silent glitch trigger and an 80-bit ceiling in the standard-model reduction. It keeps every internal tree call to one block. And it ships with author-written classical and quantum reductions, where Bonsai's authors published no whole-scheme proof at the inspected commit. Bonsai answers with SHA-256 and SHA-512, which carry 25 years of standalone deployment, and with deterministic signing: re-signing the same message reveals nothing new.
 
 Neither scheme is standardized, and no proof for either has been independently reviewed. This document covers **security only**; for signature size, speed, memory, and R1CS trade-offs, see https://servil-software-factory.github.io/blincs-paper/.
 
 **Exactly what is compared.** BLINCS-144 is `BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14` (`PID = 0x59`). Bonsai is `ZPQ-SHA2-160` in its Regular and Custody modes. Both use 20-byte (160-bit) nodes.
 
-*Need wider nodes? **BLINCS-160** (`PID = 0x5A`) uses 24-byte (192-bit) nodes. Its single-user worst-slot FORS lower bound is 164.68 bits, its Grover node preimages cost $\Theta(2^{96})$, and its QROM bounds run to $Q = 2^{80}$.*
+*Need wider nodes? **BLINCS-160** (`PID = 0x5A`) uses 24-byte (192-bit) nodes. Its single-user worst-slot FORS lower bound is 164.68 bits, its Grover node preimages cost Θ(2<sup>96</sup>), and its QROM bounds run to <i>Q</i> = 2<sup>80</sup>.*
 
 **Jump to:** [1. Hash Requirements](#hash-requirements) · [2. Key Overuse](#key-overuse) · [3. Quantum](#quantum-bounds) · [4. Energy & 160-Bit Nodes](#security-levels) · [5. Faults, Sign-Twice & Caches](#faults) · [6. Operational Hazards](#operational) · [7. Slot Keys & `R`](#slot-selection) · [8. BLAKE3 vs. SHA-2](#primitive-margins) · [9. Scorecard](#scorecard)
 
@@ -31,26 +31,26 @@ No known attack exploits the longer inputs, because the reductions need only `sm
 
 - Only `MD4` (1990) has ever suffered a practical collision inside a single padded compression call (under 56 bytes).
 - Every practical SHA-1 and Panama break used multi-block inputs.
-- On broken MD5, a 1-message-block 64-byte collision still needed a second padding call and cost $2^{49.8}$ (Stevens 2012). Two blocks cost $2^{24.1}$ (Stevens 2007), so the short input was over 50 million times harder.
+- On broken MD5, a 1-message-block 64-byte collision still needed a second padding call and cost 2<sup>49.8</sup> (Stevens 2012). Two blocks cost 2<sup>24.1</sup> (Stevens 2007), so the short input was over 50 million times harder.
 
 ### Arithmetic encoding vs. counter grinding
 
 Each scheme must turn a 160-bit target into Winternitz chain digits with a fixed sum. BLINCS-144 does it with Hypercube unranking (`HC16`), a deterministic arithmetic map from 160-bit integers to 44 base-16 digits summing to 219. `HC16` calls no hash function and adds no hardness assumption. Its correctness rests on exact implementation alone.
 
-Bonsai grinds a 32-bit counter (`WOTS+C`). The signer tries `c = 0, 1, ...` until `G(PK.seed, A, V, c)` yields 53 base-8 digits summing to 232, which takes ~4,141 trials per layer on average. The winning counter $c_{\mathrm{can}}$ depends on `PK.seed`, so no one can fix it before `PK.seed` is revealed in a non-adaptive `sm-tcr` game. That dependency costs the proof.
+Bonsai grinds a 32-bit counter (`WOTS+C`). The signer tries `c = 0, 1, ...` until `G(PK.seed, A, V, c)` yields 53 base-8 digits summing to 232, which takes ~4,141 trials per layer on average. The winning counter <i>c</i><sub>can</sub> depends on `PK.seed`, so no one can fix it before `PK.seed` is revealed in a non-adaptive `sm-tcr` game. That dependency costs the proof.
 
-The companion paper (`BLINCS_COMPARISON.pdf`, Theorem A.4) gives a conditional standard-model reduction for Bonsai Custody. To bound `G` collisions, it must assume keyed collision resistance `cr(G)` on a 160-bit digest. That assumption has an **80-bit** generic birthday ceiling, and it is weaker still at the reduction's virtual-tree runtime $\xi_4$. The reduction also carries an unreduced counter-exhaustion term `Fail_grind` ($\ll 2^{-10^6}$ heuristically). The 80-bit ceiling limits that reduction, not Bonsai's actual forgery resistance. BLINCS-144 needs no such assumption.
+The companion paper (`BLINCS_COMPARISON.pdf`, Theorem A.4) gives a conditional standard-model reduction for Bonsai Custody. To bound `G` collisions, it must assume keyed collision resistance `cr(G)` on a 160-bit digest. That assumption has an **80-bit** generic birthday ceiling, and it is weaker still at the reduction's virtual-tree runtime ξ<sub>4</sub>. The reduction also carries an unreduced counter-exhaustion term `Fail_grind` (≪ 2<sup>−1,000,000</sup> heuristically). The 80-bit ceiling limits that reduction, not Bonsai's actual forgery resistance. BLINCS-144 needs no such assumption.
 
 ### What BLINCS-144's proofs cover
 
 BLINCS-144 hashes the message (`H_MSG`) and selects the FORS subset (`H_SUBSET`) in two separate steps (§7). It binds the verifying key (`K_v`) and a mandatory 32-byte context (`ctx32`) into every signature. That separation supports author-written reductions in four settings:
 
 - the standard model;
-- an ideal-compression classical model ($\le 2^{-3.36}$ at $q_c = 2^{144}$, for messages up to 1 MiB);
+- an ideal-compression classical model (≤ 2<sup>−3.36</sup> at <i>q<sub>c</sub></i> = 2<sup>144</sup>, for messages up to 1 MiB);
 - the adaptive QROM (§3);
-- BUFF (80-bit node-collision limit; $2^{87.5}$ heuristic MBS candidate scale).
+- BUFF (80-bit node-collision limit; 2<sup>87.5</sup> heuristic MBS candidate scale).
 
-In the BLAKE3 instantiation, three concrete assumptions carry weight. `PRF_PAIR` splits two 20-byte secrets from one 40-byte root XOF output. Raw `H_SALT` and `H_MSG` have no prefix tags and rely on derived 256-bit keys (`K_salt`, `K_1`) for separation. The optional `CtxHash(ctx)` wrapper shares a namespace with raw `ctx32`: `CtxHash("") == 0^32`, and collisions cost $2^{128}$ classically or $2^{85.3}$ quantumly. One key must never mix raw and wrapped contexts.
+In the BLAKE3 instantiation, three concrete assumptions carry weight. `PRF_PAIR` splits two 20-byte secrets from one 40-byte root XOF output. Raw `H_SALT` and `H_MSG` have no prefix tags and rely on derived 256-bit keys (`K_salt`, `K_1`) for separation. The optional `CtxHash(ctx)` wrapper shares a namespace with raw `ctx32`: `CtxHash("") == 0^32`, and collisions cost 2<sup>128</sup> classically or 2<sup>85.3</sup> quantumly. One key must never mix raw and wrapped contexts.
 
 ### Where Bonsai's proofs stop
 
@@ -68,15 +68,15 @@ Regular mode has two features that block a standard-model proof altogether:
 
 **Takeaway:** BLINCS-144 lets one key sign 4,096× more messages than Bonsai Custody and 524,288× more than Bonsai Regular—and keeps 13–16 more bits of worst-slot FORS margin at its own limit.
 
-Every signature opens a few secrets in one FORS slot. Sign too often without rotating the key and slots get reused, eroding security. Two idealized FORS metrics track that erosion: the **worst live-slot lower bound** (Abel, assuming an adversary targets the single heaviest-loaded live slot) and the **average-slot estimate** (Poisson, for one unfiltered uniform trial; for Regular, this includes the $2^{-9}$ live-slot hit filter because only $2^{23}$ of its $2^{32}$ nominal slots are live).
+Every signature opens a few secrets in one FORS slot. Sign too often without rotating the key and slots get reused, eroding security. Two idealized FORS metrics track that erosion: the **worst live-slot lower bound** (Abel, assuming an adversary targets the single heaviest-loaded live slot) and the **average-slot estimate** (Poisson, for one unfiltered uniform trial; for Regular, this includes the 2<sup>−9</sup> live-slot hit filter because only 2<sup>23</sup> of its 2<sup>32</sup> nominal slots are live).
 
-| Scheme | Rated limit ($q_s$) | FORS margin at limit (worst live-slot / avg-slot) | After overuse without rotation |
+| Scheme | Rated limit (<i>q<sub>s</sub></i>) | FORS margin at limit (worst live-slot / avg-slot) | After overuse without rotation |
 |---|---:|---:|---|
-| **BLINCS-144** (`0x59`) | **$2^{40}$** (~1.1 trillion) | **147 b / 180 b** | After **$2^{44}$** signatures (17.6 trillion, 16× limit), worst-slot security has fallen to **122 bits** (avg-slot **151 bits**). |
-| **Bonsai Custody** | **$2^{28}$** (~268 million) | **135 b / 164 b** | After **$2^{32}$** signatures (4.3 billion, 16× limit), worst-slot security has fallen to **113 bits** (avg-slot **141 bits**); by $2^{40}$ (BLINCS-144's limit), avg-slot security has fallen to **39 bits**. |
-| **Bonsai Regular** | **$2^{21}$** (~2.1 million) | **132 b** *(141 b incl. +9 b live-hit)* / **163 b** | After **$2^{28}$** signatures (268 million, Custody's limit), worst live-slot security has fallen to **61 bits** (avg-slot **94 bits**). |
+| **BLINCS-144** (`0x59`) | **2<sup>40</sup>** (~1.1 trillion) | **147 b / 180 b** | After **2<sup>44</sup>** signatures (17.6 trillion, 16× limit), worst-slot security has fallen to **122 bits** (avg-slot **151 bits**). |
+| **Bonsai Custody** | **2<sup>28</sup>** (~268 million) | **135 b / 164 b** | After **2<sup>32</sup>** signatures (4.3 billion, 16× limit), worst-slot security has fallen to **113 bits** (avg-slot **141 bits**); by 2<sup>40</sup> (BLINCS-144's limit), avg-slot security has fallen to **39 bits**. |
+| **Bonsai Regular** | **2<sup>21</sup>** (~2.1 million) | **132 b** *(141 b incl. +9 b live-hit)* / **163 b** | After **2<sup>28</sup>** signatures (268 million, Custody's limit), worst live-slot security has fallen to **61 bits** (avg-slot **94 bits**). |
 
-Spreading the attack across $U = 2^{40}$ independent BLINCS-144 keys at full cap drops BLINCS-144's worst-slot bound from 147 to **135 bits**—matching a *single* Bonsai Custody key at its cap. (Exact unrounded figures are verified in `check_comparison_counts.py`.)
+Spreading the attack across <i>U</i> = 2<sup>40</sup> independent BLINCS-144 keys at full cap drops BLINCS-144's worst-slot bound from 147 to **135 bits**—matching a *single* Bonsai Custody key at its cap. (Exact unrounded figures are verified in `check_comparison_counts.py`.)
 
 ---
 
@@ -85,20 +85,20 @@ Spreading the attack across $U = 2^{40}$ independent BLINCS-144 keys at full cap
 
 **Takeaway:** The schemes tie on generic quantum strength because both use 160-bit nodes, and they differ in that only BLINCS-144 has a written quantum proof.
 
-The tie is exact. An idealized Grover preimage on one node takes $\Theta(2^{80})$ sequential iterations in either scheme. An idealized BHT node collision takes $2^{53.3}$ quantum queries, and in Bonsai the same figure applies to `G`.
+The tie is exact. An idealized Grover preimage on one node takes Θ(2<sup>80</sup>) sequential iterations in either scheme. An idealized BHT node collision takes 2<sup>53.3</sup> quantum queries, and in Bonsai the same figure applies to `G`.
 
 The difference is the proof. BLINCS-144 has an author-written adaptive reduction in the QROM (quantum random oracle model, where the attacker queries the hash in superposition). It is multi-user and covers both EU-CMA and SUF-CMA. The inspected Bonsai sources contain no QROM reduction.
 
 ### BLINCS-144's author-reported QROM bounds
 
-| Setting | Quantum queries $Q$ | Forgery probability |
+| Setting | Quantum queries <i>Q</i> | Forgery probability |
 |---|---:|---:|
-| One key at cap: $U = 1$, $s = 2^{40}$, $c_{\max} = 1$ (Thm. 5) | $2^{64}$ | $\le 2^{-17.36}$ |
-| Same setting | $2^{70}$ | $\le 2^{-5.36}$ |
-| Many keys: $U = 2^{40}$, $s = 2^{80}$ | $2^{60}$ | $\le 2^{-12.67}$ |
-| AI-QROM with advice $S_{\mathrm{adv}} = 2^{64}$ (App. D) | $2^{48}$ | $\le 2^{-35.86}$ |
+| One key at cap: <i>U</i> = 1, <i>s</i> = 2<sup>40</sup>, <i>c</i><sub>max</sub> = 1 (Thm. 5) | 2<sup>64</sup> | ≤ 2<sup>−17.36</sup> |
+| Same setting | 2<sup>70</sup> | ≤ 2<sup>−5.36</sup> |
+| Many keys: <i>U</i> = 2<sup>40</sup>, <i>s</i> = 2<sup>80</sup> | 2<sup>60</sup> | ≤ 2<sup>−12.67</sup> |
+| AI-QROM with advice <i>S</i><sub>adv</sub> = 2<sup>64</sup> (App. D) | 2<sup>48</sup> | ≤ 2<sup>−35.86</sup> |
 
-The bound allows quantum compression queries and classical adaptive signing queries. It excludes superposition signing access, leakage, and faults, and it becomes vacuous near $Q \approx 2^{72.7}$.
+The bound allows quantum compression queries and classical adaptive signing queries. It excludes superposition signing access, leakage, and faults, and it becomes vacuous near <i>Q</i> ≈ 2<sup>72.7</sup>.
 
 ---
 
@@ -111,19 +111,19 @@ This is the one axis where the two schemes tie, and the tie tells you where to l
 
 ### A simple terrestrial energy model
 
-A 2026 Bitcoin mining ASIC spends about $7 \times 10^{-12}$ J per SHA-256 compression. That is a hardware yardstick, not the cost of a BLINCS or Bonsai attack trial. At ~20 GW, about 0.1% of world power, 7 pJ per hash buys $2^{96.2}$ hashes per year. The real Bitcoin network, on mixed-efficiency rigs, runs about $2^{95.5}$.
+A 2026 Bitcoin mining ASIC spends about 7 × 10<sup>−12</sup> J per SHA-256 compression. That is a hardware yardstick, not the cost of a BLINCS or Bonsai attack trial. At ~20 GW, about 0.1% of world power, 7 pJ per hash buys 2<sup>96.2</sup> hashes per year. The real Bitcoin network, on mixed-efficiency rigs, runs about 2<sup>95.5</sup>.
 
-At that efficiency, $2^{128}$ hashes cost about $2.4 \times 10^{27}$ J. That is ~4 million years of today's world energy ($6 \times 10^{20}$ J/yr), or ~440 years of all sunlight striking Earth.
+At that efficiency, 2<sup>128</sup> hashes cost about 2.4 × 10<sup>27</sup> J. That is ~4 million years of today's world energy (6 × 10<sup>20</sup> J/yr), or ~440 years of all sunlight striking Earth.
 
-Now be generous. Grant hardware 100× more efficient and world energy growing 5% per year on abundant fusion. An attacker spending 1% of world energy still needs ~250 years for $2^{128}$ and ~700 years for $2^{160}$. Around year ~185 of that growth, planetary power exceeds all sunlight hitting Earth, and waste-heat dissipation becomes the binding ceiling.
+Now be generous. Grant hardware 100× more efficient and world energy growing 5% per year on abundant fusion. An attacker spending 1% of world energy still needs ~250 years for 2<sup>128</sup> and ~700 years for 2<sup>160</sup>. Around year ~185 of that growth, planetary power exceeds all sunlight hitting Earth, and waste-heat dissipation becomes the binding ceiling.
 
-So 128 bits already defeats single-target classical brute force, and 160-bit nodes sit $2^{32}$× higher.
+So 128 bits already defeats single-target classical brute force, and 160-bit nodes sit 2<sup>32</sup>× higher.
 
 ### Three reasons 160-bit nodes still matter
 
-1. **Many targets share the work.** An unkeyed or batchable 128-bit target, spread over $U = 2^{33}$ to $2^{40}$ targets, costs $2^{95}$ to $2^{88}$ per break. That fits inside Bitcoin's annual hash footprint today.
-2. **CMOS is far from the physical limit.** Assume $10^4$ irreversible bit erasures per hash. Then 7 pJ sits ~240,000× above the 300 K Landauer limit ($k_B T \ln 2 \approx 2.87 \times 10^{-21}$ J/bit). Cryogenic logic at 4 K lowers Landauer another 75×, and reversible computing has no fixed per-step energy floor. "100× past CMOS" is an engineering guess, not a physical law.
-3. **Grover halves the exponent.** It cuts $2^{128}$ to $\Theta(2^{64})$ sequential steps. 160-bit nodes raise that to $\Theta(2^{80})$.
+1. **Many targets share the work.** An unkeyed or batchable 128-bit target, spread over <i>U</i> = 2<sup>33</sup> to 2<sup>40</sup> targets, costs 2<sup>95</sup> to 2<sup>88</sup> per break. That fits inside Bitcoin's annual hash footprint today.
+2. **CMOS is far from the physical limit.** Assume 10<sup>4</sup> irreversible bit erasures per hash. Then 7 pJ sits ~240,000× above the 300 K Landauer limit (<i>k<sub>B</sub>T</i> ln 2 ≈ 2.87 × 10<sup>−21</sup> J/bit). Cryogenic logic at 4 K lowers Landauer another 75×, and reversible computing has no fixed per-step energy floor. "100× past CMOS" is an engineering guess, not a physical law.
+3. **Grover halves the exponent.** It cuts 2<sup>128</sup> to Θ(2<sup>64</sup>) sequential steps. 160-bit nodes raise that to Θ(2<sup>80</sup>).
 
 ### What this means for the comparison
 
@@ -140,7 +140,7 @@ Neither scheme wins on single-target brute force or Grover node preimages. The s
 
 Both schemes face tree grafting. A glitch alters a lower-layer root during signing. If the serialized lower record reconstructs that same altered root, the signature passes self-verification, and the upper one-time key has signed an altered value. Once a normal signature uses that key too, a second WOTS signature under it has leaked.
 
-Bonsai's grinding adds a second fault. `WOTS+C` searches $c = 0, 1, \dots$ at every hypertree layer, averaging ~4,141 `G` calls per layer. A glitch that skips the first qualifying counter $c_0$ lands on a later qualifying $c_1$. The result is a valid signature that leaks a second digit vector from the same WOTS key on the *same* target. The fault lives inside the grinding loop, so lower-tree caching (SRCC) cannot block it. This is why Bonsai recommends signing twice.
+Bonsai's grinding adds a second fault. `WOTS+C` searches <i>c</i> = 0, 1, … at every hypertree layer, averaging ~4,141 `G` calls per layer. A glitch that skips the first qualifying counter <i>c</i><sub>0</sub> lands on a later qualifying <i>c</i><sub>1</sub>. The result is a valid signature that leaks a second digit vector from the same WOTS key on the *same* target. The fault lives inside the grinding loop, so lower-tree caching (SRCC) cannot block it. This is why Bonsai recommends signing twice.
 
 BLINCS-144's `HC16` has no counter and no loop, so there is nothing to skip.
 
@@ -153,7 +153,7 @@ BLINCS-144's `HC16` has no counter and no loop, so there is nothing to skip.
 | **Full SRCC** | **−8.5%** (−46.5k comps; −0.45 s M33; +960 KiB flash) | *Not sufficient alone* | Closes top-layer grafting in BLINCS-144; cannot stop Bonsai counter-skip |
 | **Sign twice** | **+100%** (+547k comps; **+5.32 s** → 10.6 s M33) | **+100%** (+194k Reg / +302k Cust comps; **+22–24 s** → ~44–48 s Ledger) | Independent transient faults across all layers (grafting + Bonsai counter-skip) |
 
-*(Notes: BLINCS-144 times are modeled on a 100 MHz Cortex-M33 without SIMD; Bonsai Regular times are physical Ledger Nano S Plus ST33K1M5 measurements including USB/host overhead—a distinct chip, since no Cortex-M33 signing benchmark of Bonsai is available. Full SRCC requires $1.52 \times 10^9$ one-time setup compressions. In both schemes, sign-twice uses one `opt_rand`/input with no shared mutable intermediates, and common-mode faults or shared poisoned caches still get through.)*
+*(Notes: BLINCS-144 times are modeled on a 100 MHz Cortex-M33 without SIMD; Bonsai Regular times are physical Ledger Nano S Plus ST33K1M5 measurements including USB/host overhead—a distinct chip, since no Cortex-M33 signing benchmark of Bonsai is available. Full SRCC requires 1.52 × 10<sup>9</sup> one-time setup compressions. In both schemes, sign-twice uses one `opt_rand`/input with no shared mutable intermediates, and common-mode faults or shared poisoned caches still get through.)*
 
 ### Top-tree exposure
 
@@ -161,10 +161,10 @@ Fewer top-layer leaves means each top one-time key is hit more often. BLINCS-144
 
 ### After a one-time key is reused
 
-A 5,000-pair exact-image sampling run estimates what fraction of new targets a forger can reach once a WOTS key has signed twice. It is a comparative diagnostic, not the conditional expected search work $\mathbb{E}[1/f]$.
+A 5,000-pair exact-image sampling run estimates what fraction of new targets a forger can reach once a WOTS key has signed twice. It is a comparative diagnostic, not the conditional expected search work E[1/<i>f</i>].
 
-- **BLINCS-144** (`HC16`, $L = 44$, $\Sigma = 219$): mean reachable fraction **$2^{-42.8}$**, with a 1-SE range of 42.5–43.1 b. The spec quotes ≈ 43.4 b for the full slice.
-- **Bonsai** (`WOTS+C`, $w = 8$, $L = 53$, $\Sigma = 232$): **$2^{-44.1}$** inside its slice, or **$2^{-56.1}$** per raw `G` trial once its $2^{-12.0}$ grinding filter is counted. Bonsai separately reports ≈ $2^{62}$ post-reuse work.
+- **BLINCS-144** (`HC16`, <i>L</i> = 44, Σ = 219): mean reachable fraction **2<sup>−42.8</sup>**, with a 1-SE range of 42.5–43.1 b. The spec quotes ≈ 43.4 b for the full slice.
+- **Bonsai** (`WOTS+C`, <i>w</i> = 8, <i>L</i> = 53, Σ = 232): **2<sup>−44.1</sup>** inside its slice, or **2<sup>−56.1</sup>** per raw `G` trial once its 2<sup>−12.0</sup> grinding filter is counted. Bonsai separately reports ≈ 2<sup>62</sup> post-reuse work.
 
 The trials differ in cost. A Bonsai trial is one cheap `G` call that varies `c` on a fixed lower root. A BLINCS-144 trial must generate a new lower root.
 
@@ -207,11 +207,11 @@ BLINCS-144 handles RNG failure as follows:
 - **Reported failure.** Under Algorithm 2, an explicit CSPRNG error requires an abort or an explicit deterministic opt-in. KeyGen must always abort.
 - **Documented options.** The spec (§§7.1–7.2) covers deterministic `opt_rand = 0^32` and an optional persisted 32-byte host seed pool. The pool must be re-seeded after `fork()` or VM restore.
 
-A VM snapshot rollback cannot cause one-time-leaf reuse in either scheme, since both are stateless. Uncoordinated clones do share one signing cap, and there the budgets differ: $2^{40}$ against $2^{21}$ or $2^{28}$.
+A VM snapshot rollback cannot cause one-time-leaf reuse in either scheme, since both are stateless. Uncoordinated clones do share one signing cap, and there the budgets differ: 2<sup>40</sup> against 2<sup>21</sup> or 2<sup>28</sup>.
 
 ### Implementation and consensus TCB
 
-BLINCS-144 needs exact 160-bit `HC16` rank/peel arithmetic. SNARK circuits must range-check that the rank stays below $2^{160}$ without wrapping. The row-43 SHA-256 digest authenticates only the ROM table.
+BLINCS-144 needs exact 160-bit `HC16` rank/peel arithmetic. SNARK circuits must range-check that the rank stays below 2<sup>160</sup> without wrapping. The row-43 SHA-256 digest authenticates only the ROM table.
 
 Bonsai avoids multi-precision unranking. In exchange it adds 159-bit digit packing, high-bit and sum checks, and Regular's pruned-node logic. It also needs two codebases, SHA-256 and SHA-512, with midstate key binding in circuits.
 
@@ -232,7 +232,7 @@ Cold KeyGen and cache rebuild costs:
 
 ### BLINCS-144: a secret in every slot
 
-Each slot `J` in $[0, 2^{42})$ owns a secret 160-bit key, `K_J = PRF_KEY(S; J)`. The key is committed in advance. It is leaf 0 of the 18-input `H_COMMIT_NODE(0A)` fold, beside the 17 FORS roots, and WOTS signatures authenticate that fold up to `PK.root`. A forger does not learn `K_J` until slot `J` is signed.
+Each slot `J` in [0, 2<sup>42</sup>) owns a secret 160-bit key, `K_J = PRF_KEY(S; J)`. The key is committed in advance. It is leaf 0 of the 18-input `H_COMMIT_NODE(0A)` fold, beside the 17 FORS roots, and WOTS signatures authenticate that fold up to `PK.root`. A forger does not learn `K_J` until slot `J` is signed.
 
 Signing then runs in two stages:
 
@@ -279,13 +279,13 @@ BLAKE3's round count was trimmed from documented headroom. NIST judged BLAKE, th
 
 | Primitive (total, year) | Best reach | Unbroken margin |
 |---|---|---|
-| **SHA-256** (64 steps, 2001) | **38 steps:** executed 2-block std.-IV collision (53 GPU-hr). **39 steps:** 2-block std.-IV collision in 1 MiB memory ($2^{98.7}$). **39 steps:** practical SFS collision. **20 steps:** executed padded preimage ($2^{46.6}$) | **39%–41%** (25–26 of 64 steps) |
-| **SHA-512** (80 steps, 2001) | **28–29 steps:** practical std.-IV collision. **39 steps:** practical SFS collision, and std.-IV collision estimate ($2^{101}$, low memory) | **51%** (41 of 80 steps; 64%–65% vs. executed std.-IV) |
-| **BLAKE3** (7 rounds, 2020) | **2 rounds:** claimed multi-chunk ordinary collision ($2^{54.0}$, under 1 MiB memory, `blake3-r2`). **No attack reaches 3 rounds** | **71%** (5 of 7 rounds; 64% if 2.5-round BLAKE-256 transfers) |
+| **SHA-256** (64 steps, 2001) | **38 steps:** executed 2-block std.-IV collision (53 GPU-hr). **39 steps:** 2-block std.-IV collision in 1 MiB memory (2<sup>98.7</sup>). **39 steps:** practical SFS collision. **20 steps:** executed padded preimage (2<sup>46.6</sup>) | **39%–41%** (25–26 of 64 steps) |
+| **SHA-512** (80 steps, 2001) | **28–29 steps:** practical std.-IV collision. **39 steps:** practical SFS collision, and std.-IV collision estimate (2<sup>101</sup>, low memory) | **51%** (41 of 80 steps; 64%–65% vs. executed std.-IV) |
+| **BLAKE3** (7 rounds, 2020) | **2 rounds:** claimed multi-chunk ordinary collision (2<sup>54.0</sup>, under 1 MiB memory, `blake3-r2`). **No attack reaches 3 rounds** | **71%** (5 of 7 rounds; 64% if 2.5-round BLAKE-256 transfers) |
 | **BLAKE2s / 2b** (10 / 12 rounds, 2012) | **2.5 rounds:** std.-IV collision, inherited from BLAKE; flat for 14 years | **75%** (2s) / **79%** (2b) |
 | **BLAKE-256 / 512** (14 / 16 rounds, 2008) | **2.5 rounds:** std.-IV collision from the SHA-3 competition; flat for 15 years. **1.5 rounds:** efficient preimage | **82%** (-256) / **84%** (-512) |
 | **ChaCha20** (20 rounds, 2008) | **7.5 rounds:** key recovery via bit puncturing, negligible memory; +0.5 round in 17 years | **63%** (12.5 of 20 rounds) |
-| **Salsa20** (20 rounds, 2005) | **8.5 rounds:** key recovery in $2^{245.8}$, negligible memory; +0.5 round in 17 years | **58%** (11.5 of 20 rounds) |
+| **Salsa20** (20 rounds, 2005) | **8.5 rounds:** key recovery in 2<sup>245.8</sup>, negligible memory; +0.5 round in 17 years | **58%** (11.5 of 20 rounds) |
 
 ### Trajectory and sources
 
@@ -295,14 +295,14 @@ BLAKE3's round count was trimmed from documented headroom. NIST judged BLAKE, th
 - 31 practical steps (Li et al., ASIACRYPT 2024).
 - 37 steps (Zhang et al., LNCS 2026).
 - **38 steps executed** (Goldzweig, ePrint 2026/2913).
-- **39 steps in 1 MiB memory** at $2^{98.7}$ (Porechna et al., `arXiv:2611.38903`, Nov. 2026). HashSmash lists an exploratory $2^{93.8}$ across 408 SHA-256 submissions.
+- **39 steps in 1 MiB memory** at 2<sup>98.7</sup> (Porechna et al., `arXiv:2611.38903`, Nov. 2026). HashSmash lists an exploratory 2<sup>93.8</sup> across 408 SHA-256 submissions.
 - 20-step practical padded preimages (Wain, `arXiv:2611.00512`, Nov. 2026).
 
 **SHA-512 follows.**
 
 - Practical std.-IV collisions reached 28–29 steps (Li et al., EUROCRYPT 2024 and LNCS 2025).
 - Practical SFS collisions reached 39 steps (EUROCRYPT 2024).
-- Porechna et al. (`arXiv:2611.38903`) cut 39-step std.-IV collisions to $2^{101}$.
+- Porechna et al. (`arXiv:2611.38903`) cut 39-step std.-IV collisions to 2<sup>101</sup>.
 
 **The `Salsa20 -> ChaCha20 -> BLAKE -> BLAKE2 -> BLAKE3` lineage is flat.**
 
@@ -321,8 +321,8 @@ BLAKE3's round count was trimmed from documented headroom. NIST judged BLAKE, th
 
 | Security Dimension | BLINCS-144 (`0x59`) | Bonsai Custody | Bonsai Regular |
 |---|---|---|---|
-| **Node width / Grover scale** | 160 b / $\Theta(2^{80})$ | 160 b / $\Theta(2^{80})$ | 160 b / $\Theta(2^{80})$ |
-| **Signing cap ($q_s$)** | **$2^{40}$** | $2^{28}$ | $2^{21}$ |
+| **Node width / Grover scale** | 160 b / Θ(2<sup>80</sup>) | 160 b / Θ(2<sup>80</sup>) | 160 b / Θ(2<sup>80</sup>) |
+| **Signing cap (<i>q<sub>s</sub></i>)** | **2<sup>40</sup>** | 2<sup>28</sup> | 2<sup>21</sup> |
 | **Worst live-slot FORS at cap (Abel)** | **147.36 b** | 134.68 b | 131.80 b *(140.80 b with +9 b live-hit filter)* |
 | **Avg-slot FORS at cap (Poisson)** | **180.20 b** | 163.52 b | 162.76 b *(filtered)* |
 | **Endpoint hashes (post-midstate)** | **1 block** (binary fold) | 4 (`T_k`) / 9 (`T_ell`) blocks | 4 (`T_k`) / 9 (`T_ell`) blocks |
