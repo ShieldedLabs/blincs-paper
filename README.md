@@ -30,3 +30,8 @@ Normative specifications, standalone security reductions, post-quantum compariso
 - **Cryptographic receipts:** [`RECEIPTS.tsv`](RECEIPTS.tsv) (dual SHA-256 and BLAKE3 receipts).
 
 *(Earlier drafts, legacy suites, Lean 4 prototypes, and historical review logs remain preserved in git history.)*
+
+## License
+
+Multi-licensed under your choice of [MIT](LICENSE-MIT), [Apache-2.0](LICENSE-APACHE), [TGPPL-1.0](LICENSE-TGPPL), or [BOSL-1.0](LICENSE-BOSL.txt).
+
