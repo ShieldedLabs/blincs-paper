@@ -534,7 +534,7 @@ def verify_counts_and_theorem2() -> None:
     C_128 = 1272
     N128, D256 = 1 << 128, 1 << 256
     print("\n== 4. Theorem 2 direct ideal-compression ledger (PID = 0x58, C_128 = 1,272) ==")
-    for qc_exp, cm in [(64, 1), (80, 1), (96, 1), (112, 1), (120, 1), (120, 17407)]:
+    for qc_exp, cm in [(64, 1), (64, 17407), (80, 1), (96, 1), (112, 1), (120, 1), (120, 17407), (126, 1), (126, 17407)]:
         qc, qs = 1 << qc_exp, 1 << 40
         q0 = qc + 3 + cm
         R1 = 2 + qs * (2 * cm + 3)
