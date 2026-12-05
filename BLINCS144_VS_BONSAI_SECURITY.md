@@ -188,17 +188,13 @@ Bonsai is deterministic, which makes an attacker's trace alignment simpler. It c
 
 ### Large or mutable messages
 
-BLINCS-144 reads the raw message `M` twice, or three times with self-verify, and `M` must not change between passes.
+In Bonsai Regular, only 1 in 512 slots of the hypertree is live. To find a randomizer `R` that lands on a live slot, the signer loops over candidate counters, computes a candidate `R`, and then evaluates the message hash `I = SHA-512(label || R || public key || M)`. Because `R` sits **before** the message `M` inside SHA-512, every new candidate `R` invalidates the hash state and forces the signer to re-hash the entire message `M` from byte 0. On average that takes **512 full passes over `M`** per signature—with an exponential tail (1% of signatures take over 2,350 passes). For small Zcash transaction digests (32–64 bytes) that is negligible, but for megabyte-scale messages it creates a severe signer-side denial-of-service risk and forces the signer to keep `M` completely immutable across hundreds of reads so an attacker cannot swap bytes between passes (a time-of-check to time-of-use, or TOCTOU, bug).
 
-**Bonsai Regular averages ~512 full message hashes per signature**, with a tail, while it filters for a live slot. On large messages that is a severe signer-side denial-of-service surface. It also widens the time-of-check to time-of-use window for inconsistent reads.
-
-Verification is single-pass in both schemes. Bind authorization and signing to one immutable snapshot, and cap message size.
+BLINCS-144 has no live-slot filter, so it reads raw `M` exactly twice (or three times with pre-release self-verification), regardless of message size. Verification is single-pass in both schemes. In either scheme, bind authorization and signing to one immutable snapshot of `M`, and cap message size before signing.
 
 ### Key separation across modes
 
-Deriving Bonsai Regular and Custody keys from identical seeds shares `PK.seed`. The danger is conditional. Suppose an implementation also shares secret chain starts, and serialized WOTS addresses overlap across the 7-7-9 and 8-8-16 trees while authenticating different lower roots. Then two honest signers release two cuts of one WOTS key with no fault at all.
-
-BLINCS-144 enforces the parallel rule: never pair one `S` with two distinct `pk_seed` values. Domain-separate secret derivation by suite, mode, and wallet key path.
+Bonsai's key generation (`docs/spec.md` §4) derives `SK.seed` and `SK.prf` via `HMAC-SHA-512` with a `mode` byte (`0` for Regular, `1` for Custody), so the secret seeds are separated across modes even if derived from the same master inputs. Its spec separately requires the public seed `S` to be independent for every key; violating that rule shares `S` across modes. BLINCS-144 enforces a parallel rule: never pair one secret seed `S` with two distinct `pk_seed` values. In either scheme, domain-separate key derivation by suite, mode, and wallet key path.
 
 ### RNG failure, rollback, and duplicate messages
 
