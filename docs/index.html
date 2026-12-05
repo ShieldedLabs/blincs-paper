@@ -589,7 +589,7 @@
         <details class="inline-details">
           <summary>For cryptographers: exact proof terms and reduction properties</summary>
           <div class="details-body">
-            Theorem&nbsp;1 in <code>BLINCS_SECURITY_REDUCTION.pdf</code>, <code>BLINCS144_SECURITY_REDUCTION.pdf</code>, and <code>BLINCS160_SECURITY_REDUCTION.pdf</code> reduces EU-CMA directly to keyed pseudorandomness (<code>PRF</code>, <code>PRF_salt</code>), multi-target one-wayness and undetectability (<code>sm-ow</code>, <code>sm-ow-open</code>, <code>sm-ud</code>, without requiring <code>sm-dspr</code>), and tweaked target collision / honest-seed subset resilience (<code>sm-tcr</code>, <code>m-etcr</code>, <code>ITSR</code>) on single-block calls (Proposition&nbsp;2). Companion appendices prove <code>SUF-CMA</code>, <code>BUFF</code> (<code>DEO</code>, <code>CEO</code>, <code>MBS</code>, <code>NR</code>), adaptive multi-user security (<code>MU-EUF-CMA-Corr</code>), and preprocessing bounds (<code>AI-ROM</code>, <code>AI-QROM</code>). All numerical bounds are checked by zero-dependency exact-rational Python scripts alongside Lean&nbsp;4 formalizations (<code>formal/</code>).
+            Theorem&nbsp;1 in <code>BLINCS_SECURITY_REDUCTION.pdf</code>, <code>BLINCS144_SECURITY_REDUCTION.pdf</code>, and <code>BLINCS160_SECURITY_REDUCTION.pdf</code> reduces EU-CMA directly to keyed pseudorandomness (<code>PRF</code>, <code>PRF_salt</code>), multi-target one-wayness and undetectability (<code>sm-ow</code>, <code>sm-ow-open</code>, <code>sm-ud</code>, without requiring <code>sm-dspr</code>), and tweaked target collision / honest-seed subset resilience (<code>sm-tcr</code>, <code>m-etcr</code>, <code>ITSR</code>) on single-block calls (Proposition&nbsp;2). Companion appendices prove <code>SUF-CMA</code>, <code>BUFF</code> (<code>DEO</code>, <code>CEO</code>, <code>MBS</code>, <code>NR</code>), adaptive multi-user security (<code>MU-EUF-CMA-Corr</code>), and preprocessing bounds (<code>AI-ROM</code>, <code>AI-QROM</code>). All numerical bounds are checked by zero-dependency exact-rational Python scripts.
           </div>
         </details>
       </section>
@@ -936,6 +936,10 @@
             <h3>Reference code, verifiers &amp; archives</h3>
             <ul>
               <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/gen_kat.c"><strong>Standalone C11 Reference (<code>gen_kat.c</code>)</strong></a>
+                <span class="doc-meta">Reference KeyGen, Sign, strict Verify, and KAT generator for BLINCS-128, BLINCS-144, and BLINCS-160.</span>
+              </li>
+              <li>
                 <strong>Exact-rational verifiers:</strong>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/verify_blincs128_0x5b_math.py">BLINCS-128</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/verify_blincs144_0x5c_math.py">BLINCS-144</a>
@@ -945,11 +949,6 @@
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_qrom_ledger_0x5d.py">QROM (160)</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_comparison_counts.py">counts</a>
                 <span class="doc-meta">Zero-dependency Python scripts that independently check the published bounds, KATs, and comparison tables.</span>
-              </li>
-              <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/formal"><strong>Lean 4 formalizations</strong></a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/reviews"><strong>Audit logs (<code>reviews/</code>)</strong></a>
-                <span class="doc-meta">Machine-checked formal work plus chronological adversarial review notes.</span>
               </li>
               <li>
                 <strong>Direct PDFs served from this site (<code>main</code>):</strong>

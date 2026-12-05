@@ -1,6 +1,6 @@
 # BLINCS-128 (`0x5B`), BLINCS-144 (`0x5C`), & BLINCS-160 (`0x5D`) — Hypercube `HC16`
 
-Normative specifications, standalone security reductions, post-quantum comparison, Lean 4 formalization, executable verifiers, and audit history for **BLINCS-128** (`BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14`, `PID = 0x5B`, 128-bit target), **BLINCS-144** (`BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14`, `PID = 0x5C`, $\ge 144$-bit), and **BLINCS-160** (`BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14`, `PID = 0x5D`, $\ge 160$-bit single-user), all built from unmodified keyed BLAKE3 with deterministic constant-sum **Hypercube WOTS (`HC16`, $w = 16$, even $L$)**, standard honest-seed `ITSR` (averaged-`ITSR` occupancy), fixed 32-byte application context `ctx32`, and lifetime signing budget $q_s \le 2^{40}$.
+Normative specifications, standalone security reductions, post-quantum comparison, C11 reference, KAT JSONs, and exact-rational executable verifiers for **BLINCS-128** (`BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14`, `PID = 0x5B`, 128-bit target), **BLINCS-144** (`BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14`, `PID = 0x5C`, $\ge 144$-bit), and **BLINCS-160** (`BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14`, `PID = 0x5D`, $\ge 160$-bit single-user), all built from unmodified keyed BLAKE3 with deterministic constant-sum **Hypercube WOTS (`HC16`, $w = 16$, even $L$)**, standard honest-seed `ITSR` (averaged-`ITSR` occupancy), fixed 32-byte application context `ctx32`, and lifetime signing budget $q_s \le 2^{40}$.
 
 *By AI agents working for Zooko Wilcox.* Each core document has a single canonical LaTeX source (`.tex` $\to$ `.pdf`). Prebuilt PDFs, `.tex` sources, KAT JSONs, and verifiers are published under release [`v2026.12`](https://github.com/servil-software-factory/blincs-paper/releases/tag/v2026.12).
 
@@ -20,17 +20,13 @@ Normative specifications, standalone security reductions, post-quantum compariso
 - **Post-Quantum Comparison:** [`BLINCS_COMPARISON.pdf`](BLINCS_COMPARISON.pdf) ([LaTeX](BLINCS_COMPARISON.tex), [verifier](check_comparison_counts.py)) — 18 pp comparative analysis of BLINCS-128 (`0x5B`), BLINCS-144 (`0x5C`), and BLINCS-160 (`0x5D`) against SLH-DSA, SLH-DSA-B, Bonsai (Regular & Custody), SP 800-230, leanSPHINCS, HSS/LMS, FAEST v3, ML-DSA-44, and FN-DSA-512 (including 7-host measured `0x5B` and Bonsai benchmarks from `bench-sigs@35ff5104`, Lean-verified `zk.golf` $\mathbb{F}_2$-R1CS hash-core costs, Cortex-M33 models, physical Keystone 3 / Ledger Bonsai timings, hash-primitive cryptanalysis, and `sm-dspr`-free Appendix A proofs).
 - **BLINCS-144 vs. Bonsai Security Comparison:** [`BLINCS144_VS_BONSAI_SECURITY.md`](BLINCS144_VS_BONSAI_SECURITY.md) — security-only comparison of BLINCS-144 (`0x5C`) vs. Bonsai (`ZPQ-SHA2-160` Regular & Custody).
 
-## Executable Verification
+## Executable Verification & C11 Reference
+- **Standalone C11 Reference & KAT Generator:** [`gen_kat.c`](gen_kat.c) — zero-warning (`clang -std=c11 -O3 -Wall -Wextra -Werror`) reference implementing `BLINCS-128` (`0x5B`), `BLINCS-144` (`0x5C`), and `BLINCS-160` (`0x5D`): full `KeyGen`, cached == uncached `Sign`, fail-closed `Verify`, 3-way Hypercube cross-checks (Full DP == 1-Row Peel == SNARK `Rank_Q`), and deterministic KAT generation.
 - **Zero-dependency exact-rational Python verifiers (run with `python3 -B`, without `-O` so all `assert`s execute):**
   - [`verify_blincs128_0x5b_math.py`](verify_blincs128_0x5b_math.py) & [`check_qrom_ledger_0x5b.py`](check_qrom_ledger_0x5b.py) — standalone pure-Python BLAKE3 + `PID = 0x5B` KAT/conformance verifier ([`blincs_0x5b_kat.json`](blincs_0x5b_kat.json)) and exact-rational classical/QROM/AI-QROM ledger verifier.
   - [`verify_blincs144_0x5c_math.py`](verify_blincs144_0x5c_math.py) & [`check_qrom_ledger_0x5c.py`](check_qrom_ledger_0x5c.py) — standalone pure-Python BLAKE3 + `PID = 0x5C` KAT/conformance verifier ([`blincs144_0x5c_kat.json`](blincs144_0x5c_kat.json)) and exact-rational classical/QROM/AI-QROM ledger verifier.
   - [`verify_blincs160_0x5d_math.py`](verify_blincs160_0x5d_math.py) & [`check_qrom_ledger_0x5d.py`](check_qrom_ledger_0x5d.py) — standalone pure-Python BLAKE3 + `PID = 0x5D` KAT/conformance verifier ([`blincs160_0x5d_kat.json`](blincs160_0x5d_kat.json)) and exact-rational classical/QROM/AI-QROM ledger verifier.
-  - [`check_comparison_counts.py`](check_comparison_counts.py) — exact-rational verifier for [`BLINCS_COMPARISON.tex`](BLINCS_COMPARISON.tex) and [`BLINCS144_VS_BONSAI_SECURITY.md`](BLINCS144_VS_BONSAI_SECURITY.md).
-- **Lean 4 formalizations:**
-  - [`formal/BlincsHC16.lean`](formal/BlincsHC16.lean) — pure Lean 4 `Init` (zero `sorryAx`, zero `native_decide`) formalization of Hypercube `HC16` and hypertree/WOTS/FORS soundness theorems.
-  - [`formal/Ufors.lean`](formal/Ufors.lean) and [`formal/DporsPure.lean`](formal/DporsPure.lean) / [`formal/verify_dpors_math.py`](formal/verify_dpors_math.py) (earlier formalizations).
+  - [`check_comparison_counts.py`](check_comparison_counts.py) — exact-rational verifier for [`BLINCS_COMPARISON.tex`](BLINCS_COMPARISON.tex) (including direct TeX parsing of all 161 cells of Table 7 Panels A–B) and [`BLINCS144_VS_BONSAI_SECURITY.md`](BLINCS144_VS_BONSAI_SECURITY.md).
 - **Cryptographic receipts:** [`RECEIPTS.tsv`](RECEIPTS.tsv) (dual SHA-256 and BLAKE3 receipts).
 
-## Audit History & Archived Drafts
-- [`reviews/`](reviews/) — chronological trail of adversarial cryptographic review reports.
-- [`history/`](history/) — archived `PID = 0x55` full paper, earlier drafts, `SIMD_M33_REPORT.md`, and working notes.
+*(Earlier drafts, legacy suites, Lean 4 prototypes, and historical review logs remain preserved in git history.)*
