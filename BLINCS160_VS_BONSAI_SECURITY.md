@@ -167,30 +167,30 @@ Against a quantum adversary executing superposition queries to the hash function
 
 Both schemes advertise "160-bit" security, yet their actual numerical security levels differ by **24 to 36 bits** across every bottleneck: BLINCS-160 has **192-bit nodes**, **164.68-bit worst-slot FORS** (199.17-bit average-slot), and a **96-bit** unkeyed node-collision scale; Bonsai has **160-bit nodes**, **134.68-bit (Custody) / 140.80-bit (Regular) worst-slot FORS** (163.52 / 162.76-bit average-slot), and an **80-bit** node/`G` collision scale. Two concrete stress tests show when those extra 24–36 bits protect real users—and when they do not.
 
-### 6.1 Planetary and Kardashev-Scale Brute Force (Zero Cryptanalytic Improvement)
+### 6.1 Planetary / Kardashev-1 Compute and Hardware Efficiency (Zero Cryptanalytic Improvement)
 
 Using the energy benchmarks cited by zkDragon (https://x.com/zkDragon/status/2128149087690358854 and https://x.com/zkDragon/status/2128301151820914883):
 
 - **Current human civilization:** ~20,000 GW ($2 \times 10^{13}$ W)
 - **Earth-intercepted solar power (Kardashev-1):** **174 million GW** ($1.74 \times 10^{17}$ W) $\implies \approx 2^{120}$ hash compressions/year on known ASICs (~4 pJ/hash)
+- **0.01% of solar output via orbital solar collectors:** **$3 \times 10^{22}$ W** $\implies \approx 2^{136.6}$ compressions/year on unmodified 2026 Bitcoin ASICs (7 pJ/hash)
 - **Kardashev-1 + $2^{20}\times$ future hardware energy-efficiency gain** (still $\sim 10^3\times$ above the 300 K Landauer limit per bit erasure): **$\approx 2^{140}$ compressions/year**
-- **Full solar output (Kardashev-2 / Dyson sphere):** **300 quadrillion GW** ($3 \times 10^{26}$ W, $2^{30.68}\times$ K1) $\implies \approx 2^{150.7}$ compressions/year on known ASICs
 
-| Attack Target | Effective Bits | K1 Known ASICs ($2^{120}$/yr) | K1 + $2^{20}$ Efficiency ($2^{140}$/yr) | K2 Solar Output ($2^{150.7}$/yr) |
+| Attack Target | Effective Bits | K1 Known ASICs ($2^{120}$/yr) | 0.01% Solar, 2026 ASICs ($2^{136.6}$/yr) | K1 + $2^{20}$ Efficiency ($2^{140}$/yr) |
 |---|---:|---:|---:|---:|
-| **Bonsai 160-bit `G` / node birthday collision** | **80.0 b** | $< 1$ ms | $< 1$ ns | $< 1$ ps |
-| **BLINCS-160 192-bit node birthday collision** | **96.0 b** | **1.9 sec** | $< 1$ ms | $< 1$ ns |
-| **Bonsai Custody worst-slot FORS** ($q = 2^{28}$) | **134.68 b** | 26,250 yr *(decades across $10^3$ keys)* | **9.1 days** | **8.0 min** |
-| **Bonsai Regular worst-slot FORS** ($q = 2^{21}$, +9 b hit) | **140.80 b** | 1.83M yr | **1.7 yr** | **9.3 hr** |
-| **Bonsai 160-bit node preimage** (single key) | **160.00 b** | $1.1 \times 10^{12}$ yr | 1.05M yr | **638 yr** *(days across $10^5$ targets)* |
-| **Bonsai Regular / Custody avg-slot FORS** | **162.8 / 163.5 b** | $\sim 10^{13}$ yr | 7.1M / 12.0M yr | **4,320 / 7,316 yr** |
-| **BLINCS-160 worst-slot FORS** ($q = 2^{40}$) | **164.68 b** | $2.8 \times 10^{13}$ yr | **26.9M yr** | **16,347 yr** |
-| **BLINCS-160 192-bit node preimage** (single key) | **192.00 b** | $4.7 \times 10^{21}$ yr | $4.5 \times 10^{15}$ yr | **$2.7 \times 10^{12}$ yr** ($200\times$ age of universe) |
-| **BLINCS-160 avg-slot FORS** ($q = 2^{40}$) | **199.17 b** | $6.8 \times 10^{23}$ yr | $6.5 \times 10^{17}$ yr | **$3.9 \times 10^{14}$ yr** |
+| **Bonsai 160-bit `G` / node birthday collision** | **80.0 b** | $< 1$ ms | $< 1$ ns | $< 1$ ns |
+| **BLINCS-160 192-bit node birthday collision** | **96.0 b** | **1.9 sec** | $< 1$ ms | $< 1$ ms |
+| **Bonsai Custody worst-slot FORS** ($q = 2^{28}$) | **134.68 b** | 26,250 yr *(decades across $10^3$ keys)* | **95 days** | **9.1 days** |
+| **Bonsai Regular worst-slot FORS** ($q = 2^{21}$, +9 b hit) | **140.80 b** | 1.83M yr | **18.0 yr** | **1.7 yr** |
+| **Bonsai 160-bit node preimage** (single key) | **160.00 b** | $1.1 \times 10^{12}$ yr | 10.9M yr | 1.05M yr |
+| **Bonsai Regular / Custody avg-slot FORS** | **162.8 / 163.5 b** | $\sim 10^{13}$ yr | 74M / 125M yr | 7.1M / 12.0M yr |
+| **BLINCS-160 worst-slot FORS** ($q = 2^{40}$) | **164.68 b** | $2.8 \times 10^{13}$ yr | **279M yr** | **26.9M yr** |
+| **BLINCS-160 192-bit node preimage** (single key) | **192.00 b** | $4.7 \times 10^{21}$ yr | $4.7 \times 10^{16}$ yr | $4.5 \times 10^{15}$ yr |
+| **BLINCS-160 avg-slot FORS** ($q = 2^{40}$) | **199.17 b** | $6.8 \times 10^{23}$ yr | $6.7 \times 10^{18}$ yr | $6.5 \times 10^{17}$ yr |
 
-The separation is stark:
+The separation is clear:
 - At **Kardashev-1 on known ASICs ($2^{120}$/yr)**, 128-bit schemes already fail (256 years for a single target; hours across $10^6$ targets), and Bonsai's 80-bit `G`/node birthday scale is trivial (even on today's Earth-scale ASICs). Both Bonsai and BLINCS-160 survive single-key FORS and single-key preimages at K1 on current ASICs, though Bonsai Custody's 134.68-bit worst-slot FORS falls into human timescales once an attacker targets thousands of keys simultaneously.
-- Under **either** a $2^{20}\times$ ASIC efficiency improvement at K1 ($2^{140}$/yr) **or** solar-scale compute at K2 ($2^{150.7}$/yr), **Bonsai breaks across the board**: worst-slot FORS falls in **9.1 days** (K1+$2^{20}$) or **8.0 minutes** (K2) for Custody, and **1.7 years** / **9.3 hours** for Regular; 160-bit node preimages fall in **638 years** at K2 (or **days** across $10^5$ keys). **BLINCS-160 remains unbroken** under both regimes: its 192-bit nodes require **$2.7 \times 10^{12}$ years** even at full Kardashev-2, and its worst-slot FORS still requires **26.9 million years** at K1+$2^{20}$ and **16,347 years** at K2.
+- Under **either** modest orbital solar ($0.01\%$ of solar output on 2026 ASICs, $2^{136.6}$/yr) **or** a $2^{20}\times$ hardware efficiency gain at K1 ($2^{140}$/yr), **Bonsai's worst-slot FORS breaks in days to years**: Custody falls in **95 days** ($0.01\%$ solar) or **9.1 days** (K1+$2^{20}$), and Regular falls in **18.0 years** / **1.7 years**. **BLINCS-160's worst-slot FORS still requires 279 million years / 26.9 million years**, and its 192-bit nodes sit above **$10^{15}$ years**.
 
 ### 6.2 What If Cryptanalysis Weakens the Hash Function by 20 Bits? (And What 50 Years of History Actually Shows)
 
@@ -225,7 +225,7 @@ A common argument claims that 128-bit security is permanently sufficient because
 That argument is **valid strictly within its narrow premise**: a *single classical target*, *terrestrial power bounded by Earth's solar interception*, *irreversible room-temperature silicon capped at $100\times$ beyond 2026 CMOS*, *no quantum computer*, and *zero cryptanalytic loss*. It fails whenever **any one of five realistic conditions breaks its hidden assumptions**:
 
 1. **Multi-target and multi-user amortization (the 128-bit deployment trap).** The energy calculation prices breaking *one* fixed target. Real deployments protect millions to billions of keys and signing slots ($U = 2^{20}$–$2^{40}$). Any unkeyed or weakly separated 128-bit target falls by a factor of $U$ (to $2^{88}$–$2^{98}$—a range the **2026 Bitcoin network already executes every year on 0.1% of world power**). Even *with* per-key `PK.seed` separation, multi-user FORS occupancy still degrades across $U$ keys: a 128-bit FORS design loses ~14 bits across $U = 2^{40}$ keys (dropping worst-slot security to ~116 bits), whereas BLINCS-160 stays at **150.52 bits** at $U = 2^{40}$ (and Bonsai Custody's 134.68-bit single-key worst-slot FORS already starts near the multi-user danger zone).
-2. **Non-terrestrial solar power (space-based compute).** Bounding an adversary by "all sunlight striking Earth" ($1.74 \times 10^{17}$ W) ignores that Earth intercepts only $5 \times 10^{-10}$ of the Sun's output ($3 \times 10^{26}$ W). Capturing just **0.01% of solar output** ($3 \times 10^{22}$ W—far below a full Dyson sphere) produces **$2^{136.6}$ hashes/year on unmodified 2026 Bitcoin ASICs ($7$ pJ/hash)**, completing **$2^{128}$ in 22.1 hours** with zero hardware breakthroughs beyond today's silicon.
+2. **Non-terrestrial solar power (space-based compute).** Bounding an adversary by "all sunlight striking Earth" ($1.74 \times 10^{17}$ W) ignores that Earth intercepts only $5 \times 10^{-10}$ of the Sun's output ($3 \times 10^{26}$ W). Capturing even **0.01% of solar output** ($3 \times 10^{22}$ W) via orbital solar collectors produces **$2^{136.6}$ hashes/year on unmodified 2026 Bitcoin ASICs ($7$ pJ/hash)**, completing **$2^{128}$ in 22.1 hours** with zero hardware breakthroughs beyond today's silicon.
 3. **Thermodynamics vs. CMOS (why "$100\times$ hardware efficiency" is not a physical ceiling).** At 300 K, the Landauer limit per irreversible bit erasure is $k_B T \ln 2 \approx 2.87 \times 10^{-21}$ J. Even assuming $10^4$ irreversible bit erasures per hash compression, today's $7$ pJ CMOS ASIC sits **$244{,}000\times$ above Landauer** at room temperature—and cryogenic/superconducting logic at 4 K lowers Landauer by another $75\times$, while **reversible computing** has no fixed energy floor per logical step at all. Treating $100\times$ past 2026 CMOS as an absolute boundary mistakes a room-temperature silicon wall for a law of physics.
 4. **Fault-tolerant quantum computers (Grover speedup).** Against a quantum adversary, $2^{128}$ unstructured preimage search collapses to $\Theta(2^{64})$ sequential Grover iterations (with energy governed by quantum gate count rather than $2^{128}$ classical hashes). Raising node width to 160 bits (Bonsai, $\Theta(2^{80})$ Grover) or 192 bits (BLINCS-160, $\Theta(2^{96})$ Grover) multiplies the sequential quantum barrier by $2^{16}\times$ and $2^{32}\times$ directly.
 5. **Partial cryptanalytic erosion (~20 bits lost without collapse).** As §6.2 documents, real primitives have lost 11–20+ bits without collapsing (SHA-1, DES, GOST). Subtracting 20 bits from $2^{128}$ yields **$2^{108}$**: under the energy essay's *own* "reasonable" parameters (**1% of today's world power + $100\times$ hardware efficiency**), $2^{108}$ finishes on Earth in **5.8 years** (or **3.6 hours** at Kardashev-1 on 2026 ASICs).
@@ -300,7 +300,7 @@ A recurring piece of folklore asserts that BLAKE3 is weaker than SHA-256 because
 
 ### 9.2 Historical Trajectory of Reduced-Round Security Margins (`time × memory < brute force`)
 
-Comparing the full family trees of both schemes—**SHA-256** and **SHA-512** (Bonsai) versus **BLAKE3** and its four direct ARX ancestors **BLAKE2**, **BLAKE**, **ChaCha20**, and **Salsa20** (BLINCS-160)—under a strict **`time × memory < brute force`** rule (excluding boomerang distinguishers and high-memory meet-in-the-middle attacks whose `time × memory` exceeds brute force) shows two completely different trajectories:
+Comparing the full family trees of both schemes—**SHA-256** and **SHA-512** (Bonsai) versus **BLAKE3** and its four direct ARX ancestors **BLAKE2**, **BLAKE**, **ChaCha20**, and **Salsa20** (BLINCS-160)—under a strict **`time × memory < brute force`** rule (excluding non-collision distinguishers and high-memory meet-in-the-middle attacks whose `time × memory` exceeds brute force) shows two completely different trajectories:
 
 | Primitive (Total, Year) | Best Published Low-`time × memory` Attack Progression | Current Margin Unbroken | Additional Low-`time × memory` Frontier |
 |---|---|---|---|
