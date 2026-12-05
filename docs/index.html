@@ -620,7 +620,7 @@
         <ul>
           <li><strong>Low-power microcontrollers:</strong> the zero-allocation <code>#![no_std]</code> BLINCS-144 verifier fits in <strong>13.5&nbsp;KiB Flash</strong> with <strong>5.1&nbsp;KiB peak stack</strong> on Cortex-M. That is small enough for many embedded verification jobs where code size and RAM matter.</li>
           <li><strong>Browsers, mobile, desktop, and servers:</strong> the freestanding verifier is only <strong>26.1&nbsp;KiB WASM</strong>. On AMD EPYC 9255, verification takes <strong>18.2&nbsp;µs</strong> for a 64&nbsp;B message and <strong>92.9&nbsp;µs</strong> for a 1&nbsp;MiB message. On Apple M6, 64&nbsp;B verification is <strong>23.3&nbsp;µs</strong>.</li>
-          <li><strong>Large artifacts:</strong> because BLAKE3 hashes large inputs efficiently, BLINCS verification stays attractive for firmware images, packages, and other big payloads where some lattice schemes slow down more sharply.</li>
+          <li><strong>Large artifacts:</strong> standard pure-mode ML-DSA and FN-DSA hash the entire message serially with SHAKE256, which takes ~1.8&nbsp;ms per MiB on Zen&nbsp;5; BLINCS hashes the message in parallel with BLAKE3 (~75&nbsp;µs per MiB) while still keeping per-signature salted hashing (no unkeyed pre-hash workaround needed).</li>
           <li><strong>Zero-knowledge proof systems:</strong> BLINCS is also practical in proof systems, where BLAKE3-based verification can be substantially cheaper than SHA-256-based stateless hash signatures.</li>
         </ul>
         <p>
