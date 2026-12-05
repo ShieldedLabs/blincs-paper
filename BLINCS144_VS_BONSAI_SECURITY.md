@@ -17,64 +17,29 @@ Neither scheme is standardized. No proof for either has been independently revie
 <a id="hash-requirements"></a>
 ## 1. What Properties of the Underlying Hash Function Does Each Scheme Require?
 
-**Takeaway:** BLINCS-144 asks less of its hash: every internal tree call fits in one block and its WOTS encoder needs no hardness assumption, while Bonsai hashes long concatenated lists and adds a 160-bit grinding hash `G`.
+**Takeaway:** Independent of *which* hash function is plugged in (BLAKE3, SHA-256/SHA-512, or SHA-3/Keccak), BLINCS-144 asks less of its primitive: every internal tree and chain call fits inside a single compression block and its WOTS encoder adds no computational hardness assumption, whereas Bonsai hashes wide multi-block arrays inside every tree and relies on a 160-bit counter-grinding hash `G` (plus unproved pruned-tree and filtered-randomizer assumptions in Regular mode).
 
-This section is primitive-agnostic. It holds whether the hash is BLAKE3, SHA-256/SHA-512, or SHA-3/Keccak.
+### The common baseline
 
-### The security games in plain English
+Both BLINCS-144 and Bonsai belong to the SPHINCS family: a hypertree of one-time Winternitz (WOTS) keys authenticates few-time FORS keys, and a FORS key signs the message. Because every internal tree and chain call is keyed by a random per-key public seed (`pk_seed` or `PK.seed`) and tagged with its unique tree address, neither scheme asks its tree hash for full unkeyed collision resistance. Instead, both constructions rest on the same core family of keyed properties: target collision resistance (`sm-tcr`, preventing an attacker from swapping in a different node or chain value after seeing the key), one-wayness with and without opened leaves (`sm-ow` and `sm-ow-open`, preventing inversion of unrevealed WOTS or FORS secrets—neither scheme needs the older `sm-dspr` assumption), chain undetectability (`sm-ud`, 14 hybrid steps for BLINCS-144's base-16 chains vs. 6 for Bonsai's base-8 chains), message-digest target resistance (`m-etcr`), and FORS subset resilience (`u-tsr` or `ITSR`).
 
-Both schemes are SPHINCS-style. A hypertree of one-time WOTS keys certifies few-time FORS keys, and a FORS key signs the message. Each proof reduces forgery to a few hash "games". The `sm-` prefix means one function, many targets.
+### Single-block compression vs. multi-block tree hashing
 
-- **`sm-tcr` (target collision resistance).** The attacker commits to target inputs, then sees the key, then must find a different input with the same output. A break lets a forger swap in a fake tree node or chain value.
-- **`sm-ow`, `sm-ow-open` (one-wayness).** The attacker must invert a hash output. In the `-open` variant it first sees some preimages opened, as real signatures do. A break exposes unrevealed WOTS or FORS secrets.
-- **`sm-ud` (undetectability).** Chain values look random. Proofs use it as a sequence of small "hybrid" steps.
-- **`sm-dspr` (decisional second-preimage resistance).** An extra property some SPHINCS-style proofs need. BLINCS-144's proof does not.
-- **`m-etcr` (message binding).** The attacker picks a message and the signer picks the randomizer. The attacker must then find a second message with the same digest. A break moves a signature onto a different message.
-- **`u-tsr`, `ITSR` (subset resilience).** The attacker hunts for a message whose FORS positions were all revealed by earlier signatures. A break forges from recycled secrets. `filtered-ITSR` is the variant where the signer retries randomizers until the slot is live.
-- **`cr(G)` (plain collision resistance).** The attacker finds any two inputs to `G` with the same output. A generic birthday attack on 160 bits costs $2^{80}$.
-- **BUFF (key and context binding).** A signature stays pinned to one key, one message, and one context. Nobody can re-claim it under another.
-- **`HC16`.** BLINCS-144's WOTS encoder. It deterministically unranks the 160-bit value into 44 digits that always sum to 219.
-- **`WOTS+C`.** Bonsai's WOTS encoder. It grinds a counter `c` until `G` outputs 53 digits with the required sum of 232.
+The first major split is *how* the two schemes invoke their hash function inside the authentication tree. Whenever a signer compresses 44 WOTS endpoints or 17 FORS roots (plus the slot key `K_J`) into a single parent node, BLINCS-144 never hashes a long concatenated list. Instead, it folds those values upward through binary single-block Merkle trees (43 binary calls for WOTS endpoints; 17 binary calls for `K_J` plus the 17 FORS roots). Every internal public call in BLINCS-144—leaves, chain steps, binary nodes, `KDF_VK`, and `H_SUBSET`—fits inside a single compression block with the key register pinned to the public seed, confining multi-block hashing strictly to the two fixed two-block KDF preambles (`KDF_SALT`, `KDF_MSG`) and streaming raw messages longer than 64 bytes.
 
-### Tree, chain, and WOTS requirements
+Bonsai keeps its chain steps (`F`) and binary Merkle nodes (`NODE`) to a single compression block after precomputing the `PK.seed` midstate, but compresses its FORS roots (`T_k`) and WOTS endpoints (`T_ell`) by hashing wide concatenated arrays across **4** and **9** post-midstate blocks respectively (10 blocks raw for `T_ell`), alongside a **2-block** digit hash `G`. Because SPHINCS-style reductions need only keyed target collision resistance rather than plain unkeyed collisions, multi-block endpoints imply no known break. Still, five decades of hash cryptanalysis compiled in the [*Symmetric Cryptography Survey*](https://servil-software-factory.github.io/symmetric-cryptography-survey/) (1977–2026) point strongly toward short inputs: only `MD4` (1990) has ever suffered a practical collision inside a single padded compression call (under 56 bytes), all practical breaks on SHA-1 and Panama required multi-block inputs, and even on broken MD5 a 1-message-block 64-byte collision still required a second padding call and cost $2^{49.8}$ (Stevens 2012) versus $2^{24.1}$ for a 2-block baseline (Stevens 2007)—more than 50 million times harder.
 
-| What the proof needs | BLINCS-144 (`0x59`) | Bonsai (Custody and Regular) |
-|---|---|---|
-| **Shape of tree and endpoint hashing** | Binary Merkle folds: `K_J` + 17 FORS roots in 17 calls; 44 WOTS endpoints in 43 calls. Each internal call is **1 block** in BLAKE3 | Concatenated lists, in post-midstate blocks: `F` and `NODE` = 1; **`T_k` = 4**; **`T_ell` = 9** (10 raw); **`G` = 2** |
-| **Collision assumption** | Single-block `sm-tcr` with unique tweaks | Multi-block `sm-tcr` on `T_k` and `T_ell`; 1-block on `F` and `NODE` |
-| **Preimage games** | Single-block `sm-ow` and `sm-ow-open`; 14 `sm-ud` hybrids; no `sm-dspr` | `sm-ow`, `sm-ow-open`, 6 `sm-ud` hybrids on `F` (established for Custody in Thm. A.4) |
-| **WOTS encoding** | **No extra computational assumption.** `HC16` (`Unrank`) is a deterministic injective map. Correctness relies on exact implementation | **Keyed `cr(G)`** on 160-bit `G` in Thm. A.4, an 80-bit generic birthday ceiling for *that reduction*, plus a counter-exhaustion term `Fail_grind` |
+### Deterministic encoding vs. counter grinding (`HC16` vs. `WOTS+C`)
 
-### Message binding, key binding, and proof coverage
+The second split is how each scheme maps a 160-bit target into Winternitz chain digits of fixed sum. BLINCS-144 uses deterministic Hypercube unranking (`HC16`): a purely arithmetic injective map from 160-bit integers into 44 base-16 digits summing to 219. It calls no hash function and introduces no extra cryptographic assumption (security rests only on exact implementation of the map).
 
-| What the proof needs | BLINCS-144 (`0x59`) | Bonsai Custody | Bonsai Regular |
-|---|---|---|---|
-| **Message and subset games** | Decoupled `m-etcr` (`H_MSG`) + single-block lazy-secret `u-tsr` (`H_SUBSET` with committed `K_J`) | Two-stage `H_msg` (`ITSR`) | **Rejection-filtered `filtered-ITSR`**: 1 in 512 slots is live; no standard-model reduction |
-| **Pruned-tree security** | Full tree | Full tree | **Unproved.** The verifier accepts pruned paths. A proof needs uniform-placeholder inversion resistance on `T` plus joint PRF modeling |
-| **Key and context binding (BUFF)** | `K_v = KDF_VK(P; root)` + mandatory `ctx32`. 80-bit node-collision limit; $2^{87.5}$ heuristic MBS candidate scale | No BUFF claim. `H_msg` includes the public key; no core context | No BUFF claim. `H_msg` includes the public key; no core context |
-| **Reduction status (all unreviewed)** | Author-written standard-model, ideal-compression ($\le 2^{-3.36}$ at $q_c = 2^{144}$, `len(M) <= 1 MiB`), and QROM reductions for EU-CMA and SUF-CMA | None from Bonsai's authors. Thm. A.4 of `BLINCS_COMPARISON.pdf` gives a conditional standard-model EUF/SUF reduction, limited by `cr(G)` | No whole-scheme reduction identified |
+Bonsai instead uses counter-grinding (`WOTS+C`): the signer searches a 32-bit counter `c = 0, 1, ...` until `G(PK.seed, A, V, c)` yields 53 base-8 digits summing to 232 (averaging roughly 4,141 trials per layer). Because the winning canonical counter $c_{\mathrm{can}}$ depends on `PK.seed`, it cannot be fixed before `PK.seed` is revealed in a standard non-adaptive `sm-tcr` game. In the conditional standard-model Custody reduction of `BLINCS_COMPARISON.pdf` Theorem A.4, bounding `G` collisions therefore requires keyed collision resistance `cr(G)` on a 160-bit output—whose generic birthday ceiling is **80 bits** (and weaker at the reduction's virtual-tree runtime $\xi_4$)—plus an unreduced global counter-exhaustion term `Fail_grind` (heuristically negligible, $\ll 2^{-10^6}$, because $2^{32}$ trials per key almost never fail). That 80-bit cap is a limitation of *that standard-model reduction*, not a demonstrated 80-bit forgery attack on Bonsai, yet removing grinding eliminates the entire assumption cleanly.
 
-### One block vs. many blocks
+### Message hashing, tree pruning, key binding, and where each proof stops
 
-- SPHINCS-style proofs need only `sm-tcr`, not plain unkeyed collision resistance. So Bonsai's multi-block `T_k` and `T_ell` imply no known break.
-- History still favors short inputs. The [*Symmetric Cryptography Survey*](https://servil-software-factory.github.io/symmetric-cryptography-survey/) covers hash functions from 1977 to 2026. Only `MD4` (1990) has ever suffered a practical collision inside a single padded compression call (input under 56 bytes).
-- Even broken MD5 resists there. A 64-byte, 1-message-block MD5 collision still needs a second padding call. It cost $2^{49.8}$ (Stevens 2012) against $2^{24.1}$ for the 2-block baseline (Stevens 2007). That is $2^{25.7}$× harder.
-- All practical SHA-1 and Panama breaks used multi-block inputs.
-- BLINCS-144 allows multi-block calls in exactly two places: the two-block KDF preambles (`KDF_SALT`, `KDF_MSG`) and streaming raw messages longer than 64 bytes.
+At the message interface, BLINCS-144 splits message hashing (`H_MSG`, keyed by `K_1 = KDF_MSG(K_v; R, ctx32)`) from FORS subset selection (`H_SUBSET`, keyed by `K_v = KDF_VK(P; root)` with the hidden committed slot key `K_J`), binding the verifying key and a mandatory 32-byte context `ctx32` directly into every signature. That clean split underpins BLINCS-144's author-written (unreviewed) standard-model, classical ideal-compression ($\le 2^{-3.36}$ at $q_c = 2^{144}$ through 1 MiB messages), adaptive QROM, and BUFF reductions (80-bit node-collision limit; $2^{87.5}$ heuristic MBS candidate scale). Concrete instantiation on BLAKE3 adds three assumptions to note: `PRF_PAIR` splits two 20-byte secrets from one 40-byte root XOF block (requiring joint pseudorandomness under partial disclosure), raw `H_SALT` and `H_MSG` carry no serialized prefix tag and rely on derived 256-bit keys (`K_salt`, `K_1`) for separation, and the optional `CtxHash(ctx)` wrapper shares a namespace with raw `ctx32` (`CtxHash("") == 0^32`, $2^{128}$ classical / $2^{85.3}$ quantum collision scale—never mix raw and wrapped contexts under one key).
 
-### Why counter grinding complicates Bonsai's proof
-
-- Bonsai searches `G(PK.seed, A, V, c)` for the first qualifying counter $c_{\mathrm{can}}$.
-- That search couples $c_{\mathrm{can}}$ to `PK.seed`. The target can no longer be committed before the key is known, which non-adaptive `sm-tcr` requires.
-- Theorem A.4 of `BLINCS_COMPARISON.pdf` therefore bounds `G` collisions with keyed `cr(G)`. That sits at the 80-bit generic birthday scale, and is weaker at the reduction's virtual-tree runtime $\xi_4$.
-- The theorem also carries a global counter-exhaustion term `Fail_grind`. It is heuristically negligible ($\ll 2^{-10^6}$) but unreduced.
-- This is a ceiling on *that reduction*. It is not a demonstrated 80-bit forgery attack on Bonsai.
-
-### What BLINCS-144's instantiation assumes
-
-- **`PRF_PAIR`** splits two 20-byte secrets from one 40-byte BLAKE3 root XOF block. This assumes joint pseudorandomness under partial disclosure.
-- **Raw `H_SALT` and `H_MSG`** carry no serialized prefix tag. Domain separation rests on the derived 256-bit keys `K_salt` and `K_1`.
-- **Raw `ctx32`** shares a namespace with the optional `CtxHash(ctx)` wrapper, and `CtxHash("") == 0^32`. The collision scale is $2^{128}$ classical and $2^{85.3}$ quantum. Do not mix raw and wrapped contexts under one key.
+Bonsai has no author-published whole-scheme proofs at the inspected commit and makes no BUFF claim (though its two-stage `H_msg` does include the public key; it has no core context field). For **Custody mode**, `BLINCS_COMPARISON.pdf` Theorem A.4 gives a conditional standard-model EUF/SUF-CMA reduction subject to `cr(G)` and `Fail_grind` above. For **Regular mode**, two structural features block a standard-model reduction altogether: the signer retries deterministic randomizers until hitting a live slot (1 in 512 on average), shifting `H_msg` to a rejection-filtered `filtered-ITSR` distribution, and **the verifier does not enforce the live-slot boundary**—meaning a complete proof must additionally bound inverting uniform 20-byte pruned placeholders (`pruned-node/v3`) through multi-block `T` while jointly modeling the `HMAC` key that derives both randomizers and placeholders.
 
 ---
 
