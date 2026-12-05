@@ -300,6 +300,8 @@ def thm_c1_short(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
 
 def ai_qrom_single(S_adv: int, n_exp: int, s: int, Q: int, cm: int) -> F:
     r = max(1, S_adv)
+    if r > N // 2:
+        raise ValueError(f"r={r} exceeds Theorem D.3 domain N//2={N // 2}")
     q = Q + 1551 + cm
     q0 = Q + 4 + cm
     R_priv = 2 + s * (1 + cm)
@@ -461,4 +463,4 @@ if __name__ == "__main__":
     # Appendix D Theorem D.3 AI-QROM (all 5 tabulated S_adv points)
     for sa_exp, exp_ai in [(40, 6000), (50, 5000), (60, 4000), (70, 3000), (80, 2000)]:
         check(exact_floor_neg_log2_x100(ai_qrom_single(1 << sa_exp, 40, 1 << 40, 1 << 40, 1)) == exp_ai, f"AI-QROM 2^{sa_exp}")
-    print("\nALL BLINCS-144 (PID = 0x5C) EXACT-RATIONAL SECURITY CERTIFICATES VERIFIED.")
+    print("\nALL BLINCS-144 (PID = 0x5C) EXACT-RATIONAL ARITHMETIC LEDGER CHECKS PASSED.")

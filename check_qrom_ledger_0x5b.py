@@ -315,6 +315,8 @@ def thm_c1_short(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
 
 def ai_qrom_single(S_adv: int, n_exp: int, s: int, Q: int, cm: int) -> F:
     r = max(1, S_adv)
+    if r > N // 2:
+        raise ValueError(f"r={r} exceeds Theorem D.3 domain N//2={N // 2}")
     q = Q + 1233 + cm
     q0 = Q + 4 + cm
     R_priv = 2 + s * (1 + cm)
@@ -403,7 +405,7 @@ if __name__ == "__main__":
         p = ai_qrom_single(S_adv, 40, 1 << 40, 1 << 40, 1)
         print(f"  S_adv=2^{S_adv.bit_length()-1:<2}  AI-QROM bound {fmt_prob(p):>11}")
 
-    # 1. Exact regression assertions against EVERY printed number in BLINCS_SECURITY_REDUCTION.tex
+    # 1. Exact-rational arithmetic ledger checks against tabulated values in BLINCS_SECURITY_REDUCTION.tex
     check(round_up_sig(F(1 << 300), 256) == F(1 << 300), "round_up_sig shift < 0")
     check(avg_itsr_u1_exact(5, F(1, M_BINS), 55, True) > 0, "small-n avg_itsr_u1_exact")
     e = exact_floor_neg_log2_x100

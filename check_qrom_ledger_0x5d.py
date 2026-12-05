@@ -301,6 +301,8 @@ def thm_c1_short(U: int, n_exp: int, s: int, Q: int, cm: int) -> F:
 
 def ai_qrom_single(S_adv: int, n_exp: int, s: int, Q: int, cm: int) -> F:
     r = max(1, S_adv)
+    if r > N // 2:
+        raise ValueError(f"r={r} exceeds Theorem D.3 domain N//2={N // 2}")
     q = Q + 1874 + cm
     q0 = Q + 4 + cm
     R_priv = 2 + s * (1 + cm)
@@ -438,17 +440,27 @@ if __name__ == "__main__":
         got = fmt_x100(exact_floor_neg_log2_x100(v))
         check(got == exp_ai, f"AI-QROM S_adv=2^{sa_exp}: got {got}, expected {exp_ai}")
         print(f"  S_adv=2^{sa_exp}  AI-QROM bound  2^(-{got:>6s})")
-    # Component-ratio check across all S_adv in {2^50, 2^60, 2^70, 2^80}: e_ai_1^2 / eta0_Pj ~ 127 (> 120, < 135)
+    # Component dominance check across all 5 S_adv points (comparing actual relocation amplitude vs sqrt(L_ai + b1))
     s40 = 1 << 40
     q40 = s40 + 1875
+    q0_40 = s40 + 5
     Rres1 = 3 + 5 * s40
-    for sa_exp in (50, 60, 70, 80):
+    Rpriv1 = 2 + 2 * s40
+    A1_40 = avg_itsr_multi_user(1, 40)
+    b1_40 = F(comb(Rres1, 2) + Rres1 + s40 * s40 * 3, D)
+    m_j_40 = 3 * s40 + 2
+    for sa_exp in (40, 50, 60, 70, 80):
         rsa = 1 << sa_exp
         Mprev = (rsa - 1) * (q40 + Rres1 + 1)
         Kprev = (rsa - 1) * (q40 + 14057472 + s40 * 606407)
-        e1_sq = F(4 * (2 + 7 * s40) ** 2 * (s40 + Mprev), D)
-        eta_pj = F(Kprev, N - (rsa - 1))
-        ratio_sa = e1_sq / eta_pj
-        check(F(120) < ratio_sa < F(135), f"Unexpected AI-QROM e1^2/eta_pj ratio at 2^{sa_exp}: {float(ratio_sa):.2f}")
-    print(f"  AI-QROM component ratio e_ai_1^2 / eta0_Pj across S_adv in 2^50..2^80: ~{float(ratio_sa):.2f}x (~7.0 b)")
-    print("\nALL BLINCS-160 (PID = 0x5D) EXACT-RATIONAL SECURITY CERTIFICATES VERIFIED.")
+        eta0 = F(Kprev * (3 * s40 + 1), D) + F(Kprev, N - (rsa - 1))
+        p_msg = min(F(1), (sqrt_up(min(F(1), eta0)) + q0_40 * sqrt_up(F(10 * m_j_40, D)) + sqrt_up(F(1, D))) ** 2)
+        L_ai = F(4 * q40 * q40, N) + (2 * q40 + sqrt_up(F(C160))) ** 2 / N + 4 * q40 * q40 * A1_40 + p_msg
+        e_ai = 2 * (2 + 7 * s40) * sqrt_up(F(s40 + Mprev, D)) + 2 * q0_40 * sqrt_up(F(Rpriv1, D))
+        amp_ratio = e_ai / sqrt_up(min(F(1), L_ai + b1_40))
+        if sa_exp >= 50:
+            check(amp_ratio > F(10), f"Expected e_ai > 10x sqrt(L_ai+b1) at 2^{sa_exp}: {float(amp_ratio):.2f}")
+        else:
+            check(amp_ratio > F(2), f"Expected e_ai > 2x sqrt(L_ai+b1) at 2^40: {float(amp_ratio):.2f}")
+    print(f"  AI-QROM full amplitude ratio e_ai / sqrt(L_ai + b1) verified across S_adv in 2^40..2^80 (2^80: {float(amp_ratio):.2f}x)")
+    print("\nALL BLINCS-160 (PID = 0x5D) EXACT-RATIONAL ARITHMETIC LEDGER CHECKS PASSED.")
