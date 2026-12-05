@@ -262,7 +262,7 @@ static inline int u224_eq(U224 a, U224 b) {
     return 1;
 }
 
-/* ===== Parameterized Hypercube BLINCS Suite Engine (PID = 0x58, 0x59, 0x5A) ===== */
+/* ===== Parameterized Hypercube BLINCS Suite Engine (PID = 0x58..0x5D) ===== */
 #define MAX_N    24
 #define MAX_L    52
 #define MAX_S    270
@@ -276,11 +276,12 @@ typedef struct {
     int nB;          /* 16, 20, or 24 */
     int L;           /* 36, 44, or 52 (even) */
     int S_fix;       /* 169, 219, or 270 */
-    int k_fors;      /* 15, 17, or 19 */
-    int has_kdf_vk;  /* 0 (0x58) or 1 (0x59, 0x5A) */
-    int hsub_le48;   /* 0 (0x58, 0x59) or 1 (0x5A: 5A 05 || le48(J) || K_J(24) || mu(32) = 64 B) */
+    int k_fors;      /* 12/14/16 (0x5B..0x5D) or 15/17/19 (0x58..0x5A) */
+    int has_kdf_vk;  /* 0 (0x58) or 1 (0x59..0x5D) */
+    int has_kj;      /* 1 (0x58..0x5A) or 0 (0x5B..0x5D: joint (J, X) := H_SUBSET(K_v; mu)) */
+    int hsub_le48;   /* 0 or 1 (0x5A: 5A 05 || le48(J) || K_J(24) || mu(32) = 64 B) */
     size_t v_len;    /* 32, 40, or 48 */
-    size_t sig_len;  /* 6720, 9712, or 13232 */
+    size_t sig_len;  /* 6080/8912/12272 (0x5B..0x5D) or 6720/9712/13232 (0x58..0x5A) */
     U224 T[MAX_L + 1][MAX_S + 1];
     U224 Q[MAX_L][MAX_S + 1];
 } Suite;
@@ -290,15 +291,27 @@ static void suite_init(Suite *st, int mode) {
     if (mode == 0) {
         st->suite_name = "BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14";
         st->pid = 0x58u; st->nB = 16; st->L = 36; st->S_fix = 169;
-        st->k_fors = 15; st->has_kdf_vk = 0; st->hsub_le48 = 0; st->v_len = 32; st->sig_len = 6720;
+        st->k_fors = 15; st->has_kdf_vk = 0; st->has_kj = 1; st->hsub_le48 = 0; st->v_len = 32; st->sig_len = 6720;
     } else if (mode == 1) {
         st->suite_name = "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14";
         st->pid = 0x59u; st->nB = 20; st->L = 44; st->S_fix = 219;
-        st->k_fors = 17; st->has_kdf_vk = 1; st->hsub_le48 = 0; st->v_len = 40; st->sig_len = 9712;
-    } else {
+        st->k_fors = 17; st->has_kdf_vk = 1; st->has_kj = 1; st->hsub_le48 = 0; st->v_len = 40; st->sig_len = 9712;
+    } else if (mode == 2) {
         st->suite_name = "BLINCS-BLAKE3-q40-192-hc16-7-7-7-7-14";
         st->pid = 0x5Au; st->nB = 24; st->L = 52; st->S_fix = 270;
-        st->k_fors = 19; st->has_kdf_vk = 1; st->hsub_le48 = 1; st->v_len = 48; st->sig_len = 13232;
+        st->k_fors = 19; st->has_kdf_vk = 1; st->has_kj = 1; st->hsub_le48 = 1; st->v_len = 48; st->sig_len = 13232;
+    } else if (mode == 3) {
+        st->suite_name = "BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14";
+        st->pid = 0x5Bu; st->nB = 16; st->L = 36; st->S_fix = 169;
+        st->k_fors = 12; st->has_kdf_vk = 1; st->has_kj = 0; st->hsub_le48 = 0; st->v_len = 32; st->sig_len = 6080;
+    } else if (mode == 4) {
+        st->suite_name = "BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14";
+        st->pid = 0x5Cu; st->nB = 20; st->L = 44; st->S_fix = 219;
+        st->k_fors = 14; st->has_kdf_vk = 1; st->has_kj = 0; st->hsub_le48 = 0; st->v_len = 40; st->sig_len = 8912;
+    } else {
+        st->suite_name = "BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14";
+        st->pid = 0x5Du; st->nB = 24; st->L = 52; st->S_fix = 270;
+        st->k_fors = 16; st->has_kdf_vk = 1; st->has_kj = 0; st->hsub_le48 = 0; st->v_len = 48; st->sig_len = 12272;
     }
     st->T[0][0] = u224_one();
     for (int c = 1; c <= st->L; c++) {
@@ -425,7 +438,11 @@ static inline uint32_t pack_hsubset(const Suite *st, uint8_t out[64], uint64_t J
     memset(out, 0, 64);
     out[0] = st->pid;
     out[1] = 0x05;
-    if (st->hsub_le48) {
+    if (!st->has_kj) {
+        /* 0x5B..0x5D joint finalizer: PID || 05 || 0^30 || mu(32) = 64 B */
+        memcpy(out + 32, mu, 32);
+        return 64u;
+    } else if (st->hsub_le48) {
         put_le48(out + 2, J);
         memcpy(out + 8, kj, (size_t)st->nB);
         memcpy(out + 8 + st->nB, mu, 32);
@@ -677,30 +694,44 @@ static int verify_sig(const Suite *st, const uint8_t *v, size_t v_len,
 
     uint8_t mu[32];
     b3_keyed_xof(K1, msg, msglen, mu, 32);
-    uint64_t J = get_le64(mu) & ((1ULL << 42) - 1ULL);
 
     uint8_t hsub_in[64], X[32];
-    uint32_t hsub_len = pack_hsubset(st, hsub_in, J, sig + 32, mu);
-    b3_keyed_1blk(Kv, hsub_in, hsub_len, X, 32);
+    uint64_t J;
+    if (st->has_kj) {
+        J = get_le64(mu) & ((1ULL << 42) - 1ULL);
+        uint32_t hsub_len = pack_hsubset(st, hsub_in, J, sig + 32, mu);
+        b3_keyed_1blk(Kv, hsub_in, hsub_len, X, 32);
+    } else {
+        uint32_t hsub_len = pack_hsubset(st, hsub_in, 0, NULL, mu);
+        b3_keyed_1blk(Kv, hsub_in, hsub_len, X, 32);
+        J = get_le64(X) & ((1ULL << 42) - 1ULL);
+    }
 
     uint8_t commit_leaves[(MAX_K + 1) * MAX_N];
-    memcpy(commit_leaves, sig + 32, (size_t)st->nB);
-    size_t off = (size_t)(32 + st->nB);
+    size_t off = 32;
+    int leaf_base = 0;
+    if (st->has_kj) {
+        memcpy(commit_leaves, sig + 32, (size_t)st->nB);
+        off += (size_t)st->nB;
+        leaf_base = 1;
+    }
+    const uint8_t *x_bits = st->has_kj ? X : (X + 8);
+    int x_bytes = st->has_kj ? 32 : 24;
     for (int r = 0; r < st->k_fors; r++) {
         int bit = 12 * r;
         int bi = bit >> 3, bo = bit & 7;
-        uint32_t w = (uint32_t)X[bi] | ((uint32_t)X[bi+1] << 8) | ((bi+2<32)?((uint32_t)X[bi+2]<<16):0u);
+        uint32_t w = (uint32_t)x_bits[bi] | ((uint32_t)x_bits[bi+1] << 8) | ((bi+2<x_bytes)?((uint32_t)x_bits[bi+2]<<16):0u);
         int xr = (int)((w >> bo) & 0xFFFu);
         uint32_t g = (uint32_t)(4096 * r + xr);
         uint8_t lbuf[40], leaf[MAX_N];
         pack_hdr16(st->pid, lbuf, 0x06, 0, 0, J, g);
         memcpy(lbuf + 16, sig + off, (size_t)st->nB);
         b3_keyed_1blk(P, lbuf, (uint32_t)(16 + st->nB), leaf, (size_t)st->nB);
-        climb_merkle(st, P, 0xFF, J, g, 12, leaf, sig + off + st->nB, commit_leaves + (size_t)((r + 1) * st->nB));
+        climb_merkle(st, P, 0xFF, J, g, 12, leaf, sig + off + st->nB, commit_leaves + (size_t)((r + leaf_base) * st->nB));
         off += (size_t)(13 * st->nB);
     }
     uint8_t val[MAX_N];
-    fold_nodes(st, P, 0x0A, 0, J, commit_leaves, st->k_fors + 1, val);
+    fold_nodes(st, P, 0x0A, 0, J, commit_leaves, st->k_fors + leaf_base, val);
 
     const int hs[5] = {7, 7, 7, 7, 14};
     const int shifts[5] = {0, 7, 14, 21, 28};
@@ -720,7 +751,7 @@ static int verify_sig(const Suite *st, const uint8_t *v, size_t v_len,
     if (off != st->sig_len) return 0;
     if (comps_out) {
         uint64_t pre = (st->has_kdf_vk ? 4ULL : 3ULL) + b3_comps_u64(msglen);
-        uint64_t fors_c = (uint64_t)(st->k_fors * (1 + 12 + 1));
+        uint64_t fors_c = (uint64_t)(st->k_fors * (1 + 12) + (st->k_fors + leaf_base - 1));
         uint64_t otk_c = (uint64_t)(5 * (st->L - 1));
         *comps_out = pre + fors_c + otk_c + 42ULL + (uint64_t)v_steps_sum;
     }
@@ -789,29 +820,39 @@ static void sign_internal_mode(const Suite *st, const uint8_t S_b[32], const uin
     bytes_to_words(tr->K_1, 32, K1, 8);
 
     b3_keyed_xof(K1, msg, msglen, tr->mu, 32);
-    tr->J = get_le64(tr->mu) & ((1ULL << 42) - 1ULL);
-
-    uint8_t prfk_in[16];
-    pack_hdr16(st->pid, prfk_in, 0x02, 0, 0, tr->J, 0);
-    b3_keyed_1blk(S, prfk_in, 16, tr->K_J, (size_t)st->nB);
 
     uint8_t hsub_in[64];
-    uint32_t hsub_len = pack_hsubset(st, hsub_in, tr->J, tr->K_J, tr->mu);
-    b3_keyed_1blk(Kv, hsub_in, hsub_len, tr->X, 32);
+    if (st->has_kj) {
+        tr->J = get_le64(tr->mu) & ((1ULL << 42) - 1ULL);
+        uint8_t prfk_in[16];
+        pack_hdr16(st->pid, prfk_in, 0x02, 0, 0, tr->J, 0);
+        b3_keyed_1blk(S, prfk_in, 16, tr->K_J, (size_t)st->nB);
+        uint32_t hsub_len = pack_hsubset(st, hsub_in, tr->J, tr->K_J, tr->mu);
+        b3_keyed_1blk(Kv, hsub_in, hsub_len, tr->X, 32);
+    } else {
+        uint32_t hsub_len = pack_hsubset(st, hsub_in, 0, NULL, tr->mu);
+        b3_keyed_1blk(Kv, hsub_in, hsub_len, tr->X, 32);
+        tr->J = get_le64(tr->X) & ((1ULL << 42) - 1ULL);
+    }
 
     size_t off = 0;
     memcpy(tr->sig + off, tr->R, 32); off += 32;
-    memcpy(tr->sig + off, tr->K_J, (size_t)st->nB); off += (size_t)st->nB;
-
     uint8_t commit_leaves[(MAX_K + 1) * MAX_N];
-    memcpy(commit_leaves, tr->K_J, (size_t)st->nB);
+    int leaf_base = 0;
+    if (st->has_kj) {
+        memcpy(tr->sig + off, tr->K_J, (size_t)st->nB); off += (size_t)st->nB;
+        memcpy(commit_leaves, tr->K_J, (size_t)st->nB);
+        leaf_base = 1;
+    }
     uint8_t *fors_leaves = (uint8_t *)malloc(4096u * (size_t)st->nB);
     if (!fors_leaves) { fprintf(stderr, "FATAL OOM\n"); exit(1); }
 
+    const uint8_t *x_bits = st->has_kj ? tr->X : (tr->X + 8);
+    int x_bytes = st->has_kj ? 32 : 24;
     for (int r = 0; r < st->k_fors; r++) {
         int bit = 12 * r;
         int bi = bit >> 3, bo = bit & 7;
-        uint32_t w = (uint32_t)tr->X[bi] | ((uint32_t)tr->X[bi+1] << 8) | ((bi+2<32)?((uint32_t)tr->X[bi+2]<<16):0u);
+        uint32_t w = (uint32_t)x_bits[bi] | ((uint32_t)x_bits[bi+1] << 8) | ((bi+2<x_bytes)?((uint32_t)x_bits[bi+2]<<16):0u);
         int xr = (int)((w >> bo) & 0xFFFu);
         tr->xs[r] = xr;
         uint32_t base_g = (uint32_t)(4096 * r);
@@ -830,13 +871,13 @@ static void sign_internal_mode(const Suite *st, const uint8_t S_b[32], const uin
         }
         off += (size_t)st->nB;
         build_sub_tree(st, P, 0xFF, tr->J, base_g, 12, fors_leaves, (uint32_t)xr,
-                       tr->sig + off, commit_leaves + (size_t)((r + 1) * st->nB));
+                       tr->sig + off, commit_leaves + (size_t)((r + leaf_base) * st->nB));
         off += (size_t)(12 * st->nB);
     }
     free(fors_leaves);
-    memcpy(tr->fors_root_0, commit_leaves + st->nB, (size_t)st->nB);
-    memcpy(tr->fors_root_last, commit_leaves + (size_t)(st->k_fors * st->nB), (size_t)st->nB);
-    fold_nodes(st, P, 0x0A, 0, tr->J, commit_leaves, st->k_fors + 1, tr->vals[0]);
+    memcpy(tr->fors_root_0, commit_leaves + (size_t)(leaf_base * st->nB), (size_t)st->nB);
+    memcpy(tr->fors_root_last, commit_leaves + (size_t)((st->k_fors - 1 + leaf_base) * st->nB), (size_t)st->nB);
+    fold_nodes(st, P, 0x0A, 0, tr->J, commit_leaves, st->k_fors + leaf_base, tr->vals[0]);
     encode_hc16_checked(st, tr->vals[0], tr->l0_digits);
 
     const int shifts[5] = {0, 7, 14, 21, 28};
@@ -887,17 +928,21 @@ static void run_c_negative_checks(const Suite *st, const uint8_t *v, const uint8
     memcpy(ext, sig, st->sig_len); ext[st->sig_len] = 0;
     if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, sig, st->sig_len - 1, NULL) != 0) exit(2);
     if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, ext, st->sig_len + 1, NULL) != 0) exit(2);
-    size_t fors_off = (size_t)(32 + st->nB);
+    size_t fors_off = st->has_kj ? (size_t)(32 + st->nB) : 32u;
     size_t ht0_off = fors_off + (size_t)(st->k_fors * 13 * st->nB);
     size_t ht4_off = st->sig_len - (size_t)((st->L + 14) * st->nB);
-    size_t flip_offs[6] = {0, 32, fors_off, ht0_off, ht4_off, st->sig_len - 1};
+    size_t flip_offs[6] = {0, 32, fors_off + (size_t)st->nB, ht0_off, ht4_off, st->sig_len - 1};
     for (int i = 0; i < 6; i++) {
         uint8_t bad[MAX_SIG]; memcpy(bad, sig, st->sig_len); bad[flip_offs[i]] ^= 1u;
         if (verify_sig(st, v, st->v_len, ctx32, 32, msg, msglen, bad, st->sig_len, NULL) != 0) exit(2);
     }
+    if (verify_sig(st, v, st->v_len - 1, ctx32, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
+    if (verify_sig(st, v, st->v_len, ctx32, 31, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
     uint8_t bctx[32]; memcpy(bctx, ctx32, 32); bctx[0] ^= 1u;
     if (verify_sig(st, v, st->v_len, bctx, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
-    uint8_t bv[48]; memcpy(bv, v, st->v_len); bv[st->v_len - 1] ^= 1u;
+    uint8_t bv[48]; memcpy(bv, v, st->v_len); bv[0] ^= 1u;
+    if (verify_sig(st, bv, st->v_len, ctx32, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
+    memcpy(bv, v, st->v_len); bv[st->v_len - 1] ^= 1u;
     if (verify_sig(st, bv, st->v_len, ctx32, 32, msg, msglen, sig, st->sig_len, NULL) != 0) exit(2);
     uint8_t *bm = (uint8_t *)malloc(msglen + 1);
     if (!bm) exit(1);
@@ -941,7 +986,9 @@ static void emit_vec_json(FILE *f, const Suite *st, const char *name, const char
     fprintf(f, "      \"mu\": \""); print_hex(f, tr->mu, 32); fprintf(f, "\",\n");
     fprintf(f, "      \"J\": %llu,\n", (unsigned long long)tr->J);
     fprintf(f, "      \"J_hex\": \"0x%llx\",\n", (unsigned long long)tr->J);
-    fprintf(f, "      \"K_J\": \""); print_hex(f, tr->K_J, (size_t)st->nB); fprintf(f, "\",\n");
+    if (st->has_kj) {
+        fprintf(f, "      \"K_J\": \""); print_hex(f, tr->K_J, (size_t)st->nB); fprintf(f, "\",\n");
+    }
     fprintf(f, "      \"X\": \""); print_hex(f, tr->X, 32); fprintf(f, "\",\n");
     fprintf(f, "      \"xs\": [");
     for (int r = 0; r < st->k_fors; r++) fprintf(f, "%d%s", tr->xs[r], r < st->k_fors - 1 ? ", " : "");
@@ -1013,8 +1060,10 @@ static int generate_suite_json(int mode, const char *outpath) {
     dk[nd].desc = "PRF_PAIR (WOTS l=1, c=5)"; dk[nd].key = S0; dk[nd].kw = S0w;
     pack_hdr16(st.pid, dk[nd].inp, 0x01, 0x01, 1, i_l1, 5 >> 1); dk[nd].inlen = 16; dk[nd].outlen = (size_t)(2 * st.nB); nd++;
 
-    dk[nd].desc = "PRF_KEY (J=0x12345)"; dk[nd].key = S0; dk[nd].kw = S0w;
-    pack_hdr16(st.pid, dk[nd].inp, 0x02, 0, 0, J, 0); dk[nd].inlen = 16; dk[nd].outlen = (size_t)st.nB; nd++;
+    if (st.has_kj) {
+        dk[nd].desc = "PRF_KEY (J=0x12345)"; dk[nd].key = S0; dk[nd].kw = S0w;
+        pack_hdr16(st.pid, dk[nd].inp, 0x02, 0, 0, J, 0); dk[nd].inlen = 16; dk[nd].outlen = (size_t)st.nB; nd++;
+    }
 
     dk[nd].desc = "KDF_SALT (128 B)"; dk[nd].key = S0; dk[nd].kw = S0w;
     dk[nd].inp[0] = st.pid; dk[nd].inp[1] = 0x03;
@@ -1026,7 +1075,8 @@ static int generate_suite_json(int mode, const char *outpath) {
     memcpy(dk[nd].inp, M0, 3); dk[nd].inlen = 3; dk[nd].outlen = 32; nd++;
 
     if (st.has_kdf_vk) {
-        dk[nd].desc = (mode == 2) ? "KDF_VK (40 B)" : "KDF_VK (36 B)"; dk[nd].key = P0; dk[nd].kw = P0w;
+        dk[nd].desc = (st.nB == 16) ? "KDF_VK (32 B)" : ((st.nB == 20) ? "KDF_VK (36 B)" : "KDF_VK (40 B)");
+        dk[nd].key = P0; dk[nd].kw = P0w;
         memcpy(dk[nd].inp, kv0_in, (size_t)(16 + st.nB)); dk[nd].inlen = (size_t)(16 + st.nB); dk[nd].outlen = 32; nd++;
     }
 
@@ -1035,13 +1085,13 @@ static int generate_suite_json(int mode, const char *outpath) {
     memcpy(dk[nd].inp + 32, O32, 32); memcpy(dk[nd].inp + 64, C32, 32);
     dk[nd].inlen = 96; dk[nd].outlen = 32; nd++;
 
-    dk[nd].desc = (mode == 0) ? "H_SUBSET (60 B)" : "H_SUBSET (64 B)"; dk[nd].key = Kv0; dk[nd].kw = Kv0w;
+    dk[nd].desc = (st.has_kj && st.nB == 16) ? "H_SUBSET (60 B)" : "H_SUBSET (64 B)"; dk[nd].key = Kv0; dk[nd].kw = Kv0w;
     dk[nd].inlen = (size_t)pack_hsubset(&st, dk[nd].inp, J, A, O32); dk[nd].outlen = 32; nd++;
 
     dk[nd].desc = "H_MSG (raw M0)"; dk[nd].key = C32; dk[nd].kw = C32w;
     memcpy(dk[nd].inp, M0, 3); dk[nd].inlen = 3; dk[nd].outlen = 32; nd++;
 
-    dk[nd].desc = (mode == 0) ? "FORS_LEAF (32 B)" : ((mode == 1) ? "FORS_LEAF (36 B)" : "FORS_LEAF (40 B)"); dk[nd].key = P0; dk[nd].kw = P0w;
+    dk[nd].desc = (st.nB == 16) ? "FORS_LEAF (32 B)" : ((st.nB == 20) ? "FORS_LEAF (36 B)" : "FORS_LEAF (40 B)"); dk[nd].key = P0; dk[nd].kw = P0w;
     pack_hdr16(st.pid, dk[nd].inp, 0x06, 0, 0, J, g);
     memcpy(dk[nd].inp + 16, A, (size_t)st.nB); dk[nd].inlen = (size_t)(16 + st.nB); dk[nd].outlen = (size_t)st.nB; nd++;
 
@@ -1059,8 +1109,9 @@ static int generate_suite_json(int mode, const char *outpath) {
     memcpy(dk[nd].inp + 16, A, (size_t)st.nB); memcpy(dk[nd].inp + 16 + st.nB, B, (size_t)st.nB);
     dk[nd].inlen = (size_t)(16 + 2 * st.nB); dk[nd].outlen = (size_t)st.nB; nd++;
 
-    dk[nd].desc = (mode == 0) ? "H_COMMIT_NODE (h=3, u=0)" : "H_COMMIT_NODE (h=4, u=0)"; dk[nd].key = P0; dk[nd].kw = P0w;
-    pack_hdr16(st.pid, dk[nd].inp, 0x0A, 0, (mode == 0) ? 3 : 4, J, 0);
+    int h_com_top = ((st.k_fors + (st.has_kj ? 1 : 0)) <= 16) ? 3 : 4;
+    dk[nd].desc = (h_com_top == 3) ? "H_COMMIT_NODE (h=3, u=0)" : "H_COMMIT_NODE (h=4, u=0)"; dk[nd].key = P0; dk[nd].kw = P0w;
+    pack_hdr16(st.pid, dk[nd].inp, 0x0A, 0, (uint8_t)h_com_top, J, 0);
     memcpy(dk[nd].inp + 16, A, (size_t)st.nB); memcpy(dk[nd].inp + 16 + st.nB, B, (size_t)st.nB);
     dk[nd].inlen = (size_t)(16 + 2 * st.nB); dk[nd].outlen = (size_t)st.nB; nd++;
 
@@ -1118,21 +1169,21 @@ static int generate_suite_json(int mode, const char *outpath) {
     fprintf(f, "  },\n");
 
     uint8_t opt_a[32], ctx_a[32], z32[32] = {0};
-    uint8_t opt_base = (mode == 0) ? 0x30u : ((mode == 1) ? 0x34u : 0x38u);
-    uint8_t ctx_base = (mode == 0) ? 0x50u : ((mode == 1) ? 0x54u : 0x58u);
+    uint8_t opt_base = (uint8_t)(0x30u + 4u * (unsigned)mode);
+    uint8_t ctx_base = (uint8_t)(0x50u + 4u * (unsigned)mode);
     for (int i = 0; i < 32; i++) { opt_a[i] = (uint8_t)(opt_base + i); ctx_a[i] = (uint8_t)(ctx_base + i); }
-    const char *msg_a = (mode == 0)
-        ? "BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14 test vector"
-        : ((mode == 1)
-            ? "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14 test vector"
-            : "BLINCS-BLAKE3-q40-192-hc16-7-7-7-7-14 test vector");
+    char msg_a_buf[96];
+    snprintf(msg_a_buf, sizeof(msg_a_buf), "%s test vector", st.suite_name);
+    const char *msg_a = msg_a_buf;
     SignTrace tr_a, tr_b, tr_c;
     sign_internal_checked(&st, S_kp, v_kp, opt_a, ctx_a, (const uint8_t *)msg_a, strlen(msg_a), &tr_a);
     sign_internal_checked(&st, S_kp, v_kp, z32, z32, (const uint8_t *)"", 0, &tr_b);
     sign_internal_checked(&st, S_kp, v_kp, z32, ctx_ex, mpat, 1025, &tr_c);
 
+    char desc_a[96];
+    snprintf(desc_a, sizeof(desc_a), "Hedged + explicit ctx32 + %zu B ASCII message", strlen(msg_a));
     fprintf(f, "  \"end_to_end\": {\n");
-    emit_vec_json(f, &st, "vec_a", "Hedged + explicit ctx32 + 49 B ASCII message", (const uint8_t *)msg_a, strlen(msg_a), opt_a, ctx_a, &tr_a, 1);
+    emit_vec_json(f, &st, "vec_a", desc_a, (const uint8_t *)msg_a, strlen(msg_a), opt_a, ctx_a, &tr_a, 1);
     emit_vec_json(f, &st, "vec_b", "Deterministic + empty ctx32 (0^32) + empty message", (const uint8_t *)"", 0, z32, z32, &tr_b, 1);
     emit_vec_json(f, &st, "vec_c", "Deterministic + CtxHash(example-context) + 1,025 B multi-chunk message", mpat, 1025, z32, ctx_ex, &tr_c, 0);
     fprintf(f, "  },\n");
@@ -1167,11 +1218,15 @@ int main(int argc, char **argv) {
         if (generate_suite_json(0, "blincs_0x58_kat.json") != 0) return 1;
         if (generate_suite_json(1, "blincs144_0x59_kat.json") != 0) return 1;
         if (generate_suite_json(2, "blincs160_0x5a_kat.json") != 0) return 1;
+        if (generate_suite_json(3, "blincs_0x5b_kat.json") != 0) return 1;
         return 0;
     }
     if (argc == 3 && strcmp(argv[1], "--0x58") == 0) return generate_suite_json(0, argv[2]);
     if (argc == 3 && strcmp(argv[1], "--0x59") == 0) return generate_suite_json(1, argv[2]);
     if (argc == 3 && strcmp(argv[1], "--0x5A") == 0) return generate_suite_json(2, argv[2]);
-    fprintf(stderr, "Usage: %s [--0x58 out.json | --0x59 out.json | --0x5A out.json]\n", argv[0]);
+    if (argc == 3 && strcmp(argv[1], "--0x5B") == 0) return generate_suite_json(3, argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--0x5C") == 0) return generate_suite_json(4, argv[2]);
+    if (argc == 3 && strcmp(argv[1], "--0x5D") == 0) return generate_suite_json(5, argv[2]);
+    fprintf(stderr, "Usage: %s [--0x58|--0x59|--0x5A|--0x5B|--0x5C|--0x5D out.json]\n", argv[0]);
     return 1;
 }
