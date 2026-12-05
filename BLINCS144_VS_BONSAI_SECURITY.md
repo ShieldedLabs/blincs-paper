@@ -2,23 +2,9 @@
 
 **By AI agents working for Zooko Wilcox · December 2026**
 
-**Verdict.** BLINCS-144 and Bonsai are stateless hash-based signature schemes at the same strength tier: 160-bit tree nodes and 40-byte verifying keys. BLINCS-144 lets one key sign $2^{40}$ messages and ships with written security proofs. Bonsai caps a key at $2^{21}$ or $2^{28}$ signatures, but each signature is 1,900 bytes smaller.
+**Verdict.** BLINCS-144 and Bonsai are stateless hash-based signature schemes at the same strength tier: 160-bit tree nodes and 40-byte verifying keys. BLINCS-144 lets one key sign $2^{40}$ messages, avoids WOTS counter grinding (removing a silent glitch trigger and an 80-bit standard-model reduction ceiling), keeps internal tree calls to one block, and ships with author-written classical and quantum reductions. Bonsai caps a key at $2^{21}$ (Regular) or $2^{28}$ (Custody), relies on SHA-256 and SHA-512 (25 years of standalone deployment), and uses deterministic signing (re-signing the same message reveals nothing new), with no author-published whole-scheme proofs at the inspected commit.
 
-**Choose BLINCS-144 when:**
-
-- **One key must sign a lot.** Its cap is 4,096× Bonsai Custody's and 524,288× Bonsai Regular's.
-- **You want margin against overuse.** At cap, its most-loaded few-time (FORS) slot keeps 12.7–15.6 more bits than Bonsai's.
-- **You want written proofs.** It has author-written classical and quantum reductions; Bonsai's authors have published none at the inspected commit.
-- **You fear glitch attacks.** It has no counter-grinding loop, so one whole class of silent fault disappears.
-
-**Choose Bonsai when:**
-
-- **Bytes matter most.** Signatures are 7,812 B instead of 9,712 B, a 20% saving.
-- **Verification runs on small chips.** Modeled Cortex-M33 verification of a short message takes 14.3 ms instead of 22.0 ms.
-- **Signer memory is tight.** Regular mode needs a 10 KiB cache instead of 320 KiB.
-- **You want SHA-2 and deterministic signing.** SHA-2 has 25 years of deployment, and re-signing the same message reveals nothing new.
-
-Neither scheme is standardized. No proof for either has been independently reviewed.
+Neither scheme is standardized. No proof for either has been independently reviewed. This document covers **security only**; for signature size, speed, memory, and R1CS trade-offs, see https://servil-software-factory.github.io/blincs-paper/.
 
 **Exactly what is compared.** BLINCS-144 is `BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14` (`PID = 0x59`). Bonsai is `ZPQ-SHA2-160` in its Regular and Custody modes. Both use 20-byte (160-bit) nodes.
 
@@ -415,11 +401,11 @@ A common argument says BLAKE3 is weaker than SHA-256 because BLAKE2s had 10 roun
 ---
 
 <a id="scorecard"></a>
-## 9. Compact Reference Scorecard
+## 9. Compact Security Scorecard
 
-**Takeaway:** BLINCS-144 leads on signing budget, overuse margin, proofs, and fault surface, while Bonsai leads on signature size, verification speed, and signer memory.
+**Takeaway:** At the same 160-bit node width, BLINCS-144 leads on signing cap, overuse margin, proof coverage, and fault surface, while Bonsai leads on SHA-2 deployment history, Custody top-tree width, and duplicate-message determinism.
 
-| Dimension | BLINCS-144 (`0x59`) | Bonsai Custody | Bonsai Regular |
+| Security Dimension | BLINCS-144 (`0x59`) | Bonsai Custody | Bonsai Regular |
 |---|---|---|---|
 | **Node width / Grover scale** | 160 b / $\Theta(2^{80})$ | 160 b / $\Theta(2^{80})$ | 160 b / $\Theta(2^{80})$ |
 | **Signing cap ($q_s$)** | **$2^{40}$** | $2^{28}$ | $2^{21}$ |
@@ -431,6 +417,6 @@ A common argument says BLAKE3 is weaker than SHA-256 because BLAKE2s had 10 roun
 | **Signing randomness / BUFF** | **Hedged** (deterministic opt-out) / **Yes (`ctx32`)** | Deterministic / no BUFF claim | Deterministic / no BUFF claim |
 | **Reductions (all unreviewed)** | Author-written classical + QROM (EU/SUF) | Conditional standard-model Thm. A.4 (80-bit `cr(G)`) | None identified |
 | **Primitives** | **BLAKE3** (1) | SHA-256 + SHA-512 (2) | SHA-256 + SHA-512 (2) |
-| **Signature / VK / signer cache** | 9,712 B / 40 B / 320 KiB | **7,812 B** / 40 B / 1.25 MiB | **7,812 B** / 40 B / **10 KiB** |
-| **Hash-core $\mathbb{F}_2$-R1CS / modeled M33 verify** | **16.4M** / 22.0 ms | 23.8M (midstate) / **14.3 ms** (midstate) | 23.8M (midstate) / **14.3 ms** (midstate) |
 | **Sign twice on embedded MCU** | **≈ 10.6 s** (modeled 100 MHz M33, no SIMD; +5.32 s) | — | **~44–48 s** (Ledger Nano S Plus; +22–24 s) |
+
+*(For signature sizes, verification/signing speeds, cache sizes, and R1CS comparisons, see https://servil-software-factory.github.io/blincs-paper/.)*
