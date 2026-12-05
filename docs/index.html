@@ -532,6 +532,7 @@
             <li><strong>Quantum-resistant:</strong> proven secure even against Cryptographically Relevant Quantum Computers.</li>
             <li><strong>Built for real deployment failures:</strong> protects against OS RNG failure, glitch attacks, key overuse without rotation, and novel cryptanalytic breakthroughs.</li>
             <li><strong>Practical to deploy:</strong> runs on low-power ARM Cortex-M microcontrollers, inside zero-knowledge proof circuits, in browsers, and on mobile, desktop, and servers.</li>
+            <li><strong>High-assurance implementation available today:</strong> a fast Rust/WASM/embedded implementation (<a href="https://github.com/servil-software-factory/signet">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>) with machine-checked correctness proofs for every assembly kernel, <code>#![forbid(unsafe_code)]</code> signature code, and 4-way cross-language verification.</li>
           </ul>
         </div>
       </section>
@@ -699,15 +700,18 @@
 
       <!-- IMPLEMENTATION -->
       <section id="implementation">
-        <h2>State of Implementation</h2>
+        <h2>High-Assurance Implementation</h2>
         <p>
-          BLINCS is implemented and cross-checked across four languages today, though both the specifications and libraries remain pre-1.0.
+          A high-quality, high-performance implementation of BLINCS is available today (<a href="https://github.com/servil-software-factory/signet">Signet</a> built on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>), combining fast native execution with machine-checked correctness proofs for every assembly kernel and strict high-assurance engineering controls:
         </p>
         <ul>
-          <li><strong><a href="https://github.com/servil-software-factory/signet">Signet</a> (Rust, <code>#![no_std]</code> embedded, freestanding WASM):</strong> main experimental implementation (<code>#![forbid(unsafe_code)]</code>), including a zero-allocation verifier for Cortex-M and browsers, cross-verified byte-for-byte against pure Python and TypeScript references.</li>
-          <li><strong><a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a> (Specifications, C11 reference, KATs &amp; proofs):</strong> normative LaTeX/PDF specs, standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational proof verifiers, Lean&nbsp;4 formalizations, and adversarial review logs.</li>
-          <li><strong><a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> (Verified BLAKE3 engine):</strong> published on crates.io (<code>blake3-servil-core 0.15.0</code>), supplying Z3-proved SIMD and microcontroller BLAKE3 kernels checked against the Lean BLAKE3 specification.</li>
+          <li><strong>Correctness proofs for every assembly kernel (<a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>):</strong> every hand-tuned SIMD and microcontroller assembly kernel &mdash; x86-64 AVX-512 and AVX2, AArch64 NEON and Apple SME2, RISC-V RV64I, and ARM Cortex-M Thumb-2 and Helium MVE &mdash; is formally proved in Z3 against the Lean&nbsp;4 BLAKE3 specification (verifying functional equivalence, buffer bounds, alignment safety, and ABI preservation) and cross-checked bit-for-bit on real CPUs and QEMU. Published on crates.io as <code>blake3-servil-core 0.15.0</code>.</li>
+          <li><strong>High-assurance Rust, embedded, and WASM signature engine (<a href="https://github.com/servil-software-factory/signet">Signet</a>):</strong> enforces <code>#![forbid(unsafe_code)]</code> across the entire signature implementation, provides a zero-allocation <code>#![no_std]</code> verifier for Cortex-M and freestanding zero-import WASM, enforces zero-exemption supply-chain policy (<code>cargo-deny</code> + <code>cargo-vet</code>) plus causal and planted-fault test controls, and cross-checks every output 4-way byte-for-byte across Rust, <code>#![no_std]</code> WASM, pure Python, and TypeScript.</li>
+          <li><strong>Specifications, C11 reference, KATs, and proofs (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> normative LaTeX/PDF specifications, standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational proof verifiers, Lean&nbsp;4 formalizations, and chronological adversarial review logs.</li>
         </ul>
+        <p class="table-note">
+          As noted above, both the specifications and libraries remain pre-1.0 and await independent external human audit.
+        </p>
         <details class="inline-details">
           <summary>Current branches, PRs, and historical workspace</summary>
           <div class="details-body">
