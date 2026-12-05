@@ -302,18 +302,6 @@
     .summary-box ul { margin: 0; }
     .summary-box li { font-size: 0.93rem; margin-bottom: 0.42rem; }
 
-    /* Callout box for choosing a scheme */
-    .choose-box {
-      background: var(--tint);
-      border-radius: 6px;
-      padding: 0.9rem 1.1rem;
-      margin: 1rem 0 1.35rem;
-      font-size: 0.92rem;
-    }
-    .choose-box p { margin: 0 0 0.4rem; font-weight: 700; color: var(--ink); }
-    .choose-box ul { margin: 0; }
-
-
     /* 2D Pareto plots */
     .pareto-grid {
       display: grid;
@@ -657,15 +645,6 @@
         <p>
           <strong>BLINCS-128</strong> uses a <strong>32&nbsp;B verifying key</strong> and a fixed <strong>6,720&nbsp;B signature</strong>; <strong>BLINCS-144</strong> uses a <strong>40&nbsp;B verifying key</strong> and a <strong>9,712&nbsp;B signature</strong> for extra &ge;144-bit security margin. That is the central trade-off: you accept larger signatures and slower signing in exchange for a more conservative hash-only security story and very strong verification behavior across a wide range of environments.
         </p>
-
-        <div class="choose-box">
-          <p>In short</p>
-          <ul>
-            <li>Choose <strong>ML-DSA</strong> or <strong>FN-DSA</strong> when compact signatures and very fast signing matter most, and lattice assumptions are acceptable.</li>
-            <li>Choose <strong>SLH-DSA</strong> when you want a standardized stateless hash-based signature today.</li>
-            <li>Consider <strong>BLINCS</strong> when your first question is “what is the most conservative post-quantum signature story we can deploy in software?”, and you can evaluate an experimental pre-1.0 design.</li>
-          </ul>
-        </div>
 
         <div class="pareto-grid">
           <div class="pareto-card">
