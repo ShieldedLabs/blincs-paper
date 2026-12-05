@@ -144,15 +144,16 @@ Bonsai's grinding adds a second fault. `WOTS+C` searches $c = 0, 1, \dots$ at ev
 
 BLINCS-144's `HC16` has no counter and no loop, so there is nothing to skip.
 
-### Side-by-side: which defenses work and what they cost
+### Side-by-side: defense costs and coverage
 
-| Defense | BLINCS-144 (`0x59`) | Bonsai (Regular & Custody) |
-|---|---|---|
-| **Pre-release `Verify`** *(catches transient errors, misses coherent grafts)* | **+0.3%** (`+1,595` comps; `+0.02 s` on modeled 100 MHz M33). | **+0.2%–0.4%** (`688` midstate comps). Also misses `WOTS+C` counter-skip, since skipping $c_0 \to c_1$ verifies cleanly. |
-| **Lower-tree root check / SRCC** *(blocks top-layer grafting without doubling Sign)* | **Closes top-layer faults** (`HC16` has no counter-skip). Redundant layer-3 checking adds **+17%** (`+0.90 s` on M33, `0 B` extra); full SRCC (`960 KiB` extra integrity-protected flash; $1.52 \times 10^9$ setup) validates `val_4` and *saves* `46,463` comps (`-0.45 s`, **≈ 4.87 s** total). | **Incomplete on its own.** Checking lower subtree roots pushes grafting down a layer, but cannot block a `WOTS+C` counter-skip glitch inside the top-layer grinding loop itself. |
-| **Independent "sign twice"** *(2 isolated passes, release only on byte-for-byte match)* | **Optional (+100% Sign):** **≈ 5.32 s → ≈ 10.6 s** (`+5.32 s`) on modeled 100 MHz M33 without SIMD (`546.9k` → `1.09M` BLAKE3 comps). | **Recommended by Bonsai (+100% Sign):** Regular measures **22.2–24.0 s → ~44–48 s** on physical Ledger Nano S Plus (`194.3k` → `388.6k` mixed SHA-2 comps; Custody `302.3k` → `604.6k`). Needed to cover both grafting and counter-skip. |
+| Defense | BLINCS-144 (`0x59`) Cost | Bonsai Cost | Coverage |
+|---|---:|---:|---|
+| **Pre-release `Verify`** | **+0.3%** (+1,595 comps; +0.02 s M33) | **+0.2%–0.4%** (+688 midstate comps) | Transient errors; misses coherent grafts and misses Bonsai counter-skip |
+| **Redundant layer-3 check** | **+17%** (+92.9k comps; +0.90 s M33; 0 B) | *Not sufficient alone* | Closes top-layer grafting in BLINCS-144; cannot stop Bonsai counter-skip |
+| **Full SRCC** | **−8.5%** (−46.5k comps; −0.45 s M33; +960 KiB flash) | *Not sufficient alone* | Closes top-layer grafting in BLINCS-144; cannot stop Bonsai counter-skip |
+| **Sign twice** | **+100%** (+547k comps; **+5.32 s** → 10.6 s M33) | **+100%** (+194k Reg / +302k Cust comps; **+22–24 s** → ~44–48 s Ledger) | Independent transient faults across all layers (grafting + Bonsai counter-skip) |
 
-*(Platform note: BLINCS-144 timings are modeled on a 100 MHz Cortex-M33 without SIMD; Bonsai Regular timings are physical Ledger Nano S Plus ST33K1M5 measurements including USB/host overhead—a distinct chip, since no Cortex-M33 signing benchmark of Bonsai is available in the inspected sources. In both schemes, sign-twice uses one `opt_rand`/input with no shared mutable intermediates, and common-mode faults or shared poisoned caches still get through.)*
+*(Notes: BLINCS-144 times are modeled on a 100 MHz Cortex-M33 without SIMD; Bonsai Regular times are physical Ledger Nano S Plus ST33K1M5 measurements including USB/host overhead—a distinct chip, since no Cortex-M33 signing benchmark of Bonsai is available. Full SRCC requires $1.52 \times 10^9$ one-time setup compressions. In both schemes, sign-twice uses one `opt_rand`/input with no shared mutable intermediates, and common-mode faults or shared poisoned caches still get through.)*
 
 ### Top-tree exposure
 
