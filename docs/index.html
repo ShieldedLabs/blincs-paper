@@ -524,7 +524,7 @@
 
         <div class="status">
           <p>
-            <strong>Status:</strong> Experimental, pre-1.0, and unstandardized. The proofs are written by the author and are still awaiting independent external review and third-party audit.
+            <strong>Status:</strong> Experimental and unstandardized. The proofs are written by the author and are still awaiting independent external review and third-party audit.
           </p>
           <details class="inline-details">
             <summary>Parameterization &amp; repository notes</summary>
@@ -860,7 +860,7 @@
           <li><strong>Specifications, C11 reference, KATs, and formal checks (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> the repository includes normative specs, a standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational bound checkers, Lean&nbsp;4 formalizations, and chronological review logs.</li>
         </ul>
         <p class="table-note">
-          The implementation, specifications, and proofs remain pre-1.0 and still need independent external human review and audit.
+          The implementation, specifications, and proofs still need independent external human review and audit.
         </p>
         <details class="inline-details">
           <summary>Current branches, PRs, and historical workspace</summary>
@@ -881,13 +881,23 @@
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SPEC.pdf"><strong>BLINCS-128 Specification</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SPEC.tex">LaTeX</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs_0x58_kat.json">KATs</a>
-                <span class="doc-meta">Normative 15-page spec (32&nbsp;B key / 6,720&nbsp;B signature) &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.pdf">Security Reduction (PDF)</a>.</span>
+                <span class="doc-meta">Normative 15-page spec (32&nbsp;B key / 6,720&nbsp;B signature).</span>
+              </li>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.pdf"><strong>BLINCS-128 Security Proofs (PDF)</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.tex">LaTeX</a>
+                <span class="doc-meta">Classical and post-quantum security reduction for BLINCS-128 (<code>PID = 0x58</code>).</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.pdf"><strong>BLINCS-144 Specification</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.tex">LaTeX</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs144_0x59_kat.json">KATs</a>
-                <span class="doc-meta">Normative 15-page spec (40&nbsp;B key / 9,712&nbsp;B signature) &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.pdf">Security Reduction (PDF)</a>.</span>
+                <span class="doc-meta">Normative 15-page spec (40&nbsp;B key / 9,712&nbsp;B signature).</span>
+              </li>
+              <li>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.pdf"><strong>BLINCS-144 Security Proofs (PDF)</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.tex">LaTeX</a>
+                <span class="doc-meta">Classical and post-quantum security reduction for BLINCS-144 (<code>PID = 0x59</code>).</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
@@ -923,8 +933,10 @@
                 <span class="doc-meta">Machine-checked formal work plus chronological adversarial review notes.</span>
               </li>
               <li>
-                <a href="BLINCS_SPEC.pdf"><strong>v1.0 Baseline PDF (<code>main</code>)</strong></a>
-                &middot; <a href="BLINCS_COMPARISON.pdf">Comparison PDF (<code>main</code>)</a>
+                <a href="BLINCS_SPEC.pdf"><strong>v1.0 Baseline PDFs (<code>main</code>)</strong></a>:
+                <a href="BLINCS_SPEC.pdf">Spec</a>
+                &middot; <a href="BLINCS_SECURITY_REDUCTION.pdf">Security Proofs</a>
+                &middot; <a href="BLINCS_COMPARISON.pdf">Comparison</a>
                 <span class="doc-meta">Direct PDFs served from this site; update automatically when PR&nbsp;#11 merges.</span>
               </li>
             </ul>
