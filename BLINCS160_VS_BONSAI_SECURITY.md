@@ -4,7 +4,7 @@
 
 Both **BLINCS-160** (`BLINCS-BLAKE3-q40-192-hc16-7-7-7-7-14`, `PID = 0x5A`) and **Bonsai** (`ZPQ-SHA2-160`, Regular and Custody modes) are stateless SPHINCS-family hash-based digital signature schemes targeting at least 160-bit classical unforgeability. Neither is standardized and neither has undergone independent external cryptanalytic review.
 
-Most of the security differences between BLINCS-160 and Bonsai are **structural**: they stem from what each construction demands of its underlying hash function, how it handles message hashing, slot commitments, WOTS encoding, node widths, signing budgets, physical faults, and RNG failures—and would remain true even if BLINCS-160 swapped BLAKE3 for SHA-256 or SHA-3, or if Bonsai swapped SHA-256/SHA-512 for BLAKE3 or SHA-3. Sections 2 through 7 analyze those primitive-agnostic architectural differences. Section 8 then compares the specific hash primitives each scheme actually instantiates (**BLAKE3** vs. **SHA-256 + SHA-512**).
+Most of the security differences between BLINCS-160 and Bonsai are **structural**: they stem from what each construction demands of its underlying hash function, how it handles message hashing, slot commitments, WOTS encoding, node widths, signing budgets, effective security margins under extreme compute or partial cryptanalytic loss, physical faults, and RNG failures—and would remain true even if BLINCS-160 swapped BLAKE3 for SHA-256 or SHA-3, or if Bonsai swapped SHA-256/SHA-512 for BLAKE3 or SHA-3. Sections 2 through 8 analyze those primitive-agnostic architectural differences. Section 9 then compares the specific hash primitives each scheme actually instantiates (**BLAKE3** vs. **SHA-256 + SHA-512**).
 
 ---
 
@@ -27,7 +27,7 @@ Most of the security differences between BLINCS-160 and Bonsai are **structural*
 | **Top-tree live WOTS leaves** | **16,384** (height 14) | **512** (height 9 live; $32\times$ higher targeting rate) | **65,536** (height 16) |
 | **Signing randomness & RNG/rollback** | **Hedged** (`opt_rand` + secret PRF; deterministic opt-out) | **Purely deterministic** (secret PRF; no RNG) | **Purely deterministic** (secret PRF; no RNG) |
 | **BUFF (`DEO`/`CEO`/`MBS`/`NR`) & context** | **Yes** (`K_v` + mandatory `ctx32`; 96 b node coll., $2^{103.5}$ MBS scale) | **No BUFF**; no core context; shares `PK.seed` with Custody if derived from one seed | **No BUFF**; no core context; shares `PK.seed` with Regular if derived from one seed |
-| **Concrete hash primitive(s) (§8)** | Unmodified BLAKE3 (single primitive) | Truncated SHA-256 + SHA-512 (two primitives) | Truncated SHA-256 + SHA-512 (two primitives) |
+| **Concrete hash primitive(s) (§9)** | Unmodified BLAKE3 (single primitive) | Truncated SHA-256 + SHA-512 (two primitives) | Truncated SHA-256 + SHA-512 (two primitives) |
 | **Wire sizes (VK / Sig)** | 48 B / **13,232 B** | 40 B / **7,812 B** | 40 B / **7,812 B** |
 
 ---
@@ -163,7 +163,78 @@ Against a quantum adversary executing superposition queries to the hash function
 
 ---
 
-## 6. Physical Fault Attacks and WOTS Key Reuse
+## 6. Effective Security Levels: Planetary/Kardashev-Scale Compute and Partial Cryptanalytic Erosion
+
+Both schemes advertise "160-bit" security, yet their actual numerical security levels differ by **24 to 36 bits** across every bottleneck: BLINCS-160 has **192-bit nodes**, **164.68-bit worst-slot FORS** (199.17-bit average-slot), and a **96-bit** unkeyed node-collision scale; Bonsai has **160-bit nodes**, **134.68-bit (Custody) / 140.80-bit (Regular) worst-slot FORS** (163.52 / 162.76-bit average-slot), and an **80-bit** node/`G` collision scale. Two concrete stress tests show when those extra 24–36 bits protect real users—and when they do not.
+
+### 6.1 Planetary and Kardashev-Scale Brute Force (Zero Cryptanalytic Improvement)
+
+Using the energy benchmarks cited by zkDragon (https://x.com/zkDragon/status/2128149087690358854 and https://x.com/zkDragon/status/2128301151820914883):
+
+- **Current human civilization:** ~20,000 GW ($2 \times 10^{13}$ W)
+- **Earth-intercepted solar power (Kardashev-1):** **174 million GW** ($1.74 \times 10^{17}$ W) $\implies \approx 2^{120}$ hash compressions/year on known ASICs (~4 pJ/hash)
+- **Kardashev-1 + $2^{20}\times$ future hardware energy-efficiency gain** (still $\sim 10^3\times$ above the 300 K Landauer limit per bit erasure): **$\approx 2^{140}$ compressions/year**
+- **Full solar output (Kardashev-2 / Dyson sphere):** **300 quadrillion GW** ($3 \times 10^{26}$ W, $2^{30.68}\times$ K1) $\implies \approx 2^{150.7}$ compressions/year on known ASICs
+
+| Attack Target | Effective Bits | K1 Known ASICs ($2^{120}$/yr) | K1 + $2^{20}$ Efficiency ($2^{140}$/yr) | K2 Solar Output ($2^{150.7}$/yr) |
+|---|---:|---:|---:|---:|
+| **Bonsai 160-bit `G` / node birthday collision** | **80.0 b** | $< 1$ ms | $< 1$ ns | $< 1$ ps |
+| **BLINCS-160 192-bit node birthday collision** | **96.0 b** | **1.9 sec** | $< 1$ ms | $< 1$ ns |
+| **Bonsai Custody worst-slot FORS** ($q = 2^{28}$) | **134.68 b** | 26,250 yr *(decades across $10^3$ keys)* | **9.1 days** | **8.0 min** |
+| **Bonsai Regular worst-slot FORS** ($q = 2^{21}$, +9 b hit) | **140.80 b** | 1.83M yr | **1.7 yr** | **9.3 hr** |
+| **Bonsai 160-bit node preimage** (single key) | **160.00 b** | $1.1 \times 10^{12}$ yr | 1.05M yr | **638 yr** *(days across $10^5$ targets)* |
+| **Bonsai Regular / Custody avg-slot FORS** | **162.8 / 163.5 b** | $\sim 10^{13}$ yr | 7.1M / 12.0M yr | **4,320 / 7,316 yr** |
+| **BLINCS-160 worst-slot FORS** ($q = 2^{40}$) | **164.68 b** | $2.8 \times 10^{13}$ yr | **26.9M yr** | **16,347 yr** |
+| **BLINCS-160 192-bit node preimage** (single key) | **192.00 b** | $4.7 \times 10^{21}$ yr | $4.5 \times 10^{15}$ yr | **$2.7 \times 10^{12}$ yr** ($200\times$ age of universe) |
+| **BLINCS-160 avg-slot FORS** ($q = 2^{40}$) | **199.17 b** | $6.8 \times 10^{23}$ yr | $6.5 \times 10^{17}$ yr | **$3.9 \times 10^{14}$ yr** |
+
+The separation is stark:
+- At **Kardashev-1 on known ASICs ($2^{120}$/yr)**, 128-bit schemes already fail (256 years for a single target; hours across $10^6$ targets), and Bonsai's 80-bit `G`/node birthday scale is trivial (even on today's Earth-scale ASICs). Both Bonsai and BLINCS-160 survive single-key FORS and single-key preimages at K1 on current ASICs, though Bonsai Custody's 134.68-bit worst-slot FORS falls into human timescales once an attacker targets thousands of keys simultaneously.
+- Under **either** a $2^{20}\times$ ASIC efficiency improvement at K1 ($2^{140}$/yr) **or** solar-scale compute at K2 ($2^{150.7}$/yr), **Bonsai breaks across the board**: worst-slot FORS falls in **9.1 days** (K1+$2^{20}$) or **8.0 minutes** (K2) for Custody, and **1.7 years** / **9.3 hours** for Regular; 160-bit node preimages fall in **638 years** at K2 (or **days** across $10^5$ keys). **BLINCS-160 remains unbroken** under both regimes: its 192-bit nodes require **$2.7 \times 10^{12}$ years** even at full Kardashev-2, and its worst-slot FORS still requires **26.9 million years** at K1+$2^{20}$ and **16,347 years** at K2.
+
+### 6.2 What If Cryptanalysis Weakens the Hash Function by 20 Bits? (And What 50 Years of History Actually Shows)
+
+If a cryptanalytic breakthrough degraded every hash security property by a flat **20 bits** without collapsing the primitive completely:
+- **Bonsai drops below 128-bit classical security:** Custody worst-slot FORS falls from 134.68 b to **114.68 bits**; Regular worst-slot FORS falls from 140.80 b to **120.80 bits**; 160-bit nodes fall to **140 bits** (and 70-bit Grover); and its 80-bit `G`/node collision scale drops to **60 bits** (breakable on commodity GPUs).
+- **BLINCS-160 stays well above 128-bit classical security on every forgery bottleneck:** 192-bit nodes sit at **172 bits** (86-bit Grover); worst-slot FORS sits at **144.68 bits**; average-slot FORS sits at **179.17 bits**. (Only unkeyed node collisions—which EU-CMA and SUF-CMA do not rely on—would drop from 96 b to 76 b.)
+
+**The harder empirical question: Does cryptanalysis in practice actually weaken a primitive by ~20 bits without collapsing it—and how many years elapse between a partial weakening (where extra security bits protect users) and total collapse (where extra bits cannot help)?**
+
+Examining every broken hash function and cipher from 1977 to 2026 in the *Symmetric Cryptography Survey* (https://servil-software-factory.github.io/symmetric-cryptography-survey/) reveals **two distinct historical regimes**:
+
+| Primitive (Year) | Nominal Security | First Partial Weakening (Year & Bits Lost) | Total Collapse (Year & Cost) | Window Where Higher Bit-Level Protected Users |
+|---|---|---|---|---|
+| **SHA-1** (1995, 160 b) | $2^{80}$ coll. | **2005:** $< 2^{69}$ (**11 bits** lost, Wang et al.); **2013:** $2^{61}$ (**19 bits** lost, Stevens) | **Never collapsed below $\sim 2^{61}$** (2017 SHAttered $2^{63.1}$; 2020 SHAmbles $2^{63.4}$) | **21+ years and counting.** Had SHA-1 been 256-bit with the exact same 19-bit loss ($2^{128} \to 2^{109}$), zero collisions would ever have been computed. |
+| **GOST 28147-89** (1989, 256 b key) | $2^{256}$ key | **2012:** $2^{192}$ time, $2^{36}$ mem (or $2^{236}, 2^{19}$ mem; **20–64 bits** lost, Dinur–Dunkelman–Shamir, FSE 2012) | **Never collapsed** into practical single-key recovery *(64-bit block failed Sweet32 in 2016)* | **14+ years and counting.** Its 256-bit key kept full-round key recovery completely impractical; a 128-bit key losing 64 bits would have died immediately. |
+| **DES** (1977, 56 b key) | $2^{56}$ key | **1993/1994:** $2^{47} \to 2^{43}$ known plaintexts (**9–13 bits** lost, Matsui linear cryptanalysis) | **Never collapsed cryptanalytically** (broken by 56-bit hardware brute force in **1998**) | **Indefinite** for a wider key: a 128-bit key losing 13 bits ($2^{115}$) would remain unbroken. |
+| **SHA-0** (1993, 160 b) | $2^{80}$ coll. | **1998:** $2^{61}$ (**19 bits** lost, Chabaud & Joux; secret NSA flaw withdrawn 1994) | **2004/2005:** $2^{51}$ practical (Biham et al.); **2008:** $2^{33.6}$ (1 hour, Manuel & Peyrin) | **6 years** (1998–2004) from first public weakening to practical break; **10 years** to 1-hour collapse. |
+| **Panama** (1998, 256 b) | $2^{128}$ coll. | **2002:** $2^{82}$ multi-block collision (**46 bits** lost, Rijmen et al.) | **2007:** **$2^6$** instantaneous 35-block collisions (Daemen & Van Assche) | **5 years** (2002–2007) before total obliteration. |
+| **Snefru-2** (1990, 128 b) | $2^{64}$ coll. / $2^{128}$ 2nd-pre. | None — immediate collapse | **1991:** $2^{12.5}$ coll., $2^{24}$ 2nd-pre. (Biham & Shamir) | **0 years** (1 year after publication). |
+| **MD4** (1990), **MD5** (1992), **RIPEMD** (1990), **HAVAL-256-3** (1992) | $2^{64}$–$2^{128}$ coll. | None — went straight to practical multi-block (or 1-block) collisions | **MD4:** 1995 / $< 2^2$; **HAVAL-256-3:** 2003 $2^{29}$ / 2004 $< 2^7$; **MD5:** 2004 practical / 2007 $2^{24.1}$ | **0 years.** HAVAL-256-3 had 256-bit output ($2^{128}$ generic) and still collapsed straight to $< 2^7$. |
+
+**What this empirical record actually implies for BLINCS-160 vs. Bonsai:**
+
+1. **Both regimes are real, so you need *both* higher bit-level headroom *and* structural attack-surface minimization:**
+   - **When partial weakenings stabilize for 15–20+ years (SHA-1, GOST, DES linear cryptanalysis):** Losing 10–25 bits does *not* collapse the primitive; **having +24 to +36 extra bits of security level is literally the difference between complete safety and real-world forgery** (just as a 256-bit SHA-1 would never have been broken). In this regime, BLINCS-160's 192-bit nodes and 164.68-bit worst-slot FORS decisively outperform Bonsai's 160-bit nodes and 134.68–140.80-bit worst-slot FORS.
+   - **When multi-block hash collisions collapse abruptly in 0–6 years (MD5, HAVAL-256-3, Panama, SHA-0):** Extra output bits alone do **not** save a scheme (256-bit HAVAL-256-3 collapsed to $< 2^7$; 256-bit Panama fell from $2^{82}$ to $2^6$ in five years). In this collapse regime, what protects users is **not exposing multi-block chaining inside the signature tree** (BLINCS-160's single-block compression calls vs. Bonsai's 4–10-block SHA-512 tree nodes—recall even MD5 resisted single-block collisions by $54{,}000{,}000\times$ for 8 extra years) and **relying on a single primitive with a wide, flat unbroken round margin** (Section 9).
+
+### 6.3 Stress-Testing the "128-Bit Energy Argument": Where It Holds and Five Ways It Fails
+
+A common argument claims that 128-bit security is permanently sufficient because at 2026 Bitcoin ASIC efficiency ($7 \times 10^{-12}$ J per SHA-256 evaluation, with the Bitcoin network executing $\approx 2^{95.5}$ hashes/year on ~20 GW), a $2^{128}$ computation costs $2.4 \times 10^{27}$ J—roughly **4 million years of 2026 world energy** ($6 \times 10^{20}$ J/yr) or **440 years of all sunlight striking Earth** ($5.5 \times 10^{24}$ J/yr). Even granting $100\times$ better hardware and 5%/yr world energy growth for 150 years, spending 1% of world energy never completes $2^{128}$ inside Earth's solar budget.
+
+That argument is **valid strictly within its narrow premise**: a *single classical target*, *terrestrial power bounded by Earth's solar interception*, *irreversible room-temperature silicon capped at $100\times$ beyond 2026 CMOS*, *no quantum computer*, and *zero cryptanalytic loss*. It fails whenever **any one of five realistic conditions breaks its hidden assumptions**:
+
+1. **Multi-target and multi-user amortization (the 128-bit deployment trap).** The energy calculation prices breaking *one* fixed target. Real deployments protect millions to billions of keys and signing slots ($U = 2^{20}$–$2^{40}$). Any unkeyed or weakly separated 128-bit target falls by a factor of $U$ (to $2^{88}$–$2^{98}$—a range the **2026 Bitcoin network already executes every year on 0.1% of world power**). Even *with* per-key `PK.seed` separation, multi-user FORS occupancy still degrades across $U$ keys: a 128-bit FORS design loses ~14 bits across $U = 2^{40}$ keys (dropping worst-slot security to ~116 bits), whereas BLINCS-160 stays at **150.52 bits** at $U = 2^{40}$ (and Bonsai Custody's 134.68-bit single-key worst-slot FORS already starts near the multi-user danger zone).
+2. **Non-terrestrial solar power (space-based compute).** Bounding an adversary by "all sunlight striking Earth" ($1.74 \times 10^{17}$ W) ignores that Earth intercepts only $5 \times 10^{-10}$ of the Sun's output ($3 \times 10^{26}$ W). Capturing just **0.01% of solar output** ($3 \times 10^{22}$ W—far below a full Dyson sphere) produces **$2^{136.6}$ hashes/year on unmodified 2026 Bitcoin ASICs ($7$ pJ/hash)**, completing **$2^{128}$ in 22.1 hours** with zero hardware breakthroughs beyond today's silicon.
+3. **Thermodynamics vs. CMOS (why "$100\times$ hardware efficiency" is not a physical ceiling).** At 300 K, the Landauer limit per irreversible bit erasure is $k_B T \ln 2 \approx 2.87 \times 10^{-21}$ J. Even assuming $10^4$ irreversible bit erasures per hash compression, today's $7$ pJ CMOS ASIC sits **$244{,}000\times$ above Landauer** at room temperature—and cryogenic/superconducting logic at 4 K lowers Landauer by another $75\times$, while **reversible computing** has no fixed energy floor per logical step at all. Treating $100\times$ past 2026 CMOS as an absolute boundary mistakes a room-temperature silicon wall for a law of physics.
+4. **Fault-tolerant quantum computers (Grover speedup).** Against a quantum adversary, $2^{128}$ unstructured preimage search collapses to $\Theta(2^{64})$ sequential Grover iterations (with energy governed by quantum gate count rather than $2^{128}$ classical hashes). Raising node width to 160 bits (Bonsai, $\Theta(2^{80})$ Grover) or 192 bits (BLINCS-160, $\Theta(2^{96})$ Grover) multiplies the sequential quantum barrier by $2^{16}\times$ and $2^{32}\times$ directly.
+5. **Partial cryptanalytic erosion (~20 bits lost without collapse).** As §6.2 documents, real primitives have lost 11–20+ bits without collapsing (SHA-1, DES, GOST). Subtracting 20 bits from $2^{128}$ yields **$2^{108}$**: under the energy essay's *own* "reasonable" parameters (**1% of today's world power + $100\times$ hardware efficiency**), $2^{108}$ finishes on Earth in **5.8 years** (or **3.6 hours** at Kardashev-1 on 2026 ASICs).
+
+**Bottom line on security level:** For short-lived, single-target, terrestrial pre-quantum signatures, 128 bits clears the bar comfortably (which is why 128-bit BLINCS `0x58` and SLH-DSA-128s exist). For **high-value, multi-decade, multi-user, post-quantum, or planetary-scale deployments**—the exact threat model that motivates moving past 128 bits to BLINCS-160 or Bonsai—the 128-bit energy argument does not hold. And once you pay the complexity of moving above 128 bits, **BLINCS-160 clears all five failure modes** (192-bit nodes, 164.68-bit single-user / 150.52-bit $U{=}2^{40}$ worst-slot FORS, QROM proof through $Q{=}2^{80}$), whereas **Bonsai leaves two 128-bit-adjacent bottlenecks exposed** (134.68-bit Custody / 140.80-bit Regular worst-slot FORS, and an 80-bit classical / 53-bit quantum `G`-collision ceiling).
+
+---
+
+## 7. Physical Fault Attacks and WOTS Key Reuse
 
 Both BLINCS-160 and Bonsai are stateless hypertrees, so both are vulnerable to **Castelnovi–Martinelli–Prest tree-grafting faults**: if a voltage/clock/laser glitch corrupts a lower-layer subtree root *before* the parent WOTS key signs it, the signer produces a valid, self-verifying signature over a corrupted target, leaking a second WOTS signature under that parent WOTS key once another normal signature uses the same key.
 
@@ -191,7 +262,7 @@ Beyond that shared baseline, four sharp security differences govern physical fau
 
 ---
 
-## 7. Stuck, Biased, or Reverted OS RNG (VM Snapshot Rollback & Cloned Signers)
+## 8. Stuck, Biased, or Reverted OS RNG (VM Snapshot Rollback & Cloned Signers)
 
 Because both BLINCS-160 and Bonsai are stateless, **neither suffers the catastrophic one-time leaf-index reuse that breaks stateful schemes (HSS/LMS/XMSS) on VM snapshot rollback or disk restore**. Beyond that shared baseline, their RNG and rollback behavior diverge in three critical ways (detailed in BLINCS-160 Specification §§7.1–7.2):
 
@@ -210,13 +281,13 @@ Because both BLINCS-160 and Bonsai are stateless, **neither suffers the catastro
 
 ---
 
-## 8. Concrete Instantiation: Comparing the Underlying Hash Functions (BLAKE3 vs. SHA-256 + SHA-512)
+## 9. Concrete Instantiation: Comparing the Underlying Hash Functions (BLAKE3 vs. SHA-256 + SHA-512)
 
 Turning from the generic constructions to the concrete primitives each scheme actually instantiates: **BLINCS-160** uses unmodified **BLAKE3** (single primitive), whereas **Bonsai** uses **SHA-256** (truncated to 20 bytes for `F` and `G`) plus **SHA-512** (truncated to 20 bytes for `T`, plus `HMAC-SHA-512` and two-stage `SHA-512` for `H_msg`).
 
 A structural cryptanalytic failure in BLAKE3 would break BLINCS-160; a structural failure in *either* SHA-256 *or* SHA-512 would break Bonsai. Neither full SHA-256, full SHA-512, nor full BLAKE3 has any known collision or preimage break, and none of the three has a mathematical proof of one-wayness or collision resistance. Any real-world user accepts the possibility that the underlying hash primitive(s) could fail at a property the signature scheme demands.
 
-### 8.1 Dismantling the "10-to-7 Round Reduction" Folklore
+### 9.1 Dismantling the "10-to-7 Round Reduction" Folklore
 
 A recurring piece of folklore asserts that BLAKE3 is weaker than SHA-256 because BLAKE3 reduced its compression function from 10 rounds (in BLAKE2s) to 7 rounds, whereas SHA-256 has 64 steps. That argument fails on three independent grounds:
 
@@ -227,7 +298,7 @@ A recurring piece of folklore asserts that BLAKE3 is weaker than SHA-256 because
    - **BLAKE3:** The best reduced-round collision attacks reach **2 of 7 rounds**—specifically the 2026 HashSmash exploratory-lane multi-chunk collision candidate on 2-round unkeyed BLAKE3-256 (`blake3-r2`, claimed $2^{54.0}$ compressions and $< 1$ MiB memory on distinct messages of lengths $1024t+56$ and $1024t+58$ bytes with $t \neq 0$, non-root `flags = 3`, https://github.com/Layr-Labs/hash-smash/tree/submissions%2Fa964d3b0-2139-44f0-86d9-04bc8ac8a6f2/lanes/exploratory/candidates/blake3-r2; BLAKE3 spec §4.4 also reports 2-round differential-trail searches). **3 rounds of BLAKE3 remain completely untouched**, leaving **5 of 7 rounds (71.4%) unbroken**—a substantially wider margin than SHA-256's 37.5%–40.6%.
 3. **NIST's own SHA-3 final assessment confirmed BLAKE's massive headroom.** In NIST's *Third-Round Report of the SHA-3 Cryptographic Hash Algorithm Competition* (**NISTIR 7896**, November 2012, p. 5), NIST explicitly concluded that SHA-3 finalist **BLAKE** had a **"very large security margin"** and noted that cryptanalysis on BLAKE **"appears to have a great deal of depth"** (contrasting it favorably with Keccak's thinner cryptanalytic depth at the time). Reducing excess rounds across the BLAKE $\to$ BLAKE2 $\to$ BLAKE3 lineage drew from that documented headroom rather than cutting into the attack frontier.
 
-### 8.2 Historical Trajectory of Reduced-Round Security Margins (`time × memory < brute force`)
+### 9.2 Historical Trajectory of Reduced-Round Security Margins (`time × memory < brute force`)
 
 Comparing the full family trees of both schemes—**SHA-256** and **SHA-512** (Bonsai) versus **BLAKE3** and its four direct ARX ancestors **BLAKE2**, **BLAKE**, **ChaCha20**, and **Salsa20** (BLINCS-160)—under a strict **`time × memory < brute force`** rule (excluding boomerang distinguishers and high-memory meet-in-the-middle attacks whose `time × memory` exceeds brute force) shows two completely different trajectories:
 
@@ -246,14 +317,14 @@ Two structural trends stand out across 20+ years of published cryptanalysis:
 - **SHA-256 and SHA-512 both suffered rapid low-`time × memory` margin erosion in 2024–2026.** After sitting at 28 practical steps for eleven years (2013–2024), automated SAT/MILP differential search and GPU solvers pushed practical standard-IV SHA-256 collisions to 31 steps in late 2024, 37 steps (Zhang et al., 2026), and **38 steps executed in 53 GPU-hours** (Goldzweig, 2026), followed in November 2026 by **Porechna et al. (`arXiv:2611.38903`)** hitting **39-step SHA-256 in 1 MiB at $2^{98.7}$** (with HashSmash $\le 1$ MiB exploratory candidates reaching **39 steps at $2^{93.8}$** and **40 steps at $2^{127.5}$**)—driving SHA-256's remaining margin down to **37.5%–40.6%**. In parallel, **Wain (`arXiv:2611.00512`, Nov. 2026)** achieved practical padded standard-IV preimages on **19–20 steps of SHA-256** (19 steps in 19.5 s on one CPU core; 20 steps in 9–22 GPU-hours). On SHA-512, practical standard-IV collisions advanced to **29 steps** (Li et al., 2025), practical semi-free-start collisions reached **39 steps** (Li et al., 2024), and Porechna et al. (`arXiv:2611.38903`) dropped **39-step standard-IV SHA-512 collisions** from $2^{131.3}$ to **$2^{101}$ compressions**, leaving **51.3%** unbroken.
 - **Across the entire five-step Salsa20 $\to$ ChaCha20 $\to$ BLAKE $\to$ BLAKE2 $\to$ BLAKE3 lineage, attack reach has barely moved in 15–17 years—even under heavy modern automated-solver pressure.** Over 17 years of intense cryptanalysis (2008–2025), the best key-recovery attacks on the parent stream ciphers crept by only **half a half-round**: from 8 to 8.5/20 on Salsa20 (ToSC 2025) and from 7 to 7.5/20 on ChaCha20 (EUROCRYPT 2025). On the hash functions, standard-IV collisions stalled at 2.5 rounds on BLAKE-256/512 by 2011; in 2026, **272 HashSmash automated-solver submissions** attacking BLAKE3 drove 2-round multi-chunk collisions down to $2^{54.0}$ compressions ($< 1$ MiB memory), yet **3 rounds of BLAKE3 remain completely untouched**, preserving a **71.4%** unbroken margin (5 of 7 rounds). See the *Symmetric Cryptography Survey* (https://servil-software-factory.github.io/symmetric-cryptography-survey/) for the full 1977–2026 timeline.
 
-### 8.3 The Real Cryptanalytic Trade-Off Between the Concrete Primitives
+### 9.3 The Real Cryptanalytic Trade-Off Between the Concrete Primitives
 
 - **Where SHA-256 / SHA-512 have an edge:** Longevity and cumulative scrutiny. SHA-256 and SHA-512 have been deployed and analyzed continuously since 2001 (with 408 HashSmash submissions on SHA-256 versus 272 on BLAKE3). BLAKE3 was published in 2020; although it sits in an unbroken 21-year five-step ARX lineage across ciphers and hashes, the specific BLAKE3 instantiation has fewer years of standalone public cryptanalysis.
 - **Where BLAKE3 has an edge:** Much wider current collision security margin (**71.4%**—5 of 7 rounds untouched, 3 rounds unbroken—vs. **37.5%–40.6%** on SHA-256 and **51.3%** on SHA-512), a 15-year-flat reduced-round collision frontier, and **single-primitive exposure**. Bonsai fails if *either* SHA-256 *or* SHA-512 breaks (and fails if truncated SHA-256 `G` develops a shortcut at 160 bits); BLINCS-160 exposes only one primitive, and invokes it inside the tree strictly as a single-block compression function.
 
 ---
 
-## 9. Bottom Line
+## 10. Bottom Line
 
 - **On construction security (independent of hash function choice), BLINCS-160 beats Bonsai on nearly every axis:** **192-bit vs. 160-bit nodes** ($65{,}536\times$ harder single-node Grover search), **strictly single-block internal compression calls** vs. 10-block tree hashing, **zero grinding / zero 80-bit `cr(G)` ceiling**, **pre-committed hidden slot keys ($K_J$) and segregated $R$**, a **$524{,}288\times$ larger signing cap than Bonsai Regular** ($4{,}096\times$ larger than Custody) with graceful overrun decay past $10^{13}$ signatures, **zero counter-skip fault trigger**, **hedged signing** against fault/DPA replay, **$32\times$ wider top-tree leaf spread than Bonsai Regular**, **BUFF and mandatory context binding**, and **complete classical + adaptive QROM EU-CMA/SUF-CMA proofs**.
 - **On concrete primitive choice:** BLAKE3 gives a single-primitive exposure with a **71.4%** unbroken collision margin (flat for 15 years, 3 rounds untouched across 272 HashSmash submissions), whereas Bonsai exposes **two** primitives whose collision margins eroded sharply in 2024–2026 (**37.5%–40.6%** remaining on SHA-256; **51.3%** on SHA-512)—in exchange for SHA-2's 25-year standalone deployment history and widespread silicon acceleration (SHA-NI / ARMv8 SHA2).
