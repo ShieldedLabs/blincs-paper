@@ -495,7 +495,7 @@
         <h1>BLINCS</h1>
         <p class="hero-sub">Conservative post-quantum signatures built from BLAKE3.</p>
         <p class="hero-lead">
-          BLINCS is a stateless, hash-based signature scheme designed primarily for long-term cryptographic security &mdash; relying solely on symmetric hashing, backed by direct standard-model proofs, and hardened against the ways real systems fail.
+          BLINCS is a stateless signature scheme for teams that care most about long-term security. It uses only hashing, avoids lattice assumptions, comes with direct non-random-oracle proofs, and is designed for the ways production systems actually fail.
         </p>
 
         <div class="actions">
@@ -513,12 +513,12 @@
 
         <div class="status">
           <p>
-            <strong>Status:</strong> Experimental, pre-1.0, and unstandardized. The security proofs are author-written and have not yet received independent external peer review or third-party audit.
+            <strong>Status:</strong> Experimental, pre-1.0, and unstandardized. The proofs are written by the author and are still awaiting independent external review and third-party audit.
           </p>
           <details class="inline-details">
             <summary>Parameterization &amp; repository notes</summary>
             <div class="details-body">
-              Figures on this page use the conservative <strong>BLINCS-144</strong> suite (<code>PID = 0x59</code>, &ge;144-bit classical &amp; bounded-query quantum security, 40&nbsp;B verifying key, 9,712&nbsp;B signature). The v2.0 specifications and security reductions live in <a href="https://github.com/servil-software-factory/blincs-paper/pull/11"><code>blincs-paper</code> PR&nbsp;#11</a> (updating the v1.0 <code>0x56</code> baseline on <code>main</code>), with matching Rust/WASM implementations in <a href="https://github.com/servil-software-factory/signet/pull/9"><code>signet</code> PR&nbsp;#9</a>. A smaller 128-bit companion (<code>BLINCS-128</code>, <code>PID = 0x58</code>) is linked in the specification index below.
+              Figures on this page use <strong>BLINCS-144</strong> only: <strong>40&nbsp;B verifying key</strong>, <strong>9,712&nbsp;B signature</strong>, and a security target of at least 144 bits against both classical attackers and bounded-query quantum attackers. The v2.0 specifications and reductions live in <a href="https://github.com/servil-software-factory/blincs-paper/pull/11"><code>blincs-paper</code> PR&nbsp;#11</a>, with matching Rust/WASM implementations in <a href="https://github.com/servil-software-factory/signet/pull/9"><code>signet</code> PR&nbsp;#9</a>.
             </div>
           </details>
         </div>
@@ -526,64 +526,85 @@
         <div class="summary-box">
           <h2>Why consider BLINCS</h2>
           <ul>
-            <li><strong>Conservative assumptions:</strong> hash-based rather than structured algebraic problems such as lattices.</li>
-            <li><strong>Fifty years of open cryptanalysis:</strong> relies on single-block keyed and targeted hash properties, not fragile multi-block collisions (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
-            <li><strong>Direct standard-model proofs:</strong> without relying on a random oracle, any forgery implies breaking the single-block compression function in a way no modern hash has ever broken.</li>
-            <li><strong>Quantum-resistant:</strong> proven secure even against Cryptographically Relevant Quantum Computers.</li>
-            <li><strong>Built for real deployment failures:</strong> protects against OS RNG failure, glitch attacks, key overuse without rotation, and novel cryptanalytic breakthroughs.</li>
-            <li><strong>Practical to deploy:</strong> runs on low-power ARM Cortex-M microcontrollers, inside zero-knowledge proof circuits, in browsers, and on mobile, desktop, and servers.</li>
-            <li><strong>High-assurance implementation available today:</strong> a fast Rust/WASM/embedded implementation (<a href="https://github.com/servil-software-factory/signet">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>) with machine-checked correctness proofs for every assembly kernel, <code>#![forbid(unsafe_code)]</code> signature code, and 4-way cross-language verification.</li>
+            <li><strong>More conservative security assumptions:</strong> BLINCS is hash-based. It does not rely on lattice problems such as ML-DSA or FN-DSA do.</li>
+            <li><strong>Built on the part of hashing with the best track record:</strong> it relies on single-block keyed and targeted hash properties, which have held up remarkably well across roughly 50 years of public cryptanalysis. It is specifically designed to avoid depending on free-choice collision attacks on long unkeyed hashes (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
+            <li><strong>Direct proofs tied to the hash core:</strong> the security proof says that forging BLINCS would require breaking BLAKE3's single-block compression function in a way no modern hash function has ever been broken. Formal terminology is available below in a collapsed note.</li>
+            <li><strong>Post-quantum security:</strong> BLINCS is proven secure even against Cryptographically Relevant Quantum Computers.</li>
+            <li><strong>Designed for production failure modes:</strong> it addresses OS RNG failure, fault and glitch attacks, excessive signatures under one key, and the possibility of future cryptanalytic surprises.</li>
+            <li><strong>Deployable in real software stacks:</strong> BLINCS-144 verifies quickly on servers, browsers, phones, desktops, and Cortex-M microcontrollers, and it is also practical inside zero-knowledge proof systems.</li>
+            <li><strong>High-assurance implementation available now:</strong> <a href="https://github.com/servil-software-factory/signet">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> provides machine-checked correctness proofs for every assembly kernel, <code>#![forbid(unsafe_code)]</code> in the signature code, 4-way cross-language output checks, and strict supply-chain and test controls.</li>
           </ul>
         </div>
       </section>
 
-      <!-- SECURITY CASE (POINTS 1, 2, 3) -->
+      <!-- SECURITY CASE -->
       <section id="security-case">
         <h2>The Security Case</h2>
         <p>
-          A signature scheme deployed today may still have to verify software, identities, or records decades from now. BLINCS starts from a simple goal: minimize the mathematical assumptions you have to rely on, and tie security directly to the hardest properties of symmetric cryptography.
+          If you sign firmware, packages, records, or identities today, those signatures may need to keep verifying for decades. BLINCS is aimed at that problem. Its design goal is simple: rely on as little exotic math as possible, and connect signature security as directly as possible to well-studied hash behavior.
         </p>
 
-        <h3>1. Hash-based assumptions are more conservative than lattices</h3>
+        <h3>1. Hash-based assumptions are more conservative than lattice assumptions</h3>
         <p>
-          Most post-quantum signature standards (such as ML-DSA and FN-DSA) rely on structured algebraic problems over lattices (Module-LWE/SIS or NTRU). BLINCS belongs to the stateless hash-based SPHINCS family instead: its unforgeability rests solely on unmodified BLAKE3, with no algebraic lattice or group structure to attack.
+          Most post-quantum signature schemes in current standards rely on structured lattice problems. BLINCS does not. It is a stateless hash-based scheme: no lattice algebra, no number-theory trapdoors, just BLAKE3 used in a carefully constrained way.
+        </p>
+        <p>
+          For many engineers, that is the headline. If your priority is minimizing the amount of new mathematical machinery your security depends on, hash-based signatures are the conservative end of post-quantum design.
         </p>
 
-        <h3>2. Single-block keyed and targeted hashes have half a century of open research behind them</h3>
+        <h3>2. BLINCS relies on the strongest-looking part of hashing, not the weakest-looking part</h3>
         <p>
-          Not all hash properties fail the same way. Across nearly fifty years of open-source cryptanalysis (1977&ndash;2026), documented from primary sources in the <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a> (and analyzed for BLINCS in <a href="https://github.com/servil-software-factory/blincs-paper/issues/12">Issue&nbsp;#12</a>), free-choice multi-block collision attacks have repeatedly broken older hashes, while single-block keyed and fixed-target properties have remained remarkably robust. BLINCS is specifically designed to avoid relying on free-choice collision resistance: every internal chain step, Merkle node, and leaf commitment is keyed and bound to a unique per-key, per-node address inside a single 64-byte compression call rather than a multi-block hash, and even the outer message hash is randomized with a per-signature salt so unforgeability never depends on unkeyed collision resistance.
+          “Hash-based” by itself is not enough. Different hash properties have very different real-world track records.
+        </p>
+        <p>
+          Over decades, old hash functions have often failed through collision attacks on larger, more flexible inputs. By contrast, the parts BLINCS leans on — keyed single-block behavior and single-target behavior — have held up much better in public cryptanalysis. The historical record is summarized in the <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a> and discussed for BLINCS in <a href="https://github.com/servil-software-factory/blincs-paper/issues/12">Issue&nbsp;#12</a>.
+        </p>
+        <p>
+          BLINCS is built around that split. It does not bet security on blocking arbitrary collisions in a long, free-form hash. Each signature also mixes the message hash with a fresh random salt, so a forgery never comes down to finding an unkeyed hash collision. The design keeps pushing security back to small, scoped, keyed or targeted single-block compression calls.
         </p>
 
-        <h3>3. Complete, tight, direct proofs &mdash; without the random oracle paradigm</h3>
+        
+
+        <h3>3. The proof is direct, tight, and does not lean on the random-oracle shortcut</h3>
         <p>
-          BLINCS ships with self-contained standard-model reductions (no random oracle required) showing that <em>any possible</em> forgery against BLINCS implies breaking a keyed or fixed-target property of the underlying single-block BLAKE3 compression function &mdash; in a way that no modern cryptographic hash function has ever failed to guarantee.
+          Many schemes are argued secure in an idealized model where the hash is treated as a perfect black box. BLINCS is not presented that way.
+        </p>
+        <p>
+          Its main security claim is stronger and easier to state in engineering terms: if someone can forge a BLINCS signature, then they have found a way to break the underlying single-block BLAKE3 compression function itself. That is the core primitive BLINCS is betting on.
+        </p>
+        <p>
+          This is important because it narrows the story. You do not have to rely on a large stack of modeling shortcuts or on collision resistance in places BLINCS does not need it. The proof tries to pin the scheme directly to one narrow, heavily studied piece of symmetric cryptography.
         </p>
         <details class="inline-details">
-          <summary>For cryptographers: exact standard-model reduction properties</summary>
+          <summary>For cryptographers: exact proof terms and reduction properties</summary>
           <div class="details-body">
             Theorem&nbsp;1 in <code>BLINCS144_SECURITY_REDUCTION.pdf</code> reduces EU-CMA directly to keyed pseudorandomness (<code>PRF</code>, <code>PRF_salt</code>), multi-target one-wayness and undetectability (<code>sm-ow</code>, <code>sm-ow-open</code>, <code>sm-ud</code>, without requiring <code>sm-dspr</code>), and tweaked target collision / subset resilience (<code>sm-tcr</code>, <code>m-etcr</code>, <code>u-tsr</code>) on single-block calls (Proposition&nbsp;2). Companion appendices prove <code>SUF-CMA</code>, <code>BUFF</code> (<code>DEO</code>, <code>CEO</code>, <code>MBS</code>, <code>NR</code>), and adaptive multi-user security (<code>MU-EUF-CMA-Corr</code>). All numerical bounds are checked by zero-dependency exact-rational Python scripts alongside Lean&nbsp;4 formalizations (<code>formal/</code>).
           </div>
         </details>
       </section>
 
-      <!-- QUANTUM & REAL-WORLD RISKS (POINTS 4, 5) -->
+      <!-- QUANTUM & REAL-WORLD RISKS -->
       <section id="quantum-and-failures">
         <h2>Quantum Security &amp; Real-World Risks</h2>
 
         <h3>4. Proven secure even against Cryptographically Relevant Quantum Computers</h3>
         <p>
-          Because BLINCS contains no algebraic group or lattice structure for Shor's algorithm to exploit, a quantum adversary gains at most generic search speedups. BLINCS-144 widens every internal node to 160&nbsp;bits (20&nbsp;bytes) and provides explicit bounded-query quantum random oracle and quantum preprocessing proofs (&ge;144-bit classical target, explicit QROM / AI-QROM bounds verified by <code>check_blincs144_qrom_ledger.py</code>).
+          BLINCS does not give a quantum attacker any obvious algebraic structure to exploit. That matters because the most dramatic quantum attacks work best against schemes built on exactly that kind of structure.
+        </p>
+        <p>
+          The remaining quantum advantage is the more generic kind: faster search, not a clean structural break. BLINCS-144 sizes its internal security margin for that setting and includes explicit classical and quantum security analyses in the published proof set, including checked bounds in <code>check_blincs144_qrom_ledger.py</code>.
         </p>
 
-        <h3>5. Engineered to protect users against real-world operational failures</h3>
+        <h3>5. Engineered around real operational failures, not just textbook attacks</h3>
         <p>
-          Many cryptographic failures happen outside the textbook adversary model &mdash; through stalled RNGs, voltage glitching, lost signing state, or keys left in service too long. BLINCS addresses these directly:
+          In production, many signature failures are not “math was broken.” They are much more mundane: the RNG stalls, a device gets glitched, state rolls back after restore, or a key stays in service for years longer than intended. BLINCS was designed with those failure modes in mind.
         </p>
         <ul>
-          <li><strong>Key overuse without rotation:</strong> BLINCS is stateless and safe for more than <strong>2<sup>40</sup> signatures per key</strong> (&gt;1&nbsp;trillion), with no mutable counter to corrupt on backup restore, VM snapshot rollback, or active-active failover. Teams can enforce routine key rotation long before any key approaches wear-out.</li>
-          <li><strong>Operating system RNG failure:</strong> hedged signing mixes platform entropy with the secret seed and message, degrading smoothly to full-security secret-keyed deterministic signing if the OS RNG stalls, repeats, or is biased (paired in Signet with a lock-free persisted entropy pool).</li>
-          <li><strong>Glitch and fault attacks:</strong> pre-release self-verification adds ~0.28% to cached signing; fault-exposed signers can add KAT-compatible optional Subtree Root Children Caching (<code>SRCC</code>), redundant upper-subtree checks, or independent 2&times; double signing without changing the signature format.</li>
-          <li><strong>Side channels, misuse, and novel breakthroughs:</strong> pure integer ARX arithmetic (no S-box tables, no floating-point FFT samplers, no secret-dependent branching), constant deterministic verification work (1,595 compressions), mandatory 32-byte application context binding (<code>ctx32</code>), fail-closed fixed-width parsing, and 160-bit internal nodes for extra margin against future cryptanalysis.</li>
+          <li><strong>Key overuse without rotation:</strong> BLINCS is stateless and supports more than <strong>2<sup>40</sup> signatures per key</strong> — over a trillion. There is no mutable per-key counter to corrupt during backup restore, VM snapshot rollback, or active-active failover. In practice, normal key rotation should happen long before the key budget is exhausted.</li>
+          <li><strong>OS RNG failure:</strong> signing is hedged. It mixes platform entropy with the secret seed and the message, so if the OS RNG stalls, repeats, or is biased, signing falls back to deterministic secret-keyed behavior instead of collapsing outright. In Signet this is paired with a lock-free persisted entropy pool.</li>
+          <li><strong>Glitch and fault attacks:</strong> Signet can self-check signatures before release with only a small overhead. For more hostile environments, implementations can add optional redundant checks or independent double-signing without changing the signature format.</li>
+          <li><strong>Side channels and misuse:</strong> the implementation uses simple integer operations rather than lookup-heavy designs, verification work is fixed and predictable, application context binding is mandatory, parsing is strict and fail-closed, and BLINCS-144 keeps extra internal width for future margin.</li>
+          <li><strong>Novel cryptographic breakthroughs:</strong> if the post-quantum landscape changes in surprising ways, a hash-based scheme built on single-block compression properties gives you a different risk profile from lattice-based systems. That diversity can matter for long-lived systems.</li>
         </ul>
       </section>
 
@@ -591,28 +612,35 @@
       <section id="efficiency">
         <h2>Practical Efficiency Across Real Environments</h2>
         <p>
-          Conservative security only helps if teams can deploy it where keys and verifiers actually live. BLINCS is engineered around BLAKE3's parallel 64-byte compression and constant-sum one-time coding so the same scheme remains practical across constrained and high-throughput environments alike:
+          Security is the reason to look at BLINCS. Performance is the reason it is usable.
+        </p>
+        <p>
+          BLINCS-144 is not trying to win on smallest signatures or fastest signing. Its practical story is different: compact public keys, fast verification, good large-message behavior, and a verifier small enough to fit on constrained systems.
         </p>
         <ul>
-          <li><strong>Low-power microcontrollers (ARM Cortex-M):</strong> the <code>#![no_std]</code> zero-allocation BLINCS-144 verifier compiles to <strong>13.5&nbsp;KiB Flash</strong> and <strong>5.1&nbsp;KiB peak stack</strong> (0&nbsp;B heap) on bare-metal <code>thumbv7em</code>, with modeled verification in <code>7.95&nbsp;ms</code> on 168&nbsp;MHz M33 and <code>2.87&nbsp;ms</code> on 400&nbsp;MHz M55.</li>
-          <li><strong>Zero-knowledge proof circuits (R1CS):</strong> BLAKE3's 32-bit ARX rounds cost less than half as many &#x1D53D;<sub>2</sub>-R1CS constraints per compression as SHA-256 (10,298 vs. 22,187, Lean-4 verified on <code>zk.golf</code>). Modeled BLINCS-144 verification takes <strong>16.4M constraints</strong> &mdash; 5.3&times; below SLH-DSA-SHA2-128s (86.4M) and 1.45&times; below midstate Bonsai.</li>
-          <li><strong>WebAssembly, mobile, desktop, and servers:</strong> <strong>26.1&nbsp;KiB</strong> freestanding zero-import WASM verifier; <strong>18.2&nbsp;µs</strong> 64&nbsp;B verification and <strong>92.9&nbsp;µs</strong> 1&nbsp;MiB verification on AMD EPYC 9255 (20&times; faster than ML-DSA-44 on 1&nbsp;MiB payloads thanks to parallel BLAKE3 hashing); <strong>23.3&nbsp;µs</strong> 64&nbsp;B verification on Apple M6.</li>
+          <li><strong>Low-power microcontrollers:</strong> the zero-allocation <code>#![no_std]</code> BLINCS-144 verifier fits in <strong>13.5&nbsp;KiB Flash</strong> with <strong>5.1&nbsp;KiB peak stack</strong> on Cortex-M. That is small enough for many embedded verification jobs where code size and RAM matter.</li>
+          <li><strong>Browsers, mobile, desktop, and servers:</strong> the freestanding verifier is only <strong>26.1&nbsp;KiB WASM</strong>. On AMD EPYC 9255, verification takes <strong>18.2&nbsp;µs</strong> for a 64&nbsp;B message and <strong>92.9&nbsp;µs</strong> for a 1&nbsp;MiB message. On Apple M6, 64&nbsp;B verification is <strong>23.3&nbsp;µs</strong>.</li>
+          <li><strong>Large artifacts:</strong> because BLAKE3 hashes large inputs efficiently, BLINCS verification stays attractive for firmware images, packages, and other big payloads where some lattice schemes slow down more sharply.</li>
+          <li><strong>Zero-knowledge proof systems:</strong> BLINCS is also practical in proof systems, where BLAKE3-based verification can be substantially cheaper than SHA-256-based stateless hash signatures.</li>
         </ul>
+        <p>
+          Signing is slower than compact lattice signatures: <strong>2.14&nbsp;ms</strong> warm sign on EPYC 9255 for a 64&nbsp;B message. For many signing workloads that is still completely practical, especially when verification cost and long-term security posture matter more than raw signer throughput.
+        </p>
       </section>
 
       <!-- TRADE-OFFS & COMPARISON -->
       <section id="tradeoffs">
         <h2>Trade-Offs &amp; Comparison</h2>
         <p>
-          BLINCS-144 uses a <strong>40&nbsp;B verifying key</strong> and a fixed <strong>9,712&nbsp;B signature</strong>. Compared with lattice schemes (ML-DSA-44, FN-DSA-512), it accepts larger signatures and millisecond warm signing (<code>2.14&nbsp;ms</code> on Zen&nbsp;5 with an optional <code>320&nbsp;KiB</code> public cache) in exchange for hash-only assumptions and much faster verification of large payloads. Compared with SLH-DSA-128s, it accepts a <code>2<sup>40</sup></code> rotation cap (vs. <code>2<sup>64</sup></code>) and warm cache in exchange for 45&times; faster signing, 8.3&times; faster 64&nbsp;B verification, and a higher &ge;144-bit security target.
+          BLINCS-144 uses a <strong>40&nbsp;B verifying key</strong> and a fixed <strong>9,712&nbsp;B signature</strong>. That is the central trade-off: you accept a larger signature and slower signing in exchange for a more conservative hash-only security story and very strong verification behavior across a wide range of environments.
         </p>
 
         <div class="choose-box">
           <p>In short</p>
           <ul>
-            <li>Choose <strong>ML-DSA</strong> or <strong>FN-DSA</strong> when compact signatures and fast signing matter most and lattice assumptions are acceptable.</li>
-            <li>Choose <strong>SLH-DSA</strong> when you need an already-standardized hash-based signature today.</li>
-            <li>Consider <strong>BLINCS</strong> when you want conservative hash-only assumptions, direct standard-model proofs, and practical verification across embedded, ZK, and server environments &mdash; and can evaluate a pre-1.0 design.</li>
+            <li>Choose <strong>ML-DSA</strong> or <strong>FN-DSA</strong> when compact signatures and very fast signing matter most, and lattice assumptions are acceptable.</li>
+            <li>Choose <strong>SLH-DSA</strong> when you want a standardized stateless hash-based signature today.</li>
+            <li>Consider <strong>BLINCS</strong> when your first question is “what is the most conservative post-quantum signature story we can deploy in software?”, and you can evaluate an experimental pre-1.0 design.</li>
           </ul>
         </div>
 
@@ -692,7 +720,7 @@
           Desktop/server medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-04; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). *BLINCS Cortex-M Flash/stack are measured from bare-metal <code>thumbv7em</code> ELFs; 168&nbsp;MHz M33 verify latency is modeled from Z3-proved, QEMU-verified Thumb-2 kernels. Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets vs. BLINCS's &gt;2<sup>40</sup>.
         </p>
         <p>
-          For the full side-by-side analysis across hash-based and lattice schemes (including Cortex-M and R1CS SNARKs), read our comparison paper:
+          For a fuller side-by-side analysis across hash-based and lattice signatures, including Cortex-M and proof-system costs, read:
           <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf"><strong>BLINCS in Context: Post-Quantum Signature Trade-Offs (PDF)</strong></a>
           &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.tex">LaTeX</a>.
         </p>
@@ -702,15 +730,16 @@
       <section id="implementation">
         <h2>High-Assurance Implementation</h2>
         <p>
-          A high-quality, high-performance implementation of BLINCS is available today (<a href="https://github.com/servil-software-factory/signet">Signet</a> built on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>), combining fast native execution with machine-checked correctness proofs for every assembly kernel and strict high-assurance engineering controls:
+          BLINCS is not just a paper design. There is a real implementation stack today: <a href="https://github.com/servil-software-factory/signet">Signet</a> on top of <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>. The emphasis is not only speed, but also correctness, reviewability, and deployment discipline.
         </p>
         <ul>
-          <li><strong>Correctness proofs for every assembly kernel (<a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>):</strong> every hand-tuned SIMD and microcontroller assembly kernel &mdash; x86-64 AVX-512 and AVX2, AArch64 NEON and Apple SME2, RISC-V RV64I, and ARM Cortex-M Thumb-2 and Helium MVE &mdash; is formally proved in Z3 against the Lean&nbsp;4 BLAKE3 specification (verifying functional equivalence, buffer bounds, alignment safety, and ABI preservation) and cross-checked bit-for-bit on real CPUs and QEMU. Published on crates.io as <code>blake3-servil-core 0.15.0</code>.</li>
-          <li><strong>High-assurance Rust, embedded, and WASM signature engine (<a href="https://github.com/servil-software-factory/signet">Signet</a>):</strong> enforces <code>#![forbid(unsafe_code)]</code> across the entire signature implementation, provides a zero-allocation <code>#![no_std]</code> verifier for Cortex-M and freestanding zero-import WASM, enforces zero-exemption supply-chain policy (<code>cargo-deny</code> + <code>cargo-vet</code>) plus causal and planted-fault test controls, and cross-checks every output 4-way byte-for-byte across Rust, <code>#![no_std]</code> WASM, pure Python, and TypeScript.</li>
-          <li><strong>Specifications, C11 reference, KATs, and proofs (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> normative LaTeX/PDF specifications, standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational proof verifiers, Lean&nbsp;4 formalizations, and chronological adversarial review logs.</li>
+          <li><strong>Machine-checked assembly correctness (<a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>):</strong> every hand-written assembly kernel is proved against the Lean&nbsp;4 BLAKE3 specification and then cross-checked bit-for-bit on real CPUs and QEMU. That covers functional equivalence, buffer bounds, alignment safety, and ABI preservation across the optimized back ends.</li>
+          <li><strong>Strict Rust/WASM/embedded signature engine (<a href="https://github.com/servil-software-factory/signet">Signet</a>):</strong> the signature code uses <code>#![forbid(unsafe_code)]</code>, includes a zero-allocation <code>#![no_std]</code> verifier for Cortex-M and a zero-import WASM verifier, and checks outputs 4 ways byte-for-byte across Rust, <code>#![no_std]</code> WASM, pure Python, and TypeScript.</li>
+          <li><strong>Supply-chain and test controls:</strong> the project enforces a zero-exemption dependency policy with <code>cargo-deny</code> and <code>cargo-vet</code>, plus adversarial test controls including causal and planted-fault testing.</li>
+          <li><strong>Specifications, C11 reference, KATs, and formal checks (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> the repository includes normative specs, a standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational bound checkers, Lean&nbsp;4 formalizations, and chronological review logs.</li>
         </ul>
         <p class="table-note">
-          As noted above, both the specifications and libraries remain pre-1.0 and await independent external human audit.
+          The implementation, specifications, and proofs remain pre-1.0 and still need independent external human review and audit.
         </p>
         <details class="inline-details">
           <summary>Current branches, PRs, and historical workspace</summary>
@@ -731,21 +760,21 @@
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.pdf"><strong>BLINCS-144 Specification</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.tex">LaTeX</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs144_0x59_kat.json">KATs</a>
-                <span class="doc-meta">Normative 15-page spec (<code>PID = 0x59</code>).</span>
+                <span class="doc-meta">Normative 15-page spec for the 40&nbsp;B key / 9,712&nbsp;B signature parameter set.</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.pdf"><strong>BLINCS-144 Security Reduction</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.tex">LaTeX</a>
-                <span class="doc-meta">49-page standard-model, classical, and quantum proof analysis.</span>
+                <span class="doc-meta">Full classical and quantum proof analysis, including the direct reduction story summarized above.</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.tex">LaTeX</a>
-                <span class="doc-meta">17-page comparison vs. SLH-DSA, Bonsai, ML-DSA, FN-DSA, Cortex-M &amp; R1CS.</span>
+                <span class="doc-meta">Comparison against SLH-DSA, Bonsai, ML-DSA, and FN-DSA, including embedded and proof-system costs.</span>
               </li>
               <li>
                 <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/"><strong>Symmetric Cryptography Survey</strong></a>
-                <span class="doc-meta">Empirical 1977&ndash;2026 record of symmetric ciphers and hash functions.</span>
+                <span class="doc-meta">Historical record for hash and cipher breakage patterns, useful for understanding BLINCS's security posture.</span>
               </li>
             </ul>
           </div>
@@ -755,25 +784,25 @@
             <ul>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/gen_kat.c"><strong>Standalone C11 Reference (<code>gen_kat.c</code>)</strong></a>
-                <span class="doc-meta">KeyGen, Sign, fail-closed Verify, and KAT generator.</span>
+                <span class="doc-meta">Reference KeyGen, Sign, strict Verify, and KAT generator.</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/verify_blincs144_math.py"><strong>Exact-rational verifiers</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_blincs144_qrom_ledger.py">QROM ledger</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_comparison_counts.py">counts</a>
-                <span class="doc-meta">Zero-dependency Python scripts verifying all bounds and KATs.</span>
+                <span class="doc-meta">Small Python scripts that independently check the published bounds and KAT material.</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/formal"><strong>Lean 4 formalizations</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/tree/main/reviews"><strong>Audit logs (<code>reviews/</code>)</strong></a>
-                <span class="doc-meta">Machine-checked Lean proofs and chronological adversarial reviews.</span>
+                <span class="doc-meta">Machine-checked formal work plus chronological adversarial review notes.</span>
               </li>
               <li>
                 <strong>128-bit companion (<code>BLINCS-128</code>, <code>0x58</code>):</strong>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SPEC.pdf">Spec</a> &middot;
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.pdf">Proofs</a> &middot;
                 <a href="BLINCS_SPEC.pdf">v1.0 PDF (<code>main</code>)</a>
-                <span class="doc-meta">6,720 B signatures, 32 B verifying key.</span>
+                <span class="doc-meta">Companion parameter set; the front page numbers above use BLINCS-144 only.</span>
               </li>
             </ul>
           </div>
