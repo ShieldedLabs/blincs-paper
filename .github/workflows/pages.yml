@@ -26,6 +26,7 @@ jobs:
           mkdir -p _site
           cp docs/index.html _site/index.html
           cp docs/shielded-labs-logo.png _site/
+          cp docs/margins.html _site/margins.html
           cp ./*.pdf _site/ 2>/dev/null || true
           ls -lh _site/
 
