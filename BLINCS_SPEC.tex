@@ -218,7 +218,7 @@ compressions. All five public 128-bit domains (\tg{06}--\tg{0A}) fit within one 
 \draw[arr, accent] (KJbox.south) -- ++(0,-3.5mm) -| node[pos=0.75,right]{\tiny $K_J$} ([xshift=8mm]hsub.north);
 
 \node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=1.8pt, font=\tiny\bfseries,
-      text=accent, anchor=north east] at ([yshift=-1.8mm,xshift=1mm]hsub.south east) (nore) {$R$ excluded from \tgu{H_SUBSET}};
+      text=accent, anchor=north east] at ([yshift=-1.8mm,xshift=1mm]hsub.south east) (nore) {1-block \tgu{H_SUBSET}};
 
 \node[tree, below=16mm of kmsg, xshift=-3mm, minimum width=25mm] (fors) {\textbf{FORS} $15\!\times\!2^{12}$\\[-1pt]\tiny \tg{06} leaf + 12 \tg{09}};
 \node[tree, right=8.5mm of fors, minimum width=27mm] (comm) {\textbf{H\_COMMIT} (\tg{0A})\\[-1pt]\tiny $(K_J, \mathrm{root}_{0..14})$};
@@ -240,7 +240,7 @@ compressions. All five public 128-bit domains (\tg{06}--\tg{0A}) fit within one 
 \end{scope}
 \end{tikzpicture}%
 }
-\caption{BLINCS dataflow across the keyed BLAKE3 domains (signer-side \tgu{PRF_PAIR} omitted for compactness). Top row: secret-key signer derivations producing wire header $(R, K_J)$. Dashed box: single-pass verification path ($R$ is not a direct \tgu{H_SUBSET} field; $X$ depends on $R$ through $\mu$).}
+\caption{BLINCS dataflow across the keyed BLAKE3 domains (signer-side \tgu{PRF_PAIR} omitted for compactness). Top row: secret-key signer derivations producing wire header $(R, K_J)$. Dashed box: single-pass verification path.}
 \label{fig:pipeline}
 \end{figure}
 

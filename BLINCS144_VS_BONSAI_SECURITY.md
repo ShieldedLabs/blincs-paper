@@ -10,7 +10,7 @@ Neither scheme is standardized, and no proof for either has been independently r
 
 *Need wider nodes? **BLINCS-160** (`PID = 0x5A`) uses 24-byte (192-bit) nodes. Its single-user worst-slot FORS lower bound is 164.68 bits, its Grover node preimages cost Θ(2<sup>96</sup>), and its QROM bounds run to <i>Q</i> = 2<sup>80</sup>.*
 
-**Jump to:** [1. Hash Requirements](#hash-requirements) · [2. Key Overuse](#key-overuse) · [3. Quantum](#quantum-bounds) · [4. Energy & 160-Bit Nodes](#security-levels) · [5. Faults, Sign-Twice & Caches](#faults) · [6. Operational Hazards](#operational) · [7. Slot Keys & `R`](#slot-selection) · [8. BLAKE3 vs. SHA-2](#primitive-margins) · [9. Scorecard](#scorecard)
+**Jump to:** [1. Hash Requirements](#hash-requirements) · [2. Key Overuse](#key-overuse) · [3. Quantum](#quantum-bounds) · [4. Energy & 160-Bit Nodes](#security-levels) · [5. Faults, Sign-Twice & Caches](#faults) · [6. Operational Hazards](#operational) · [7. Two-Stage Subset Selection (`H_SUBSET` & `K_J`)](#slot-selection) · [8. BLAKE3 vs. SHA-2](#primitive-margins) · [9. Scorecard](#scorecard)
 
 ---
 
@@ -226,31 +226,32 @@ Cold KeyGen and cache rebuild costs:
 ---
 
 <a id="slot-selection"></a>
-## 7. Hidden Slot Keys (`K_J`) and Segregation of `R`
+## 7. Two-Stage Subset Selection (`H_SUBSET` and Retraction of the `K_J` Argument)
 
-**Takeaway:** BLINCS-144 plants a pre-committed secret key in every FORS slot, so a forger cannot compute which FORS secrets an unused slot will demand, while Bonsai has no hidden slot key.
+**Takeaway:** The genuine security difference here is BLINCS-144's single-block `K_v`-keyed finalization (`H_SUBSET`), **not** its per-slot key `K_J`; an audit triggered by [Issue #13](https://github.com/servil-software-factory/blincs-paper/issues/13) showed that `K_J` withholding and `"R segregation"` add no provable or practical security advantage over a public single-block finalizer.
 
-### BLINCS-144: a secret in every slot
+### What BLINCS-144 (`0x59`) actually does
 
-Each slot `J` in [0, 2<sup>42</sup>) owns a secret 160-bit key, `K_J = PRF_KEY(S; J)`. The key is committed in advance. It is leaf 0 of the 18-input `H_COMMIT_NODE(0A)` fold, beside the 17 FORS roots, and WOTS signatures authenticate that fold up to `PK.root`. A forger does not learn `K_J` until slot `J` is signed.
+Each slot `J` in [0, 2<sup>42</sup>) has a committed 160-bit value `K_J = PRF_KEY(S; J)` stored as leaf 0 of the 18-input `H_COMMIT_NODE(0A)` fold, beside the 17 FORS roots, and carried in the signature. Signing derives the FORS indices in two stages:
 
-Signing then runs in two stages:
+1. **Hash the message.** `K_1 = KDF_MSG(K_v; R, ctx32)`, then `mu = H_MSG(K_1; M)`, then `J = low_42(mu)`.
+2. **Finalize the FORS subset.** `X = H_SUBSET(K_v; le64(J) || K_J || mu)` (a single 64-byte BLAKE3 compression keyed by `K_v`).
 
-1. **Pick the slot.** `K_1 = KDF_MSG(K_v; R, ctx32)`, then `mu = H_MSG(K_1; M)`, then `J = low_42(mu)`.
-2. **Pick the FORS subset.** `X = H_SUBSET(K_v; le64(J) || K_J || mu)`.
+### What actually helps—and what does not (retraction of earlier `K_J` claims)
 
-Four consequences follow:
+- **What does *not* help (`K_J` withholding and `"R segregation"` — retracted):** Earlier versions of this document and Issue #9 argued that keeping `K_J` secret until slot `J`'s first signature improves adaptive QROM / AI-QROM bounds and that excluding `R` from `H_SUBSET`'s direct input strengthens security. Both claims were unsupported and are retracted:
+  - No bound in `BLINCS144_SECURITY_REDUCTION.pdf` uses the secrecy of `K_J` (Theorem 5's relocation uses fresh 256-bit `mu`, its coverage bound takes the worst slot over all users/addresses with zero pre-visit discount, and Appendix D's advice resistance comes from `PK.seed` salting and the clean `K_v`-keyed slice).
+  - Because an untouched slot has zero opened FORS leaves (`p(0) = 0`), any slot where a FORS subset forgery is possible has already been signed at least once—at which point `K_J` is public on the wire.
+  - Excluding `R` as a direct field of `H_SUBSET` carries no security content either, since `R` reaches `H_SUBSET` through `mu` and can be ground just as in SPHINCS+ or Bonsai.
+  - Meanwhile, `K_J` costs 20 bytes on the wire and forces a bespoke standard-model game (`u-tsr`) instead of published `ITSR`.
+- **What *does* help (single-block `K_v`-keyed finalization):** Keeping FORS index selection in a separate single-block compression keyed directly by `K_v` (rather than reading indices directly from multi-block `H_MSG` output `mu`) gives two real properties:
+  1. **Defense-in-depth against weakened multi-block `H_MSG`:** Bit-steering or graded near-collisions on multi-block `H_MSG` do not steer the FORS indices `X` (they stay all-or-nothing behind a fixed-key single-block compression).
+  2. **Syntactic per-user attribution in multi-user QROM and AI-QROM:** Because `H_SUBSET` keys directly on `K_v` rather than a message-derived chaining value `K_1`, the BBBV coverage proof avoids a factor-`U` union-mask loss across `U` users and keeps FORS coverage inside Appendix D's clean slice.
+- *(Note on future simplification: dropping `K_J` and `PRF_KEY` while having `H_SUBSET(K_v; mu)` output **both** `(J, X)` jointly would preserve both real benefits, eliminate `u-tsr` in favor of published `ITSR`, insulate `J` as well as `X` from multi-block `H_MSG` bit-steering, and let the existing BBBV proof earn the tighter average-slot density directly.)*
 
-- **`R` is segregated.** The randomizer `R` and `ctx32` reach `H_SUBSET` only through `mu`. At fixed `mu` and `K_J`, varying `R` cannot change the FORS subset.
-- **The slot key is hidden (until slot `J` is signed).** Under PRF/ideal-compression security, a forger does not learn `K_J` for any untouched slot even given `PK.root` and other signatures; once slot `J` is signed, `K_J` is revealed in the signature.
-- **The slot key is fixed.** Changing `K_J` means breaking the hypertree commitment.
-- **The proof splits cleanly.** Message binding (`m-etcr`) and subset resilience (`u-tsr`) become two separate games.
+### Bonsai: direct `H_msg` without a separate finalizer
 
-### Bonsai: no hidden slot key
-
-Both Bonsai modes evaluate a two-stage `H_msg(R, PK.seed, PK.root, M)`, making one pass over raw `M` per candidate. `R` feeds `H_msg` directly, and the output is the slot `J` plus the FORS indices. Anyone who can vary `R` can therefore recompute both the slot and the subset from public values.
-
-In Regular mode, the signer keeps retrying `R` until the slot is live. This is the rejection filter whose proof cost §1 describes.
+Both Bonsai modes evaluate `H_msg(R, PK.seed, PK.root, M)` directly (two-stage SHA-512), outputting both the slot `J` and the FORS indices from that same multi-block message hash. In Regular mode, the signer additionally rejection-samples `R` (~512 trials on average) until `J` lands in the live 1/512 subset, which is the filter whose proof cost §1 describes.
 
 ---
 

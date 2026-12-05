@@ -248,7 +248,7 @@ compressions. All five public 160-bit domains (\tg{06}--\tg{0A}), \tgu{KDF_VK} (
 
 % Clean callout badge in open space right of Channel 3 / above Accept?
 \node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=2pt, font=\tiny\bfseries,
-      text=accent, anchor=east] at (145.5mm, 9.0mm) (nore) {$R$ excluded};
+      text=accent, anchor=east] at (145.5mm, 9.0mm) (nore) {1-block finalizer};
 
 \begin{scope}[on background layer]
   \node[draw=link!60, dashed, rounded corners=3pt, inner sep=6pt,
@@ -259,7 +259,7 @@ compressions. All five public 160-bit domains (\tg{06}--\tg{0A}), \tgu{KDF_VK} (
 \end{scope}
 \end{tikzpicture}%
 }
-\caption{BLINCS-144 dataflow across the keyed BLAKE3 domains (signer-side \tgu{PRF_PAIR} omitted for compactness). Top row: secret-key signer derivations producing wire header $(R, K_J)$. Dashed box: single-pass verification path ($R$ is not a direct \tgu{H_SUBSET} field; $X$ depends on $R$ through $\mu$).}
+\caption{BLINCS-144 dataflow across the keyed BLAKE3 domains (signer-side \tgu{PRF_PAIR} omitted for compactness). Top row: secret-key signer derivations producing wire header $(R, K_J)$. Dashed box: single-pass verification path.}
 \label{fig:pipeline}
 \end{figure}
 

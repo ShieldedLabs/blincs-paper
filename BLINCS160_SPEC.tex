@@ -243,7 +243,7 @@ compressions. All five public 192-bit domains (\tg{06}--\tg{0A}, with binary fol
 \draw[arr, accent, densely dotted] (131mm, 18.2mm) -- (131mm, 4.2mm) -- node[pos=0.52, above, fill=white, inner sep=0.8pt]{\tiny $K_J$ (leaf 0)} (56mm, 4.2mm) -- (comm.north);
 
 \node[draw=accent, fill=warnfill, rounded corners=1.5pt, inner sep=2pt, font=\tiny\bfseries,
-      text=accent, anchor=east] at (145.5mm, 9.0mm) (nore) {$R$ not a direct field};
+      text=accent, anchor=east] at (145.5mm, 9.0mm) (nore) {1-block finalizer};
 
 \begin{scope}[on background layer]
   \node[draw=link!60, dashed, rounded corners=3pt, inner sep=6pt,
@@ -254,7 +254,7 @@ compressions. All five public 192-bit domains (\tg{06}--\tg{0A}, with binary fol
 \end{scope}
 \end{tikzpicture}%
 }
-\caption{BLINCS-160 signing and verification dataflow (signer-side \tgu{01 PRF_PAIR}, omitted for clarity, supplies all FORS and Winternitz leaf secrets from $S$). Top row: secret-key signer derivations producing wire header $(R, K_J)$. Dashed box: single-pass verification path ($R$ is not a direct field of \tgu{H_SUBSET}, though $X$ still depends on $R$ via $\mu$).}
+\caption{BLINCS-160 signing and verification dataflow (signer-side \tgu{01 PRF_PAIR}, omitted for clarity, supplies all FORS and Winternitz leaf secrets from $S$). Top row: secret-key signer derivations producing wire header $(R, K_J)$. Dashed box: single-pass verification path.}
 \label{fig:pipeline}
 \end{figure}
 
