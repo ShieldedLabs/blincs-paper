@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-"""Verification & modeling script for BLINCS_COMPARISON.tex (run with `python3 -B`, NOT `-O`).
+"""Verification & modeling script for BLINCS_COMPARISON.tex and BLINCS144_VS_BONSAI_SECURITY.md (run with `python3 -B`, NOT `-O`).
 
-Explicitly separates five categories of verified quantities:
+Explicitly separates five categories of verified quantities (note: external benchmark
+TSVs, Ledger timings, and zk.golf records are transcribed constants, not ingested raw):
   1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS 0x58/0x59/0x5A, SLH-DSA-128s/f,
-     Bonsai, HSS/LMS), per-domain serialized byte lengths, 64 B compression/permutation
-     counts, pooled-R1CS worst-case hash calls, Q-table 126/158/190-bit prefix-sum widths,
-     Layer-3 SRCC arithmetic, and Appendix A virtual-tree target counts.
+     Bonsai, HSS/LMS), itemized per-domain serialized byte lengths for 0x58/0x59/0x5A,
+     64 B compression/permutation counts, pooled-R1CS worst-case hash calls, Q-table
+     126/158/190-bit prefix-sum widths, Layer-3 SRCC arithmetic, Regular 512-pass tail,
+     and Appendix A virtual-tree target counts.
   2. ZKGOLF F2-R1CS HASH-CORE MODEL: Lean-4-verified pure R1CS-over-GF(2)
      per-compression counts from https://zk.golf/ (BLAKE3=10,298; SHA-256=22,187),
      derived Keccak-f[1600] chi-gate count (38,400), and modeled SHA-512 count
      (56,817 via 1-bit carry+Ch/Maj AND-gate ratio) multiplied by verification calls.
   3. EXACT-RATIONAL CERTIFICATES: single-key & multi-user Abel FORS occupancy floors
-     plus BLINCS-160 (0x5A) Theorem 2 classical & Theorem 5 sharp QROM bounds with
-     zero floating-point reliance.
-  4. NUMERICAL APPROXIMATIONS & MONTE CARLO ESTIMATES: Poisson average-slot FORS
-     trial floors and exact-image 5,000-pair Monte Carlo post-reuse WOTS security
-     (HC image counter validated against brute-force on small truncated instances,
-     with printed midpoints and 1-SE intervals asserted).
+     (BLINCS 0x58/0x59/0x5A, Bonsai Custody & Regular at cap & overrun) plus complete
+     BLINCS-144 (0x59) and BLINCS-160 (0x5A) Theorem 2 classical & Theorem 5 QROM bounds.
+  4. NUMERICAL APPROXIMATIONS & MONTE CARLO ESTIMATES: adaptive-cap Poisson average-slot
+     FORS trial floors and exact-image 5,000-pair Monte Carlo post-reuse WOTS security
+     for BLINCS 0x58/0x59/0x5A, Bonsai WOTS+C (w=8, L=53, Sigma=232), WOTS+, and WOTS+CS
+     (HC image counter validated against brute-force on small truncated instances).
   5. BENCHMARK & MCU MODELS: Cortex-M33 instruction/cycle models, Bonsai serial
      SHA-2 verify model, and Table 7A/7B measured 0x58/0x59 ratio checks.
 """
@@ -297,20 +299,29 @@ def sqrt_up(x: Fraction, precision: int = 448) -> Fraction:
     return Fraction(k, scale)
 
 
-def fors_avg_slot_poisson(h_live: int, h_total: int, q_s: int, k: int, a: int, r_cap: int = 80) -> float:
-    lam = Fraction(q_s, 1 << h_live)
+def fors_avg_slot_poisson(h_live: int, h_total: int, q_s: int, k: int, a: int, r_cap: int | None = None) -> float:
+    lam_f = q_s / (1 << h_live)
+    if r_cap is None:
+        r_cap = max(80, int(lam_f + 18.0 * math.sqrt(max(lam_f, 1.0)) + 80))
     t = 1 << a
-    p_hit_sum = Fraction(0, 1)
-    lam_pow = Fraction(1, 1)
-    fact = 1
+    # Log-sum-exp for numerical stability even at large lambda (e.g. lambda=256)
+    terms = []
+    tail_bound = 0.0
     for r in range(1, r_cap + 1):
-        lam_pow *= lam
-        fact *= r
-        p_cov = (Fraction(1, 1) - Fraction(t - 1, t) ** r) ** k
-        p_hit_sum += (lam_pow / fact) * p_cov
-    p_live = Fraction(1, 1 << (h_total - h_live))
-    B = float(p_hit_sum * p_live) * math.exp(-float(lam))
-    return -math.log2(B)
+        lp = -lam_f + r * math.log(lam_f) - math.lgamma(r + 1)
+        p_cov = (1.0 - (1.0 - 1.0 / t) ** r) ** k
+        if p_cov > 0.0:
+            terms.append(lp + math.log(p_cov))
+        if r == r_cap:
+            # Chernoff/ratio tail check: next term / (1 - lam/(r_cap+1))
+            ratio = lam_f / (r_cap + 1)
+            assert ratio < 0.5, f"r_cap={r_cap} too small for lam={lam_f}"
+            tail_bound = math.exp(lp) * ratio / (1.0 - ratio)
+    m = max(terms)
+    log_sum = m + math.log(sum(math.exp(x - m) for x in terms))
+    assert tail_bound < math.exp(log_sum) * 1e-12, f"Poisson tail too large: {tail_bound}"
+    log_p_live = -(h_total - h_live) * math.log(2.0)
+    return -(log_sum + log_p_live) / math.log(2.0)
 
 
 def peel_work_stats(T, L: int, S: int, w: int = 16, n_bits: int = 128):
@@ -379,9 +390,15 @@ def main():
     assert ((1 << 14) - 1) * 16 == 262128 and ((1 << 14) - 1) * 20 == 327660 and ((1 << 14) - 1) * 24 == 393192
 
     # Field-by-field serialized input lengths for 0x58 / 0x59 / 0x5A -> exact BLAKE3 compressions:
+    # 0x58 (n=16 B): 01/02=12+4=16 B; 03=2+30+32+32+32=128 B; 04=2+30+32+32=96 B;
+    #   05 H_SUBSET=2+2(0^2)+8(le64(J))+16+32=60 B; 06/07=12+4+16=32 B; 08/09/0A=12+4+16+16=48 B.
+    # 0x59 (n=20 B): 01/02=12+4=16 B; 03=2+22+40+32+32=128 B; 0B=2+14+20=36 B; 04=2+30+32+32=96 B;
+    #   05 H_SUBSET=2+2(0^2)+8(le64(J))+20+32=64 B; 06/07=12+4+20=36 B; 08/09/0A=12+4+20+20=56 B.
     # 0x5A (n=24 B): 01/02=12+4=16 B; 03=2+14+48+32+32=128 B; 0B=2+14+24=40 B; 04=2+30+32+32=96 B;
     #   05 H_SUBSET=2+6(le48(J))+24+32=64 B (J <= 2^42-1 < 2^48); 06/07=12+4+24=40 B; 08/09/0A=12+4+24+24=64 B.
     assert ((1 << 42) - 1) < (1 << 48)
+    assert (2 + 30 + 32 + 32 + 32, 2 + 2 + 8 + 16 + 32, 12 + 4 + 16, 12 + 4 + 16 + 16) == (128, 60, 32, 48)
+    assert (2 + 22 + 40 + 32 + 32, 2 + 14 + 20, 2 + 2 + 8 + 20 + 32, 12 + 4 + 20, 12 + 4 + 20 + 20) == (128, 36, 64, 36, 56)
     assert (12 + 4, 2 + 14 + 48 + 32 + 32, 2 + 14 + 24, 2 + 30 + 32 + 32) == (16, 128, 40, 96)
     assert (2 + 6 + 24 + 32, 12 + 4 + 24, 12 + 4 + 24 + 24) == (64, 40, 64)
     assert all(b3_comps(n) == 1 for n in (16, 32, 36, 40, 48, 56, 60, 64))
@@ -602,11 +619,59 @@ def main():
     assert abs(fors_avg_slot_poisson(42, 42, 1 << 40, 17, 12) - 180.20) < 0.02
     assert abs(fors_avg_slot_poisson(42, 42, 1 << 40, 19, 12) - 199.17) < 0.02
 
+    # Complete BLINCS-144 (0x59) and Bonsai §2 Abel + Poisson + QROM checks (all MD §2/§3 cells)
+    B1_59, b1_59_str = exact_abel_fors_frac(42, 4096, 17, 40, U=1)
+    BU40_59, bu40_59_str = exact_abel_fors_frac(42, 4096, 17, 40, U=1 << 40)
+    assert b1_59_str == "147.36" and bu40_59_str == "134.69"
+    assert exact_abel_fors_bound(32, 1024, 18, 28, U=1) == "134.68"   # Bonsai Custody 2^28
+    assert exact_abel_fors_bound(32, 1024, 18, 32, U=1) == "113.48"   # Bonsai Custody 2^32
+    assert exact_abel_fors_bound(32, 1024, 18, 40, U=1) == "9.36"     # Bonsai Custody 2^40
+    assert exact_abel_fors_bound(23, 1024, 18, 21, U=1) == "131.80"   # Bonsai Regular 2^21 live-slot (+9 -> 140.80 uncond)
+    assert exact_abel_fors_bound(23, 1024, 18, 28, U=1) == "60.56"    # Bonsai Regular 2^28 live-slot (+9 -> 69.56 uncond)
+    assert abs(fors_avg_slot_poisson(42, 42, 1 << 44, 17, 12) - 150.77) < 0.05  # BLINCS-144 2^44
+    assert abs(fors_avg_slot_poisson(32, 32, 1 << 32, 18, 10) - 140.78) < 0.05  # Bonsai Custody 2^32
+    assert abs(fors_avg_slot_poisson(32, 32, 1 << 40, 18, 10) - 38.54) < 0.05   # Bonsai Custody 2^40 (lam=256)
+    # BLINCS-144 (0x59) exact-rational whole-scheme classical Theorem 2 & QROM Theorem 5 ledger checks
+    # (AI-QROM Appendix D row 2^-35.86 is checked in check_blincs144_qrom_ledger.py)
+    N160, D256, C160, W160 = 1 << 160, 1 << 256, 1590, 237
+    for cm_cap in (1, b3_comps(1 << 20)):
+        qc, qs = 1 << 144, 1 << 40
+        q0 = qc + 3 + cm_cap
+        R1 = 2 + qs * (2 * cm_cap + 3)
+        Rpriv = 2 + qs * (1 + cm_cap)
+        tot_cl_59 = (
+            Fraction(3 * qc + C160 + W160, N160)
+            + Fraction(qc + 1, 1) * B1_59
+            + Fraction(R1 * (R1 - 1) // 2 + 2 * R1 + qs * qs * (cm_cap + 2)
+                       + q0 * Rpriv + qs * (cm_cap + 3) * qc + q0 * (qs * (cm_cap + 2) + 2), D256)
+        )
+        assert fmt_x100(exact_floor_neg_log2_x100(tot_cl_59)) == "3.36"
+    for U_q, s_q, Q_q, cm_q, B_q, exp_q in [
+        (1, 1 << 40, 1 << 64, 1, B1_59, "17.36"),
+        (1, 1 << 40, 1 << 70, 1, B1_59, "5.36"),
+        (1 << 40, 1 << 80, 1 << 60, 1, BU40_59, "12.67"),
+    ]:
+        qq, qq0 = Q_q + 1594 + cm_q, Q_q + 3 + cm_q
+        Rp = 2 * U_q + s_q * (1 + cm_q)
+        Rr = 3 * U_q + s_q * (2 * cm_q + 3)
+        a_q = Fraction(comb(U_q, 2), N160)
+        b_q = Fraction(comb(Rr, 2) + U_q * Rr + s_q * s_q * (cm_q + 2), D256)
+        L_q = (Fraction(4 * qq * qq, N160) + (2 * qq + sqrt_up(Fraction(C160))) ** 2 / N160
+               + 4 * qq * qq * B_q + Fraction(4 * qq0 * qq0 * (s_q * (cm_q + 2) + 2 * U_q), D256))
+        e0_q = 2 * s_q * (6 + 2 * cm_q) * sqrt_up(Fraction(Q_q, D256)) + 2 * qq0 * sqrt_up(Fraction(Rp, D256))
+        tot_q = min(Fraction(1), a_q + (sqrt_up(min(Fraction(1), L_q + b_q)) + e0_q) ** 2)
+        assert fmt_x100(exact_floor_neg_log2_x100(tot_q)) == exp_q
+    # Leading 0x59 single-user QROM term 4*Q^2*B1_59 = 1 => Q = 1/(2*sqrt(B1_59)) ~ 2^72.68
+    q_vac_log2 = -1.0 - 0.5 * math.log2(float(B1_59))
+    assert abs(q_vac_log2 - 72.68) < 0.05
+    # Bonsai Regular geometric tail: Pr[>2350 trials] = (511/512)^2350 ~ 1.01%
+    assert abs(((511 / 512) ** 2350) - 0.0101) < 0.0005
+
     # Complete BLINCS-160 (0x5A) exact-rational whole-scheme classical & QROM ledger checks
     B1_5a, b1_str = exact_abel_fors_frac(42, 4096, 19, 40, U=1)
     BU40_5a, bu40_str = exact_abel_fors_frac(42, 4096, 19, 40, U=1 << 40)
     assert b1_str == "164.68" and bu40_str == "150.52"
-    N192, D256, C192, W192 = 1 << 192, 1 << 256, 1913, 279
+    N192, C192, W192 = 1 << 192, 1913, 279
     for cm_cap in (1, b3_comps(1 << 20), b3_comps(1 << 30)):
         qc, qs = 1 << 160, 1 << 40
         q0 = qc + 3 + cm_cap
@@ -637,7 +702,7 @@ def main():
     assert abs(fors_avg_slot_poisson(66, 66, 1 << 64, 16, 12) - 170.62) < 0.02
     assert abs(fors_avg_slot_poisson(35, 35, 1 << 32, 16, 11) - 159.38) < 0.02
     assert abs(fors_avg_slot_poisson(23, 32, 1 << 21, 18, 10) - 162.76) < 0.02
-    assert abs(fors_avg_slot_poisson(23, 32, 1 << 28, 18, 10, r_cap=120) - 94.3) < 0.1
+    assert abs(fors_avg_slot_poisson(23, 32, 1 << 28, 18, 10) - 94.26) < 0.05
     assert abs(fors_avg_slot_poisson(32, 32, 1 << 28, 18, 10) - 163.52) < 0.02
 
     # Appendix B matched controls + exact FORS signing-saving decomposition
@@ -689,6 +754,24 @@ def main():
             vmax, S) / (1 << nb) for _ in range(N_mc)]
         report_mc(label, ps, exp_t)
 
+    # Bonsai WOTS+C (w=8, L=53, Sigma=232): exact-image 5,000-pair MC over complement slice (sum = 53*7 - 232 = 139)
+    T_bon_c = build_hc_table(53, 8, 53 * 7 - 232)
+    assert T_bon_c[53][139] == T_bon[53][232]
+    bon_slice = T_bon_c[53][139]
+    vmax_bon = unrank_hc(T_bon_c, 53, 8, 139, bon_slice - 1)
+    assert count_dom_hc_exact_image([7] * 53, vmax_bon, 139) == bon_slice
+    rng_bon = random.Random(13061)
+    ps_bon_slice = [count_dom_hc_exact_image(
+        [max(a, b) for a, b in zip(unrank_hc(T_bon_c, 53, 8, 139, rng_bon.randrange(bon_slice)),
+                                   unrank_hc(T_bon_c, 53, 8, 139, rng_bon.randrange(bon_slice)))],
+        vmax_bon, 139) / bon_slice for _ in range(N_mc)]
+    bon_mean_slice = sum(ps_bon_slice) / len(ps_bon_slice)
+    bon_bits_slice = -math.log2(bon_mean_slice)
+    bon_grind_bits = math.log2(bon_expected_trials)  # ~12.016 b
+    bon_bits_raw = bon_bits_slice + bon_grind_bits
+    assert round(bon_bits_slice, 1) == 44.1 and round(bon_bits_raw, 1) == 56.1
+    print(f"  {'Bonsai WOTS+C':18s}: -log2(mean P_s) = {bon_bits_slice:.2f} b in-slice (+{bon_grind_bits:.2f} b grind = {bon_bits_raw:.2f} b raw)")
+
     # Classic 128-bit WOTS+ (L=35) and 2-segment WOTS+CS (L=36, 64+64b) on 5,000 pairs
     rng_w = random.Random(13073)
     ps_wots = [count_wots_forge_1seg(
@@ -715,6 +798,8 @@ def main():
         76031, 92927, 109823, 38015, 46463, 54911
     )
     assert round(l3_58 / sign58_2p * 100, 1) == 16.6 and round(l3_59 / sign59_2p * 100, 1) == 17.0 and round(l3_5a / sign5a_2p * 100, 1) == 17.3
+    assert round((64 * wots59_leaf + 63) / sign59_2p * 100, 1) == 8.5
+    assert round((1 << 14) * l3_59 / 1e9, 2) == 1.52
     assert ((1 << 14) * 3 * 16, (1 << 14) * 3 * 20, (1 << 14) * 3 * 24) == (768 * 1024, 960 * 1024, 1152 * 1024)
     assert (bon_v256_mid * 1150 + bon_v512_mid * 3600 + 30000) == 1426350
     assert (bon_v256_raw * 1150 + bon_v512_raw * 3600 + 30000) == 2704200
