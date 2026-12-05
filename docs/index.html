@@ -87,6 +87,15 @@
     }
     .brand-org a { color: var(--muted); text-decoration: none; }
     .brand-org a:hover { color: var(--accent); text-decoration: underline; }
+    .brand-sl {
+      align-self: center;
+      line-height: 0;
+      margin-left: -2px;
+      padding-right: 0.85rem;
+      margin-right: 0.25rem;
+      border-right: 1px solid var(--rule);
+    }
+    .brand-sl img { display: block; height: 30px; width: auto; }
     .top-links {
       display: flex;
       gap: 1.1rem;
@@ -454,6 +463,8 @@
     }
     @media (max-width: 600px) {
       .topbar-inner { padding: 0.75rem 1rem; }
+      .brand { flex-wrap: wrap; row-gap: 0.35rem; }
+      .brand-sl { flex-basis: 100%; border-right: 0; padding-right: 0; margin-right: 0; }
       .top-links { display: none; }
       .shell { padding: 1.25rem 1rem 3rem; }
       .doc-grid, .pareto-grid { grid-template-columns: 1fr; }
@@ -466,6 +477,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
+        <a class="brand-sl" href="https://shieldedlabs.net/"><img src="shielded-labs-logo.png" width="500" height="125" alt="Shielded Labs, home" /></a>
         <a class="brand-name" href="./">BLINCS</a>
         <span class="brand-org"><a href="https://servil-software-factory.github.io/">Servil Software Factory</a></span>
       </div>
