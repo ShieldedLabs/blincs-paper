@@ -85,7 +85,7 @@ Spreading the attack across <i>U</i> = 2<sup>40</sup> independent BLINCS-144 key
 
 **Takeaway:** The schemes tie on generic quantum strength because both use 160-bit nodes, and they differ in that only BLINCS-144 has a written quantum proof.
 
-The tie is exact. An idealized Grover preimage on one node takes Θ(2<sup>80</sup>) sequential iterations in either scheme. An idealized BHT node collision takes 2<sup>53.3</sup> quantum queries, and in Bonsai the same figure applies to `G`.
+The tie is exact. An idealized single-machine Grover preimage on one node takes Θ(2<sup>80</sup>) **sequential** iterations in either scheme—and because Grover parallelizes poorly (Zalka 1999; Bernstein, SHARCS 2009), capping wall-clock circuit depth at <i>T</i> drives total physical area × time cost to Θ(2<sup>160</sup> / <i>T</i>), far above 2<sup>80</sup>. An idealized BHT node collision takes 2<sup>53.3</sup> quantum queries (with huge memory; physical area × time is much higher still), and in Bonsai the same figure applies to `G`.
 
 The difference is the proof. BLINCS-144 has an author-written adaptive reduction in the QROM (quantum random oracle model, where the attacker queries the hash in superposition). It is multi-user and covers both EU-CMA and SUF-CMA. The inspected Bonsai sources contain no QROM reduction.
 
@@ -123,7 +123,7 @@ So 128 bits already defeats single-target classical brute force, and 160-bit nod
 
 1. **Many targets share the work.** An unkeyed or batchable 128-bit target, spread over <i>U</i> = 2<sup>33</sup> to 2<sup>40</sup> targets, costs 2<sup>95</sup> to 2<sup>88</sup> per break. That fits inside Bitcoin's annual hash footprint today.
 2. **CMOS is far from the physical limit.** Assume 10<sup>4</sup> irreversible bit erasures per hash. Then 7 pJ sits ~240,000× above the 300 K Landauer limit (<i>k<sub>B</sub>T</i> ln 2 ≈ 2.87 × 10<sup>−21</sup> J/bit). Cryogenic logic at 4 K lowers Landauer another 75×, and reversible computing has no fixed per-step energy floor. "100× past CMOS" is an engineering guess, not a physical law.
-3. **Grover halves the exponent.** It cuts 2<sup>128</sup> to Θ(2<sup>64</sup>) sequential steps. 160-bit nodes raise that to Θ(2<sup>80</sup>).
+3. **Quantum computers under realistic depth limits (Zalka 1999; Bernstein, SHARCS 2009).** Grover does not halve the *physical* exponent: running <i>P</i> quantum computers in parallel cuts sequential time only by √<i>P</i>, so finishing inside a realistic wall-clock depth cap <i>T</i> requires total hardware × time cost Θ(2<sup><i>n</i></sup> / <i>T</i>), not Θ(2<sup><i>n</i>/2</sup>). Still, a quantum computer with depth cap <i>T</i> cuts a 128-bit target's physical cost by a factor of <i>T</i> (to Θ(2<sup>128</sup> / <i>T</i>)), whereas 160-bit nodes multiply that depth-capped physical cost by 2<sup>32</sup>× (to Θ(2<sup>160</sup> / <i>T</i>))—and require Θ(2<sup>80</sup>) sequential steps even with unbounded time.
 
 ### What this means for the comparison
 
