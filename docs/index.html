@@ -522,15 +522,15 @@
         </p>
 
         <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.pdf">Read the specification</a>
-          <a class="btn" href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.pdf">Read the security proof</a>
+          <a class="btn btn-primary" href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.pdf">Read the specification</a>
+          <a class="btn" href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.pdf">Read the security proof</a>
           <a class="btn" href="https://github.com/servil-software-factory/signet">View implementation</a>
         </div>
         <p class="secondary-links">
           Also:
           <a href="https://devonjonte.github.io/bench-sigs/">7-host benchmarks</a> &middot;
           <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a> &middot;
-          <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf">comparison paper</a> &middot;
+          <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> &middot;
           <a href="https://github.com/servil-software-factory/blincs-paper">paper &amp; KAT repo</a>
         </p>
 
@@ -541,7 +541,7 @@
           <details class="inline-details">
             <summary>Parameterization &amp; repository notes</summary>
             <div class="details-body">
-              BLINCS is specified in three parameter sets: <strong>BLINCS-128</strong> (<code>PID = 0x5B</code>, <strong>32&nbsp;B verifying key</strong>, <strong>6,080&nbsp;B signature</strong>, 128-bit target), <strong>BLINCS-144</strong> (<code>PID = 0x5C</code>, <strong>40&nbsp;B verifying key</strong>, <strong>8,912&nbsp;B signature</strong>, &ge;144-bit target), and <strong>BLINCS-160</strong> (<code>PID = 0x5D</code>, <strong>48&nbsp;B verifying key</strong>, <strong>12,272&nbsp;B signature</strong>, &ge;160-bit single-user target). The specifications, standalone security reductions, KATs, and verifiers live in <a href="https://github.com/servil-software-factory/blincs-paper/pull/11"><code>blincs-paper</code> PR&nbsp;#11</a>, with matching Rust/WASM implementations in <a href="https://github.com/servil-software-factory/signet/pull/8"><code>signet</code> PR&nbsp;#8</a> (<code>BLINCS-128</code>) and <a href="https://github.com/servil-software-factory/signet/pull/9"><code>signet</code> PR&nbsp;#9</a> (<code>BLINCS-144</code>).
+              <strong>BLINCS</strong> (<code>PID = 0x5B</code>) targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong>, a fixed <strong>6,080&nbsp;B signature</strong>, and a per-key budget of up to <strong>10<sup>12</sup> signatures</strong>. The normative specification, standalone security reduction, KATs, and exact-rational verifiers live in <a href="https://github.com/servil-software-factory/blincs-paper"><code>servil-software-factory/blincs-paper</code></a>, with the matching Rust/WASM/embedded implementation in <a href="https://github.com/servil-software-factory/signet/pull/11"><code>signet</code> PR&nbsp;#11</a>.
             </div>
           </details>
         </div>
@@ -554,7 +554,7 @@
             <li><strong>Direct proofs tied to the hash core:</strong> the security proof shows that forging BLINCS would require breaking BLAKE3's single-block compression function in a way no modern hash function has ever been broken. Formal terminology is available below in a collapsed note.</li>
             <li><strong>Post-quantum security:</strong> BLINCS is proven secure even against Cryptographically Relevant Quantum Computers.</li>
             <li><strong>Designed for production failure modes:</strong> it addresses OS RNG failure, fault and glitch attacks, excessive signatures under one key, and the possibility of future cryptanalytic surprises.</li>
-            <li><strong>Deployable in real software stacks:</strong> both BLINCS-128 and BLINCS-144 verify quickly on servers, browsers, phones, desktops, and Cortex-M microcontrollers, and are practical inside zero-knowledge proof systems.</li>
+            <li><strong>Deployable in real software stacks:</strong> BLINCS verifies quickly on servers, browsers, phones, desktops, and Cortex-M microcontrollers, and is practical inside zero-knowledge proof systems.</li>
             <li><strong>High-assurance implementation available now:</strong> <a href="https://github.com/servil-software-factory/signet">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> provides machine-checked correctness proofs for every assembly kernel, <code>#![forbid(unsafe_code)]</code> in the signature code, 4-way cross-language output checks, and strict supply-chain and test controls.</li>
           </ul>
         </div>
@@ -601,7 +601,7 @@
         <details class="inline-details">
           <summary>For cryptographers: exact proof terms and reduction properties</summary>
           <div class="details-body">
-            Theorem&nbsp;1 in <code>BLINCS_SECURITY_REDUCTION.pdf</code>, <code>BLINCS144_SECURITY_REDUCTION.pdf</code>, and <code>BLINCS160_SECURITY_REDUCTION.pdf</code> reduces EU-CMA directly to keyed pseudorandomness (<code>PRF</code>, <code>PRF_salt</code>), multi-target one-wayness and undetectability (<code>sm-ow</code>, <code>sm-ow-open</code>, <code>sm-ud</code>, without requiring <code>sm-dspr</code>), and tweaked target collision / honest-seed subset resilience (<code>sm-tcr</code>, <code>m-etcr</code>, <code>ITSR</code>) on single-block calls (Proposition&nbsp;2). Companion appendices prove <code>SUF-CMA</code>, <code>BUFF</code> (<code>DEO</code>, <code>CEO</code>, <code>MBS</code>, <code>NR</code>), adaptive multi-user security (<code>MU-EUF-CMA-Corr</code>), and preprocessing bounds (<code>AI-ROM</code>, <code>AI-QROM</code>). All numerical bounds are checked by zero-dependency exact-rational Python scripts.
+            Theorem&nbsp;1 in <code>BLINCS_SECURITY_REDUCTION.pdf</code> reduces EU-CMA directly to keyed pseudorandomness (<code>PRF</code>, <code>PRF_salt</code>), multi-target one-wayness and undetectability (<code>sm-ow</code>, <code>sm-ow-open</code>, <code>sm-ud</code>, without requiring <code>sm-dspr</code>), and tweaked target collision / honest-seed subset resilience (<code>sm-tcr</code>, <code>m-etcr</code>, <code>ITSR</code>) on single-block calls (Proposition&nbsp;2). Companion appendices prove <code>SUF-CMA</code>, <code>BUFF</code> (<code>DEO</code>, <code>CEO</code>, <code>MBS</code>, <code>NR</code>), adaptive multi-user security (<code>MU-EUF-CMA-Corr</code>), and preprocessing bounds (<code>AI-ROM</code>, <code>AI-QROM</code>). All numerical bounds are checked by zero-dependency exact-rational Python scripts.
           </div>
         </details>
       </section>
@@ -615,7 +615,7 @@
           BLINCS does not give a quantum attacker any obvious algebraic structure to exploit. That matters because the most dramatic quantum attacks work best against schemes built on exactly that kind of structure.
         </p>
         <p>
-          The remaining quantum advantage is the more generic kind: faster search, not a clean structural break. BLINCS-128, BLINCS-144, and BLINCS-160 size their internal security margins for that setting and include explicit classical and quantum security analyses in the published proof sets (checked in <code>check_qrom_ledger_0x5b.py</code>, <code>check_qrom_ledger_0x5c.py</code>, and <code>check_qrom_ledger_0x5d.py</code>).
+          The remaining quantum advantage is the more generic kind: faster search, not a clean structural break. BLINCS sizes its internal security margins for that setting and includes explicit classical and quantum security analyses in the published proof set (checked in <code>check_qrom_ledger_0x5b.py</code>).
         </p>
 
         <h3>5. Engineered around real operational failures, not just textbook attacks</h3>
@@ -623,10 +623,10 @@
           In production, many signature failures are not “math was broken.” They are much more mundane: the RNG stalls, a device gets glitched, state rolls back after restore, or a key stays in service for years longer than intended. BLINCS was designed with those failure modes in mind.
         </p>
         <ul>
-          <li><strong>Key overuse without rotation:</strong> BLINCS is stateless and supports more than <strong>2<sup>40</sup> signatures per key</strong> — over a trillion. There is no mutable per-key counter to corrupt during backup restore, VM snapshot rollback, or active-active failover. In practice, normal key rotation should happen long before the key budget is exhausted.</li>
-          <li><strong>OS RNG failure:</strong> signing is hedged. It mixes platform entropy with the secret seed and the message, so if the OS RNG stalls, repeats, or is biased, signing falls back to deterministic secret-keyed behavior instead of collapsing outright. In Signet this is paired with a lock-free persisted entropy pool.</li>
+          <li><strong>Key overuse without rotation:</strong> BLINCS is stateless and supports up to <strong>10<sup>12</sup> (1 trillion) signatures per key</strong>. There is no mutable per-key counter to corrupt during backup restore, VM snapshot rollback, or active-active failover. In practice, normal key rotation should happen long before the key budget is exhausted.</li>
+          <li><strong>OS RNG failure:</strong> signing is hedged by specification. It mixes fresh platform entropy with the secret seed and the message, so if the OS RNG stalls, repeats, or is biased, signing degrades gracefully to secret-keyed message-bound randomness instead of collapsing outright. In Signet this is paired with a lock-free persisted entropy pool.</li>
           <li><strong>Glitch and fault attacks:</strong> Signet can self-check signatures before release with only a small overhead. For more hostile environments, implementations can add optional redundant checks or independent double-signing without changing the signature format.</li>
-          <li><strong>Side channels and misuse:</strong> the implementation uses simple integer operations rather than lookup-heavy designs, verification work is fixed and predictable, application context binding is mandatory, parsing is strict and fail-closed, and BLINCS-144 keeps extra internal width for future margin.</li>
+          <li><strong>Side channels and misuse:</strong> the implementation uses simple integer operations rather than lookup-heavy designs, verification work is fixed and predictable, application context binding is mandatory, and parsing is strict and fail-closed.</li>
           <li><strong>Novel cryptographic breakthroughs:</strong> if the post-quantum landscape changes in surprising ways, a hash-based scheme built on single-block compression properties gives you a different risk profile from lattice-based systems. That diversity can matter for long-lived systems.</li>
         </ul>
       </section>
@@ -641,13 +641,13 @@
           BLINCS is not trying to win on smallest signatures or fastest signing. Its practical story is different: compact public keys, fast verification, good large-message behavior, and a verifier small enough to fit on constrained systems.
         </p>
         <ul>
-          <li><strong>Low-power microcontrollers:</strong> the zero-allocation <code>#![no_std]</code> verifier fits in <strong>13.3&nbsp;KiB Flash / 3.3&nbsp;KiB stack</strong> for BLINCS-128 and <strong>13.5&nbsp;KiB Flash / 5.1&nbsp;KiB stack</strong> for BLINCS-144 on Cortex-M.</li>
-          <li><strong>Browsers, mobile, desktop, and servers:</strong> the freestanding verifier is <strong>25.8&nbsp;KiB WASM</strong> (BLINCS-128) or <strong>26.1&nbsp;KiB WASM</strong> (BLINCS-144). On AMD EPYC 9255, 64&nbsp;B verification takes <strong>16.0&nbsp;µs</strong> (BLINCS-128) / <strong>18.2&nbsp;µs</strong> (BLINCS-144), and 1&nbsp;MiB verification takes <strong>90.6&nbsp;µs</strong> / <strong>92.9&nbsp;µs</strong>. On Apple M6, 64&nbsp;B verification is <strong>19.7&nbsp;µs</strong> / <strong>23.3&nbsp;µs</strong>.</li>
+          <li><strong>Low-power microcontrollers:</strong> the zero-allocation <code>#![no_std]</code> verifier fits in <strong>13.0&nbsp;KiB Flash / 3.3&nbsp;KiB stack</strong> on Cortex-M.</li>
+          <li><strong>Browsers, mobile, desktop, and servers:</strong> the freestanding zero-import verifier is <strong>27.6&nbsp;KiB WASM</strong>. On AMD EPYC 9255, 64&nbsp;B verification takes <strong>15.4&nbsp;µs</strong>, and 1&nbsp;MiB verification takes <strong>90.5&nbsp;µs</strong>. On Apple M6, 64&nbsp;B verification is <strong>19.1&nbsp;µs</strong>.</li>
           <li><strong>Large artifacts:</strong> standard pure-mode ML-DSA and FN-DSA hash the entire message serially with SHAKE256, which takes ~1.8&nbsp;ms per MiB on Zen&nbsp;5; BLINCS hashes the message in parallel with BLAKE3 (~75&nbsp;µs per MiB) while still keeping per-signature salted hashing (no unkeyed pre-hash workaround needed).</li>
           <li><strong>Zero-knowledge proof systems:</strong> BLINCS is also practical in proof systems, where BLAKE3-based verification can be substantially cheaper than SHA-256-based stateless hash signatures.</li>
         </ul>
         <p>
-          Signing is slower than compact lattice signatures: <strong>1.68&nbsp;ms</strong> (BLINCS-128) or <strong>2.14&nbsp;ms</strong> (BLINCS-144) warm sign on EPYC 9255 for a 64&nbsp;B message. For many signing workloads that is still completely practical, especially when verification cost and long-term security posture matter more than raw signer throughput.
+          Signing is slower than compact lattice signatures: <strong>1.55&nbsp;ms</strong> warm sign on EPYC 9255 for a 64&nbsp;B message. For many signing workloads that is still completely practical, especially when verification cost and long-term security posture matter more than raw signer throughput.
         </p>
       </section>
 
@@ -655,7 +655,7 @@
       <section id="tradeoffs">
         <h2>Trade-Offs &amp; Comparison</h2>
         <p>
-          <strong>BLINCS-128</strong> (<code>PID = 0x5B</code>) uses a <strong>32&nbsp;B verifying key</strong> and a fixed <strong>6,080&nbsp;B signature</strong>; <strong>BLINCS-144</strong> (<code>PID = 0x5C</code>) uses a <strong>40&nbsp;B verifying key</strong> and an <strong>8,912&nbsp;B signature</strong> for &ge;144-bit security margin; and <strong>BLINCS-160</strong> (<code>PID = 0x5D</code>) uses a <strong>48&nbsp;B verifying key</strong> and a <strong>12,272&nbsp;B signature</strong> for &ge;160-bit single-user classical margin. That is the central trade-off: you accept larger signatures and slower signing in exchange for a more conservative hash-only security story and very strong verification behavior across a wide range of environments.
+          <strong>BLINCS</strong> (<code>PID = 0x5B</code>) targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong> and a fixed <strong>6,080&nbsp;B signature</strong>. That is the central trade-off: you accept larger signatures and slower signing in exchange for a more conservative hash-only security story and very strong verification behavior across a wide range of environments.
         </p>
 
         <div class="pareto-grid">
@@ -679,15 +679,12 @@
   <line x1="388.4" y1="28" x2="388.4" y2="256" stroke="#eeebe3"/>
   <text x="388.4" y="272" text-anchor="middle" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16 kB</text>
   <text x="249.0" y="293" text-anchor="middle" font-size="10.5" fill="#565d6a">Wire size: verifying key + signature (bytes)</text>
-  <line x1="197.4" y1="28" x2="197.4" y2="215.6" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="197.4" y1="215.6" x2="440" y2="215.6" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="184.2" y1="28" x2="184.2" y2="216.9" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="184.2" y1="216.9" x2="440" y2="216.9" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="65" y="249" font-size="9.8" fill="#7c8492" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">↙ smaller &amp; faster</text>
-  <circle cx="197.4" cy="215.6" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
-  <text x="206.4" y="195.6" text-anchor="start" font-size="10.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">BLINCS-128</text>
-  <text x="206.4" y="207.1" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">16.0 µs</text>
-  <circle cx="259.4" cy="210.9" r="6.2" fill="#4338ca" stroke="#ffffff" stroke-width="1.6"/>
-  <text x="269.4" y="213.9" text-anchor="start" font-size="10.2" font-weight="700" fill="#4338ca" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">BLINCS-144</text>
-  <text x="269.4" y="225.4" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">18.2 µs</text>
+  <circle cx="184.2" cy="216.9" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
+  <text x="193.5" y="213.5" text-anchor="start" font-size="10.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">BLINCS</text>
+  <text x="193.5" y="225.0" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">15.4 µs</text>
   <circle cx="220.1" cy="160.3" r="5.2" fill="#15803d" stroke="#ffffff" stroke-width="1.6"/>
   <text x="230.1" y="162.3" text-anchor="start" font-size="10.2" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">Bonsai</text>
   <text x="230.1" y="173.8" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">73.4 µs</text>
@@ -732,15 +729,12 @@
   <line x1="388.4" y1="28" x2="388.4" y2="256" stroke="#eeebe3"/>
   <text x="388.4" y="272" text-anchor="middle" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16 kB</text>
   <text x="249.0" y="293" text-anchor="middle" font-size="10.5" fill="#565d6a">Wire size: verifying key + signature (bytes)</text>
-  <line x1="197.4" y1="28" x2="197.4" y2="134.1" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="197.4" y1="134.1" x2="440" y2="134.1" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="184.2" y1="28" x2="184.2" y2="135.9" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="184.2" y1="135.9" x2="440" y2="135.9" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="65" y="249" font-size="9.8" fill="#7c8492" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">↙ smaller &amp; faster</text>
-  <circle cx="197.4" cy="134.1" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
-  <text x="206.4" y="150.1" text-anchor="start" font-size="10.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">BLINCS-128</text>
-  <text x="206.4" y="161.6" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">1.68 ms</text>
-  <circle cx="259.4" cy="128.6" r="6.2" fill="#4338ca" stroke="#ffffff" stroke-width="1.6"/>
-  <text x="269.4" y="122.6" text-anchor="start" font-size="10.2" font-weight="700" fill="#4338ca" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">BLINCS-144</text>
-  <text x="269.4" y="134.1" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">2.14 ms</text>
+  <circle cx="184.2" cy="135.9" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
+  <text x="193.5" y="135.5" text-anchor="start" font-size="10.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">BLINCS</text>
+  <text x="193.5" y="147.0" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">1.55 ms</text>
   <circle cx="220.1" cy="92.1" r="5.2" fill="#15803d" stroke="#ffffff" stroke-width="1.6"/>
   <text x="230.1" y="94.1" text-anchor="start" font-size="10.2" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">Bonsai</text>
   <text x="230.1" y="105.6" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">10.64 ms</text>
@@ -763,9 +757,9 @@
           </div>
         </div>
         <p class="pareto-legend">
-          <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><circle cx="6" cy="6" r="4.5" fill="#1d3c78"/></svg> Hash-based (solid circles; dashed guides show BLINCS-128)</span>
+          <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><circle cx="6" cy="6" r="4.5" fill="#1d3c78"/></svg> Hash-based (solid circles; dashed guides show BLINCS)</span>
           <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6 1.5 L10.5 6 L6 10.5 L1.5 6 Z" fill="#fff" stroke="#475569" stroke-width="1.8"/></svg> Lattice / AES-VOLE (open diamonds)</span>
-          <span>Source: <a href="https://devonjonte.github.io/bench-sigs/"><code>bench-sigs</code></a> (EPYC 9255, 64&nbsp;B, 2026-12-04)</span>
+          <span>Source: <a href="https://devonjonte.github.io/bench-sigs/"><code>bench-sigs</code></a> (EPYC 9255, 64&nbsp;B, 2026-12-06)</span>
         </p>
 
         <div class="scroll-hint">Swipe horizontally to view all columns &rarr;</div>
@@ -784,31 +778,13 @@
             </thead>
             <tbody>
               <tr class="hl">
-                <td class="scheme-col">BLINCS-128<span class="sub"><code>PID 0x5B</code></span></td>
+                <td class="scheme-col">BLINCS<span class="sub"><code>PID 0x5B</code></span></td>
                 <td class="assump-col">Hash (BLAKE3)<span class="sub">128-bit target</span></td>
                 <td class="num">6,112 B</td>
-                <td class="num">18.2 µs</td>
-                <td class="num">94.3 µs</td>
+                <td class="num">15.4 µs</td>
+                <td class="num">90.5 µs</td>
                 <td class="num">1.55 ms</td>
                 <td class="num">13.0 / 3.3 KiB<span class="sub">5.84 ms* M33</span></td>
-              </tr>
-              <tr class="hl">
-                <td class="scheme-col">BLINCS-144<span class="sub"><code>PID 0x5C</code></span></td>
-                <td class="assump-col">Hash (BLAKE3)<span class="sub">&ge;144-bit</span></td>
-                <td class="num">8,952 B</td>
-                <td class="num">pending<span class="sub">+25.9% comps</span></td>
-                <td class="num">pending<span class="sub">+1.7% comps</span></td>
-                <td class="num">pending<span class="sub">+20.6% comps</span></td>
-                <td class="num">pending</td>
-              </tr>
-              <tr class="hl">
-                <td class="scheme-col">BLINCS-160<span class="sub"><code>PID 0x5D</code></span></td>
-                <td class="assump-col">Hash (BLAKE3)<span class="sub">&ge;160-bit s.u.</span></td>
-                <td class="num">12,320 B</td>
-                <td class="num">pending<span class="sub">+52.1% comps</span></td>
-                <td class="num">pending<span class="sub">+3.4% comps</span></td>
-                <td class="num">pending<span class="sub">+41.2% comps</span></td>
-                <td class="num">pending</td>
               </tr>
               <tr>
                 <td class="scheme-col">SLH-DSA-128s<span class="sub">SHA-256</span></td>
@@ -859,12 +835,12 @@
           </table>
         </div>
         <p class="table-note">
-          Desktop/server medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-04; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). *BLINCS Cortex-M Flash/stack are measured from bare-metal <code>thumbv7em</code> ELFs; 168&nbsp;MHz M33 verify latency is modeled from Z3-proved, QEMU-verified Thumb-2 kernels. Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets vs. BLINCS's &gt;2<sup>40</sup>.
+          Desktop/server medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-06; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). *BLINCS Cortex-M Flash/stack are measured from bare-metal <code>thumbv7em</code> ELFs; 168&nbsp;MHz M33 verify latency is modeled from Z3-proved, QEMU-verified Thumb-2 kernels. Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets vs. BLINCS's 10<sup>12</sup> (1 trillion).
         </p>
         <p>
           For a fuller side-by-side analysis across hash-based and lattice signatures, including Cortex-M and proof-system costs, read:
-          <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf"><strong>BLINCS in Context: Post-Quantum Signature Trade-Offs (PDF)</strong></a>
-          &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.tex">LaTeX</a>.
+          <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf"><strong>BLINCS in Context: Post-Quantum Signature Trade-Offs (PDF)</strong></a>
+          &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.tex">LaTeX</a>.
         </p>
       </section>
 
@@ -878,15 +854,15 @@
           <li><strong>Machine-checked assembly correctness (<a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>):</strong> every hand-written assembly kernel is proved against the Lean&nbsp;4 BLAKE3 specification and then cross-checked bit-for-bit on real CPUs and QEMU. That covers functional equivalence, buffer bounds, alignment safety, and ABI preservation across the optimized back ends.</li>
           <li><strong>Strict Rust/WASM/embedded signature engine (<a href="https://github.com/servil-software-factory/signet">Signet</a>):</strong> the signature code uses <code>#![forbid(unsafe_code)]</code>, includes a zero-allocation <code>#![no_std]</code> verifier for Cortex-M and a zero-import WASM verifier, and checks outputs 4 ways byte-for-byte across Rust, <code>#![no_std]</code> WASM, pure Python, and TypeScript.</li>
           <li><strong>Supply-chain and test controls:</strong> the project enforces a zero-exemption dependency policy with <code>cargo-deny</code> and <code>cargo-vet</code>, plus adversarial test controls including causal and planted-fault testing.</li>
-          <li><strong>Specifications, C11 reference, KATs, and formal checks (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> the repository includes normative specs, a standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational bound checkers, Lean&nbsp;4 formalizations, and chronological review logs.</li>
+          <li><strong>Specifications, C11 reference, KATs, and formal checks (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> the repository includes the normative spec, a standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational bound checkers, Lean&nbsp;4 formalizations, and chronological review logs.</li>
         </ul>
         <p class="table-note">
-          The implementation, specifications, and proofs still need independent external human review and audit.
+          The implementation, specification, and proofs still need independent external human review and audit.
         </p>
         <details class="inline-details">
           <summary>Current branches, PRs, and historical workspace</summary>
           <div class="details-body">
-            Specifications, standalone security reductions, KATs, and verifiers for BLINCS-128 (<code>0x5B</code>), BLINCS-144 (<code>0x5C</code>), and BLINCS-160 (<code>0x5D</code>) are in <a href="https://github.com/servil-software-factory/blincs-paper/pull/11"><code>blincs-paper</code> PR&nbsp;#11</a> (and Release <a href="https://github.com/servil-software-factory/blincs-paper/releases/tag/v2026.12"><code>v2026.12</code></a>). Matching Signet implementations are in <a href="https://github.com/servil-software-factory/signet/pull/8">PR&nbsp;#8</a> and <a href="https://github.com/servil-software-factory/signet/pull/9">PR&nbsp;#9</a>. An earlier teaching Rust reference and Lean&nbsp;4 workspace is archived in <a href="https://github.com/servil-software-factory/blincs"><code>servil-software-factory/blincs</code></a>.
+            The specification, standalone security reduction, KATs, and verifiers for BLINCS (<code>PID = 0x5B</code>) live on <code>main</code> in <a href="https://github.com/servil-software-factory/blincs-paper"><code>servil-software-factory/blincs-paper</code></a>. The matching Signet implementation is in <a href="https://github.com/servil-software-factory/signet/pull/11"><code>signet</code> PR&nbsp;#11</a>. An earlier teaching Rust reference and Lean&nbsp;4 workspace is archived in <a href="https://github.com/servil-software-factory/blincs"><code>servil-software-factory/blincs</code></a>.
           </div>
         </details>
       </section>
@@ -896,45 +872,22 @@
         <h2>Specifications, Security Proofs &amp; Source Code</h2>
         <div class="doc-grid">
           <div class="doc-col">
-            <h3>Specifications &amp; security proofs</h3>
+            <h3>Specification &amp; security proofs</h3>
             <ul>
               <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SPEC.pdf"><strong>BLINCS-128 Specification</strong></a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SPEC.tex">LaTeX</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs_0x5b_kat.json">KATs</a>
-                <span class="doc-meta">Normative 16-page spec (<code>PID = 0x5B</code>, 32&nbsp;B key / 6,080&nbsp;B signature).</span>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.pdf"><strong>BLINCS Specification</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.tex">LaTeX</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_0x5b_kat.json">KATs</a>
+                <span class="doc-meta">Normative 18-page spec (<code>PID = 0x5B</code>, 32&nbsp;B key / 6,080&nbsp;B signature).</span>
               </li>
               <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.pdf"><strong>BLINCS-128 Security Proofs (PDF)</strong></a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_SECURITY_REDUCTION.tex">LaTeX</a>
-                <span class="doc-meta">Standalone 63-page classical and post-quantum security reduction for BLINCS-128 (<code>PID = 0x5B</code>).</span>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.pdf"><strong>BLINCS Security Proofs (PDF)</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.tex">LaTeX</a>
+                <span class="doc-meta">Standalone 63-page classical and post-quantum security reduction for BLINCS (<code>PID = 0x5B</code>).</span>
               </li>
               <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.pdf"><strong>BLINCS-144 Specification</strong></a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SPEC.tex">LaTeX</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs144_0x5c_kat.json">KATs</a>
-                <span class="doc-meta">Normative 16-page spec (<code>PID = 0x5C</code>, 40&nbsp;B key / 8,912&nbsp;B signature).</span>
-              </li>
-              <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.pdf"><strong>BLINCS-144 Security Proofs (PDF)</strong></a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_SECURITY_REDUCTION.tex">LaTeX</a>
-                <span class="doc-meta">Standalone 64-page classical and post-quantum security reduction for BLINCS-144 (<code>PID = 0x5C</code>).</span>
-              </li>
-              <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS160_SPEC.pdf"><strong>BLINCS-160 Specification</strong></a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS160_SPEC.tex">LaTeX</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/blincs160_0x5d_kat.json">KATs</a>
-                <span class="doc-meta">Normative 16-page spec (<code>PID = 0x5D</code>, 48&nbsp;B key / 12,272&nbsp;B signature).</span>
-              </li>
-              <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS160_SECURITY_REDUCTION.pdf"><strong>BLINCS-160 Security Proofs (PDF)</strong></a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS160_SECURITY_REDUCTION.tex">LaTeX</a>
-                <span class="doc-meta">Standalone 64-page classical and post-quantum security reduction for BLINCS-160 (<code>PID = 0x5D</code>).</span>
-              </li>
-              <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS_COMPARISON.tex">LaTeX</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/BLINCS144_VS_BONSAI_SECURITY.md">BLINCS-144 vs. Bonsai (MD)</a>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.tex">LaTeX</a>
                 <span class="doc-meta">Comparison against SLH-DSA, Bonsai, ML-DSA, and FN-DSA, including embedded and proof-system costs.</span>
               </li>
               <li>
@@ -948,30 +901,22 @@
             <h3>Reference code, verifiers &amp; archives</h3>
             <ul>
               <li>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/gen_kat.c"><strong>Standalone C11 Reference (<code>gen_kat.c</code>)</strong></a>
-                <span class="doc-meta">Reference KeyGen, Sign, strict Verify, and KAT generator for BLINCS-128, BLINCS-144, and BLINCS-160.</span>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/gen_kat.c"><strong>Standalone C11 Reference (<code>gen_kat.c</code>)</strong></a>
+                <span class="doc-meta">Reference KeyGen, Sign, strict Verify, and KAT generator for BLINCS.</span>
               </li>
               <li>
                 <strong>Exact-rational verifiers:</strong>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/verify_blincs128_0x5b_math.py">BLINCS-128</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/verify_blincs144_0x5c_math.py">BLINCS-144</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/verify_blincs160_0x5d_math.py">BLINCS-160</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_qrom_ledger_0x5b.py">QROM (128)</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_qrom_ledger_0x5c.py">QROM (144)</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_qrom_ledger_0x5d.py">QROM (160)</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/blincs-144-spec-proofs/check_comparison_counts.py">counts</a>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/verify_blincs128_0x5b_math.py">Math &amp; bounds</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_qrom_ledger_0x5b.py">QROM ledger</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_comparison_counts.py">Comparison counts</a>
                 <span class="doc-meta">Zero-dependency Python scripts that independently check the published bounds, KATs, and comparison tables.</span>
               </li>
               <li>
-                <strong>Direct PDFs served from this site (<code>main</code>):</strong>
-                <a href="BLINCS_SPEC.pdf">128 Spec</a>
-                &middot; <a href="BLINCS_SECURITY_REDUCTION.pdf">128 Proofs</a>
-                &middot; <a href="BLINCS144_SPEC.pdf">144 Spec</a>
-                &middot; <a href="BLINCS144_SECURITY_REDUCTION.pdf">144 Proofs</a>
-                &middot; <a href="BLINCS160_SPEC.pdf">160 Spec</a>
-                &middot; <a href="BLINCS160_SECURITY_REDUCTION.pdf">160 Proofs</a>
+                <strong>Direct PDFs served from this site:</strong>
+                <a href="BLINCS_SPEC.pdf">Specification</a>
+                &middot; <a href="BLINCS_SECURITY_REDUCTION.pdf">Security Proofs</a>
                 &middot; <a href="BLINCS_COMPARISON.pdf">Comparison</a>
-                <span class="doc-meta">Update automatically when PR&nbsp;#11 merges into <code>main</code>.</span>
+                <span class="doc-meta">Normative BLINCS (<code>PID = 0x5B</code>) specification, standalone security proofs, and comparison paper.</span>
               </li>
             </ul>
           </div>
