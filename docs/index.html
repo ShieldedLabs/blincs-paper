@@ -17,9 +17,6 @@
       --accent: #1d3c78;
       --accent-dark: #142a56;
       --accent-soft: #eef3fb;
-      --warn-bg: #fbf6eb;
-      --warn-rule: #e0cea8;
-      --warn-ink: #5a3c12;
       --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
       --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
@@ -230,18 +227,6 @@
     .secondary-links a { color: var(--muted); }
     .secondary-links a:hover { color: var(--accent); }
 
-    /* Status notice */
-    .status {
-      background: var(--warn-bg);
-      border: 1px solid var(--warn-rule);
-      border-left: 3px solid #966018;
-      border-radius: 5px;
-      padding: 0.75rem 0.95rem;
-      font-size: 0.89rem;
-      color: var(--warn-ink);
-      margin: 0 0 2rem;
-    }
-    .status p { margin: 0; }
     details.inline-details {
       margin-top: 0.55rem;
       font-size: 0.85rem;
@@ -252,14 +237,12 @@
       font-weight: 600;
       color: inherit;
     }
-    .status details.inline-details { color: var(--warn-ink); }
     details.inline-details .details-body {
       margin-top: 0.45rem;
       padding-left: 0.85rem;
       border-left: 2px solid var(--rule);
       line-height: 1.55;
     }
-    .status details.inline-details .details-body { border-left-color: var(--warn-rule); }
 
     /* Sections */
     section {
@@ -533,18 +516,6 @@
           <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> &middot;
           <a href="https://github.com/servil-software-factory/blincs-paper">paper &amp; KAT repo</a>
         </p>
-
-        <div class="status">
-          <p>
-            <strong>Status:</strong> Experimental and unstandardized. The proofs are written by the author and are still awaiting independent external review and third-party audit.
-          </p>
-          <details class="inline-details">
-            <summary>Parameterization &amp; repository notes</summary>
-            <div class="details-body">
-              <strong>BLINCS</strong> (<code>PID = 0x5B</code>) targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong>, a fixed <strong>6,080&nbsp;B signature</strong>, and a per-key budget of up to <strong>10<sup>12</sup> signatures</strong>. The normative specification, standalone security reduction, KATs, and exact-rational verifiers live in <a href="https://github.com/servil-software-factory/blincs-paper"><code>servil-software-factory/blincs-paper</code></a>, with the matching Rust/WASM/embedded implementation in <a href="https://github.com/servil-software-factory/signet/pull/11"><code>signet</code> PR&nbsp;#11</a>.
-            </div>
-          </details>
-        </div>
 
         <div class="summary-box">
           <h2>Why consider BLINCS</h2>
