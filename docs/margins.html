@@ -1284,7 +1284,8 @@ function renderMain() {
         const x2c = xfn(ptB.yr).toFixed(1), y2c = yfn(ptB.val).toFixed(1);
         const cHit = svgEl("line", {
           x1: x1c, y1: y1c, x2: x2c, y2: y2c,
-          stroke: "transparent", "stroke-width": 14, class: "tt-target", style: "cursor:pointer"
+          stroke: "transparent", "stroke-width": 14, "pointer-events": "stroke",
+          class: "tt-target", style: "cursor:pointer"
         });
         const showConnTT = e => {
           e.stopPropagation();
@@ -1352,7 +1353,7 @@ function renderMain() {
       for (let i = 1; i < pts.length; i++) {
         dAtk += ` L ${xfn(pts[i].yr).toFixed(1)} ${yfn(pts[i - 1].atkVal).toFixed(1)} L ${xfn(pts[i].yr).toFixed(1)} ${yfn(pts[i].atkVal).toFixed(1)}`;
       }
-      const aHit = svgEl("path", { d: dAtk, fill: "none", stroke: "transparent", "stroke-width": 10, class: "tt-target", style: "cursor:pointer" });
+      const aHit = svgEl("path", { d: dAtk, fill: "none", stroke: "transparent", "stroke-width": 14, "pointer-events": "stroke", class: "tt-target", style: "cursor:pointer" });
       const lastEv = pts[pts.length - 1].ev;
       const onAtkHover = e => { e.stopPropagation(); setHover(prim.id); showTT(e, prim, lastEv); };
       aHit.addEventListener("mouseenter", onAtkHover);
@@ -1379,9 +1380,9 @@ function renderMain() {
       const dFull = `M ${xA} ${yA} L ${xB} ${yA} L ${xB} ${yB}`;
       const dHoriz = `M ${xA} ${yA} L ${xB} ${yA}`;
 
-      // Generous invisible 10px hit target on horizontal run so hovering/tapping any line shows its tooltip
+      // Generous invisible 14px hit target on horizontal run (explicit pointer-events="stroke" for Safari/WebKit)
       const hit = svgEl("path", {
-        d: dHoriz, fill: "none", stroke: "transparent", "stroke-width": "10",
+        d: dHoriz, fill: "none", stroke: "transparent", "stroke-width": "14", "pointer-events": "stroke",
         class: "tt-target", style: "cursor:pointer"
       });
       const segEv = prev.ev;
@@ -1409,7 +1410,8 @@ function renderMain() {
         const isAttackDrop = cur.val < prev.val && cur.ev.status !== "design";
         const vHit = svgEl("line", {
           x1: xB, y1: yA, x2: xB, y2: yB,
-          stroke: "transparent", "stroke-width": "14", class: "tt-target", style: "cursor:pointer"
+          stroke: "transparent", "stroke-width": "14", "pointer-events": "stroke",
+          class: "tt-target", style: "cursor:pointer"
         });
         const onVert = e => {
           e.stopPropagation();
@@ -1926,13 +1928,32 @@ function renderMultiples() {
     function addBVertHit(xPx, y1Px, y2Px, handler) {
       const vh = svgEl("line", {
         x1: xPx, y1: y1Px, x2: xPx, y2: y2Px,
-        stroke: "transparent", "stroke-width": 14, class: "tt-target", style: "cursor:pointer"
+        stroke: "transparent", "stroke-width": 14, "pointer-events": "stroke",
+        class: "tt-target", style: "cursor:pointer"
       });
       vh.addEventListener("mouseenter", handler);
       vh.addEventListener("mousemove", moveTT);
       vh.addEventListener("mouseleave", hideTT);
       vh.addEventListener("click", handler);
       svg.appendChild(vh);
+    }
+
+    // Helper: attach generous 14px hover + mobile-tap horizontal hit target matching the milestone node at its left end
+    function addBHorizHit(x1Px, x2Px, yPx, sIdx, eIdx) {
+      const m = p.metaSegs && p.metaSegs[sIdx];
+      if (!m || !m.evs.length) return;
+      const ev = m.evs[Math.min(eIdx, m.evs.length - 1)];
+      const handler = e => { e.stopPropagation(); showTT(e, m.prim, ev); };
+      const hh = svgEl("line", {
+        x1: x1Px, y1: yPx, x2: x2Px, y2: yPx,
+        stroke: "transparent", "stroke-width": 14, "pointer-events": "stroke",
+        class: "tt-target", style: "cursor:pointer"
+      });
+      hh.addEventListener("mouseenter", handler);
+      hh.addEventListener("mousemove", moveTT);
+      hh.addEventListener("mouseleave", hideTT);
+      hh.addEventListener("click", handler);
+      svg.appendChild(hh);
     }
 
     // Helper: designer-cut / hand-off vertical tooltip handler for Section B
@@ -2007,7 +2028,8 @@ function renderMultiples() {
         for (let i = 1; i < seg.length; i++) {
           const xA = xfn(seg[i - 1][0]).toFixed(1), xB = xfn(seg[i][0]).toFixed(1);
           const yA = yfn(seg[i - 1][1]).toFixed(1), yB = yfn(seg[i][1]).toFixed(1);
-          svg.appendChild(svgEl("path", { d: `M ${xA} ${yA} L ${xB} ${yA}`, fill: "none", stroke: p.col, "stroke-width": 2.0 }));
+          addBHorizHit(xA, xB, yA, sIdx, i - 1);
+          svg.appendChild(svgEl("path", { d: `M ${xA} ${yA} L ${xB} ${yA}`, fill: "none", stroke: p.col, "stroke-width": 2.0, style: "pointer-events:none" }));
           if (Math.abs(seg[i][1] - seg[i - 1][1]) > 1e-4) {
             const isDrop = seg[i][1] < seg[i - 1][1];
             svg.appendChild(svgEl("path", {
@@ -2043,7 +2065,7 @@ function renderMultiples() {
         }
         botPts.reverse();
         const poly = [...topPts, ...botPts].map(pt => `${xfn(pt[0]).toFixed(1)},${yfn(pt[1]).toFixed(1)}`).join(" ");
-        svg.appendChild(svgEl("polygon", { points: poly, fill: p.col, opacity: 0.11 }));
+        svg.appendChild(svgEl("polygon", { points: poly, fill: p.col, opacity: 0.11, style: "pointer-events:none" }));
       });
       for (let i = 1; i < p.ceilSegs.length; i++) {
         const prevEnd = p.ceilSegs[i - 1][p.ceilSegs[i - 1].length - 1];
@@ -2061,18 +2083,22 @@ function renderMultiples() {
         addBVertHit(x2c, y1c, y2c, makeBConnHandler(i));
       }
       p.ceilSegs.forEach((seg, sIdx) => {
-        svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: p.col, "stroke-width": 2.0 }));
+        svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: p.col, "stroke-width": 2.0, style: "pointer-events:none" }));
         for (let i = 1; i < seg.length; i++) {
+          const xA = xfn(seg[i - 1][0]).toFixed(1), xB = xfn(seg[i][0]).toFixed(1), yA = yfn(seg[i - 1][1]).toFixed(1);
+          addBHorizHit(xA, xB, yA, sIdx, i - 1);
           if (Math.abs(seg[i][1] - seg[i - 1][1]) > 1e-4) {
-            addBVertHit(xfn(seg[i][0]).toFixed(1), yfn(seg[i - 1][1]).toFixed(1), yfn(seg[i][1]).toFixed(1), makeBStepHandler(sIdx, i));
+            addBVertHit(xB, yA, yfn(seg[i][1]).toFixed(1), makeBStepHandler(sIdx, i));
           }
         }
       });
       p.atkSegs.forEach((seg, idx) => {
-        svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: "#dc2626", "stroke-width": 1.7 }));
+        svg.appendChild(svgEl("path", { d: mkStep(seg), fill: "none", stroke: "#dc2626", "stroke-width": 1.7, style: "pointer-events:none" }));
         for (let i = 1; i < seg.length; i++) {
+          const xA = xfn(seg[i - 1][0]).toFixed(1), xB = xfn(seg[i][0]).toFixed(1), yA = yfn(seg[i - 1][1]).toFixed(1);
+          addBHorizHit(xA, xB, yA, idx, i - 1);
           if (Math.abs(seg[i][1] - seg[i - 1][1]) > 1e-4) {
-            addBVertHit(xfn(seg[i][0]).toFixed(1), yfn(seg[i - 1][1]).toFixed(1), yfn(seg[i][1]).toFixed(1), makeBStepHandler(idx, i));
+            addBVertHit(xB, yA, yfn(seg[i][1]).toFixed(1), makeBStepHandler(idx, i));
           }
         }
         if (p.atkSegs.length > 1 && idx < p.atkSegs.length - 1) {
@@ -2104,7 +2130,7 @@ function renderMultiples() {
         const cy = isHeadroomB
           ? yfn(Math.max(0, ptC[1] - ptA[1])).toFixed(1)
           : (ev.status === "reviewed" || ev.status === "broken" || ev.status === "preprint" ? yfn(ptA[1]).toFixed(1) : yfn(ptC[1]).toFixed(1));
-        const hitDot = svgEl("circle", { cx, cy, r: 7.5, fill: "transparent", class: "tt-target", style: "cursor:pointer" });
+        const hitDot = svgEl("circle", { cx, cy, r: 7.5, fill: "transparent", "pointer-events": "all", class: "tt-target", style: "cursor:pointer" });
         const onEv = e => { e.stopPropagation(); showTT(e, prim, ev); };
         hitDot.addEventListener("mouseenter", onEv);
         hitDot.addEventListener("mousemove", moveTT);
