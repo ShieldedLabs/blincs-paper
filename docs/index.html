@@ -640,8 +640,8 @@
           <strong>BLINCS-128</strong> targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong> and a fixed <strong>6,480&nbsp;B signature</strong>.
         </p>
         <ul>
-          <li><strong>Against lattice schemes (ML-DSA-44, FN-DSA-512):</strong> you trade larger signatures and millisecond 64&nbsp;B signing for hash-only security. On Apple&nbsp;M6, BLINCS verifies small messages right alongside ML-DSA-44 and FN-DSA-512 (<strong>12.8&nbsp;µs</strong> vs. 12.7&nbsp;µs and 11.8&nbsp;µs), verifies 1&nbsp;MiB files <strong>8.4&times;&ndash;15&times; faster</strong>, and signs 16&nbsp;MiB files <strong>2.5&times;&ndash;4.3&times; faster</strong>.</li>
-          <li><strong>Against SLH-DSA-128s:</strong> BLINCS cuts signature size (6,480&nbsp;B vs. 7,856&nbsp;B), verifies <strong>19&times; faster</strong> on 64&nbsp;B and <strong>12&times; faster</strong> on 1&nbsp;MiB, and signs <strong>168&times; faster</strong> on 64&nbsp;B.</li>
+          <li><strong>Against lattice schemes:</strong> you trade larger signatures and millisecond 64&nbsp;B signing for hash-only security. On Apple&nbsp;M6, BLINCS verifies small messages right alongside ML-DSA-44 and FN-DSA-512, verifies 1&nbsp;MiB files <strong>8.4&times;&ndash;15&times; faster</strong>, and signs 16&nbsp;MiB files <strong>2.5&times;&ndash;4.3&times; faster</strong>.</li>
+          <li><strong>Against SLH-DSA-128s:</strong> BLINCS cuts signature size, verifies <strong>19&times; faster</strong> on 64&nbsp;B and <strong>12&times; faster</strong> on 1&nbsp;MiB, and signs <strong>168&times; faster</strong> on 64&nbsp;B.</li>
         </ul>
         <p>
           Hover any point below to inspect its signature size and single-core latency on Apple&nbsp;M6. On both plots, every other hash-based scheme sits inside the upper-right region dominated by BLINCS.
