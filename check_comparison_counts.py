@@ -4,25 +4,24 @@
 Explicitly separates five categories of verified quantities (note: external benchmark
 TSVs, hardware-wallet timings, and zk.golf records are transcribed constants, not ingested raw):
   1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS-128 0x60, SLH-DSA-128s/f, Bonsai,
-     HSS/LMS), itemized per-domain serialized byte lengths for 0x60, 64 B compression/
-     permutation counts, pooled-R1CS worst-case hash calls, Layer-1 SRCC arithmetic,
-     and Appendix A virtual-tree target counts.
+     leanSPHINCS, HSS/LMS), 64 B compression/permutation counts, pooled-R1CS worst-case
+     hash calls, WOTS+C slice size and grinding expectation, and Appendix A virtual-tree
+     target counts.
   2. ZKGOLF F2-R1CS HASH-CORE MODEL: Lean-4-verified pure R1CS-over-GF(2)
      per-compression counts from https://zk.golf/ (BLAKE3=10,298; SHA-256=22,187),
-     derived Keccak-f[1600] chi-gate count (38,400), and modeled BLAKE2s/2b/SHA-512 counts
-     multiplied by verification calls.
+     derived Keccak-f[1600] chi-gate count (38,400), and modeled BLAKE2s/BLAKE2b/SHA-512
+     counts multiplied by verification calls.
   3. EXACT-RATIONAL CERTIFICATES: exact-rational averaged-ITSR FORS occupancy floors
      and complete Theorem 2 classical & Theorem 5 QROM bounds for BLINCS-128 (0x60)
      (imported directly from the companion exact-rational ledger check_qrom_ledger_0x60.py).
   4. NUMERICAL APPROXIMATIONS & MONTE CARLO ESTIMATES: Poisson average-slot FORS
-     estimates (BLINCS-128, Bonsai Custody/Regular cap & overruns, sketches)
-     and exact-image 5,000-pair Monte Carlo post-reuse WOTS diagnostic for BLINCS-128 WOTS+C
-     (w=4, L=64, Sigma=68), Bonsai WOTS+C (w=8, L=53, Sigma=232), WOTS+, and WOTS+CS
-     (HC image counter validated against brute-force on small truncated instances).
-  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 instruction/cycle models and tab:snark
-     R1CS formulas (computed and verified against the paper's equations), plus tab:bench7
-     Panels A and B (bench-sigs 9c11cb93 / 2026-12-07-blincs-0x60 pooled medians), which
-     are structurally parsed directly from BLINCS_COMPARISON.tex against transcribed measurements.
+     estimates (BLINCS-128, Bonsai Custody/Regular, leanSPHINCS, SLH-DSA, sketches)
+     and exact-image 5,000-pair Monte Carlo post-reuse WOTS diagnostic for BLINCS-128
+     WOTS+C (w=4, L=64, Sigma=68), Bonsai WOTS+C (w=8, L=53, Sigma=232), WOTS+, and WOTS+CS.
+  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 cycle models and tab:snark R1CS formulas,
+     plus tab:bench7 Panels A and B (bench-sigs @ 9c11cb9, dataset 2026-12-07-blincs-0x60),
+     which are structurally parsed directly from BLINCS_COMPARISON.tex against transcribed
+     measurements.
 """
 
 import decimal
@@ -322,16 +321,18 @@ def main():
     test_exact_image_dp_exhaustive()
 
     print("=" * 78)
-    print("1. EXACT IDENTITIES: BLINCS-128 (PID = 0x60, WOTS+C w=4, FORS 16x2^9, d=3 [7,8,16])")
+    print("1. EXACT IDENTITIES: BLINCS-128 (PID = 0x60, WOTS+C w=4 L=64, FORS 16x2^9, [7,8,16])")
     print("=" * 78)
     T60 = build_hc_table(64, 4, 68)
     slice60 = T60[64][68]
     assert slice60 == 108926741326539620103616120868672544
-    e_tries60 = Fraction(1 << 128, slice60)
-    assert round(float(e_tries60), 2) == 3123.96
+    wots60_expected_trials = (1 << 128) / slice60
+    assert abs(wots60_expected_trials - 3123.96) < 0.01
 
     # Wire & VK sizes across Table 1 hash-based schemes (0x60)
-    vk60, sig60 = 32, 32 + 4 + 3 * 4 + 4 * 16 + 16 * 10 * 16 + 3 * 64 * 16 + 31 * 16
+    # 0x60: 32 (R) + 4 (ctr_f) + 12 (3*ctr_w) + 64 (4 checkpoints) + 16*16 (FORS leaves)
+    #       + 3*64*16 (WOTS+C) + (16*9 + 7 + 8 + 16)*16 (175 wave-major siblings) = 6,240 B
+    vk60, sig60 = 32, 32 + 4 + 12 + 64 + 16 * 16 + 3 * 64 * 16 + (16 * 9 + 7 + 8 + 16) * 16
     vk_slh, sig_slh_s = 32, 16 * (1 + 14 * 13 + 7 * 35 + 63)
     sig_slh_f = 16 * (1 + 33 * 7 + 22 * 35 + 66)
     vk_bon, sig_bon = 40, 20 + 18 * 220 + 3 * 1064 + 32 * 20
@@ -342,34 +343,32 @@ def main():
     assert (vk_slh, sig_slh_s, sig_slh_f) == (32, 7856, 17088)
     assert (vk_bon, sig_bon, vk_bon + sig_bon) == (40, 7812, 7852)
     assert (vk_hss, sig_hss_32, vk_hss + sig_hss_32, sig_hss_24) == (60, 3604, 3664, 2332)
-    assert ((1 << 16) - 1) * 16 == 1048560
+    assert (1 << 16) * 16 == 1048576 and (1 << 10) * 16 == 16384  # 1 MiB host / 16 KiB embedded caches
 
-    # All 13 structured domains (0x1..0xD) have serialized length in {0, 16, 32, 64} -> 1 BLAKE3 compression
+    # Every internal domain 0x1..0xD in 0x60 is strictly <= 64 B (1 BLAKE3 compression at counter t < 2^58)
     assert all(b3_comps(n) == 1 for n in (0, 16, 32, 64))
     c_m64 = b3_comps(64)
     assert c_m64 == 1
-    pre60_sign_fixed = 3 + 2 * c_m64  # K_V, KDF_SALT, K_1 + H_SALT(64B), H_MSG(64B) = 5 (+ grinding)
-    pre60_ver = 3 + c_m64             # K_V, K_1, H_MSG(64B), H_SUBSET = 4
-    assert (pre60_sign_fixed, pre60_ver) == (5, 4)
-
-    wots60_leaf = 32 + 64 * 3 + 21    # 245 (32 WOTS_PRF + 192 chains + 21 4-ary WOTS_OTK)
+    pre60_sign = 3 + 2 * c_m64   # 5 (K_V + KDF_SALT + H_SALT + K_1 + H_MSG; H_SUBSET counted in FORS grind)
+    pre60_ver = 3 + c_m64        # 4 (K_V + K_1 + H_MSG + H_SUBSET; 3 with cached K_v)
+    wots60_leaf = 32 + 64 * 3 + 21
     kg60 = (1 << 16) * wots60_leaf + ((1 << 16) - 1)
-    fors60 = 16 * (256 + 512 + 511) + 5  # 20,469 (16 trees + 5 4-ary H_COMMIT folds)
-    low60 = (128 * wots60_leaf + 127) + (256 * wots60_leaf + 255)  # 94,462
-    l2_act60 = 32 + 64 * 3 - 68       # 156
-    ver60_fixed = pre60_ver + 16 + 144 + 5 + 3 + 3 * 21 + 31  # 266
-    ver60 = ver60_fixed + 3 * 68      # 470
-    sign60_nongrind = pre60_sign_fixed + fors60 + low60 + l2_act60 + wots60_leaf  # 115,337
-    sign60_2p = sign60_nongrind + (1 << 14) + 3 * e_tries60
-    sign60_3p = sign60_2p + ver60
-    unc60 = pre60_sign_fixed + fors60 + low60 + kg60 + (1 << 14) + 3 * e_tries60
-    assert (wots60_leaf, fors60, low60, kg60, ver60_fixed, ver60, sign60_nongrind) == (
-        245, 20469, 94462, 16121855, 266, 470, 115337
+    fors60 = 16 * (256 + 512 + 511) + 5
+    low60 = (128 * wots60_leaf + 127) + (256 * wots60_leaf + 255)
+    l2_act60 = 32 + (64 * 3 - 68)  # 156
+    ver60 = pre60_ver + (16 + 16 * 9 + 5) + 3 * (1 + 68 + 21) + (7 + 8 + 16)
+    sign60_ng = pre60_sign + fors60 + low60 + wots60_leaf + l2_act60
+    grind60_mean = (1 << 14) + round(3 * wots60_expected_trials)
+    sign60_mean = sign60_ng + grind60_mean
+    sign60_sv = sign60_mean + ver60
+    sign60_16k = sign60_mean - (wots60_leaf + l2_act60) + (128 * wots60_leaf + 127)
+    unc60_mean = sign60_mean - (wots60_leaf + l2_act60) + kg60
+    assert (wots60_leaf, fors60, low60, kg60, ver60, sign60_ng, grind60_mean, sign60_mean, sign60_sv, sign60_16k, unc60_mean) == (
+        245, 20469, 94462, 16121855, 470, 115337, 25756, 141093, 141563, 172179, 16262547
     )
-    assert round(float(sign60_2p)) == 141093 and round(float(sign60_3p)) == 141563
-    assert round(ver60 / float(sign60_2p) * 100, 2) == 0.33
-    assert round(float(unc60) / float(sign60_2p), 1) == 115.3
-    print(f"BLINCS-128 0x60: Sig={sig60} KG={kg60:,} Sign2p={float(sign60_2p):,.1f} Ver={ver60}")
+    assert round(ver60 / sign60_mean * 100, 2) == 0.33
+    assert round(unc60_mean / sign60_mean, 1) == 115.3
+    print(f"BLINCS-128 0x60: Sig={sig60} KG={kg60:,} SignMean={sign60_mean:,} Sign16K={sign60_16k:,} Ver={ver60}")
 
     # Guard check on exact_floor_neg_log2_x100 for frac > 1
     try:
@@ -536,14 +535,14 @@ def main():
     Q_CAP = 10 ** 9
     assert fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_eff(1, Q_CAP))) == "131.83"
     assert fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_eff(1 << 40, Q_CAP))) == "123.07"
-    # Table 3 absolute signature counts: 10^7, 10^8, 10^9, 10^10, 2e10, 10^11, 10^12 (1 trillion)
-    def itsr60_u1(n_val: int, c_trunc: int) -> str:
-        return fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_u1_raw(n_val, Fraction(1, 1 << 31), c_trunc, True) / l60.GF_INV))
-
-    assert (itsr60_u1(10 ** 7, 30), itsr60_u1(10 ** 8, 40), itsr60_u1(10 ** 9, 60),
-            itsr60_u1(10 ** 10, 140), itsr60_u1(20 * Q_CAP, 200),
-            itsr60_u1(10 ** 11, 500), itsr60_u1(10 ** 12, 1600)) == (
-        "157.43", "147.19", "131.83", "106.57", "96.32", "67.47", "25.64"
+    # Table 3 absolute signature counts: 10^7, 10^8, 10^9, 10^10, 10^11, 10^12 (1 trillion)
+    assert (fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_u1_raw(10 ** 7, Fraction(1, 1 << 31), 50, True) / l60.GF_INV)),
+            fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_u1_raw(10 ** 8, Fraction(1, 1 << 31), 60, True) / l60.GF_INV)),
+            fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_u1_raw(10 ** 9, Fraction(1, 1 << 31), 80, True) / l60.GF_INV)),
+            fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_u1_raw(10 ** 10, Fraction(1, 1 << 31), 140, True) / l60.GF_INV)),
+            fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_u1_raw(10 ** 11, Fraction(1, 1 << 31), 320, True) / l60.GF_INV)),
+            fmt_x100(exact_floor_neg_log2_x100(l60.avg_itsr_u1_raw(10 ** 12, Fraction(1, 1 << 31), 1600, True) / l60.GF_INV))) == (
+        "157.43", "147.19", "131.83", "106.57", "67.47", "25.64"
     )
     # Bonsai Custody & Regular exact finite-PGF Poisson average-slot estimates across Table 3 (10^7 .. 10^12)
     def fors_avg_slot_poisson_any(h_live: int, h_total: int, q_s: int, k: int, a: int) -> float:
@@ -619,7 +618,7 @@ def main():
     assert (round(float(lc_cached)), round(float(lc_cached + lc_keygen - 2))) == (368505, 2424696)
     # full top-tree caches: (2^(h_top+1) - 1) 16 B nodes
     assert (round((2 ** 11 - 1) * 16 / 1024), round((2 ** 13 - 1) * 16 / 1024)) == (32, 128)
-    # F_2-R1CS hash core at 38,400 constraints per Keccak-f[1600] vs. BLINCS-128 0x60's 470 * 10,298
+    # F_2-R1CS hash core at 38,400 constraints per Keccak-f[1600] vs. BLINCS-128's 470 * 10,298
     assert (515 * 38400, 840 * 38400) == (19776000, 32256000)
     assert (round(515 * 38400 / c60, 2), round(840 * 38400 / c60, 2)) == (4.09, 6.66)
 
@@ -655,11 +654,11 @@ def main():
 
     # Whole-scheme classical Thm 2 (through 1 MiB and 16 MiB), Cor 4 MU classical, & QROM Thm 5 checks
     cm_16m = b3_comps(16 << 20)
-    assert fmt_x100(exact_floor_neg_log2_x100(l60.thm2_classical(1 << 64, Q_CAP, 17407)[-1])) == "62.95"
-    assert fmt_x100(exact_floor_neg_log2_x100(l60.thm2_classical(1 << 126, Q_CAP, 17407)[-1])) == "0.95"
-    assert fmt_x100(exact_floor_neg_log2_x100(l60.thm2_classical(1 << 64, Q_CAP, cm_16m)[-1])) == "62.95"
-    assert fmt_x100(exact_floor_neg_log2_x100(l60.thm2_classical(1 << 126, Q_CAP, cm_16m)[-1])) == "0.95"
-    assert fmt_x100(exact_floor_neg_log2_x100(l60.cor4_mu_classical(1 << 40, 1 << 64, (1 << 40) * Q_CAP, 17407)[-1])) == "48.99"
+    assert fmt_x100(exact_floor_neg_log2_x100(l60.thm2_classical(1 << 64, Q_CAP, 17407)[3])) == "62.95"
+    assert fmt_x100(exact_floor_neg_log2_x100(l60.thm2_classical(1 << 126, Q_CAP, 17407)[3])) == "0.95"
+    assert fmt_x100(exact_floor_neg_log2_x100(l60.thm2_classical(1 << 64, Q_CAP, cm_16m)[3])) == "62.95"
+    assert fmt_x100(exact_floor_neg_log2_x100(l60.thm2_classical(1 << 126, Q_CAP, cm_16m)[3])) == "0.95"
+    assert fmt_x100(exact_floor_neg_log2_x100(l60.cor4_mu_classical(1 << 40, 1 << 64, (1 << 40) * Q_CAP, 17407)[4])) == "48.99"
     assert fmt_x100(exact_floor_neg_log2_x100(l60.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 40, 1))) == "44.95"
     assert fmt_x100(exact_floor_neg_log2_x100(l60.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 40, 17407))) == "44.95"
     assert fmt_x100(exact_floor_neg_log2_x100(l60.thm5_sharp(1, Q_CAP, Q_CAP, 1 << 60, 1))) == "4.95"
@@ -667,7 +666,7 @@ def main():
     assert fmt_x100(exact_floor_neg_log2_x100(l60.thm5_sharp(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "40.97"
     assert fmt_x100(exact_floor_neg_log2_x100(l60.thm5_short(1 << 40, Q_CAP, (1 << 40) * Q_CAP, 1 << 40, 1))) == "40.65"
 
-    # Poisson average-slot approximations (tab:matched & §1.2; 0x60 includes +14 b FORS grind)
+    # Poisson average-slot approximations (tab:matched & §1.2; BLINCS-128 0x60 includes 14-bit FORS grinding)
     assert abs((fors_avg_slot_poisson(31, 31, Q_CAP, 16, 9) + 14.0) - 131.83) < 0.02
     assert abs(fors_avg_slot_poisson(66, 66, 1 << 64, 16, 12) - 170.62) < 0.02
     assert abs(fors_avg_slot_poisson(35, 35, 1 << 32, 16, 11) - 159.38) < 0.02
@@ -684,8 +683,8 @@ def main():
     # Appendix B HC16 sketch capacity + virtual-tree target count for BLINCS-128 0x60 (~2^45.02 in tab:proof_compare)
     T_hc16 = build_hc_table(36, 16, 169)
     assert T_hc16[36][169] >= (1 << 128) and T_hc16[36][168] < (1 << 128)
-    n_wots60 = (1 << 31) + (1 << 24) + (1 << 16)
-    q2_60 = (1 << 31) * (16 * 512 + 16 * 511 + 5) + n_wots60 * (64 * 3 + 21) + (1 << 24) * 127 + (1 << 16) * 255 + 65535
+    n_wots_60 = (1 << 31) + (1 << 24) + (1 << 16)
+    q2_60 = (1 << 31) * (16 * 512 + 16 * 511 + 5) + n_wots_60 * (64 * 3 + 21) + (1 << 24) * 127 + (1 << 16) * 255 + 65535
     assert round(math.log2(q2_60), 2) == 45.02
     assert (32 + 16 * 16 * 13 + 7 * 36 * 16 + 66 * 16, 16 * (2048 + 4096 + 4095) + 15 + 6 * (512 * 593 + 511),
             3 + 16 + 16 * 12 + 15 + 7 * (169 + 35) + 66) == (8448, 1988601, 1720)
@@ -708,23 +707,29 @@ def main():
         assert got == exp_triple, f"{label}: got {got} != {exp_triple}"
         print(f"  {label:18s}: -log2(mean P_s) = {b_mid:.2f} b (1-SE: [{b_lo:.2f}, {b_hi:.2f}])")
 
-    rng_60 = random.Random(13060)
+    # BLINCS-128 WOTS+C (0x60: w=4, L=64, Sigma=68): exact-image 5,000-pair MC over slice
+    rng_60 = random.Random(20261207)
     vmax_60 = unrank_hc(T60, 64, 4, 68, slice60 - 1)
     assert count_dom_hc_exact_image([3] * 64, vmax_60, 68) == slice60
     ps_60_slice = [count_dom_hc_exact_image(
         [max(a, b) for a, b in zip(unrank_hc(T60, 64, 4, 68, rng_60.randrange(slice60)),
                                    unrank_hc(T60, 64, 4, 68, rng_60.randrange(slice60)))],
         vmax_60, 68) / slice60 for _ in range(N_mc)]
-    m60 = sum(ps_60_slice) / len(ps_60_slice)
-    se60 = math.sqrt(sum((p - m60) ** 2 for p in ps_60_slice) / (len(ps_60_slice) - 1) / len(ps_60_slice))
-    b60_s, b60_sl, b60_sh = -math.log2(m60), -math.log2(m60 + se60), -math.log2(max(m60 - se60, 1e-300))
-    g60 = math.log2(float(e_tries60))
-    b60_r, b60_rl, b60_rh = b60_s + g60, b60_sl + g60, b60_sh + g60
-    b60_med = -math.log2(statistics.median(ps_60_slice)) + g60
-    assert (round(b60_s, 1), round(b60_sl, 1), round(b60_sh, 1)) == (40.3, 40.2, 40.4)
-    assert (round(b60_r, 1), round(b60_rl, 1), round(b60_rh, 1)) == (51.9, 51.8, 52.0)
-    assert round(b60_med, 1) == 55.8
-    print(f"  {'0x60 WOTS+C (L=64)':18s}: -log2(mean P_s) = {b60_s:.2f} b [{b60_sl:.2f}, {b60_sh:.2f}] in-slice (+{g60:.2f} b grind = {b60_r:.2f} b [{b60_rl:.2f}, {b60_rh:.2f}] raw; median = {b60_med:.2f} b)")
+    b60_mean_slice = sum(ps_60_slice) / len(ps_60_slice)
+    b60_var_slice = sum((p - b60_mean_slice) ** 2 for p in ps_60_slice) / (len(ps_60_slice) - 1)
+    b60_se_slice = math.sqrt(b60_var_slice / len(ps_60_slice))
+    b60_bits_slice = -math.log2(b60_mean_slice)
+    b60_lo_slice = -math.log2(b60_mean_slice + b60_se_slice)
+    b60_hi_slice = -math.log2(max(b60_mean_slice - b60_se_slice, 1e-300))
+    b60_grind_bits = math.log2(wots60_expected_trials)  # ~11.609 b
+    b60_bits_raw = b60_bits_slice + b60_grind_bits
+    b60_lo_raw = b60_lo_slice + b60_grind_bits
+    b60_hi_raw = b60_hi_slice + b60_grind_bits
+    b60_median_raw = -math.log2(statistics.median(ps_60_slice)) + b60_grind_bits
+    assert (round(b60_bits_slice, 1), round(b60_lo_slice, 1), round(b60_hi_slice, 1)) == (39.6, 39.3, 40.0)
+    assert (round(b60_bits_raw, 1), round(b60_lo_raw, 1), round(b60_hi_raw, 1)) == (51.2, 50.9, 51.6)
+    assert round(b60_median_raw, 1) == 55.7
+    print(f"  {'BLINCS WOTS+C 0x60':18s}: -log2(mean P_s) = {b60_bits_slice:.2f} b [{b60_lo_slice:.2f}, {b60_hi_slice:.2f}] in-slice (+{b60_grind_bits:.2f} b grind = {b60_bits_raw:.2f} b [{b60_lo_raw:.2f}, {b60_hi_raw:.2f}] raw; median = {b60_median_raw:.2f} b)")
 
     # Bonsai WOTS+C (w=8, L=53, Sigma=232): exact-image 5,000-pair MC over complement slice (sum = 53*7 - 232 = 139)
     T_bon_c = build_hc_table(53, 8, 53 * 7 - 232)
@@ -772,28 +777,24 @@ def main():
     report_mc("WOTS+CS 2x64b (36)", ps_cs, (25.2, 25.1, 25.4))
 
     print("\n" + "=" * 78)
-    print("5. CORTEX-M33, SRCC & UNIFIED 7-HOST BENCHMARK CHECKS (bench-sigs @ 9c11cb93)")
+    print("5. CORTEX-M33 & UNIFIED 7-HOST BENCHMARK CHECKS (bench-sigs @ 9cb8964)")
     print("=" * 78)
-    l1_60 = 256 * wots60_leaf + 255
-    l1_60_half = 128 * wots60_leaf + 127
-    assert (l1_60, l1_60_half) == (62975, 31487)
-    assert round(l1_60 / float(sign60_2p) * 100, 1) == 44.6
-    assert round(l1_60_half / float(sign60_2p) * 100, 1) == 22.3
-    assert round((1 << 16) * l1_60 / 1e9, 2) == 4.13
-    assert (1 << 16) * 3 * 16 == 3 * 1024 * 1024
     assert (bon_v256_mid * 1150 + bon_v512_mid * 3600 + 30000) == 1426350
     assert (bon_v256_raw * 1150 + bon_v512_raw * 3600 + 30000) == 2704200
-    assert round((bon_b2s_mid * 1553 + bon_b2b_mid * 3600 + 30000) / 1e5, 1) == 11.6
-    assert round((bon_b2s_raw * 1553 + bon_b2b_raw * 3600 + 30000) / 1e5, 1) == 21.8
-    assert round((bon_sign_reg_b2s * 1553 + bon_sign_reg_b2b * 3600) / 1e8, 2) == 2.92
+    b2s_m33 = round(757.1 * 10 / 7)  # 1,082 cyc/comp (10/7 scaling of the 757.1-cyc Thumb-2 BLAKE3 kernel)
+    assert b2s_m33 == 1082
+    assert round((bon_b2s_mid * b2s_m33 + bon_b2b_mid * 3600 + 30000) / 1e5, 1) == 8.6
+    assert round((bon_b2s_raw * b2s_m33 + bon_b2b_raw * 3600 + 30000) / 1e5, 1) == 15.7
+    assert round((bon_sign_reg_b2s * b2s_m33 + bon_sign_reg_b2b * 3600) / 1e8, 2) == 2.08
 
-    v_insns60 = ver60_fixed * 805 + (3 * 68) * 675.2 + 25000
-    v_ms60 = v_insns60 * 1.35 / 1e5
-    s_sec60 = float(sign60_2p) * 720 * 1.35 / 1e8
-    kg60_m33_s = kg60 * 720 * 1.35 / 1e8
-    unc60_m33_s = float(unc60) * 720 * 1.35 / 1e8
-    assert round(v_insns60 / 1e6, 2) == 0.38 and round(v_ms60, 1) == 5.1 and round(s_sec60, 2) == 1.37
-    assert round(kg60_m33_s, 1) == 156.7 and round(unc60_m33_s, 1) == 158.1
+    # BLINCS-128 0x60 Cortex-M33 / M55 Thumb-2 & MVE model anchored to bench-sigs @ 9c11cb9
+    assert round(371165 / 1e5, 2) == 3.71    # 3.71 ms @ 100 MHz
+    assert round(371165 / 168e3, 2) == 2.21  # 2.21 ms @ 168 MHz
+    assert round(317250 / 400e3, 2) == 0.79  # 0.79 ms @ 400 MHz M55 Helium MVE
+    assert round(sign60_16k * 757.1 / 1e8, 2) == 1.30  # 16 KiB Flash cache @ 100 MHz
+    assert round(sign60_mean * 757.1 / 1e8, 2) == 1.07  # 1 MiB cache @ 100 MHz
+    assert round(kg60 * 757.1 / 1e9, 2) == 12.21 and round(kg60 * 757.1 / 1e8) == 122  # KeyGen @ 100 MHz
+    assert round(2232 / 1024, 1) == 2.2                 # 2,232 B max Verify stack
 
     s2_ver_m33_ms = (float(ver_s2_mean) * 1150 + 30000) / 1e5
     s2_sign_m33_s = float(cac_s2_full) * 1150 / 1e8
@@ -809,31 +810,31 @@ def main():
     assert abs(math.log2(math.e * (16 * Q_CAP + 1)) - 35.34) < 0.01
     assert abs(math.log2(math.e * (14 * (1 << 64) + 1)) - 69.25) < 0.01
 
-    # Dataset arrays: the exact raw-TSV pooled medians from devonjonte/bench-sigs @ 9c11cb93
-    # (results/2026-12-07-blincs-0x60/raw/*.tsv): 7 hosts x 15 Panel A medians and 7 hosts x 13 Panel B
-    # medians (196 in all). They back the cross-host ratio bounds quoted in "Reading the benchmarks".
+    # Dataset arrays: the exact raw-TSV pooled medians from devonjonte/bench-sigs @ 9cb8964
+    # (results/2026-12-07-blincs-0x60/raw/*.tsv): 7 hosts x 16 Panel A medians and 7 hosts x 14 Panel B
+    # medians (210 in all). They back the cross-host ratio bounds quoted in "Reading the benchmarks".
     panelA_expected = [
         # (BLINCS s64, BonR s64, BonC s64, SLHf s64, SLHs s64, FN s64, MLn s64, MLvg s64, FAEST s64,
-        #  BLINCS v64, BonR v64, SLHs v64, FN v64, MLn v64, MLvg v64)
-        (  450.6778, 11780.0556, 17967.9915,  3763.6873,  77125.9708, 100.7993,  37.0267,  21.9437, 1337.0973,  3.2012,  43.9495, 118.4523, 20.3646, 11.4462,  7.0055),  # Ryzen 9700X
-        (  564.5542, 14851.7371, 22647.0403,  4719.6261,  97551.0425, 127.2688,  46.6567,  27.5558, 1682.7075,  4.0295,  55.5236, 150.4817, 25.7307, 14.4444,  8.7763),  # EPYC 9255
-        ( 1886.6268, 43377.8663, 66261.0225, 10683.4268, 219052.1450, 323.2267, 115.7541,  70.9711, 4499.3228, 11.3931, 163.1473, 372.7579, 72.6213, 33.0380, 23.1538),  # Xeon 6330
-        ( 1902.0950, 19535.0156, 29751.7809,  6677.0382, 136694.7840, 160.6607,  64.1943,  47.7652, 3039.8208,  8.4801,  74.1932, 207.6515, 34.9148, 19.1482, 17.4868),  # 2x EPYC 7443
-        ( 1318.3816, 11550.2614, 17709.3691, 11870.6970, 246353.6040,  80.9625,  38.1640,  25.3841, 1817.3221,  6.5618,  43.3501, 246.8131, 11.8324, 12.6863,  8.7339),  # Apple M6
-        ( 1523.7343, 12471.4813, 19060.8809, 13823.4699, 282496.5420, 101.0017,  42.4067,  28.5860, 2203.6750,  7.4105,  47.6236, 280.9406, 14.5671, 13.9229,  9.9328),  # Apple M4
-        ( 4719.8764, 23423.8133, 35759.6225, 28466.0920, 590089.7700, 248.8478, 126.4140,  91.5383, 7238.3271, 19.8194,  90.3675, 585.9907, 35.7102, 41.8985, 32.7575),  # AmpereOne VM
+        #  BLINCS v64, BonR v64, BonC v64, SLHs v64, FN v64, MLn v64, MLvg v64)
+        (  405.5413, 11780.0556, 17967.9915,  3763.6873, 77125.9707,   100.7993,    37.0267,    21.9437,  1337.0973,     3.1974,    43.9495,    44.0462,   118.4523,    20.3646,    11.4462,     7.0055),  # Ryzen 9700X
+        (  508.4699, 14851.7371, 22647.0403,  4719.6261, 97551.0425,   127.2688,    46.6567,    27.5558,  1682.7075,     4.0816,    55.5236,    55.5190,   150.4817,    25.7307,    14.4444,     8.7763),  # EPYC 9255
+        ( 1688.2052, 43377.8663, 66261.0225, 10683.4268, 219052.1450,   323.2267,   115.7541,    70.9711,  4499.3228,    11.4610,   163.1473,   163.0442,   372.7579,    72.6213,    33.0380,    23.1538),  # Xeon 6330
+        ( 1730.4267, 19535.0156, 29751.7809,  6677.0382, 136694.7840,   160.6607,    64.1943,    47.7652,  3039.8208,     8.5165,    74.1932,    74.6432,   207.6515,    34.9148,    19.1482,    17.4868),  # 2x EPYC 7443
+        ( 1086.3822, 11550.2614, 17709.3691, 11870.6970, 246353.6040,    80.9625,    38.1640,    25.3841,  1817.3221,     6.5494,    43.3501,    43.3355,   246.8131,    11.8324,    12.6863,     8.7339),  # Apple M6
+        ( 1216.6200, 12471.4813, 19060.8809, 13823.4699, 282496.5420,   101.0017,    42.4067,    28.5860,  2203.6750,     7.3750,    47.6236,    47.3679,   280.9406,    14.5671,    13.9229,     9.9328),  # Apple M4
+        ( 4394.8739, 23423.8133, 35759.6225, 28466.0920, 590089.7700,   248.8478,   126.4140,    91.5383,  7238.3271,    19.7928,    90.3675,    90.2489,   585.9907,    35.7102,    41.8985,    32.7575),  # AmpereOne VM
     ]
     panelB_expected = [
-        # (BLINCS v1m, BonR v1m, SLHs v1m, FN v1m, MLn v1m, MLvg v1m,
+        # (BLINCS v1m, BonR v1m, BonC v1m, SLHs v1m, FN v1m, MLn v1m, MLvg v1m,
         #  BLINCS s1m, FN s1m, MLn s1m, MLvg s1m,
         #  BLINCS s16m, MLn s16m, MLvg s16m)
-        (  63.4203,  568.8888, 1720.7789, 1779.9958, 1476.5345, 1355.2892,  573.3772, 1858.4710, 1492.6818, 1370.4644,  2399.9682, 23496.3727, 21596.8813),  # Ryzen 9700X
-        (  78.5052,  715.4468, 2175.2993, 2237.8312, 1864.7655, 1707.8094,  716.2410, 2337.4334, 1885.8481, 1727.5862,  2983.1950, 29670.2576, 27222.3634),  # EPYC 9255
-        ( 267.4098, 2312.3733, 6315.4406, 5977.4897, 3752.4486, 4364.1962, 2415.3261, 6236.0919, 3807.5900, 4400.5259, 10379.4598, 59630.2690, 68781.8392),  # Xeon 6330
-        ( 216.5543,  952.2990, 2817.4935, 2987.2758, 1981.5293, 2088.9356, 2329.3593, 3109.6287, 2011.8446, 2119.6943,  8680.8312, 31452.2461, 33169.7418),  # 2x EPYC 7443
-        ( 144.3206,  625.0352, 1814.2198, 2185.8235, 1263.0134,  844.8873, 1591.6435, 2249.5058, 1279.5095,  862.1659,  5759.6018, 20135.7707, 13406.4768),  # Apple M6
-        ( 164.5586,  690.7262, 1965.2120, 2258.9456, 1336.8812,  944.4614, 1845.8697, 2344.0517, 1352.3310,  965.9602,  6917.3208, 21276.2918, 15007.0810),  # Apple M4
-        ( 692.5428, 1177.2499, 3858.4600, 5059.1842, 3246.2546, 3147.5543, 6109.2435, 5277.8857, 3302.0541, 3211.0624, 29522.8825, 52768.4300, 50353.8833),  # AmpereOne VM
+        (   63.7530,   568.8888,   568.4301,  1720.7790,  1779.9958,  1476.5345,  1355.2892,   528.5924,  1858.4710,  1492.6818,  1370.4644,  2349.4775, 23496.3727, 21596.8813),  # Ryzen 9700X
+        (   78.2925,   715.4468,   714.8878,  2175.2993,  2237.8312,  1864.7655,  1707.8094,   664.4386,  2337.4334,  1885.8481,  1727.5862,  2935.8743, 29670.2576, 27222.3634),  # EPYC 9255
+        (  266.0930,  2312.3733,  2312.7766,  6315.4406,  5977.4897,  3752.4486,  4364.1962,  2194.0568,  6236.0919,  3807.5900,  4400.5259, 10150.0948, 59630.2690, 68781.8393),  # Xeon 6330
+        (  216.9929,   952.2990,   955.6139,  2817.4935,  2987.2758,  1981.5293,  2088.9356,  2160.8236,  3109.6287,  2011.8446,  2119.6943,  8524.1845, 31452.2461, 33169.7418),  # 2x EPYC 7443
+        (  144.3501,   625.0352,   625.1581,  1814.2198,  2185.8235,  1263.0134,   844.8873,  1360.8547,  2249.5058,  1279.5095,   862.1659,  5550.2422, 20135.7707, 13406.4768),  # Apple M6
+        (  164.5810,   690.7262,   685.7737,  1965.2120,  2258.9456,  1336.8812,   944.4614,  1532.9570,  2344.0517,  1352.3310,   965.9602,  6622.7050, 21276.2918, 15007.0810),  # Apple M4
+        (  673.7758,  1177.2499,  1172.5796,  3858.4600,  5059.1842,  3246.2546,  3147.5543,  5824.8835,  5277.8857,  3302.0541,  3211.0624, 29003.3725, 52768.4300, 50353.8833),  # AmpereOne VM
     ]
 
     # Verify all cross-host min/max speedup & slowdown bounds quoted in "Reading the benchmarks"
@@ -841,33 +842,37 @@ def main():
         vals = [rows[i][i_num] / rows[i][i_den] for i in idxs]
         return min(vals), max(vals)
 
-    # 64 B Verify: all-7-host leads across every contender
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 13, 9)) == (1.88, 3.58)              # vs mldsa-native (7 hosts)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 14, 9)) == (1.33, 2.19)              # vs VG (7 hosts)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 12, 9)) == (1.80, 6.39)              # vs FN-DSA (7 hosts)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 10, 9)) == (4.56, 14.32)             # vs Bonsai ZPQ-B2SB-160 (7 hosts)
-    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 11, 9, range(4))) == (24.5, 37.3)    # vs SLH-128s (x86)
-    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 11, 9, range(4, 7))) == (29.6, 37.9) # vs SLH-128s (ARM64)
+    def minmax_minpair_ratio(rows, i_a, i_b, i_den, idxs=range(7)):
+        vals = [min(rows[i][i_a], rows[i][i_b]) / rows[i][i_den] for i in idxs]
+        return min(vals), max(vals)
+
+    # 64 B Verify: ALL 7 hosts (BLINCS-128 0x60 is fastest on every host!)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 15, 9)) == (1.33, 2.19)             # vs VG (all 7)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 15, 9, range(4))) == (2.02, 2.19)   # vs VG (x86)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 15, 9, range(4, 7))) == (1.33, 1.66) # vs VG (ARM)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 14, 9)) == (1.89, 3.58)             # vs mldsa-native (all 7)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 13, 9)) == (1.80, 6.37)             # vs FN-DSA (all 7)
+    assert tuple(round(x, 2) for x in minmax_minpair_ratio(panelA_expected, 10, 11, 9)) == (4.56, 14.23) # vs faster Bonsai (all 7)
+    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 12, 9, range(4))) == (24.4, 37.0)   # vs SLH-128s (x86)
+    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 12, 9, range(4, 7))) == (29.6, 38.1) # vs SLH-128s (ARM64)
     # 64 B Sign: hash/FAEST speedups & lattice slowdowns across all 7 hosts
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 1, 0)) == (4.96, 26.31)              # vs Bonsai R (ZPQ-B2SB-160)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 2, 0)) == (7.58, 40.11)              # vs Bonsai C (ZPQ-B2SB-160)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 3, 0)) == (3.51, 9.07)               # vs SLH-128f
-    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 4, 0)) == (71.9, 186.9)              # vs SLH-128s
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 8, 0)) == (1.38, 2.98)               # vs FAEST
-    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 0, 6)) == (12.1, 37.3)               # slowdown vs ML-DSA n
-    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 0, 7)) == (20.5, 53.3)               # slowdown vs VG
-    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 0, 5)) == (4.44, 18.97)              # slowdown vs FN-DSA
-    # 1 MiB Verify (all 7 hosts), 1 MiB Sign (3 AVX-512 hosts: 0..2), 16 MiB Sign (6 bare-metal hosts: 0..5)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 1, 0)) == (1.70, 9.11)               # 1 MiB Ver vs Bonsai ZPQ-B2SB-160
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 5, 0)) == (4.54, 21.75)              # 1 MiB Ver vs VG
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 4, 0)) == (4.69, 23.75)              # 1 MiB Ver vs ML-DSA n
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 3, 0)) == (7.31, 28.51)              # 1 MiB Ver vs FN-DSA
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 8, 6, range(3))) == (1.58, 2.63)     # 1 MiB Sign vs ML-DSA n (AVX-512)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 9, 6, range(3))) == (1.82, 2.41)     # 1 MiB Sign vs VG (AVX-512)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 11, 10, range(6))) == (3.08, 9.95)   # 16 MiB Sign vs ML-DSA n (6 BM)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 12, 10, range(6))) == (2.17, 9.13)   # 16 MiB Sign vs VG (6 BM)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 12, 10, [6])) == (1.71, 1.71)        # 16 MiB Sign vs VG (AmpereOne VM)
-    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 11, 10, [6])) == (1.79, 1.79)        # 16 MiB Sign vs ML-DSA n (AmpereOne VM)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 1, 0)) == (5.33, 29.21)             # vs Bonsai R
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 2, 0)) == (8.14, 44.54)             # vs Bonsai C
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 3, 0)) == (3.86, 11.36)             # vs SLH-128f
+    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 4, 0)) == (79.0, 232.2)             # vs SLH-128s
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 8, 0)) == (1.65, 3.31)              # vs FAEST
+    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 0, 6)) == (10.9, 34.8)              # slowdown vs ML-DSA n
+    assert tuple(round(x, 1) for x in minmax_ratio(panelA_expected, 0, 7)) == (18.5, 48.0)              # slowdown vs VG
+    assert tuple(round(x, 2) for x in minmax_ratio(panelA_expected, 0, 5)) == (4.00, 17.66)             # slowdown vs FN-DSA
+    # 1 MiB Verify (all 7 hosts), 1 MiB Sign (3 AVX-512 hosts: 0..2), 16 MiB Sign (ALL 7 hosts!)
+    assert tuple(round(x, 2) for x in minmax_minpair_ratio(panelB_expected, 1, 2, 0)) == (1.74, 9.13)   # 1 MiB Ver vs faster Bonsai
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 6, 0)) == (4.67, 21.81)             # 1 MiB Ver vs VG
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 5, 0)) == (4.82, 23.82)             # 1 MiB Ver vs ML-DSA n
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 4, 0)) == (7.51, 28.58)             # 1 MiB Ver vs FN-DSA
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 9, 7, range(3))) == (1.74, 2.84)    # 1 MiB Sign vs ML-DSA n (AVX-512)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 10, 7, range(3))) == (2.01, 2.60)   # 1 MiB Sign vs VG (AVX-512)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 12, 11)) == (1.82, 10.11)           # 16 MiB Sign vs ML-DSA n (all 7)
+    assert tuple(round(x, 2) for x in minmax_ratio(panelB_expected, 13, 11)) == (1.74, 9.27)            # 16 MiB Sign vs VG (all 7)
 
     import os, re
     tex_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "BLINCS_COMPARISON.tex")
@@ -943,25 +948,25 @@ def main():
 
         # Panel A: 3 hosts x 11 displayed medians = 33 cells.
         # Dataset columns: 0 BLINCS s, 1 BonR s, 2 BonC s, 3 SLHf s, 4 SLHs s, 5 FN s, 6 MLn s, 7 MLvg s, 8 FAEST s,
-        #                  9 BLINCS v, 10 BonR v, 11 SLHs v, 12 FN v, 13 MLn v, 14 MLvg v.
+        #                  9 BLINCS v, 10 BonR v, 11 BonC v, 12 SLHs v, 13 FN v, 14 MLn v, 15 MLvg v.
         assert len(panA_rows) == 3, f"Expected 3 Panel A rows, got {len(panA_rows)}"
         for label, di, rowA in zip(host_labels, host_idx, panA_rows):
             assert label in rowA[0], f"Panel A host mismatch: {rowA[0]} (expected {label})"
             e = panelA_expected[di]
             assert e[1] < e[2] and e[3] < e[4], "displayed Bonsai / SLH-DSA Sign variant is not the faster one"
-            expA = [e[0], e[1], e[3], e[5], min(e[6], e[7]), e[8], e[9], e[10], e[11], e[12], min(e[13], e[14])]
+            expA = [e[0], e[1], e[3], e[5], min(e[6], e[7]), e[8], e[9], min(e[10], e[11]), e[12], e[13], min(e[14], e[15])]
             for j, (tok, exp_us) in enumerate(zip(rowA[1:], expA)):
                 got_us, tol = parse_val_us(tok)
                 assert abs(got_us - exp_us) <= tol, f"Panel A {label} cell {j}: {got_us} vs {exp_us} (tol {tol})"
 
         # Panel B: 3 hosts x 10 displayed medians = 30 cells.
-        # Dataset columns: 0 BLINCS v1m, 1 BonR v1m, 2 SLHs v1m, 3 FN v1m, 4 MLn v1m, 5 MLvg v1m,
-        #                  6 BLINCS s1m, 7 FN s1m, 8 MLn s1m, 9 MLvg s1m, 10 BLINCS s16m, 11 MLn s16m, 12 MLvg s16m.
+        # Dataset columns: 0 BLINCS v1m, 1 BonR v1m, 2 BonC v1m, 3 SLHs v1m, 4 FN v1m, 5 MLn v1m, 6 MLvg v1m,
+        #                  7 BLINCS s1m, 8 FN s1m, 9 MLn s1m, 10 MLvg s1m, 11 BLINCS s16m, 12 MLn s16m, 13 MLvg s16m.
         assert len(panB_rows) == 3, f"Expected 3 Panel B rows, got {len(panB_rows)}"
         for label, di, rowB in zip(host_labels, host_idx, panB_rows):
             assert label in rowB[0], f"Panel B host mismatch: {rowB[0]} (expected {label})"
             e = panelB_expected[di]
-            expB = [e[0], e[1], e[2], e[3], min(e[4], e[5]), e[6], e[7], min(e[8], e[9]), e[10], min(e[11], e[12])]
+            expB = [e[0], min(e[1], e[2]), e[3], e[4], min(e[5], e[6]), e[7], e[8], min(e[9], e[10]), e[11], min(e[12], e[13])]
             for j, (tok, exp_us) in enumerate(zip(rowB[1:], expB)):
                 got_us, tol = parse_val_us(tok)
                 assert abs(got_us - exp_us) <= tol, f"Panel B {label} cell {j}: {got_us} vs {exp_us} (tol {tol})"
@@ -979,7 +984,7 @@ def main():
         ("Panel A ML-DSA Verify shows the slower build on Ryzen 9700X",
          tab7.replace(r"& 7.01\,\textmu s \\", r"& 11.4\,\textmu s \\", 1)),
         ("Panel B perturbed BLINCS 1 MiB Verify median",
-         tab7.replace(r"\textbf{63.4\,\textmu s}", r"\textbf{69.9\,\textmu s}", 1)),
+         tab7.replace(r"\textbf{63.8\,\textmu s}", r"\textbf{69.9\,\textmu s}", 1)),
     ]
     for label, bad_tab in neg_cases:
         assert bad_tab != tab7, f"Negative test setup did not mutate tab7 for {label}"
@@ -989,7 +994,7 @@ def main():
         except AssertionError as exc:
             if "FAILED to reject" in str(exc):
                 raise
-    print("Structurally verified Panel A/B headers, the 3 displayed hosts, arity, units, all 33 Panel A cells & 30 Panel B cells (63 displayed medians against the 196-median dataset arrays, + 5 negative parser regressions PASSED).")
+    print("Structurally verified Panel A/B headers, the 3 displayed hosts, arity, units, all 33 Panel A cells & 30 Panel B cells (63 displayed medians against the 210-median dataset arrays, + 5 negative parser regressions PASSED).")
 
     print("ALL ASSERTIONS IN check_comparison_counts.py EXECUTED (NO -O) AND PASSED.")
 

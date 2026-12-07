@@ -524,7 +524,7 @@
         <h1>BLINCS</h1>
         <p class="hero-sub">Post-quantum signatures built on a single cryptographic hash compression function.</p>
         <p class="hero-lead">
-          BLINCS is a stateless post-quantum signature scheme built on a single cryptographic hash compression function. Fifty years of open cryptanalysis have made symmetric hash compression functions among the strongest primitives in cryptography. Until now, choosing hash-only post-quantum security meant accepting slow verification. BLINCS breaks that trade-off: it matches lattice schemes when verifying small messages and beats them several times over on real files.
+          BLINCS is a stateless post-quantum signature scheme built on a single cryptographic hash compression function. Fifty years of open cryptanalysis have made symmetric hash compression functions among the strongest primitives in cryptography. Until now, choosing hash-only post-quantum security meant accepting slow verification. BLINCS breaks that trade-off: it beats lattice schemes when verifying small messages and beats them several times over on real files.
         </p>
 
         <div class="actions">
@@ -547,7 +547,7 @@
             <li><strong>Backed by 50 years of symmetric cryptanalysis:</strong> security rests on targeted, keyed single-block compression calls — the properties with the strongest track record across fifty years of open cryptanalysis of symmetric primitives. It does not rest on collision resistance of long unkeyed hashes, which is where old hash functions have historically failed (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
             <li><strong>A direct proof, quantum attackers included:</strong> forging BLINCS would require breaking the underlying single-block hash compression function in a way no modern symmetric primitive has ever been broken. The proofs cover Cryptographically Relevant Quantum Computers.</li>
             <li><strong>Excellent performance:</strong> fast signing and fast verification with a 32&nbsp;B verifying key, across a wide variety of platforms and use cases.</li>
-            <li><strong>Hardened for production failure modes:</strong> hedged signing survives OS RNG failure; self-checks counter fault and glitch attacks; a stateless 10<sup>10</sup>-signature key budget absorbs heavy use and degrades smoothly if exceeded; and hash-only design hedges against future cryptanalytic surprises.</li>
+            <li><strong>Hardened for production failure modes:</strong> hedged signing survives OS RNG failure; self-checks counter fault and glitch attacks; a stateless 10<sup>9</sup>-signature key budget absorbs heavy use and degrades smoothly if exceeded; and hash-only design hedges against future cryptanalytic surprises.</li>
             <li><strong>High-assurance implementation, available now:</strong> <a href="https://github.com/servil-software-factory/blincs">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> combines machine-checked correctness proofs for every assembly kernel, routine independent AI audits, continuous simplification to keep the code small and clean, and strict supply-chain controls.</li>
           </ul>
         </div>
@@ -603,7 +603,7 @@
 
         <h3>4. Built to withstand quantum computers and AI cryptanalysts</h3>
         <p>
-          The most dramatic attacks exploit algebraic structure. That holds for quantum computers, and it holds for AI cryptanalysts. A hash compression function gives both no known algebraic structure to exploit, which leaves only generic speedups such as faster search. BLINCS sizes its internal security margins for that setting. The published proof set includes explicit classical and quantum security analyses, checked in <code>check_qrom_ledger_0x5f.py</code>.
+          The most dramatic attacks exploit algebraic structure. That holds for quantum computers, and it holds for AI cryptanalysts. A hash compression function gives both no known algebraic structure to exploit, which leaves only generic speedups such as faster search. BLINCS sizes its internal security margins for that setting. The published proof set includes explicit classical and quantum security analyses, checked in <code>check_qrom_ledger_0x60.py</code>.
         </p>
 
         <h3>5. Built to protect against the ways signing fails in production</h3>
@@ -611,10 +611,10 @@
           Many production signature failures have nothing to do with broken math. The RNG stalls, a device gets glitched, state rolls back after a restore, or a key stays in service years longer than planned. BLINCS answers each one:
         </p>
         <ul>
-          <li><strong>Stateless, with a 10-billion-signature budget:</strong> each key supports up to <strong>10<sup>10</sup> (10 billion) signatures</strong> across replicas and degrades smoothly rather than failing catastrophically if that budget is exceeded. There is no mutable per-key counter to corrupt during backup restore, VM snapshot rollback, or active-active failover.</li>
+          <li><strong>Stateless, with a 1-billion-signature budget:</strong> each key supports up to <strong>10<sup>9</sup> (1 billion) signatures</strong> across replicas and degrades smoothly rather than failing catastrophically if that budget is exceeded. There is no mutable per-key counter to corrupt during backup restore, VM snapshot rollback, or active-active failover.</li>
           <li><strong>Hedged signing for RNG failure:</strong> by specification, signing mixes fresh platform entropy with the secret seed and the message. If the OS RNG stalls, repeats, or is biased, signing degrades gracefully to secret-keyed, message-bound randomness rather than collapsing. Signet adds a lock-free persisted entropy pool.</li>
           <li><strong>Fault and glitch resistance:</strong> Signet self-checks signatures before release, at small overhead. Hostile environments can add redundant checks or independent double-signing with no change to the signature format.</li>
-          <li><strong>Side-channel and misuse resistance:</strong> the implementation uses simple integer operations instead of lookup-heavy designs. Verification work is fixed and predictable, application context binding is mandatory, and parsing is strict and fail-closed.</li>
+          <li><strong>Side-channel and misuse resistance:</strong> the implementation uses simple integer operations with zero lookup tables. Verification work is fixed and predictable, domain separation is built into every compression call, and parsing is strict and fail-closed.</li>
         </ul>
       </section>
 
@@ -630,11 +630,11 @@
       <section id="tradeoffs">
         <h2>Trade-Offs &amp; Comparison</h2>
         <p>
-          <strong>BLINCS-128</strong> targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong> and a fixed <strong>6,480&nbsp;B signature</strong>.
+          <strong>BLINCS-128</strong> targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong> and a fixed <strong>6,240&nbsp;B signature</strong>.
         </p>
         <ul>
-          <li><strong>Against lattice schemes:</strong> you trade larger signatures and millisecond 64&nbsp;B signing for hash-only security. On Apple&nbsp;M6, BLINCS verifies small messages right alongside ML-DSA-44 and FN-DSA-512, verifies 1&nbsp;MiB files <strong>5.6&times;&ndash;15&times; faster</strong>, and signs 16&nbsp;MiB files <strong>1.6&times;&ndash;4.3&times; faster</strong>.</li>
-          <li><strong>Against SLH-DSA-128s:</strong> BLINCS cuts signature size, verifies <strong>19&times; faster</strong> on 64&nbsp;B and <strong>12&times; faster</strong> on 1&nbsp;MiB, and signs <strong>168&times; faster</strong> on 64&nbsp;B.</li>
+          <li><strong>Against lattice schemes:</strong> you trade larger signatures and millisecond 64&nbsp;B signing for hash-only security. On Apple&nbsp;M6, BLINCS beats ML-DSA-44 and FN-DSA-512 on 64&nbsp;B verification (<strong>1.3&times;&ndash;1.8&times; faster</strong>), verifies 1&nbsp;MiB files <strong>5.9&times;&ndash;15&times; faster</strong>, and signs 16&nbsp;MiB files <strong>2.4&times;&ndash;6.3&times; faster</strong>.</li>
+          <li><strong>Against SLH-DSA-128s:</strong> BLINCS cuts signature size by 21%, verifies <strong>38&times; faster</strong> on 64&nbsp;B and <strong>13&times; faster</strong> on 1&nbsp;MiB, and signs <strong>227&times; faster</strong> on 64&nbsp;B.</li>
         </ul>
         <p>
           Hover any point below to inspect its signature size and single-core latency on Apple&nbsp;M6. On both plots, every other hash-based scheme sits inside the upper-right region dominated by BLINCS.
@@ -645,13 +645,15 @@
 <svg viewBox="0 0 460 300" role="img" aria-label="Signature size vs. Verify time (64 B, Apple M6)" style="width:100%;height:auto;display:block;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
   <text x="58" y="16" font-size="12.5" font-weight="700" fill="#1b1e23">Signature size vs. Verify time (64 B, Apple M6)</text>
   <rect x="58" y="28" width="382" height="228" fill="#faf9f6" stroke="#ded9ce" stroke-width="1"/>
-  <rect x="191.8" y="28" width="248.2" height="195.5" fill="#1d3c78" fill-opacity="0.035"/>
-  <line x1="58" y1="232.6" x2="440" y2="232.6" stroke="#e5e1d8" stroke-dasharray="2,3"/>
-  <text x="51" y="236.1" text-anchor="end" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">10 µs</text>
-  <line x1="58" y1="149.1" x2="440" y2="149.1" stroke="#e5e1d8" stroke-dasharray="2,3"/>
-  <text x="51" y="152.6" text-anchor="end" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">100 µs</text>
-  <line x1="58" y1="65.6" x2="440" y2="65.6" stroke="#e5e1d8" stroke-dasharray="2,3"/>
-  <text x="51" y="69.1" text-anchor="end" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">1 ms</text>
+  <rect x="186.9" y="28" width="253.1" height="207.1" fill="#1d3c78" fill-opacity="0.035"/>
+  <line x1="58" y1="244.2" x2="440" y2="244.2" stroke="#eeebe3" stroke-dasharray="2,3"/>
+  <text x="51" y="247.7" text-anchor="end" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">5 µs</text>
+  <line x1="58" y1="221.0" x2="440" y2="221.0" stroke="#e5e1d8" stroke-dasharray="2,3"/>
+  <text x="51" y="224.5" text-anchor="end" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">10 µs</text>
+  <line x1="58" y1="144.0" x2="440" y2="144.0" stroke="#e5e1d8" stroke-dasharray="2,3"/>
+  <text x="51" y="147.5" text-anchor="end" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">100 µs</text>
+  <line x1="58" y1="67.0" x2="440" y2="67.0" stroke="#e5e1d8" stroke-dasharray="2,3"/>
+  <text x="51" y="70.5" text-anchor="end" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">1 ms</text>
   <text x="58.0" y="272" text-anchor="middle" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">0</text>
   <line x1="140.6" y1="28" x2="140.6" y2="256" stroke="#eeebe3"/>
   <text x="140.6" y="272" text-anchor="middle" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">4 kB</text>
@@ -662,50 +664,50 @@
   <line x1="388.4" y1="28" x2="388.4" y2="256" stroke="#eeebe3"/>
   <text x="388.4" y="272" text-anchor="middle" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16 kB</text>
   <text x="249.0" y="293" text-anchor="middle" font-size="10.5" fill="#565d6a">Signature size (bytes)</text>
-  <line x1="191.8" y1="28" x2="191.8" y2="223.5" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.34"/>
-  <line x1="191.8" y1="223.5" x2="440" y2="223.5" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.34"/>
-  <text x="65" y="249" font-size="9.8" fill="#7c8492" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">↙ smaller &amp; faster</text>
-  <text x="201.5" y="220.0" text-anchor="start" font-size="10.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text x="201.5" y="231.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">12.8 µs</text>
-  <text x="229.3" y="177.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">Bonsai</text>
-  <text x="229.3" y="188.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">43.4 µs</text>
-  <text x="230.2" y="114.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">SLH-DSA-128s</text>
-  <text x="230.2" y="125.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">246.8 µs</text>
-  <text x="400.9" y="75.0" text-anchor="end" font-size="10.2" font-weight="500" fill="#0e7490" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">SLH-DSA-128f</text>
-  <text x="400.9" y="86.5" text-anchor="end" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">713.5 µs</text>
-  <text x="139.0" y="50.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">FAEST-EM-128s</text>
-  <text x="139.0" y="61.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">1.49 ms</text>
-  <text x="116.5" y="221.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">ML-DSA-44</text>
-  <text x="116.5" y="232.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">9.22 µs</text>
-  <text x="64.0" y="196.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">FN-DSA-512</text>
-  <text x="64.0" y="207.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">11.8 µs</text>
-  <g class="pt" tabindex="0" data-name="BLINCS-128" data-sig="6,480 B" data-metric="Verify (64 B)" data-time="12.8 µs" aria-label="BLINCS-128: 6,480 B signature, 12.8 µs verify">
-    <circle cx="191.8" cy="223.5" r="13" fill="transparent"/>
-    <circle class="dot" cx="191.8" cy="223.5" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
+  <line x1="186.9" y1="28" x2="186.9" y2="235.1" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.34"/>
+  <line x1="186.9" y1="235.1" x2="440" y2="235.1" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.34"/>
+  <text x="68" y="246" font-size="9.6" fill="#7c8492" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">↙ smaller &amp; faster</text>
+  <text x="197.0" y="231.0" text-anchor="start" font-size="10.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text x="197.0" y="242.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">6.55 µs</text>
+  <text x="229.3" y="169.5" text-anchor="start" font-size="10.2" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">Bonsai</text>
+  <text x="229.3" y="181.0" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">43.3 µs</text>
+  <text x="230.2" y="111.5" text-anchor="start" font-size="10.2" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">SLH-DSA-128s</text>
+  <text x="230.2" y="123.0" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">246.8 µs</text>
+  <text x="400.9" y="75.5" text-anchor="end" font-size="10.2" font-weight="500" fill="#0e7490" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">SLH-DSA-128f</text>
+  <text x="400.9" y="87.0" text-anchor="end" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">713.5 µs</text>
+  <text x="139.0" y="52.5" text-anchor="start" font-size="10.2" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">FAEST-EM-128s</text>
+  <text x="139.0" y="64.0" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">1.49 ms</text>
+  <text x="116.5" y="213.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">ML-DSA-44</text>
+  <text x="116.5" y="224.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">8.73 µs</text>
+  <text x="64.0" y="188.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">FN-DSA-512</text>
+  <text x="64.0" y="199.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">11.8 µs</text>
+  <g class="pt" tabindex="0" data-name="BLINCS-128" data-sig="6,240 B" data-metric="Verify (64 B)" data-time="6.55 µs" aria-label="BLINCS-128: 6,240 B signature, 6.55 µs verify">
+    <circle cx="186.9" cy="235.1" r="13" fill="transparent"/>
+    <circle class="dot" cx="186.9" cy="235.1" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
   </g>
-  <g class="pt" tabindex="0" data-name="Bonsai" data-sig="7,812 B" data-metric="Verify (64 B)" data-time="43.4 µs" aria-label="Bonsai: 7,812 B signature, 43.4 µs verify">
-    <circle cx="219.3" cy="179.4" r="13" fill="transparent"/>
-    <circle class="dot" cx="219.3" cy="179.4" r="5.2" fill="#15803d" stroke="#ffffff" stroke-width="1.6"/>
+  <g class="pt" tabindex="0" data-name="Bonsai" data-sig="7,812 B" data-metric="Verify (64 B)" data-time="43.3 µs" aria-label="Bonsai: 7,812 B signature, 43.3 µs verify">
+    <circle cx="219.3" cy="171.9" r="13" fill="transparent"/>
+    <circle class="dot" cx="219.3" cy="171.9" r="5.2" fill="#15803d" stroke="#ffffff" stroke-width="1.6"/>
   </g>
   <g class="pt" tabindex="0" data-name="SLH-DSA-128s" data-sig="7,856 B" data-metric="Verify (64 B)" data-time="246.8 µs" aria-label="SLH-DSA-128s: 7,856 B signature, 246.8 µs verify">
-    <circle cx="220.2" cy="116.3" r="13" fill="transparent"/>
-    <circle class="dot" cx="220.2" cy="116.3" r="5.2" fill="#0f766e" stroke="#ffffff" stroke-width="1.6"/>
+    <circle cx="220.2" cy="113.8" r="13" fill="transparent"/>
+    <circle class="dot" cx="220.2" cy="113.8" r="5.2" fill="#0f766e" stroke="#ffffff" stroke-width="1.6"/>
   </g>
   <g class="pt" tabindex="0" data-name="SLH-DSA-128f" data-sig="17,088 B" data-metric="Verify (64 B)" data-time="713.5 µs" aria-label="SLH-DSA-128f: 17,088 B signature, 713.5 µs verify">
-    <circle cx="410.9" cy="77.8" r="13" fill="transparent"/>
-    <circle class="dot" cx="410.9" cy="77.8" r="5.2" fill="#0e7490" stroke="#ffffff" stroke-width="1.6"/>
+    <circle cx="410.9" cy="78.3" r="13" fill="transparent"/>
+    <circle class="dot" cx="410.9" cy="78.3" r="5.2" fill="#0e7490" stroke="#ffffff" stroke-width="1.6"/>
   </g>
   <g class="pt" tabindex="0" data-name="FAEST-EM-128s" data-sig="3,466 B" data-metric="Verify (64 B)" data-time="1.49 ms" aria-label="FAEST-EM-128s: 3,466 B signature, 1.49 ms verify">
-    <circle cx="129.6" cy="51.1" r="13" fill="transparent"/>
-    <rect class="dot" x="125.0" y="46.5" width="9.2" height="9.2" fill="#ffffff" stroke="#a16207" stroke-width="2"/>
+    <circle cx="129.6" cy="53.6" r="13" fill="transparent"/>
+    <rect class="dot" x="125.0" y="49.0" width="9.2" height="9.2" fill="#ffffff" stroke="#a16207" stroke-width="2"/>
   </g>
-  <g class="pt" tabindex="0" data-name="ML-DSA-44" data-sig="2,420 B" data-metric="Verify (64 B)" data-time="9.22 µs" aria-label="ML-DSA-44: 2,420 B signature, 9.22 µs verify">
-    <circle cx="108.0" cy="235.5" r="13" fill="transparent"/>
-    <path class="dot" d="M 108.0 229.9 L 113.6 235.5 L 108.0 241.1 L 102.4 235.5 Z" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <g class="pt" tabindex="0" data-name="ML-DSA-44" data-sig="2,420 B" data-metric="Verify (64 B)" data-time="8.73 µs" aria-label="ML-DSA-44: 2,420 B signature, 8.73 µs verify">
+    <circle cx="108.0" cy="225.5" r="13" fill="transparent"/>
+    <path class="dot" d="M 108.0 219.9 L 113.6 225.5 L 108.0 231.1 L 102.4 225.5 Z" fill="#ffffff" stroke="#475569" stroke-width="2"/>
   </g>
   <g class="pt" tabindex="0" data-name="FN-DSA-512" data-sig="666 B" data-metric="Verify (64 B)" data-time="11.8 µs" aria-label="FN-DSA-512: 666 B signature, 11.8 µs verify">
-    <circle cx="71.8" cy="226.5" r="13" fill="transparent"/>
-    <path class="dot" d="M 71.8 220.9 L 77.4 226.5 L 71.8 232.1 L 66.2 226.5 Z" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
+    <circle cx="71.8" cy="215.4" r="13" fill="transparent"/>
+    <path class="dot" d="M 71.8 209.8 L 77.4 215.4 L 71.8 221.0 L 66.2 215.4 Z" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
   </g>
 </svg>
           </div>
@@ -713,7 +715,7 @@
 <svg viewBox="0 0 460 300" role="img" aria-label="Signature size vs. Sign time (64 B, Apple M6)" style="width:100%;height:auto;display:block;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
   <text x="58" y="16" font-size="12.5" font-weight="700" fill="#1b1e23">Signature size vs. Sign time (64 B, Apple M6)</text>
   <rect x="58" y="28" width="382" height="228" fill="#faf9f6" stroke="#ded9ce" stroke-width="1"/>
-  <rect x="191.8" y="28" width="248.2" height="126.7" fill="#1d3c78" fill-opacity="0.035"/>
+  <rect x="186.9" y="28" width="253.1" height="132.4" fill="#1d3c78" fill-opacity="0.035"/>
   <line x1="58" y1="250.0" x2="440" y2="250.0" stroke="#e5e1d8" stroke-dasharray="2,3"/>
   <text x="51" y="253.5" text-anchor="end" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">10 µs</text>
   <line x1="58" y1="206.0" x2="440" y2="206.0" stroke="#e5e1d8" stroke-dasharray="2,3"/>
@@ -734,11 +736,11 @@
   <line x1="388.4" y1="28" x2="388.4" y2="256" stroke="#eeebe3"/>
   <text x="388.4" y="272" text-anchor="middle" font-size="10" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16 kB</text>
   <text x="249.0" y="293" text-anchor="middle" font-size="10.5" fill="#565d6a">Signature size (bytes)</text>
-  <line x1="191.8" y1="28" x2="191.8" y2="154.7" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.34"/>
-  <line x1="191.8" y1="154.7" x2="440" y2="154.7" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.34"/>
+  <line x1="186.9" y1="28" x2="186.9" y2="160.4" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.34"/>
+  <line x1="186.9" y1="160.4" x2="440" y2="160.4" stroke="#1d3c78" stroke-width="1" stroke-dasharray="3,3" opacity="0.34"/>
   <text x="65" y="249" font-size="9.8" fill="#7c8492" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round">↙ smaller &amp; faster</text>
-  <text x="201.5" y="152.0" text-anchor="start" font-size="10.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text x="201.5" y="163.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">1.47 ms</text>
+  <text x="197.0" y="157.5" text-anchor="start" font-size="10.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text x="197.0" y="169.0" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">1.09 ms</text>
   <text x="229.3" y="113.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text x="229.3" y="124.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">11.55 ms</text>
   <text x="230.2" y="55.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">SLH-DSA-128s</text>
@@ -747,13 +749,13 @@
   <text x="400.9" y="124.5" text-anchor="end" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">11.87 ms</text>
   <text x="129.6" y="130.0" text-anchor="middle" font-size="10.2" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">FAEST-EM-128s</text>
   <text x="129.6" y="141.5" text-anchor="middle" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">1.82 ms</text>
-  <text x="117.5" y="223.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">ML-DSA-44</text>
-  <text x="117.5" y="234.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">29.3 µs</text>
+  <text x="117.5" y="226.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">ML-DSA-44</text>
+  <text x="117.5" y="237.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">25.4 µs</text>
   <text x="79.5" y="195.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">FN-DSA-512</text>
   <text x="79.5" y="206.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">81.0 µs</text>
-  <g class="pt" tabindex="0" data-name="BLINCS-128" data-sig="6,480 B" data-metric="Sign (64 B)" data-time="1.47 ms" aria-label="BLINCS-128: 6,480 B signature, 1.47 ms sign">
-    <circle cx="191.8" cy="154.7" r="13" fill="transparent"/>
-    <circle class="dot" cx="191.8" cy="154.7" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
+  <g class="pt" tabindex="0" data-name="BLINCS-128" data-sig="6,240 B" data-metric="Sign (64 B)" data-time="1.09 ms" aria-label="BLINCS-128: 6,240 B signature, 1.09 ms sign">
+    <circle cx="186.9" cy="160.4" r="13" fill="transparent"/>
+    <circle class="dot" cx="186.9" cy="160.4" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
   </g>
   <g class="pt" tabindex="0" data-name="Bonsai" data-sig="7,812 B" data-metric="Sign (64 B)" data-time="11.55 ms" aria-label="Bonsai: 7,812 B signature, 11.55 ms sign">
     <circle cx="219.3" cy="115.2" r="13" fill="transparent"/>
@@ -771,9 +773,9 @@
     <circle cx="129.6" cy="150.6" r="13" fill="transparent"/>
     <rect class="dot" x="125.0" y="146.0" width="9.2" height="9.2" fill="#ffffff" stroke="#a16207" stroke-width="2"/>
   </g>
-  <g class="pt" tabindex="0" data-name="ML-DSA-44" data-sig="2,420 B" data-metric="Sign (64 B)" data-time="29.3 µs" aria-label="ML-DSA-44: 2,420 B signature, 29.3 µs sign">
-    <circle cx="108.0" cy="229.5" r="13" fill="transparent"/>
-    <path class="dot" d="M 108.0 223.9 L 113.6 229.5 L 108.0 235.1 L 102.4 229.5 Z" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+  <g class="pt" tabindex="0" data-name="ML-DSA-44" data-sig="2,420 B" data-metric="Sign (64 B)" data-time="25.4 µs" aria-label="ML-DSA-44: 2,420 B signature, 25.4 µs sign">
+    <circle cx="108.0" cy="232.2" r="13" fill="transparent"/>
+    <path class="dot" d="M 108.0 226.6 L 113.6 232.2 L 108.0 237.8 L 102.4 232.2 Z" fill="#ffffff" stroke="#475569" stroke-width="2"/>
   </g>
   <g class="pt" tabindex="0" data-name="FN-DSA-512" data-sig="666 B" data-metric="Sign (64 B)" data-time="81.0 µs" aria-label="FN-DSA-512: 666 B signature, 81.0 µs sign">
     <circle cx="71.8" cy="210.0" r="13" fill="transparent"/>
@@ -786,7 +788,7 @@
           <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><circle cx="6" cy="6" r="4.5" fill="#1d3c78"/></svg> Hash-based (solid circles; shaded upper-right is dominated by BLINCS)</span>
           <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><path d="M6 1.5 L10.5 6 L6 10.5 L1.5 6 Z" fill="#fff" stroke="#475569" stroke-width="1.8"/></svg> Lattice (open diamonds)</span>
           <span><svg width="11" height="11" viewBox="0 0 12 12" style="vertical-align:-1px"><rect x="2" y="2" width="8" height="8" fill="#fff" stroke="#a16207" stroke-width="1.8"/></svg> AES-VOLE (open square)</span>
-          <span>Source: <a href="https://devonjonte.github.io/bench-sigs/"><code>bench-sigs</code></a> (Apple&nbsp;M6, 64&nbsp;B, 2026-12-06)</span>
+          <span>Source: <a href="https://devonjonte.github.io/bench-sigs/"><code>bench-sigs</code></a> (Apple&nbsp;M6, 64&nbsp;B, 2026-12-07)</span>
         </p>
 
         <div class="scroll-hint">Swipe horizontally to view all columns &rarr;</div>
@@ -805,13 +807,13 @@
             </thead>
             <tbody>
               <tr class="hl">
-                <td class="scheme-col">BLINCS-128<span class="sub">Signet</span></td>
+                <td class="scheme-col">BLINCS-128<span class="sub">Signet (<code>0x60</code>)</span></td>
                 <td class="assump-col">Hash (BLAKE3)<span class="sub">128-bit</span></td>
-                <td class="num">6,512 B</td>
-                <td class="num">12.8 µs</td>
-                <td class="num">150 µs</td>
-                <td class="num">1.47 ms</td>
-                <td class="num">≈9.7 ms / ≈2.8 KiB<span class="sub">9.2 KiB .text, M33 model</span></td>
+                <td class="num">6,272 B</td>
+                <td class="num">6.55 µs</td>
+                <td class="num">144 µs</td>
+                <td class="num">1.09 ms</td>
+                <td class="num">≈3.71 ms / 2.2 KiB<span class="sub">6.5 KiB Flash, 0 B ROM</span></td>
               </tr>
               <tr>
                 <td class="scheme-col">SLH-DSA-128s<span class="sub">SHA-256</span></td>
@@ -835,18 +837,18 @@
                 <td class="scheme-col">Bonsai<span class="sub"><code>ZPQ-B2SB-160</code></span></td>
                 <td class="assump-col">Hash (BLAKE2)<span class="sub">160-bit*</span></td>
                 <td class="num">7,852 B</td>
-                <td class="num">43.4 µs</td>
+                <td class="num">43.3 µs</td>
                 <td class="num">625 µs</td>
                 <td class="num">11.55 ms<span class="sub">17.71 ms custody</span></td>
-                <td class="num">≈11.6 ms / ≈2 KiB<span class="sub">M33 model</span></td>
+                <td class="num">≈8.6 ms / ≈2 KiB<span class="sub">M33 model</span></td>
               </tr>
               <tr>
                 <td class="scheme-col">ML-DSA-44<span class="sub">verified-garbage</span></td>
                 <td class="assump-col">Module-LWE<span class="sub">lattice</span></td>
                 <td class="num">3,732 B</td>
-                <td class="num">9.22 µs</td>
-                <td class="num">846 µs</td>
-                <td class="num">29.3 µs</td>
+                <td class="num">8.73 µs</td>
+                <td class="num">845 µs</td>
+                <td class="num">25.4 µs</td>
                 <td class="num">≈14.2 ms / 8.7 KiB<span class="sub">pqm4 M4</span></td>
               </tr>
               <tr>
@@ -862,7 +864,7 @@
           </table>
         </div>
         <p class="table-note">
-          Single-core Apple&nbsp;M6 medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-06; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). Cortex-M column: short-message verify time at 100&nbsp;MHz and verifier working memory, from Table&nbsp;10 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> (M33 cycle models; <code>pqm4</code> Cortex-M4 measurements scaled to 100&nbsp;MHz for the lattice schemes); the BLINCS 9.2&nbsp;KiB <code>.text</code> size is measured from the compiled <code>#![no_std]</code> ELF. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS-128 targets 10<sup>10</sup> (10 billion).
+          Single-core Apple&nbsp;M6 medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-07; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). Cortex-M column: short-message verify time at 100&nbsp;MHz and verifier working memory, from Table&nbsp;10 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> (M33 cycle models; <code>pqm4</code> Cortex-M4 measurements scaled to 100&nbsp;MHz for the lattice schemes); the BLINCS 6.5&nbsp;KiB Flash (6,666&nbsp;B on M33 / 6,894&nbsp;B on M55) and 0&nbsp;B lookup-table ROM sizes are measured from the compiled <code>#![no_std]</code> ELF. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS-128 targets 10<sup>9</sup> (1 billion).
         </p>
         <p>
           The full side-by-side analysis covers hash-based and lattice signatures, Cortex-M, and proof-system costs:
@@ -907,13 +909,13 @@
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.pdf"><strong>BLINCS Specification</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.tex">LaTeX</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_0x5f_kat.json">KATs</a>
-                <span class="doc-meta">Normative 21-page BLINCS-128 spec (32&nbsp;B key / 6,480&nbsp;B signature).</span>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_0x60_kat.json">KATs</a>
+                <span class="doc-meta">Normative 18-page BLINCS-128 spec (32&nbsp;B key / 6,240&nbsp;B signature).</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.pdf"><strong>BLINCS Security Proofs (PDF)</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.tex">LaTeX</a>
-                <span class="doc-meta">Standalone 68-page classical and post-quantum security reduction for BLINCS-128.</span>
+                <span class="doc-meta">Standalone 67-page classical and post-quantum security reduction for BLINCS-128.</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
@@ -936,8 +938,8 @@
               </li>
               <li>
                 <strong>Exact-rational verifiers:</strong>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/verify_blincs128_0x5f_math.py">Math &amp; bounds</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_qrom_ledger_0x5f.py">QROM ledger</a>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/verify_blincs128_0x60_math.py">Math &amp; bounds</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_qrom_ledger_0x60.py">QROM ledger</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_comparison_counts.py">Comparison counts</a>
                 <span class="doc-meta">Zero-dependency Python scripts that independently check the published bounds, KATs, and comparison tables.</span>
               </li>
