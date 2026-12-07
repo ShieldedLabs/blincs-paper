@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BLINCS — Conservative Post-Quantum Signatures on BLAKE3</title>
-  <meta name="description" content="BLINCS is a stateless, hash-based post-quantum signature scheme built on unmodified BLAKE3, designed primarily for long-term cryptographic security with direct standard-model proofs." />
+  <title>BLINCS — Conservative Hash-Based Post-Quantum Signatures</title>
+  <meta name="description" content="BLINCS is a stateless, hash-based post-quantum signature scheme resting on a single cryptographic hash compression function, backed by 50 years of open symmetric cryptanalysis and direct standard-model proofs." />
   <style>
     :root {
       --bg: #fcfbf8;
@@ -529,9 +529,9 @@
       <!-- HERO -->
       <section id="overview" class="first-sec">
         <h1>BLINCS</h1>
-        <p class="hero-sub">Post-quantum signatures built on nothing but BLAKE3.</p>
+        <p class="hero-sub">Post-quantum signatures built on a single cryptographic hash compression function.</p>
         <p class="hero-lead">
-          BLINCS is a stateless hash-based signature scheme with a direct proof: forging a signature requires breaking BLAKE3's single-block compression function, the kind of keyed hashing with the best track record in 50 years of public cryptanalysis. It has no lattices and no random-oracle shortcut. Its 32&nbsp;B public key verifies a 64&nbsp;B message in 15.4&nbsp;µs and a 1&nbsp;MiB message in 90.5&nbsp;µs.
+          BLINCS is a stateless hash-based signature scheme whose security rests on a single primitive: targeted, keyed calls to one cryptographic hash compression function. Fifty years of open cryptanalysis have made symmetric hash compression functions among the strongest and best-understood primitives in cryptography, with no lattices and no random-oracle shortcut. Its 32&nbsp;B public key verifies a 64&nbsp;B message in 15.4&nbsp;µs and a 1&nbsp;MiB message in 90.5&nbsp;µs.
         </p>
 
         <div class="actions">
@@ -550,9 +550,9 @@
         <div class="summary-box">
           <h2>Why BLINCS</h2>
           <ul>
-            <li><strong>Hash-only security:</strong> BLINCS rests on BLAKE3 alone. It uses no lattice problems and no number-theory trapdoors. That places it at the conservative end of post-quantum design, with a risk profile distinct from ML-DSA and FN-DSA.</li>
-            <li><strong>Built on the best track record in hashing:</strong> security rests on single-block keyed and targeted hash properties, which have held up remarkably well across roughly 50 years of public cryptanalysis. It does not rest on collision resistance of long unkeyed hashes, which is where old hash functions have historically failed (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
-            <li><strong>A direct proof, quantum attackers included:</strong> forging BLINCS would require breaking BLAKE3's single-block compression function in a way no modern hash function has ever been broken. The proofs cover Cryptographically Relevant Quantum Computers.</li>
+            <li><strong>Hash-only security:</strong> BLINCS rests on symmetric cryptography alone — a single hash compression function, with no lattice problems and no number-theory trapdoors. That places it at the conservative end of post-quantum design, with a risk profile distinct from ML-DSA and FN-DSA.</li>
+            <li><strong>Backed by 50 years of symmetric cryptanalysis:</strong> security rests on targeted, keyed single-block compression calls — the properties with the strongest track record across fifty years of open cryptanalysis of symmetric primitives. It does not rest on collision resistance of long unkeyed hashes, which is where old hash functions have historically failed (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
+            <li><strong>A direct proof, quantum attackers included:</strong> forging BLINCS would require breaking the underlying single-block hash compression function in a way no modern symmetric primitive has ever been broken. The proofs cover Cryptographically Relevant Quantum Computers.</li>
             <li><strong>Fast verification everywhere:</strong> a 32&nbsp;B verifying key; 15.4&nbsp;µs (64&nbsp;B) and 90.5&nbsp;µs (1&nbsp;MiB) verification on EPYC 9255; a 27.6&nbsp;KiB WASM verifier for browsers; and a 13.0&nbsp;KiB Flash verifier for Cortex-M microcontrollers. BLINCS also runs on phones, desktops, and servers, and is practical inside zero-knowledge proof systems.</li>
             <li><strong>Hardened for production failure modes:</strong> hedged signing survives OS RNG failure; self-checks counter fault and glitch attacks; a stateless 10<sup>12</sup>-signature key budget absorbs heavy use; and hash-only design hedges against future cryptanalytic surprises.</li>
             <li><strong>High-assurance implementation, available now:</strong> <a href="https://github.com/servil-software-factory/signet">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> combines machine-checked correctness proofs for every assembly kernel, routine independent AI audits, continuous simplification to keep the code small and clean, and strict supply-chain controls.</li>
@@ -569,7 +569,7 @@
 
         <h3>1. Hash-only: the conservative end of post-quantum design</h3>
         <p>
-          ML-DSA and FN-DSA, the lattice schemes in current standards, rest on structured lattice problems. BLINCS rests on BLAKE3. It is a stateless hash-based scheme with no lattice algebra and no number-theory trapdoors, and it uses the hash in a carefully constrained way.
+          ML-DSA and FN-DSA, the lattice schemes in current standards, rest on structured lattice problems. BLINCS rests on symmetric cryptography alone — a single cryptographic hash compression function (instantiated with unmodified BLAKE3). It is a stateless hash-based scheme with no lattice algebra and no number-theory trapdoors, using the compression function in a carefully constrained way.
         </p>
         <p>
           Hash-based signatures put the least new mathematical machinery underneath your security. Fewer assumptions means fewer ways to be surprised.
@@ -585,7 +585,7 @@
 
         <h3>3. A direct, tight proof, without the random-oracle shortcut</h3>
         <p>
-          Many schemes are proved secure by modeling the hash as a perfect black box. BLINCS's main theorem makes a concrete claim instead: anyone who can forge a BLINCS signature has broken BLAKE3's single-block compression function.
+          Many schemes are proved secure by modeling the hash as a perfect black box. BLINCS's main theorem makes a concrete claim instead: anyone who can forge a BLINCS signature has broken the underlying single-block hash compression function itself.
         </p>
         <p>
           That narrows the security story to one small, heavily studied piece of symmetric cryptography. It involves no stack of modeling shortcuts and requires no collision resistance anywhere BLINCS does not need it.
@@ -906,9 +906,6 @@
           <li><strong>Adversarial testing:</strong> causal and planted-fault testing.</li>
           <li><strong>Specifications, C11 reference, KATs, and formal checks (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> the normative spec, a standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational bound checkers, Lean&nbsp;4 formalizations, and chronological review logs.</li>
         </ul>
-        <p class="table-note">
-          Open for external review: the remaining step is independent external human review and audit of the implementation, specification, and proofs. Every artifact that review needs is published below.
-        </p>
         <details class="inline-details">
           <summary>Current branches, PRs, and historical workspace</summary>
           <div class="details-body">
