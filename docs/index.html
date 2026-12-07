@@ -537,7 +537,7 @@
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.pdf">Read the specification</a>
           <a class="btn" href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.pdf">Read the security proof</a>
-          <a class="btn" href="https://github.com/servil-software-factory/signet">View implementation</a>
+          <a class="btn" href="https://github.com/servil-software-factory/blincs">View implementation</a>
         </div>
         <p class="secondary-links">
           Also:
@@ -555,7 +555,7 @@
             <li><strong>A direct proof, quantum attackers included:</strong> forging BLINCS would require breaking the underlying single-block hash compression function in a way no modern symmetric primitive has ever been broken. The proofs cover Cryptographically Relevant Quantum Computers.</li>
             <li><strong>Excellent performance:</strong> fast signing and fast verification with a 32&nbsp;B verifying key, across a wide variety of platforms and use cases.</li>
             <li><strong>Hardened for production failure modes:</strong> hedged signing survives OS RNG failure; self-checks counter fault and glitch attacks; a stateless 10<sup>10</sup>-signature key budget absorbs heavy use and degrades smoothly if exceeded; and hash-only design hedges against future cryptanalytic surprises.</li>
-            <li><strong>High-assurance implementation, available now:</strong> <a href="https://github.com/servil-software-factory/signet">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> combines machine-checked correctness proofs for every assembly kernel, routine independent AI audits, continuous simplification to keep the code small and clean, and strict supply-chain controls.</li>
+            <li><strong>High-assurance implementation, available now:</strong> <a href="https://github.com/servil-software-factory/blincs">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> combines machine-checked correctness proofs for every assembly kernel, routine independent AI audits, continuous simplification to keep the code small and clean, and strict supply-chain controls.</li>
           </ul>
         </div>
       </section>
@@ -882,7 +882,7 @@
       <section id="implementation">
         <h2>High-Assurance Implementation</h2>
         <p>
-          <a href="https://github.com/servil-software-factory/signet">Signet</a>, built on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>, is available today. Four practices drive its assurance:
+          <a href="https://github.com/servil-software-factory/blincs">Signet</a>, built on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>, is available today. Four practices drive its assurance:
         </p>
         <ul>
           <li><strong>Machine-checked correctness proofs for every assembly kernel (<a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>):</strong> every hand-written assembly kernel is proved against the Lean&nbsp;4 BLAKE3 specification, then cross-checked bit-for-bit on real CPUs and QEMU. The proofs cover functional equivalence, buffer bounds, alignment safety, and ABI preservation across the optimized back ends.</li>
@@ -892,14 +892,14 @@
         </ul>
         <p>Around that core:</p>
         <ul>
-          <li><strong>Safe-Rust signature engine on every target (<a href="https://github.com/servil-software-factory/signet">Signet</a>):</strong> <code>#![forbid(unsafe_code)]</code>, a zero-allocation <code>#![no_std]</code> verifier for Cortex-M, and a zero-import WASM verifier. Outputs are checked 4 ways byte-for-byte across Rust, <code>#![no_std]</code> WASM, pure Python, and TypeScript.</li>
+          <li><strong>Safe-Rust signature engine on every target (<a href="https://github.com/servil-software-factory/blincs">Signet</a>):</strong> <code>#![forbid(unsafe_code)]</code>, a zero-allocation <code>#![no_std]</code> verifier for Cortex-M, and a zero-import WASM verifier. Outputs are checked 4 ways byte-for-byte across Rust, <code>#![no_std]</code> WASM, pure Python, and TypeScript.</li>
           <li><strong>Adversarial testing:</strong> causal and planted-fault testing.</li>
           <li><strong>Specifications, C11 reference, KATs, and formal checks (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> the normative spec, a standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational bound checkers, Lean&nbsp;4 formalizations, and chronological review logs.</li>
         </ul>
         <details class="inline-details">
           <summary>Current branches, PRs, and historical workspace</summary>
           <div class="details-body">
-            The specification, standalone security reduction, KATs, and verifiers for BLINCS-128 live on <code>main</code> in <a href="https://github.com/servil-software-factory/blincs-paper"><code>servil-software-factory/blincs-paper</code></a>. The matching Signet implementation is in <a href="https://github.com/servil-software-factory/signet"><code>servil-software-factory/signet</code></a>. An earlier teaching Rust reference and Lean&nbsp;4 workspace is archived in <a href="https://github.com/servil-software-factory/blincs"><code>servil-software-factory/blincs</code></a>.
+            The specification, standalone security reduction, KATs, and verifiers for BLINCS-128 live on <code>main</code> in <a href="https://github.com/servil-software-factory/blincs-paper"><code>servil-software-factory/blincs-paper</code></a>. The matching Signet implementation is in <a href="https://github.com/servil-software-factory/blincs"><code>servil-software-factory/blincs</code></a>. An earlier teaching Rust reference and Lean&nbsp;4 workspace is archived in <a href="https://github.com/servil-software-factory/blincs-48x-reference"><code>servil-software-factory/blincs-48x-reference</code></a>.
           </div>
         </details>
       </section>
@@ -966,7 +966,7 @@
     <div>BLINCS &middot; <a href="https://servil-software-factory.github.io/">Servil Software Factory</a></div>
     <div>
       <a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a> &middot;
-      <a href="https://github.com/servil-software-factory/signet">signet</a> &middot;
+      <a href="https://github.com/servil-software-factory/blincs">signet</a> &middot;
       <a href="https://devonjonte.github.io/bench-sigs/">bench-sigs</a> &middot;
       <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Crypto Survey</a>
     </div>
