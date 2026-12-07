@@ -419,7 +419,7 @@
   </table>
 
   <details>
-    <summary>Excluded attacks audit: distinguishers, SFS/free-start, mode-level &amp; Constructive 2D AT ≥ Generic (14 examples)</summary>
+    <summary>Excluded &amp; borderline attacks audit: distinguishers, SFS/free-start, mode-level &amp; Constructive 2D AT ≥ Generic (19 examples)</summary>
     <table class="data-tbl">
       <thead>
         <tr>
@@ -443,22 +443,40 @@
           <td>Preimage at W = 2<sup>511</sup> (&lt; 1 bit below 2<sup>512</sup> brute force); marginal RAM speedup within hardware-constant parity of dedicated brute-force ASICs in 2D AT.</td>
         </tr>
         <tr>
-          <td><strong>Salsa20/8</strong></td>
-          <td>Aumasson et al. (FSE 2008, ePrint 2007/472)</td>
-          <td>8 single-rounds (4.0 DR)</td>
-          <td>PNB key recovery: W = 2<sup>251</sup> with D = 2<sup>31</sup> stored keystream blocks ⇒ 2D AT ≈ W · √D = 2<sup>266.5</sup> &gt; 2<sup>256</sup> generic AT (would qualify only if stored pairs were uncharged).</td>
+          <td><strong>Salsa20/8.5</strong></td>
+          <td>Dey, Maitra, Sarkar &amp; Sharma (ToSC 2025, ePrint 2025/289, §4.2)</td>
+          <td>8.5 single-rounds (4.25 DR)</td>
+          <td>Table 1 omits memory, but p.&nbsp;16 requires M = 2<sup>102</sup> for divide-and-conquer PNB key recovery at W = 2<sup>245.84</sup> ⇒ 2D AT = W · √M = 2<sup>296.8</sup> ≫ 2<sup>256</sup>. (Salsa20/8 qualifies from 2008 AFKMR systolic PNB through 2025/289 W = 2<sup>186.01</sup>, M = 2<sup>56</sup> ⇒ AT = 2<sup>214.0</sup>.)</td>
         </tr>
         <tr>
-          <td><strong>ChaCha7 (2008–2022) &amp; ChaCha7.5</strong></td>
-          <td>AFKMR (FSE 2008) → DGSS (EUROCRYPT 2022, 2022/536) → Miyashita et al. (ACISP 2022); 7.5 R Wang et al. (2026/1837)</td>
-          <td>7–7.5 single-rounds</td>
-          <td>Under stored-pair area A ≥ D, DGSS 2022 (W = 2<sup>221.95</sup>, D = 2<sup>90.2</sup> ⇒ AT ≈ 2<sup>267.1</sup> &gt; 2<sup>256</sup>; M = 2<sup>47.31</sup> if streamed) and Miyashita 2022 (W = 2<sup>231.63</sup>, D = 2<sup>49.58</sup> ⇒ AT ≈ 2<sup>256.4</sup>) do not clearly beat 2<sup>256</sup>; 7 R crosses decisively below 2<sup>256</sup> in Flórez-Gutiérrez &amp; Todo (EUROCRYPT 2025: W = 2<sup>154.2</sup>, D = 2<sup>102.9</sup> ⇒ AT ≤ 2<sup>205.7</sup>) and Wang et al. (2026/1837). ChaCha7.5 sits at W = 2<sup>242.02</sup>, D = 2<sup>125.04</sup> ⇒ 2D AT ≈ 2<sup>304.5</sup> &gt; 2<sup>256</sup>.</td>
+          <td><strong>ChaCha7.5</strong></td>
+          <td>Wang et al. (IEEE IoT J. 2026, ePrint 2026/1837, §V)</td>
+          <td>7.5 single-rounds (3.75 DR)</td>
+          <td>Table I leaves memory blank, while p.&nbsp;12 (§V-C) builds a Phase 2 distillation table of size M = 2<sup>234</sup> at W = 2<sup>245.76</sup> ⇒ 2D AT = 2<sup>362.8</sup> ≫ 2<sup>256</sup>, and §V-D (W = 2<sup>242.02</sup>, D = 2<sup>125.04</sup>) omits M in the same two-phase distillation framework (any M &gt; 2<sup>28</sup> exceeds 2<sup>256</sup>). (ChaCha7 qualifies from 2008 AFKMR systolic PNB through 2026/1837 p.&nbsp;10: W = 2<sup>142.08</sup>, M = 2<sup>104</sup> ⇒ AT = 2<sup>194.1</sup>.)</td>
         </tr>
         <tr>
-          <td><strong>SHA-256 (preimage)</strong></td>
-          <td>Aoki et al. (ASIACRYPT 2009); Khovratovich–Rechberger–Savelieva (FSE 2012); Guo et al. (EUROCRYPT 2026, ePrint 2026/353)</td>
-          <td>43–47 steps</td>
-          <td>Meet-in-the-middle preimage: 43–45 steps at W = 2<sup>254.9</sup>–2<sup>255.5</sup>, M ≥ 2<sup>6</sup>; 46–47 steps (2026) at W = 2<sup>254.5</sup> / 2<sup>255.6</sup>, M = 2<sup>10</sup> / 2<sup>5</sup>. All sit within 0.4–1.5 bits of 2<sup>256</sup> brute force (marginal / hardware-constant parity in 2D AT, and &gt; 2<sup>256</sup> under raw bit-area W · √M).</td>
+          <td><strong>SHA-256 &amp; SHA-512 (preimage)</strong></td>
+          <td>Aoki et al. (ASIACRYPT 2009); Guo et al. (ASIACRYPT 2010, 2010/016); KRS (FSE 2012); Guo et al. (EUROCRYPT 2026, 2026/353)</td>
+          <td>42–47 st (SHA-256) / 42–51 st (SHA-512)</td>
+          <td>Meet-in-the-middle preimages: 2010/016 App.&nbsp;A quotes 2<sup>248.4</sup> (42 st SHA-256, l = 10.67) and 2<sup>494.6</sup> (42 st SHA-512, l = 21.33) via MTPP assuming O(2<sup>l</sup>) Enhanced 3-Sum, whereas p.&nbsp;5 notes 3-Sum takes O(2<sup>2l</sup>) and stays cheap only for l ≤ 7. Without 3-Sum (Aoki et al. 42 st: 2<sup>251.7</sup>, M = 2<sup>12</sup> ⇒ W·√M = 2<sup>257.7</sup>; SHA-512 42 st: 2<sup>502.3</sup>, M = 2<sup>22</sup> ⇒ 2<sup>513.3</sup>; GMTPP 2<sup>250.5</sup> / 2<sup>499.4</sup>) and across every new entry of 2026/353 Table 1 — SHA-256 43 st (2<sup>251.8</sup>, M = 2<sup>11</sup> ⇒ 2<sup>257.3</sup>), 44 st (2<sup>251.9</sup>, M = 2<sup>10</sup> ⇒ 2<sup>256.9</sup>), 45 st (2<sup>253.0</sup>, M = 2<sup>10</sup> ⇒ 2<sup>258.0</sup>), 46 st (2<sup>254.5</sup>, M = 2<sup>10</sup> ⇒ 2<sup>259.5</sup>), 47 st (2<sup>255.6</sup>, M = 2<sup>5</sup> ⇒ 2<sup>258.1</sup>); SHA-512 46 st (2<sup>502.9</sup>, M = 2<sup>21</sup> ⇒ 2<sup>513.4</sup>), 47 st (2<sup>507.1</sup>, M = 2<sup>20</sup> ⇒ 2<sup>517.1</sup>), 48 st (2<sup>509.7</sup>, M = 2<sup>20</sup> ⇒ 2<sup>519.7</sup>), 49 st (2<sup>510.2</sup>, M = 2<sup>7</sup> ⇒ 2<sup>513.7</sup>), 50 st (2<sup>510.9</sup>, M = 2<sup>11</sup> ⇒ 2<sup>516.4</sup>), 51 st (2<sup>511.7</sup>, M = 2<sup>12</sup> ⇒ 2<sup>517.7</sup>) — every pair exceeds generic brute force under unit-free W · √M.</td>
+        </tr>
+        <tr>
+          <td><strong>Tiger (full 24 R preimage, borderline)</strong></td>
+          <td>Guo, Ling, Rechberger &amp; Wang (ASIACRYPT 2010, ePrint 2010/016, §4)</td>
+          <td>Full 24 rounds</td>
+          <td>Standard-IV GMTPP preimage (W = 2<sup>188.8</sup>) and second preimage (W = 2<sup>188.2</sup>, &gt;16 blocks) with M = 2<sup>8</sup> (~6 KiB SRAM, smaller than Tiger’s 8 KiB S-box ROM) and negligible 2<sup>15</sup> PIS setup. Sits just above 2<sup>192</sup> under unit-free W · √M (2<sup>192.2</sup>–2<sup>192.8</sup>), though ~4.5–7× cheaper at silicon gate/SRAM area; kept at 19 R under strict W · √M &lt; BF.</td>
+        </tr>
+        <tr>
+          <td><strong>Whirlpool (6–7.75 R)</strong></td>
+          <td>Bao et al. (EUROCRYPT 2021 / CRYPTO 2022); Chen et al. (ePrint 2024/300, Table 1)</td>
+          <td>6–6.5 R coll. / 6–7.75 R pre.</td>
+          <td>6–6.5 R collisions take W = 2<sup>240</sup>, M = 2<sup>240</sup> ⇒ 2D AT = 2<sup>360</sup> ≫ 2<sup>256</sup>; 6–7.75 R standard-IV preimages take W = 2<sup>477</sup>–2<sup>497</sup>, M = 2<sup>128</sup>–2<sup>256</sup> ⇒ 2D AT ≥ 2<sup>561</sup> ≫ 2<sup>512</sup>.</td>
+        </tr>
+        <tr>
+          <td><strong>SM3 (28–32 st preimage)</strong></td>
+          <td>Zou et al. (ICISC 2011); Wang &amp; Shen (ePrint 2012/640; IPL 2013)</td>
+          <td>28–32 steps</td>
+          <td>2012/640 29–30 st preimages (2<sup>245</sup>, 2<sup>251.1</sup>) vary the length-padding message word x<sub>15</sub> (no-padding only), and 31–32 st are pseudo-preimages; Zou et al. 30 st starts at step 7 and fails W · √M = 2<sup>257</sup> &gt; 2<sup>256</sup>, while 28 st (2<sup>241.5</sup>) memory and padding are unverified in paywalled LNCS 7259.</td>
         </tr>
         <tr>
           <td><strong>SHA3-256 (6 R)</strong></td>
@@ -486,15 +504,27 @@
         </tr>
         <tr>
           <td><strong>AES-128 (7 R &amp; biclique)</strong></td>
-          <td>Bar-On et al. (CRYPTO 2018, ePrint 2018/527); Bogdanov–Khovratovich–Rechberger (ASIACRYPT 2011, ePrint 2011/449)</td>
+          <td>Derbez–Fouque–Jean (EUROCRYPT 2013, 2012/477); Boura et al. (FSE 2014); Bar-On et al. (EUROCRYPT 2018, 2018/527 Table 2); BKR (ASIACRYPT 2011, 2011/449)</td>
           <td>7 rounds / full 10 R biclique</td>
-          <td>7 R MitM takes W = 2<sup>99</sup>, M = 2<sup>98</sup> (2D AT ≈ 2<sup>148</sup>) and 7 R ImpDiff takes W = 2<sup>106.88</sup>, M = 2<sup>74</sup> (2D AT ≈ 2<sup>143.9</sup>): both exceed 2<sup>128</sup> generic AT; full-AES biclique (W = 2<sup>126.1</sup>, M = 2<sup>8</sup>) is a marginal 1.9-bit RAM speedup wiped out by control/routing overhead vs pipelined brute-force ASICs. Related-key attacks also excluded.</td>
+          <td>7 R MitM takes W = 2<sup>99</sup>, M = 2<sup>98</sup> (2D AT ≈ 2<sup>148</sup>) and 7 R ImpDiff takes W = 2<sup>106.88</sup>, M = 2<sup>74</sup> (2D AT ≈ 2<sup>143.9</sup>): both exceed 2<sup>128</sup> generic AT (Bar-On et al. practical-memory 7 R attacks target AES-192/256 only); full-AES biclique (W = 2<sup>126.1</sup>, M = 2<sup>8</sup>) is a marginal 1.9-bit RAM speedup wiped out by control/routing overhead vs pipelined brute-force ASICs. Related-key attacks also excluded.</td>
         </tr>
         <tr>
-          <td><strong>IDEA (narrow bicliques)</strong></td>
-          <td>Khovratovich, Leurent &amp; Rechberger (EUROCRYPT 2012)</td>
-          <td>7.5–8.5 rounds</td>
-          <td>Narrow-biclique key-partitioning speedup near exhaustive search (~2<sup>126</sup> on 128-bit key), excluded alongside full-AES biclique as marginal in 2D AT.</td>
+          <td><strong>IDEA (7–8.5 R)</strong></td>
+          <td>Biham–Dunkelman–Keller–Shamir (ePrint 2011/417; JoC 2015); Khovratovich–Leurent–Rechberger (EUROCRYPT 2012)</td>
+          <td>7–8.5 rounds</td>
+          <td>7 R (W = 2<sup>112</sup>, D = 2<sup>48</sup> CP stored ⇒ 2D AT = 2<sup>136</sup>) and 7.5 R (W = 2<sup>114</sup>, D = 2<sup>63</sup> CP stored ⇒ 2D AT = 2<sup>145.5</sup>) exceed 2<sup>128</sup>; narrow bicliques on 7.5–8.5 R (~2<sup>126</sup>) are marginal. (6 R at 16 KP, M = 2<sup>15</sup> ⇒ AT = 2<sup>122.5</sup> and 6.5 R at 2<sup>23</sup> CP, M = 2<sup>23</sup> ⇒ AT = 2<sup>124.5</sup> both qualify.)</td>
+        </tr>
+        <tr>
+          <td><strong>CAST-128 (8 R)</strong></td>
+          <td>Isobe &amp; Shibutani (ASIACRYPT 2013; full version ePrint 2015/526); Özdemir–Beyne–Rijmen (ToSC 2023)</td>
+          <td>8 rounds</td>
+          <td>Isobe–Shibutani MitM takes W = 2<sup>118</sup>, M = 2<sup>111</sup> (2D AT = 2<sup>173.5</sup> ≫ 2<sup>128</sup>); Özdemir–Beyne–Rijmen 8 R FFT key recovery takes W = 2<sup>114</sup> with a 2<sup>32</sup>-entry FFT table ⇒ W · √M = 2<sup>130</sup> &gt; 2<sup>128</sup>. (7 R at W = 2<sup>77</sup>, M = 2<sup>32</sup> ⇒ AT = 2<sup>93</sup> qualifies.)</td>
+        </tr>
+        <tr>
+          <td><strong>Serpent-128 (11 R)</strong></td>
+          <td>Nguyen, Wu &amp; Wang (FSE 2011); Dunkelman–Keller–Shamir (ePrint 2014/860, Table 1)</td>
+          <td>11 rounds</td>
+          <td>11 R multidimensional linear attack takes W = 2<sup>107.5</sup>, M = 2<sup>108</sup> B (2<sup>104</sup> 128-bit blocks) ⇒ 2D AT = 2<sup>159.5</sup> ≫ 2<sup>128</sup>; 11 R differential-linear attacks require W ≥ 2<sup>133.7</sup> (192/256-bit keys only).</td>
         </tr>
         <tr>
           <td><strong>3DES (Sweet32)</strong></td>
@@ -520,10 +550,10 @@
 
   <div class="foot">
     <strong>Methodology (Constructive 2D AT, <a href="https://eprint.iacr.org/2012/318">Bernstein &amp; Lange, ePrint 2012/318</a>):</strong>
-    Counts only standard-IV hash collisions/preimages and single-key cipher key-recovery attacks on the reduced-round primitive itself whose <strong>Constructive 2D Area × Time (AT)</strong> hardware price-performance — including precomputation (<code>W<sub>total</sub> = W<sub>pre</sub> + W<sub>on</sub></code>) and normalized by success probability <code>p</code> (<code>AT / p</code>) — beats generic parallel brute force (2<sup>n/2</sup> for collisions, 2<sup>n</sup> for preimages, 2<sup>k</sup> for key recovery) by a non-marginal margin.
+    Counts only standard-IV hash collisions/preimages and single-key cipher key-recovery attacks on the reduced-round primitive itself whose <strong>Constructive 2D Area × Time (AT)</strong> hardware price-performance — including precomputation (<code>W<sub>total</sub> = W<sub>pre</sub> + W<sub>on</sub></code>) and normalized by success probability <code>p</code> (<code>AT / p</code>) — beats generic memoryless parallel brute force / distinguished-point Pollard rho (<code>2<sup>n/2</sup></code> AT for collisions per <code>2012/318</code> App.&nbsp;B.4, <code>2<sup>n</sup></code> AT for preimages, <code>2<sup>k</sup></code> AT for key recovery) by a non-marginal margin.
     Following <code>2012/318</code> (App.&nbsp;A.3, B.3–B.4, Q.9, Q.28–Q.29), batch-parallel attacks over memory area <code>A = A<sub>core</sub> + A<sub>mem</sub></code> scale on a 2D mesh as <code>AT<sub>batch</sub> ≈ W<sub>total</sub> · √M<sub>eff</sub></code> (avoiding raw <code>T<sub>RAM</sub> × M</code>’s false ban on parallelism across memory), while strictly serial dependent lookups into huge memory scale as <code>W<sub>on</sub> · M<sub>eff</sub><sup>1.5</sup></code>; tiny memory (<code>M ≪ A<sub>core</sub></code>) adds negligible area, and theoretical RAM speedups within &lt; 2 bits of brute force (bicliques, 2<sup>254.5</sup> MitM preimages, 2<sup>511</sup> BLAKE2b preimage) are excluded as marginal / within hardware-constant parity of brute-force silicon.
     Excludes non-predictive distinguishers (boomerang, zero-sum, impossible-differential, and rebound <em>distinguishers</em> — whereas rebound <em>collision</em> attacks on standard-IV hashes do count), free-start / semi-free-start / pseudo / near-collision attacks, related-key attacks, and mode-level block-birthday attacks (e.g. Sweet32).
-    For PNB stream-cipher attacks (Salsa20, ChaCha20) that hold D keystream pairs across key-guess trials, stored pairs occupy area <code>A ≥ D</code> (<code>AT ≈ W · √D</code>); streaming attacks with small counter tables use their actual working memory M.
+    For attacks that stream <code>D</code> plaintext/keystream pairs sequentially without random-access storage (e.g., systolic PNB rings on Salsa20/ChaCha20 with <code>O(1)</code> local wire length, small streaming parity counters on Serpent-128, or on-the-fly filtering on DES), data streaming still incurs its sequential work floor (<code>AT ≈ max(c · W, c<sub>D</sub> · D)</code>) rather than random-access <code>W · √D</code>; random-access lookup/distillation tables of size <code>M</code> pay <code>W · √M</code> (so hidden large tables such as Salsa20/8.5’s <code>M = 2<sup>102</sup></code> and ChaCha7.5’s <code>M = 2<sup>234</sup></code> remain decisively excluded).
     Primitives with zero qualifying attacks have unbounded headroom (<code>∞</code>, plotted at the top ceiling).
     Salsa20 and ChaCha20 are measured in double-rounds (10 DR = 20 single-rounds); SHA-2, SM3, RIPEMD-160, and MD/SHA-1 are measured in compression steps.
     To avoid collapsing all broken hashes to 1.00 at publication, fallen MD/SHA hashes are calibrated against SHA-256’s 39-step ruler using approximate per-step mixing weights (MD4 0.45×, MD5/RIPEMD 0.55×, HAVAL-128 0.40×, SHA-0 0.65×, SHA-1 0.75×, SHA-2 1.00×).
@@ -596,8 +626,8 @@ const PRIMITIVES = [
     id: "chacha20", name: "ChaCha20", family: "arx", unit: "DR", full: 10, pub: 2008.1, defaultOn: true, genAge: 0,
     lineageLabel: "← Salsa20",
     events: [
-      { yr: 2008.1, broken: 3.0, full: 10, label: "ChaCha20 (Jan 2008) & AFKMR (FSE 2008: 6 SR)", comp: "W ≈ 2^139, D ≈ 2^30 (2D AT ≈ 2^154 ≪ 2^256)", status: "reviewed", note: "6 single-rounds (3.0 DR) key recovery. 2008–2022 7-round PNB attacks exceed 2^256 under stored-pair area A ≥ D (see audit table)." },
-      { yr: 2025, broken: 3.5, full: 10, label: "Flórez-Gutiérrez & Todo (EUROCRYPT 2025) → Wang et al. (2026/1837)", comp: "2025: W = 2^154.2, D = 2^102.9 (AT ≤ 2^205.7); 2026: W = 2^152.3, D = 2^100.9 (AT ≤ 2^202.8)", status: "reviewed", note: "7 single-rounds (3.5 DR) ChaCha20 key recovery crossing decisively below 2^256 2D AT even with stored pairs (A ≥ D); 7.5 R (2026/1837: W = 2^242.02, D = 2^125.04 ⇒ AT ≈ 2^304.5) stays excluded." }
+      { yr: 2008.1, broken: 3.5, full: 10, label: "ChaCha20 (Jan 2008) & AFKMR (FSE 2008, ePrint 2007/472: 7 SR = 3.5 DR)", comp: "W = 2^248 (p = 1/2), D = 2^27, M = O(1) systolic ⇒ 2D AT ≈ 2^248 < 2^255", status: "reviewed", note: "7 single-rounds (3.5 DR) PNB key recovery with zero random-access table (systolic streaming over D = 2^27 pairs gives AT ≈ c·W < 2^255 at p = 1/2; 6 SR at 2^139 in same paper)." },
+      { yr: 2022, broken: 3.5, full: 10, label: "Dey–Garai–Sarkar–Sharma (EUROCRYPT 2022, 2022/536) → FGT (EUROCRYPT 2025) → Wang et al. (2026/1837)", comp: "2022: W = 2^221.95, M = 2^47.31 (AT ≈ 2^245.6); 2026: W = 2^142.08, M = 2^104 (AT ≈ 2^194.1, p = 88.3%)", status: "reviewed", note: "7-round ChaCha20 complexity drops 106 bits (to 2D AT ≈ 2^194.1 ≪ 2^256); 7.5 R (2026/1837 §V, p. 12) builds a 2^234 distillation table (AT ≈ 2^362.8 ≫ 2^256, excluded)." }
     ]
   },
   {
@@ -605,7 +635,8 @@ const PRIMITIVES = [
     events: [
       { yr: 2005, broken: 2.5, full: 10, label: "Crowley (ePrint 2005/375; SASC 2006: 5 SR = 2.5 DR)", comp: "T ≈ 2^165, D = 2^6", status: "reviewed", note: "5 single-rounds key recovery." },
       { yr: 2006, broken: 3.0, full: 10, label: "Fischer et al. (INDOCRYPT 2006: 6 SR)", comp: "T ≈ 2^177", status: "reviewed", note: "6 single-rounds key recovery." },
-      { yr: 2007, broken: 3.5, full: 10, label: "Tsunoo et al. (2007: 7 SR = 3.5 DR)", comp: "T ≈ 2^190, low M", status: "reviewed", note: "7 single-rounds key recovery; Salsa20/8 (AFKMR FSE 2008: W = 2^251, D = 2^31 ⇒ 2D AT ≈ 2^266.5 > 2^256 under stored pairs)." }
+      { yr: 2007, broken: 3.5, full: 10, label: "Tsunoo et al. (2007: 7 SR = 3.5 DR)", comp: "T ≈ 2^190, low M", status: "reviewed", note: "7 single-rounds key recovery." },
+      { yr: 2008.0, broken: 4.0, full: 10, label: "AFKMR (FSE 2008, ePrint 2007/472: 8 SR = 4.0 DR) → Dey et al. (ToSC 2025, 2025/289) → Paul et al. (2025/1830)", comp: "2008: W = 2^251 (p = 1/2), D = 2^31, M = O(1) systolic; 2025/289: W = 2^186.01, M = 2^56 ⇒ 2D AT ≈ 2^214.0 ≪ 2^256", status: "reviewed", note: "8 single-rounds (4.0 DR) key recovery qualifies in 2008 via systolic PNB streaming (AT ≈ 2^251 < 2^255 at p = 1/2) and reaches AT ≈ 2^214 in Dey et al. (ToSC 2025, 2025/289) and W = 2^183.54 in Paul–Kundu–Chakrabarti (2025/1830). Salsa20/8.5 (2025/289 p. 16) requires M = 2^102 ⇒ AT = 2^296.8 (excluded)." }
     ]
   },
 
@@ -624,7 +655,7 @@ const PRIMITIVES = [
     events: [
       { yr: 2015, broken: 4, full: 24, label: "Published (NIST FIPS 202, 24 R Keccak-f[1600])", comp: "4 R inherited from Keccak", status: "design", note: "24-round Keccak[r=1344, c=256] XOF." },
       { yr: 2017, broken: 5, full: 24, label: "Qiao, Song, Liu & Guo (EUROCRYPT 2017, ePrint 2017/128)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "First practical 5-round SHAKE128 collision." },
-      { yr: 2022, broken: 6, full: 24, label: "Guo, Liu, Song & Tu (ASIACRYPT 2022, ePrint 2022/184)", comp: "T ≈ 2^123.5 (M unstated; no tables described)", status: "reviewed", note: "First classical 6-round SHAKE128 differential/connector collision (memory not explicitly reported)." }
+      { yr: 2022, broken: 6, full: 24, label: "Guo, Liu, Song & Tu (ASIACRYPT 2022, ePrint 2022/184) → 2026/2107 & 2026/3041", comp: "2022: T ≈ 2^123.5 (256-bit); 2026/2107: practical 6 R (d = 160, W = 2^47.82 ≪ 2^80)", status: "reviewed", note: "First classical 6-round SHAKE128 collision (2022/184), extended to a practical d = 160 collision in 2026/2107 (6 R SHA3-256 remains near-collision only)." }
     ]
   },
   {
@@ -678,7 +709,7 @@ const PRIMITIVES = [
     id: "skein", name: "Skein-256", family: "hash", unit: "R", full: 72, pub: 2008, defaultOn: false,
     events: [
       { yr: 2008, broken: 0, full: 72, label: "SHA-3 finalist (Ferguson et al., 2008)", comp: "—", status: "design", note: "72 Threefish-256 rounds." },
-      { yr: 2012, broken: 9, full: 72, label: "Khovratovich (ASIACRYPT 2012, ePrint 2012/141)", comp: "8 R: 2^120, 9 R: 2^124 (memoryless variant + small constant < 2^128)", status: "reviewed", note: "First hash-setting collisions on Skein-256 via sliced bicliques (prior 32-step ePrint 2011/148 was an SFS near-collision, excluded)." }
+      { yr: 2012, broken: 9, full: 72, label: "Khovratovich (ASIACRYPT 2012, ePrint 2012/141)", comp: "8 R: 2^120, 9 R: 2^124 (large-M variants fail 2D AT ≥ 2^180; memoryless + small c only)", status: "reviewed", note: "First hash-setting collisions on Skein-256 via sliced bicliques. Table 1's large-memory variants (M ≈ T) fail 2D AT; only the memoryless equivalents (p. 7: '+ small constant, except for marginal ones') qualify, making 9 R borderline vs 8 R." }
     ]
   },
   {
@@ -743,7 +774,7 @@ const PRIMITIVES = [
     id: "tiger", name: "Tiger", family: "hash", unit: "R", full: 24, pub: 1996, defaultOn: false,
     events: [
       { yr: 1996, broken: 0, full: 24, label: "Published (Anderson & Biham, FSE 1996)", comp: "—", status: "design", note: "24 rounds (3 passes × 8 rounds, 192-bit)." },
-      { yr: 2006, broken: 19, full: 24, label: "Kelsey & Lucks (FSE 2006) / Mendel et al. (2006)", comp: "T ≈ 2^62, tiny M (19 R)", status: "reviewed", note: "19-round collision on Tiger (5 rounds unbroken; 0.26 headroom)." }
+      { yr: 2006, broken: 19, full: 24, label: "Kelsey & Lucks (FSE 2006) / Mendel et al. (2006)", comp: "T ≈ 2^62, tiny M (19 R); full 24 R preimage borderline (2010/016, see audit table)", status: "reviewed", note: "19-round collision on Tiger (5 rounds unbroken; 0.26 headroom). Full 24 R preimage (Guo et al., ASIACRYPT 2010: W = 2^188.8 / 2^188.2, M = 2^8) sits at W·√M = 2^192.2 (borderline silicon-constant case; see audit table)." }
     ]
   },
   {
@@ -776,7 +807,7 @@ const PRIMITIVES = [
           { label: "Li, Liu, Wang & Shi (CRYPTO 2026, ePrint 2026/1080)", broken: 37, comp: "35 st practical; 36/37 st theoretical", status: "reviewed", note: "First exhibited 35-step SHA-256 collision and memory-efficient theoretical 36/37-step attacks." },
           { label: "Li et al. (ePrint 2026/1120 — 36s practical, 38s theoretical)", broken: 38, comp: "T = 2^104.3, negligible M", status: "preprint", note: "36-step practical + first 38-step standard-IV collision on SHA-256." },
           { label: "Goldzweig (ePrint 2026/2913 — 38 steps executed)", broken: 38, comp: "T ≈ 2^54.8 (+2^57.5 table lookups), M = 7.4 GB, 52,300 vCPU-h precomp; executed in 53 GPU-h (~10% exp.)", status: "preprint", note: "Actual colliding message pair exhibited for 38-step standard-IV SHA-256." },
-          { label: "Gong et al. (ePrint 2026/2867 — 39 steps)", broken: 39, comp: "T ≈ 2^108.8 expected (2^124.6 upper bound), M ≈ 17 GiB table", status: "preprint", note: "39-step standard-IV collision below 2^128 birthday bound." },
+          { label: "Gong et al. (ePrint 2026/2867 — 39 steps)", broken: 39, comp: "W ≈ 2^108.8 expected (2^124.6 upper bound), M ≈ 17 GiB (~2^30 entries ⇒ AT ≈ 2^123.8 exp., 2^139.6 worst)", status: "preprint", note: "39-step standard-IV collision: expected 2D AT beats 2^128 while worst-case bound exceeds 2^128 (Porechna et al. dominates in 1 MiB)." },
           { label: "Porechna et al. (arXiv:2611.38903 — 39 steps)", broken: 39, comp: "W ≈ 2^98.7, M = 1 MiB (2D AT ≪ 2^128)", status: "preprint", note: "39-step standard-IV collision on SHA-256 in 1 MiB (0.64 headroom)." }
         ]
       }
@@ -802,7 +833,7 @@ const PRIMITIVES = [
     id: "serpent", name: "Serpent-128", family: "cipher", unit: "R", full: 32, pub: 1998, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1998, broken: 0, full: 32, label: "AES finalist (Anderson, Biham, Knudsen)", comp: "—", status: "design", note: "32 rounds." },
-      { yr: 2001, broken: 10, full: 32, label: "Biham, Dunkelman & Keller (FSE 2001)", comp: "W = 2^89, D = 2^118 KP (small counter M; 11 R BDK 2003 exceeds 2^128)", status: "reviewed", note: "10-round linear key recovery on Serpent-128 (passes 2D AT with small counter memory; would exceed 2^128 if all D = 2^118 pairs were stored in area A ≥ D ⇒ 2^148)." }
+      { yr: 2001, broken: 10, full: 32, label: "Biham, Dunkelman & Keller (FSE 2001)", comp: "W = 2^89 En, D = 2^118 KP streamed (small counter M ⇒ 2D AT ≈ 2^118 < 2^128)", status: "reviewed", note: "10-round linear key recovery on Serpent-128 via streaming parity counters (11 R multidimensional linear takes M = 2^108 B ⇒ 2D AT = 2^159.5, excluded)." }
     ]
   },
   {
@@ -823,7 +854,8 @@ const PRIMITIVES = [
     id: "idea", name: "IDEA", family: "cipher", unit: "R", full: 8.5, pub: 1991, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1991, broken: 0, full: 8.5, label: "Published (Lai & Massey, 1991)", comp: "—", status: "design", note: "8.5 rounds (64-bit block, 128-bit key)." },
-      { yr: 2007, broken: 5, full: 8.5, label: "Demirci et al. / Biham et al. (2007)", comp: "T ≈ 2^103, M ≈ 2^19 (7.5–8.5 R narrow bicliques excluded)", status: "reviewed", note: "5-round key recovery (EUROCRYPT 2012 narrow-biclique attacks on 7.5/8.5 R sit near exhaustive search and are listed in the audit table)." }
+      { yr: 2007, broken: 5, full: 8.5, label: "Demirci et al. / Biham–Dunkelman–Keller (FSE 2007)", comp: "W ≈ 2^103, low M (5 R)", status: "reviewed", note: "5-round single-key recovery." },
+      { yr: 2011, broken: 6.5, full: 8.5, label: "Biham, Dunkelman, Keller & Shamir (ePrint 2011/417; JoC 2015)", comp: "6 R: 16 KP, W = 2^115, M = 2^15 (AT = 2^122.5); 6.5 R: 2^23 CP, W = 2^113, M = 2^23 ⇒ 2D AT = 2^124.5 < 2^128", status: "reviewed", note: "6 R (16 KP) & 6.5 R (2^23 CP, R2→R8.5 per inhomogeneous IDEA key schedule) qualify under 2D AT (previously excluded by T × M ≥ 2^130); 7–7.5 R store 2^48–2^63 codebook entries (AT ≥ 2^136) and 8.5 R biclique is marginal." }
     ]
   },
   {
@@ -857,7 +889,7 @@ const PRIMITIVES = [
     id: "des", name: "DES", family: "cipher", unit: "R", full: 16, pub: 1977, endYr: 1994, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1977, broken: 0, full: 16, label: "Published (FIPS 46, 1977)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 56-bit key)." },
-      { yr: 1993, broken: 16, full: 16, label: "Matsui (EUROCRYPT 1993: 2^47 KP; CRYPTO 1994: 2^43 KP, executed)", comp: "T ≈ 2^43, D = 2^43 KP, tiny counter M (experimentally verified 1994)", status: "broken", note: "Full 16-round linear cryptanalysis (EUROCRYPT 1993: 2^47 KP; CRYPTO 1994: 2^43 KP, executed in 50 days). 1998 EFF Deep Crack was 2^56 brute force." }
+      { yr: 1992, broken: 16, full: 16, label: "Biham & Shamir (CRYPTO 1992: 2^47 CP) → Matsui (EUROCRYPT 1993 / CRYPTO 1994: 2^43 KP, executed)", comp: "1992: 2^37 DES analysis + 2^47 CP on-the-fly filter checks, M = O(1) (AT ≈ 2^47 filter ops ≪ 2^56 DES); 1994: 2^43 KP executed", status: "broken", note: "First theoretical 16-round DES key-recovery break in 1992 via Biham–Shamir differential cryptanalysis (on-the-fly filtering over 2^47 CP, negligible memory, linear speedup to 2^33 cores), followed by Matsui's 1993–1994 linear cryptanalysis (experimentally executed at 2^43 KP in 50 days)." }
     ]
   },
 
