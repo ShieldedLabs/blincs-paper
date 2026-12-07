@@ -77,7 +77,7 @@ Security labels distinguish NIST reference categories (Cat.~1 = AES-128 key-sear
 \label{sec:security}
 % ====================================================================
 
-Every post-quantum signature asks a deployment to rely on something. Lattice schemes rely on structured algebraic problems with a shorter cryptanalytic record; stateful hash-based schemes rely on never repeating a one-time-key counter across backups or replicas; BLINCS-128 relies on one cryptographic hash compression function. This section compares what an application designer sees: hardness assumptions, security margins and lifetimes, and operational failure modes. Proof techniques follow in Section~\ref{sec:proofs} and Appendix~\ref{app:proofs}.
+Every post-quantum signature asks a deployment to rely on something. Lattice schemes rely on structured algebraic problems, the kind of structure that quantum algorithms and AI cryptanalysts exploit, with a shorter cryptanalytic record; stateful hash-based schemes rely on never repeating a one-time-key counter across backups or replicas; BLINCS-128 relies on one cryptographic hash compression function. This section compares what an application designer sees: hardness assumptions, security margins and lifetimes, and operational failure modes. Proof techniques follow in Section~\ref{sec:proofs} and Appendix~\ref{app:proofs}.
 
 \subsection{Hardness Families, Protocol Guarantees, and Review Maturity}
 \label{sec:families}
@@ -294,6 +294,9 @@ Because $1/\mathbb{E}[P_s]$ does not equal conditional expected search work $\ma
   \item \textbf{Redundant layer-2 root checking:} adds $26.0\%$ short-message sign work (optionally combined with lazy SRCC);
   \item \textbf{$2\times$ double signing:} draws \tg{opt\_rand} once for one logical \tg{Sign} call (never across invocations), runs two independent executions on protected immutable inputs $(M, \tg{ctx32}, R, \mu, J, x)$ with no shared mutable intermediates, checks $\operatorname{ct\_eq}(\mathrm{sig}_1, \mathrm{sig}_2)$, and runs pre-release \tg{Verify} before release~\cite[\S7.3]{blincs_spec}---detecting transient single-event grafting faults across all hypertree layers (excluding persistent or common-mode faults).
 \end{itemize}
+
+\paragraph{Hedged and deterministic signing.}
+A deterministic signer derives each signature from the key and the message alone, so the same message always produces the same signature. The signature therefore leaks information about the message: anyone who sees two signatures, without seeing either message, learns whether the messages are equal, and can recognize a message when it is signed again. A hedged signer derives each signature from the key, the message, and fresh randomness, so repeated signatures of one message differ and do not show whether the messages are equal. Fresh randomness also keeps an attacker from making the signer repeat a signing computation in order to fault or measure it; FIPS~204 and FIPS~205 make hedged signing their default for this reason~\cite{nist2024fips204,nist2024fips205}. If the randomness source fails, a hedged signer keeps the deterministic signer's unforgeability. BLINCS-128 signs hedged; SLH-DSA offers both modes; Bonsai and leanSPHINCS sign deterministically.
 
 \begin{table}[!htbp]
 \centering
