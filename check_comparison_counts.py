@@ -416,7 +416,7 @@ def main():
     assert (kg_k, unc_k, ver_k_pool, wots_k) == (289791, 2200560, 3854, 565)
     assert round(float(cac_k_full) / 1e6, 2) == 1.91 and round(float(ver_k_mean)) == 2154
 
-    # Bonsai ZPQ-B2SB-160 (commit 55798eb, 64 B msg): BLAKE2s-256 (64 B blocks, no MD padding) & BLAKE2b-512 (128 B blocks)
+    # Bonsai ZPQ-B2SB-160 (commit 6e6450d, 64 B msg): BLAKE2s-256 (64 B blocks, no MD padding) & BLAKE2b-512 (128 B blocks)
     def b2s_comps(n: int) -> int:
         return max(1, (n + 63) // 64)
 

@@ -110,7 +110,7 @@ The competitors represent three hardness families (Table~\ref{tab:assumptions}):
   \textbf{NIST SP~800-230} Initial Public Draft (Apr.\ 2026)~\cite{nist2026sp800230}. \\
 \textbf{Bonsai} (\tg{ZPQ-B2SB-160}) & Truncated BLAKE2s-256 + BLAKE2b-512 (20\,B nodes) &
   Targets 160-bit cl.\ EUF-CMA ($2^{21}$ Reg / $2^{28}$ Cust); no BUFF properties claimed; deterministic &
-  Zcash proposal~\cite{bonsai2026}; no whole-scheme proof at inspected commit \tg{55798eb}. \\
+  Zcash proposal~\cite{bonsai2026}; no whole-scheme proof at inspected commit \tg{6e6450d}. \\
 \textbf{leanSPHINCS} & Keccak-256 (16\,B nodes) &
   SUF-CMA $\le (q + 2^{19})/2^{127}$ in the random-permutation model to $1.18\times 10^{9}$ signatures (Lean~4); deterministic; 32\,B messages; $q \le 2^{30}$ &
   Referenced by Ethereum EIP-8141 (Draft); specification, Rust crate, and Lean~4 proofs in leanVM~\cite{leansphincs2026}. \\
@@ -183,43 +183,43 @@ Any 16\,B-node scheme (BLINCS-128 \tg{0x5F}, SLH-DSA-128s/f, SP~800-230) has a $
 \paragraph{3.\enspace Hash-primitive cryptanalysis and security margins.}
 SLH-DSA, SP~800-230, and HSS/LMS rely on SHA-256, SHA-512, or Keccak-$f[1600]$ (SHAKE256); leanSPHINCS relies on Keccak-256; Bonsai switched in December~2026 from SHA-256/512 to BLAKE2s-256 and BLAKE2b-512 (RFC~7693~\cite{blake2spec,bonsai2026}); and BLINCS relies on unmodified BLAKE3~\cite{blake3spec}. No full-primitive collision or preimage attack is known on SHA-256, SHA-512, SHA-3/Keccak, or the BLAKE/\allowbreak BLAKE2/\allowbreak BLAKE3 family. Bare round integers are not comparable across families because per-round diffusion differs sharply: one BLAKE2 or BLAKE3 round (analogous to a ChaCha double-round) mixes all 16 state words through two parallel quarter-round layers, whereas a SHA-256 step updates two of eight words.
 
-BLAKE3 descends from the ARX lineage Salsa20 (2005) $\to$ ChaCha20 (2008) $\to$ BLAKE (2008, SHA-3 finalist) $\to$ BLAKE2 (2012) $\to$ BLAKE3 (2020)~\cite{hashsurvey2026}. In NIST's final SHA-3 report~\cite[p.~5]{nistir7896}, NIST assessed 14-round SHA-3 finalist BLAKE (not 7-round BLAKE3; BLAKE2 and BLAKE3 subsequently reduced compression rounds $14 \to 10 \to 7$~\cite{blake3spec}) as having a ``very large security margin'' (alongside Keccak) and noted that published cryptanalysis on BLAKE ``appears to have a great deal of depth, while the cryptanalysis on Keccak has somewhat less depth.'' Table~\ref{tab:hash_crypt} separates reduced-round collision results strictly by attack model. Published cryptanalysis does not establish a security ordering between full SHA-256 and full BLAKE3 in either direction, nor do ordinary fixed-IV reduced-round collisions directly quantify keyed target-collision margins; concrete BLINCS-128 bounds remain conditional on unmodified BLAKE3 meeting the properties stated in~\cite{blincs_sec}.
+BLAKE3 descends from the ARX lineage Salsa20 (2005) $\to$ ChaCha20 (2008) $\to$ BLAKE (2008, SHA-3 finalist) $\to$ BLAKE2 (2012) $\to$ BLAKE3 (2020)~\cite{hashsurvey2026}. In NIST's final SHA-3 report~\cite[p.~5]{nistir7896}, NIST assessed 14-round SHA-3 finalist BLAKE (not 7-round BLAKE3; BLAKE2 and BLAKE3 subsequently reduced compression rounds $14 \to 10 \to 7$~\cite{blake3spec}) as having a ``very large security margin'' (alongside Keccak) and noted that published cryptanalysis on BLAKE ``appears to have a great deal of depth, while the cryptanalysis on Keccak has somewhat less depth.'' Table~\ref{tab:hash_crypt} lists, for each primitive, the furthest reduced-round collision reported from the standard IV with time~$\times$~memory below the generic collision cost. Published cryptanalysis does not establish a security ordering between full SHA-256 and full BLAKE3 in either direction, nor do ordinary fixed-IV reduced-round collisions directly quantify keyed target-collision margins; concrete BLINCS-128 bounds remain conditional on unmodified BLAKE3 meeting the properties stated in~\cite{blincs_sec}.
 
 \begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{4.0pt}
 \renewcommand{\arraystretch}{1.10}
-\caption{Reported reduced-round collision boundaries by attack model across hash primitives used in compared schemes (strictly separating standard-IV collisions, attacker-chosen-IV compression collisions, and exploratory benchmark tracks).}
+\caption{Furthest reported reduced-round collisions on the hash primitives used in compared schemes (ordinary collisions from the standard IV, time~$\times$~memory below the generic collision cost).}
 \label{tab:hash_crypt}
-\begin{tabularx}{\textwidth}{L{22mm} L{54mm} L{41mm} Y}
+\begin{tabularx}{\textwidth}{L{31mm} L{33mm} L{31mm} Y}
 \toprule
-\textbf{Primitive} & \textbf{Standard-IV Ordinary Collisions} & \textbf{Attacker-Chosen IV (SFS)} & \textbf{HashSmash Exploratory Track~\cite{hashsmash2026}} \\
+\textbf{Primitive} & \textbf{Furthest Collision} & \textbf{Cost (Time, Memory)} & \textbf{Status} \\
 \midrule
 \textbf{SHA-256} (64 steps) &
-  Practical: 31 steps~\cite{li2024sha256p}; 38-step 2-block exhibited in 53 GPU-h ($\sim$10\% of $2^{54.8}$ exp.\ comp., $2^{57.5}$ table)~\cite{goldzweig2026sha256}; estimated 39-step cost $2^{98.7}$ comp.\ in 1\,MiB memory~\cite{porechna2026sha256} &
-  Practical semi-free-start: 39 steps~\cite{li2024sha2sfs} &
-  Steps 37/38 \\
+  39 steps &
+  $2^{98.7}$, 1\,MiB &
+  Estimated~\cite{porechna2026sha256}; 38 steps exhibited in 53 GPU-h~\cite{goldzweig2026sha256}; 31 steps exhibited~\cite{li2024sha256p} \\
 \textbf{SHA-512} (80 steps) &
-  Practical: 28 steps~\cite{li2024sha2sfs}; estimated 39-step cost $2^{101}$ comp.\ (vs.\ $2^{128}$ 256-bit / $2^{256}$ full; extended in~\cite{porechna2026sha256}) &
-  Practical semi-free-start: 39 steps~\cite{dobraunig2015sha512} &
-  --- \\
-\textbf{SHAKE256 / SHA3-256} (24 rounds) &
-  Theoretical 6-round SHAKE256 collision at $2^{232.29}$ (512-bit output regime)~\cite{zhang2024shake256}; practical 5-round SHA3-256 collision~\cite{guo2019sha3} &
-  --- &
-  SHA3-256 rounds 5/6 \\
-\textbf{BLAKE2s/2b} (10 / 12 rounds) &
-  No full-round collision known~\cite{blake2spec,hashsurvey2026}; shares BLAKE/BLAKE3 ARX compression lineage (10/12 rounds vs.\ 7 in BLAKE3) &
-  --- &
-  --- \\
+  39 steps &
+  $2^{101}$, small memory &
+  Estimated~\cite{porechna2026sha256}; 28 steps exhibited~\cite{li2024sha2} \\
+\textbf{SHA3-256 / SHAKE256} (24 rounds) &
+  5 rounds (SHA3-256) &
+  Practical &
+  Exhibited~\cite{guo2019sha3} \\
+\textbf{BLAKE2s / BLAKE2b} (10 / 12 rounds) &
+  1.5 rounds of the parent BLAKE-256 / BLAKE-512 &
+  $2^{96}$ / $2^{192}$, negligible memory &
+  Estimated~\cite[Table~5]{lixu2009blake} \\
 \hlrow
 \textbf{BLAKE3} (7 rounds) &
-  2 rounds (exploratory multi-chunk manifest at \tg{0350ee27}: $2^{62.62}$ total time, $2^{54}$ preproc., $\approx 36$\,MiB memory on $1024t{+}55$ vs.\ $1024t{+}63$\,B~\cite{hashsmash2026}; 2-round trails in~\cite[\S4.4]{blake3spec}); none reaching 3 rounds in surveyed sources &
-  --- &
-  Rounds 1/2 \\
+  2 rounds &
+  $2^{62.62}$, $\approx 36$\,MiB &
+  Benchmark candidate at \tg{0350ee27}~\cite{hashsmash2026}; 2-round trails in~\cite[\S4.4]{blake3spec} \\
 \bottomrule
 \end{tabularx}
-\tblnote{A dash (``---'') denotes no published result or active track in surveyed sources (absence of reported analysis, not evidence of resistance). Theoretical cost estimates (SHA-256/512 39-step, SHAKE256 6-round) are distinct from exhibited practical collisions; AES-128 / Even--Mansour (FAEST) is a cipher/key-search primitive outside this hash-collision table.}
+\tblnote{Exhibited entries come with a published colliding message pair; estimated entries are cost analyses. AES-128 / Even--Mansour (FAEST) is a cipher/key-search primitive outside this hash-collision table.}
 \end{table}
 
 \paragraph{4.\enspace Key separation and BUFF binding.}
@@ -365,7 +365,7 @@ A deterministic signer derives each signature from the key and the message alone
 \noindent\textbf{\sffamily\color{ink}Measurement and Model Provenance.}
 \begin{itemize}
   \item \textbf{Formula evaluation, TeX transcription checks, and ledger regressions:} Wire sizes, 64\,B hash counts, and modeled MCU/R1CS formulas are evaluated in \tg{check\_comparison\_counts.py}; exact-rational averaged-\tg{ITSR}, classical, and QROM bounds are cross-checked against the companion exact-rational ledger \tg{check\_qrom\_ledger\_0x5f.py}; and Table~\ref{tab:bench7} Panels~A and~B (headers, workloads, units, values, and ratios) are structurally parsed directly from the TeX source against transcribed measurements (external benchmark reports, hardware-wallet timings, specs, and \tg{zk.golf} records are cited and transcribed rather than ingested raw).
-  \item \textbf{Real-silicon measurements and ELF sizes:} All desktop and server single-core timings across all nine contenders---\tg{BLINCS-128} (\tg{0x5F}, \tg{signet} @ \tg{affcdefe} on pure upstream \tg{BLAKE3} @ \tg{8288b84a}~\cite{signet_q10a}), Bonsai Regular \& Custody (\tg{zpq-blake2-160} v0.4.0 @ \tg{55798ebb}), SLH-DSA-SHA2-128s/128f, FN-DSA-512, ML-DSA-44 (\tg{mldsa-native} and \tg{verified-garbage}, reported separately), and FAEST-EM-128s---come from one unified 7-host harness (\tg{bench-sigs} @ \tg{75253f6}, raw TSVs pinned by \tg{SHA256SUMS}/\tg{BLAKE3SUMS}~\cite{benchsigs2026}), alongside compiled \tg{\#![no\_std]} Cortex-M33/M55 ELF section sizes (\tg{.text}/\tg{.data}/\tg{.bss}; peak stack is estimated), physical Keystone~3 / Ledger Bonsai hardware-wallet measurements, and \tg{pqm4} STM32F4 measurements.
+  \item \textbf{Real-silicon measurements and ELF sizes:} All desktop and server single-core timings across all nine contenders---\tg{BLINCS-128} (\tg{0x5F}, \tg{signet} @ \tg{affcdefe} on pure upstream \tg{BLAKE3} @ \tg{8288b84a}~\cite{signet_q10a}), Bonsai Regular \& Custody (\tg{zpq-blake2-160} v0.4.0 @ \tg{6e6450db}), SLH-DSA-SHA2-128s/128f, FN-DSA-512, ML-DSA-44 (\tg{mldsa-native} and \tg{verified-garbage}, reported separately), and FAEST-EM-128s---come from one unified 7-host harness (\tg{bench-sigs} @ \tg{75253f6}, raw TSVs pinned by \tg{SHA256SUMS}/\tg{BLAKE3SUMS}~\cite{benchsigs2026}), alongside compiled \tg{\#![no\_std]} Cortex-M33/M55 ELF section sizes (\tg{.text}/\tg{.data}/\tg{.bss}; peak stack is estimated), physical Keystone~3 / Ledger Bonsai hardware-wallet measurements, and \tg{pqm4} STM32F4 measurements.
   \item \textbf{Analytical models:} 100\,MHz Cortex-M33 cycle estimates and pure $\mathbb{F}_2$-R1CS hash-core counts are analytical instruction and constraint models.
 \end{itemize}
 \end{blincscallout}
@@ -411,7 +411,7 @@ Appendix~\ref{app:matched} (Table~\ref{tab:matched}) separates signing budgets a
 \end{tabularx}
 \tblnote{\textsuperscript{*}Core 2-pass cached Sign (189,433); 3-pass Sign+Verify adds $+752$ ($+0.40\%$, 190,185).
 \textsuperscript{\S}leanSPHINCS~\cite{leansphincs2026} expected Sign counts include its WOTS+C counter searches ($\approx 14{,}670$ trials/layer).
-\textsuperscript{\dag}Bonsai \tg{ZPQ-B2SB-160} (\tg{55798eb}~\cite{bonsai2026}): 64\,B Verify uses $653$ BLAKE2s $+ 33$ BLAKE2b $= 686$ midstate compressions ($654 + 34 = 688$ including per-key midstate setup; $1{,}300 + 37 = 1{,}337$ raw); internal-only cached Sign counts ($177.8\text{k}$ B2s $+ 4.4\text{k}$ B2b $= 182.2\text{k}$ Regular; $286.6\text{k}$ B2s $+ 4.6\text{k}$ B2b $= 291.2\text{k}$ Custody, including $+433$ compressions for the active top leaf's height-0 sibling at $\approx 4{,}141$ WOTS+C trials/layer and $\approx 512$ Regular randomizers) exclude $2\times$ double signing (full leaf+internal top caching---20\,KiB Reg / 2.50\,MiB Cust, as in Rust \tg{Levels}---saves those 433 calls).
+\textsuperscript{\dag}Bonsai \tg{ZPQ-B2SB-160} (\tg{6e6450d}~\cite{bonsai2026}): 64\,B Verify uses $653$ BLAKE2s $+ 33$ BLAKE2b $= 686$ midstate compressions ($654 + 34 = 688$ including per-key midstate setup; $1{,}300 + 37 = 1{,}337$ raw); internal-only cached Sign counts ($177.8\text{k}$ B2s $+ 4.4\text{k}$ B2b $= 182.2\text{k}$ Regular; $286.6\text{k}$ B2s $+ 4.6\text{k}$ B2b $= 291.2\text{k}$ Custody, including $+433$ compressions for the active top leaf's height-0 sibling at $\approx 4{,}141$ WOTS+C trials/layer and $\approx 512$ Regular randomizers) exclude $2\times$ double signing (full leaf+internal top caching---20\,KiB Reg / 2.50\,MiB Cust, as in Rust \tg{Levels}---saves those 433 calls).
 \textsuperscript{\ddag}RFC~8554 HSS/LMS ($h{=}20{+}20$, $w{=}8$ bits/digit = radix 256, 32\,B SHA-256): two initial height-20 trees take $\approx 1.83\times 10^{10}$ SHA-256 compressions including per-leaf PRF seed derivation ($\approx 1.82\times 10^{10}$ excluding seeds); exact 2-level 64\,B Verify DP mean under uniform target digits is $9{,}016.1$ ($4{,}447.1$ LM-OTS steps + $61$ fixed calls per level).}
 \end{table}
 
@@ -493,8 +493,8 @@ These totals measure hash-core R1CS constraints only---excluding witness routing
 
 Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} present single-core measurements from one unified multi-host desktop/server benchmark harness alongside physical hardware-wallet Bonsai timings:
 \begin{itemize}
-  \item \textbf{Unified 7-host single-core suite (Panels~A and~B):} \tg{bench-sigs} (\tg{75253f6}, dataset \tg{2026-12-06-blincs-0x5f}, raw TSVs pinned by \tg{SHA256SUMS}/\tg{BLAKE3SUMS})~\cite{benchsigs2026}, computing the pooled median of \tg{wall\_ns / calls} across all raw samples ($n{=}32$ over four alternating fresh-process rounds; $n{=}16$ over two rounds for Bonsai Custody and Apple Bonsai Regular; 16-key pools; pre-timing self-test) across six quiet bare-metal machines---Ryzen~7 9700X (Zen~5 AVX-512), EPYC~9255 (Zen~5 AVX-512), Xeon~Gold 6330 (Ice Lake AVX-512), $2{\times}$~EPYC~7443 (Zen~3 AVX2), Apple~M6, and Apple~M4---plus one ARM64 cloud VM (AmpereOne). All nine contenders are timed in the same harness: \textbf{BLINCS-128 (\tg{0x5F})} (\tg{signet} @ \tg{affcdefe}~\cite{signet_q10a} on pure upstream \tg{BLAKE3} @ \tg{8288b84a}, with mandatory pre-release \tg{Verify} on \tg{Sign}, i.e.\ three full-message passes $= 190{,}182 + 3 c_M$ compressions, keeping the 256\,KiB top-tree cache resident), \textbf{Bonsai Regular \& Custody} (\tg{valargroup/\allowbreak bonsai} \tg{55798ebb}, \tg{zpq-blake2-160} v0.4.0 with BLAKE2s-256 / BLAKE2b-512, RustCrypto \tg{blake2} 0.10.6), \textbf{SLH-DSA-SHA2-128s \& 128f} (\tg{sphincsplus} \tg{7ec789a}, AVX2 on x86-64 and portable C \tg{ref} on ARM64), \textbf{FN-DSA-512} (\tg{PQClean} \tg{0586a824}), \textbf{ML-DSA-44} reported separately for \tg{mldsa-\allowbreak native} v2.1.0 (\tg{c9999d7}, ``\tg{n}'') and Lean-verified Rust \tg{verified-\allowbreak garbage} (\tg{4d377d81}, ``\tg{VG}''), and \textbf{FAEST-EM-128s} (\tg{faest-\allowbreak arch-\allowbreak opt} v3.0.0 \tg{1d83309}).
-  \item \textbf{Physical hardware-wallet Bonsai (Panel~C):} Valar Group's published Ledger Nano S Plus measurements for \tg{ZPQ-B2SB-160} (commit \tg{55798eb}, Thumb-2 BLAKE2s parents, Dec.~6, 2026) alongside historical SHA-2 Keystone~3 (Cortex-M4 @ 204\,MHz, PR~\#15) and Ledger Nano S Plus / Flex (PR~\#16) measurements~\cite{bonsai2026,benchsigs2026}.
+  \item \textbf{Unified 7-host single-core suite (Panels~A and~B):} \tg{bench-sigs} (\tg{75253f6}, dataset \tg{2026-12-06-blincs-0x5f}, raw TSVs pinned by \tg{SHA256SUMS}/\tg{BLAKE3SUMS})~\cite{benchsigs2026}, computing the pooled median of \tg{wall\_ns / calls} across all raw samples ($n{=}32$ over four alternating fresh-process rounds; $n{=}16$ over two rounds for Bonsai Custody and Apple Bonsai Regular; 16-key pools; pre-timing self-test) across six quiet bare-metal machines---Ryzen~7 9700X (Zen~5 AVX-512), EPYC~9255 (Zen~5 AVX-512), Xeon~Gold 6330 (Ice Lake AVX-512), $2{\times}$~EPYC~7443 (Zen~3 AVX2), Apple~M6, and Apple~M4---plus one ARM64 cloud VM (AmpereOne). All nine contenders are timed in the same harness: \textbf{BLINCS-128 (\tg{0x5F})} (\tg{signet} @ \tg{affcdefe}~\cite{signet_q10a} on pure upstream \tg{BLAKE3} @ \tg{8288b84a}, with mandatory pre-release \tg{Verify} on \tg{Sign}, i.e.\ three full-message passes $= 190{,}182 + 3 c_M$ compressions, keeping the 256\,KiB top-tree cache resident), \textbf{Bonsai Regular \& Custody} (\tg{valargroup/\allowbreak bonsai} \tg{6e6450db}, \tg{zpq-blake2-160} v0.4.0 with BLAKE2s-256 / BLAKE2b-512, RustCrypto \tg{blake2} 0.10.6), \textbf{SLH-DSA-SHA2-128s \& 128f} (\tg{sphincsplus} \tg{7ec789a}, AVX2 on x86-64 and portable C \tg{ref} on ARM64), \textbf{FN-DSA-512} (\tg{PQClean} \tg{0586a824}), \textbf{ML-DSA-44} reported separately for \tg{mldsa-\allowbreak native} v2.1.0 (\tg{c9999d7}, ``\tg{n}'') and Lean-verified Rust \tg{verified-\allowbreak garbage} (\tg{4d377d81}, ``\tg{VG}''), and \textbf{FAEST-EM-128s} (\tg{faest-\allowbreak arch-\allowbreak opt} v3.0.0 \tg{1d83309}).
+  \item \textbf{Physical hardware-wallet Bonsai (Panel~C):} Valar Group's published Ledger Nano S Plus measurements for \tg{ZPQ-B2SB-160} (commit \tg{6e6450d}, Thumb-2 BLAKE2s parents, Dec.~2026) alongside historical SHA-2 Keystone~3 (Cortex-M4 @ 204\,MHz, PR~\#15) and Ledger Nano S Plus / Flex (PR~\#16) measurements~\cite{bonsai2026,benchsigs2026}.
 \end{itemize}
 
 \begin{table}[!htbp]
@@ -556,7 +556,7 @@ Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} present single-core measur
 \midrule
 \textbf{Scheme (Provenance)} & \textbf{Host} & \textbf{Setup} & \textbf{Sign} & \textbf{Verify} & \textbf{Measurement Basis} \\
 \midrule
-\textbf{Bonsai} \textit{(\tg{ZPQ-B2SB-160}, Nano S+)}\textsuperscript{\ddag} & ST33K1 hardware wallet & 9.56\,s med & 8.38\,s med & --- & Valar Group PR~\#40 (\tg{55798eb}, Thumb-2 BLAKE2s parents; 9.46\,s p90)~\cite{bonsai2026} \\
+\textbf{Bonsai} \textit{(\tg{ZPQ-B2SB-160}, Nano S+)}\textsuperscript{\ddag} & ST33K1 hardware wallet & 9.56\,s med & 8.38\,s med & --- & Valar Group PR~\#46 (\tg{6e6450d}, Thumb-2 BLAKE2s parents; 9.46\,s p90)~\cite{bonsai2026} \\
 \textbf{Bonsai} \textit{(\tg{ZPQ-SHA2-160}, Keystone~3)}\textsuperscript{\ddag} & Cortex-M4 @ 204\,MHz & 3.24\,s & 3.49\,s & 19.8\,ms & Historical SHA-2 PR~\#15 (\tg{lib25519} SHA-512 asm; Nano S+ SHA-2 11.85\,s)~\cite{bonsai2026} \\
 \bottomrule
 \end{tabularx}
@@ -691,7 +691,7 @@ Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} present single-core measur
 
 \noindent\textbf{\sffamily\color{ink}Reading the benchmarks.}
 \begin{itemize}
-  \item \textbf{Short-message verification (64\,B and 1\,KiB):} Across all four x86-64 CPUs, \textbf{BLINCS-128 (\tg{0x5F})} is the fastest 64\,B verifier among all nine contenders---\textbf{8.06\,\textmu s} on Ryzen~9700X, \textbf{10.2\,\textmu s} on EPYC~9255, \textbf{23.1\,\textmu s} on Xeon~6330, and \textbf{17.5\,\textmu s} on $2{\times}$~EPYC~7443 (Zen~3 AVX2)---beating both \tg{mldsa-native} (\textbf{1.09--1.43$\times$}) and \tg{verified-garbage} (\textbf{1.09--1.51$\times$}), \tg{FN-DSA-512} (\textbf{1.99--3.15$\times$}), and retaining its x86-64 lead in spaced \tg{verify\_idle} batches (12.64 vs.\ 16.35--16.71\,\textmu s on Ryzen~9700X; 11.09 vs.\ 14.28--14.59\,\textmu s on EPYC~9255). On ARM64, \tg{0x5F} verifies 64\,B messages in \textbf{12.8\,\textmu s} on Apple~M6 (virtually tied with \tg{mldsa-native}'s 12.7\,\textmu s and behind \tg{FN-DSA-512}'s 11.8\,\textmu s and \tg{VG}'s 9.22\,\textmu s), \textbf{14.6\,\textmu s} on Apple~M4 (tied with \tg{FN-DSA-512}), and \textbf{36.0\,\textmu s} on AmpereOne~VM (beating \tg{mldsa-native}'s 41.9\,\textmu s and tied with \tg{FN-DSA-512}); at 1\,KiB, \tg{0x5F} also beats \tg{mldsa-native} and \tg{FN-DSA-512} on M6 (13.45 vs.\ 13.83 / 13.74\,\textmu s, behind \tg{VG}'s 9.97\,\textmu s). Against non-lattice contenders across all seven hosts, \tg{0x5F} is \textbf{2.51--7.09$\times$ faster} than Bonsai (\tg{ZPQ-B2SB-160} @ \tg{55798ebb}), \textbf{11.8--16.1$\times$ faster} than x86-64 AVX2 \tg{SLH-DSA-128s} (16.3--19.2$\times$ on ARM64 where \tg{sphincsplus} runs portable C without \tg{FEAT\_SHA256}), \textbf{31.4--56.6$\times$ faster} than \tg{SLH-DSA-128f}, and \textbf{116--161$\times$ faster} than \tg{FAEST-EM-128s}.
+  \item \textbf{Short-message verification (64\,B and 1\,KiB):} Across all four x86-64 CPUs, \textbf{BLINCS-128 (\tg{0x5F})} is the fastest 64\,B verifier among all nine contenders---\textbf{8.06\,\textmu s} on Ryzen~9700X, \textbf{10.2\,\textmu s} on EPYC~9255, \textbf{23.1\,\textmu s} on Xeon~6330, and \textbf{17.5\,\textmu s} on $2{\times}$~EPYC~7443 (Zen~3 AVX2)---beating both \tg{mldsa-native} (\textbf{1.09--1.43$\times$}) and \tg{verified-garbage} (\textbf{1.09--1.51$\times$}), \tg{FN-DSA-512} (\textbf{1.99--3.15$\times$}), and retaining its x86-64 lead in spaced \tg{verify\_idle} batches (12.64 vs.\ 16.35--16.71\,\textmu s on Ryzen~9700X; 11.09 vs.\ 14.28--14.59\,\textmu s on EPYC~9255). On ARM64, \tg{0x5F} verifies 64\,B messages in \textbf{12.8\,\textmu s} on Apple~M6 (virtually tied with \tg{mldsa-native}'s 12.7\,\textmu s and behind \tg{FN-DSA-512}'s 11.8\,\textmu s and \tg{VG}'s 9.22\,\textmu s), \textbf{14.6\,\textmu s} on Apple~M4 (tied with \tg{FN-DSA-512}), and \textbf{36.0\,\textmu s} on AmpereOne~VM (beating \tg{mldsa-native}'s 41.9\,\textmu s and tied with \tg{FN-DSA-512}); at 1\,KiB, \tg{0x5F} also beats \tg{mldsa-native} and \tg{FN-DSA-512} on M6 (13.45 vs.\ 13.83 / 13.74\,\textmu s, behind \tg{VG}'s 9.97\,\textmu s). Against non-lattice contenders across all seven hosts, \tg{0x5F} is \textbf{2.51--7.09$\times$ faster} than Bonsai (\tg{ZPQ-B2SB-160} @ \tg{6e6450db}), \textbf{11.8--16.1$\times$ faster} than x86-64 AVX2 \tg{SLH-DSA-128s} (16.3--19.2$\times$ on ARM64 where \tg{sphincsplus} runs portable C without \tg{FEAT\_SHA256}), \textbf{31.4--56.6$\times$ faster} than \tg{SLH-DSA-128f}, and \textbf{116--161$\times$ faster} than \tg{FAEST-EM-128s}.
   \item \textbf{Short-message signing (64\,B) and KeyGen:} With mandatory pre-release self-verification and its 256\,KiB top-tree cache resident, \tg{0x5F} signs 64\,B messages in \textbf{560\,\textmu s} on Ryzen~9700X (801\,\textmu s \tg{sign\_idle}), \textbf{700\,\textmu s} on EPYC~9255, \textbf{1.47--1.67\,ms} on Apple~M6/M4, \textbf{2.37--2.38\,ms} on Xeon~6330 / EPYC~7443, and \textbf{6.39\,ms} on AmpereOne~VM. Across all seven hosts it is the fastest hash-based signer---\textbf{3.66--21.3$\times$ faster} than Bonsai Regular, \textbf{5.62--32.4$\times$ faster} than Bonsai Custody, \textbf{2.80--8.28$\times$ faster} than \tg{SLH-DSA-128f}, \textbf{57.4--169$\times$ faster} than \tg{SLH-DSA-128s}---and \textbf{1.13--2.41$\times$ faster} than \tg{FAEST-EM-128s}, while lattice signers remain \textbf{15.0--50.6$\times$} (\tg{mldsa-native}), \textbf{14.3--68.7$\times$} (\tg{VG}), and \textbf{5.50--25.7$\times$} (\tg{FN-DSA-512}) faster on 64\,B payloads. KeyGen takes \textbf{18.0--77.8\,ms} on bare metal (207\,ms on AmpereOne~VM), so tree-cache-absent uncached signing ($34.3\times$ more compressions) sits near $\approx 18.5$\,ms on Ryzen~9700X and $\approx 49$\,ms on Apple~M6.
   \item \textbf{Large unprehashed payloads (64\,KiB--16\,MiB):} Because unmodified BLAKE3 streams at multi-GiB/s on AVX-512, AVX2, and NEON, \tg{0x5F} is the fastest verifier among all nine contenders on \textbf{every host} from 64\,KiB upward: at 64\,KiB it runs \textbf{2.01--8.00$\times$ faster} than \tg{VG}, \textbf{3.12--8.64$\times$ faster} than \tg{mldsa-native}, and \textbf{4.51--11.0$\times$ faster} than \tg{FN-DSA-512}; at 1\,MiB it verifies in \textbf{68.6\,\textmu s} (Ryzen~9700X) to \textbf{709\,\textmu s} (AmpereOne~VM), \textbf{1.66--8.38$\times$ faster} than Bonsai, \textbf{2.91--20.1$\times$ faster} than \tg{VG}, \textbf{4.58--21.8$\times$ faster} than \tg{mldsa-native}, and \textbf{7.13--26.2$\times$ faster} than \tg{FN-DSA-512}. On signing, \tg{signet}'s \tg{0x5F} performs three full-message BLAKE3 passes (\tg{H\_SALT} + \tg{H\_MSG} + mandatory pre-release \tg{Verify}, $\approx 183$--$185$\,\textmu s/MiB on Ryzen~9700X and $\approx 416$--$419$\,\textmu s/MiB on M6, $\approx 3.0\times$ single-pass Verify's 60.5 / 138\,\textmu s/MiB), yet leads all nine contenders at 1\,MiB on all three AVX-512 servers (\textbf{1.20--2.03$\times$} vs.\ \tg{mldsa-native}; \textbf{1.41--1.88$\times$} vs.\ \tg{VG}), beats \tg{FN-DSA-512} at 1\,MiB on all six bare-metal machines, and is the fastest 16\,MiB signer across \textbf{all six bare-metal hosts} (\textbf{2.19--6.84$\times$} vs.\ \tg{mldsa-native}, \textbf{1.58--6.29$\times$} vs.\ \tg{VG}, and \textbf{3.71--8.19$\times$} vs.\ \tg{FN-DSA-512}). (External BLAKE3 prehashing removes the pure-mode payload-hash gap while changing the signed interface and assumptions.)
 \end{itemize}
@@ -909,14 +909,14 @@ For the unused-key trace property: if $d_c(x_S) = w{-}1$ for all $c < \mathrm{le
 \subsection{Bonsai (\tg{ZPQ-B2SB-160}): Custody-Mode Reduction and Regular-Mode Obstacles}
 \label{app:bonsai_proof}
 
-Bonsai (\tg{ZPQ-B2SB-160}, commit \tg{55798eb})~\cite{bonsai2026} uses $n = 20$\,B nodes (BLAKE2s-256 for $F, G, H$ and BLAKE2b-512 for $T$, message digest, and keyed PRF calls, replacing its earlier \tg{ZPQ-SHA2-160} SHA-256/512 instantiation), FORS $k = 18, a = 10$ ($t = 1{,}024$), a 3-layer hypertree of heights $(8, 8, 16)$ ($h = 32$), and base-8 (radix $w = 8$, distinct from LMS's 8-bit/radix-256 $w$) WOTS+C with $\mathrm{len} = 53$ chains, a 4\,B counter $c \in [0, 2^{32}{-}1]$, and digit hash
+Bonsai (\tg{ZPQ-B2SB-160}, commit \tg{6e6450d})~\cite{bonsai2026} uses $n = 20$\,B nodes (BLAKE2s-256 for $F, G, H$ and BLAKE2b-512 for $T$, message digest, and keyed PRF calls, replacing its earlier \tg{ZPQ-SHA2-160} SHA-256/512 instantiation), FORS $k = 18, a = 10$ ($t = 1{,}024$), a 3-layer hypertree of heights $(8, 8, 16)$ ($h = 32$), and base-8 (radix $w = 8$, distinct from LMS's 8-bit/radix-256 $w$) WOTS+C with $\mathrm{len} = 53$ chains, a 4\,B counter $c \in [0, 2^{32}{-}1]$, and digit hash
 \[
 G(S, A, V, c) := \mathrm{first20}\bigl(\mathrm{BLAKE2s\text{-}256}(\text{``ZPQ-B2SB-160/WOTS/v1''} \parallel S \parallel A \parallel V \parallel c)\bigr)
 \]
 requiring $\mathrm{msb}(G) = 0$ and $\sum_{j=0}^{52} d_j(G) = 232$ ($139$ verifier chain steps/layer).
 Chain steps evaluate $F(S, A, X) = \mathrm{first20}(\mathrm{BLAKE2s\text{-}256}(S \parallel 0^{44} \parallel A \parallel X))$ (106\,B), binary parents evaluate $H(S, A, L, R) = \mathrm{first20}(\mathrm{BLAKE2s\text{-}256}(S \parallel 0^{44} \parallel A \parallel L \parallel R))$ (126\,B, both separated by length from $G$'s 86\,B ASCII-prefixed input), and endpoint compressions evaluate $T(S, A, X) = \mathrm{first20}(\mathrm{BLAKE2b\text{-}512}(S \parallel 0^{108} \parallel A \parallel X))$.
 WOTS+C chain starts and FORS leaf secrets are derived by the unkeyed-BLAKE2s family $F_{\mathrm{key}}^{S}(K, A) := \mathrm{first20}(\mathrm{BLAKE2s\text{-}256}(S \parallel 0^{44} \parallel A \parallel K))$ with public seed $S$ given to the PRF distinguisher, hidden $K = \mathrm{SK.seed}$ in the trailing 20 input bytes, and serialized type-5/type-6 addresses $A$ (distinct from native keyed BLAKE2b-512, which Bonsai uses for master derivation, randomizer $\mathrm{B2b}_R$, and Regular pruned-node placeholders).
-\textbf{Custody mode} populates the full $2^{32}$ hypertree with zero pruning and accepts the first candidate ($j{=}0$) randomizer $R = \mathrm{Trunc}_{20}(\mathrm{BLAKE2b\text{-}512}_{\mathrm{SK.prf}}(\dots)) \in \{0,1\}^{160}$ (first 20\,bytes, matching both wire format and $n{=}20$-byte \tg{ITSR}; \tg{docs/spec.md} \S5 at commit \tg{55798eb}).
+\textbf{Custody mode} populates the full $2^{32}$ hypertree with zero pruning and accepts the first candidate ($j{=}0$) randomizer $R = \mathrm{Trunc}_{20}(\mathrm{BLAKE2b\text{-}512}_{\mathrm{SK.prf}}(\dots)) \in \{0,1\}^{160}$ (first 20\,bytes, matching both wire format and $n{=}20$-byte \tg{ITSR}; \tg{docs/spec.md} \S5 at commit \tg{6e6450d}).
 Because each honest canonical counter $c_{\mathrm{can}}$ is found by searching $c = 0, 1, \dots, c_{\max}^{\mathrm{grind}} - 1$ (with finite cap $c_{\max}^{\mathrm{grind}} = 2^{32}$) for the first qualifying $G(S, A_{\ell,i}, V_{\mathrm{can}}, c)$, a forgery that uses a different counter $c^* \neq c_{\mathrm{can}}$ and achieves the \emph{same} qualifying output $G(S, A_{\ell,i}, V^*, c^*) = G(S, A_{\ell,i}, V_{\mathrm{can}}, c_{\mathrm{can}})$ produces a cross-counter second preimage against the honest output (whereas a differing qualifying output falls under the distinct-digit-vector WOTS preimage branch).
 In the standard model, Theorem~\ref{thm:bonsai_best} chooses to upper-bound $G$-collisions directly via keyed collision resistance $\mathrm{InSec}^{\mathrm{cr}}(G; \cdot)$ (a reduction choice, not a proved necessity of Bonsai's design) while the finite cap $c_{\max}^{\mathrm{grind}} = 2^{32}$ fixes a deterministic worst-case simulator time (under ideal $G$, expected trials are $\approx 4{,}141$/key and failure probability is $\approx N_{\mathrm{wots}}(1 - 1/4141)^{2^{32}} \ll 2^{-10^6}$):
 
@@ -1083,7 +1083,7 @@ zkSecurity, \emph{\tg{zk.golf}: Lean-4-Verified Zero-Knowledge Circuit Benchmark
 AI agents working for Zooko Wilcox (Shielded Labs; \tg{devonjonte}), \emph{\tg{bench-sigs}: Multi-Host Post-Quantum Signature Benchmarks}, commit \tg{75253f6} (dataset \tg{2026-12-06-blincs-0x5f}, 9 contenders across 7 hosts including Bonsai \tg{ZPQ-B2SB-160} @ \tg{55798ebb}), Dec.\ 2026, \url{https://devonjonte.github.io/bench-sigs/}.
 
 \bibitem{bonsai2026}
-Valar Group, \emph{Bonsai (\tg{ZPQ-B2SB-160}): Hash-Based Signatures for Zcash Transparent Outputs} (\tg{zpq-blake2-160} v0.4.0 specification and Ledger Nano S Plus BLAKE2s-parent benchmarks at commit \tg{55798ebb}, Dec.~6, 2026; historical \tg{zpq-sha2-160} Keystone~3 PR~\#15 at \tg{db950b52}), 2026, \url{https://github.com/valargroup/bonsai}.
+Valar Group, \emph{Bonsai (\tg{ZPQ-B2SB-160}): Hash-Based Signatures for Zcash Transparent Outputs} (\tg{zpq-blake2-160} v0.4.0 specification and Ledger Nano S Plus BLAKE2s-parent benchmarks at commit \tg{6e6450db}, Dec.~7, 2026, with the same source tree as \tg{55798ebb}; historical \tg{zpq-sha2-160} Keystone~3 PR~\#15 at \tg{db950b52}), 2026, \url{https://github.com/valargroup/bonsai}.
 
 \bibitem{blake2spec}
 M.-J.~Saarinen and J.-P.~Aumasson, \emph{The BLAKE2 Cryptographic Hash and Message Authentication Code (MAC)}, IETF RFC~7693, Nov.\ 2015, \url{https://doi.org/10.17487/RFC7693}.
@@ -1176,14 +1176,11 @@ D.~Porechna, J.~Benisek, M.~Travers, B.~Carpenter, P.~Olovsson, D.~Kuthoore, and
 \bibitem{li2024sha256p}
 Y.~Li, F.~Liu, G.~Wang, X.~Dong, and S.~Sun, ``The First Practical Collision for 31-Step SHA-256,'' \emph{ASIACRYPT 2024}, pp.~237--266, \url{https://doi.org/10.1007/978-981-96-0941-3_8}.
 
-\bibitem{li2024sha2sfs}
+\bibitem{li2024sha2}
 Y.~Li, F.~Liu, and G.~Wang, ``New Records in Collision Attacks on SHA-2,'' \emph{EUROCRYPT 2024}, pp.~158--186, \url{https://doi.org/10.1007/978-3-031-58716-0_6} (ePrint 2024/349).
 
-\bibitem{dobraunig2015sha512}
-C.~Dobraunig, M.~Eichlseder, and F.~Mendel, ``Analysis of SHA-512/224 and SHA-512/256,'' \emph{ASIACRYPT 2015}, LNCS~9453, pp.~612--630, 2015 (39-step SHA-512 practical SFS collision).
-
-\bibitem{zhang2024shake256}
-R.~Zhang, Q.~Hou, and G.~Liu, ``Improved Collision Attacks on Round-Reduced SHAKE256 and SHA-3,'' \emph{CRYPTO 2024}, \emph{IACR ePrint Archive} 2024/1136, 2024, \url{https://eprint.iacr.org/2024/1136}.
+\bibitem{lixu2009blake}
+J.~Li and L.~Xu, ``Attacks on Round-Reduced BLAKE,'' \emph{IACR ePrint Archive} 2009/238, 2009, \url{https://eprint.iacr.org/2009/238}.
 
 \bibitem{guo2019sha3}
 J.~Guo, G.~Liao, G.~Liu, M.~Liu, K.~Qiao, and L.~Song, ``Practical Collision Attacks against Round-Reduced SHA-3,'' \emph{IACR ePrint Archive} 2019/147, 2019, \url{https://eprint.iacr.org/2019/147}.
