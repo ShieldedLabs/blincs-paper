@@ -593,7 +593,7 @@
         <details class="inline-details">
           <summary>For cryptographers: exact proof terms and reduction properties</summary>
           <div class="details-body">
-            Theorem&nbsp;1 in <code>BLINCS_SECURITY_REDUCTION.pdf</code> reduces EU-CMA directly to the following properties on single-block calls (Proposition&nbsp;2):
+            Theorem&nbsp;1 in <code>BLINCS_SECURITY_REDUCTION.pdf</code> reduces EU-CMA directly to the following properties (Proposition&nbsp;2: every tree, chain, leaf and key-derivation call is one compression call):
             <ul>
               <li>keyed pseudorandomness (<code>PRF</code>, <code>PRF_salt</code>);</li>
               <li>multi-target one-wayness and undetectability (<code>sm-ow</code>, <code>sm-ow-open</code>, <code>sm-ud</code>), without requiring <code>sm-dspr</code>;</li>
