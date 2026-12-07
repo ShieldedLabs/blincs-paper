@@ -495,7 +495,7 @@ These totals measure hash-core R1CS constraints only---excluding witness routing
 
 Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} present single-core measurements from one unified multi-host desktop/server benchmark harness alongside physical hardware-wallet Bonsai timings:
 \begin{itemize}
-  \item \textbf{Unified 7-host single-core suite (Panels~A and~B):} \tg{bench-sigs} (\tg{75253f6}, dataset \tg{2026-12-06-blincs-0x5f}, raw TSVs pinned by \tg{SHA256SUMS}/\tg{BLAKE3SUMS})~\cite{benchsigs2026}, computing the pooled median of \tg{wall\_ns / calls} across all raw samples ($n{=}32$ over four alternating fresh-process rounds; $n{=}16$ over two rounds for Bonsai Custody and Apple Bonsai Regular; 16-key pools; pre-timing self-test) across six quiet bare-metal machines---Ryzen~7 9700X (Zen~5 AVX-512), EPYC~9255 (Zen~5 AVX-512), Xeon~Gold 6330 (Ice Lake AVX-512), $2{\times}$~EPYC~7443 (Zen~3 AVX2), Apple~M6, and Apple~M4---plus one ARM64 cloud VM (AmpereOne). All nine contenders are timed in the same harness: \textbf{BLINCS-128 (\tg{0x5F})} (\tg{signet} @ \tg{affcdefe}~\cite{signet_q10a} on pure upstream \tg{BLAKE3} @ \tg{8288b84a}, with mandatory pre-release \tg{Verify} on \tg{Sign}, i.e.\ three full-message passes $= 190{,}182 + 3 c_M$ compressions, keeping the 256\,KiB top-tree cache resident), \textbf{Bonsai Regular \& Custody} (\tg{valargroup/\allowbreak bonsai} \tg{6e6450db}, \tg{zpq-blake2-160} v0.4.0 with BLAKE2s-256 / BLAKE2b-512, RustCrypto \tg{blake2} 0.10.6), \textbf{SLH-DSA-SHA2-128s \& 128f} (\tg{sphincsplus} \tg{7ec789a}, AVX2 on x86-64 and portable C \tg{ref} on ARM64), \textbf{FN-DSA-512} (\tg{PQClean} \tg{0586a824}), \textbf{ML-DSA-44} reported separately for \tg{mldsa-\allowbreak native} v2.1.0 (\tg{c9999d7}, ``\tg{n}'') and Lean-verified Rust \tg{verified-\allowbreak garbage} (\tg{4d377d81}, ``\tg{VG}''), and \textbf{FAEST-EM-128s} (\tg{faest-\allowbreak arch-\allowbreak opt} v3.0.0 \tg{1d83309}).
+  \item \textbf{Unified 7-host single-core suite (Panels~A and~B):} \tg{bench-sigs} (\tg{75253f6}, dataset \tg{2026-12-06-blincs-0x5f}, raw TSVs pinned by \tg{SHA256SUMS}/\tg{BLAKE3SUMS})~\cite{benchsigs2026}, computing the pooled median of \tg{wall\_ns / calls} across all raw samples ($n{=}32$ over four alternating fresh-process rounds; $n{=}16$ over two rounds for Bonsai Custody and Apple Bonsai Regular; 16-key pools; pre-timing self-test) across six quiet bare-metal machines---Ryzen~7 9700X (Zen~5 AVX-512), EPYC~9255 (Zen~5 AVX-512), Xeon~Gold 6330 (Ice Lake AVX-512), $2{\times}$~EPYC~7443 (Zen~3 AVX2), Apple~M6, and Apple~M4---plus one ARM64 cloud VM (AmpereOne). All nine contenders are timed in the same harness: \textbf{BLINCS-128 (\tg{0x5F})} (\tg{signet} @ \tg{affcdefe}~\cite{signet_q10a} on pure upstream \tg{BLAKE3} @ \tg{8288b84a}, with mandatory pre-release \tg{Verify} on \tg{Sign}, i.e.\ three full-message passes $= 190{,}182 + 3 c_M$ compressions, keeping the 256\,KiB top-tree cache resident), \textbf{Bonsai Regular \& Custody} (\tg{valargroup/\allowbreak bonsai} \tg{6e6450db}, \tg{zpq-blake2-160} v0.4.0 with BLAKE2s-256 / BLAKE2b-512, RustCrypto \tg{blake2} 0.10.6), \textbf{SLH-DSA-SHA2-128s \& 128f} (\tg{sphincsplus} \tg{7ec789a}, AVX2 on x86-64 and portable C \tg{ref} on ARM64), \textbf{FN-DSA-512} (\tg{PQClean} \tg{0586a824}), \textbf{ML-DSA-44} in two builds, \tg{mldsa-\allowbreak native} v2.1.0 (\tg{c9999d7}, ``\tg{n}'') and Lean-verified Rust \tg{verified-\allowbreak garbage} (\tg{4d377d81}, ``\tg{VG}''), and \textbf{FAEST-EM-128s} (\tg{faest-\allowbreak arch-\allowbreak opt} v3.0.0 \tg{1d83309}). Table~\ref{tab:bench7} shows Ryzen~7 9700X, Apple~M6, and AmpereOne; the dataset holds all seven hosts.
   \item \textbf{Physical hardware-wallet Bonsai (Panel~C):} Valar Group's published Ledger Nano S Plus measurements for \tg{ZPQ-B2SB-160} (commit \tg{6e6450d}, Thumb-2 BLAKE2s parents, Dec.~2026) alongside historical SHA-2 Keystone~3 (Cortex-M4 @ 204\,MHz, PR~\#15) and Ledger Nano S Plus (PR~\#16) measurements~\cite{bonsai2026,benchsigs2026}.
 \end{itemize}
 
@@ -504,50 +504,38 @@ Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} present single-core measur
 \scriptsize
 \setlength{\tabcolsep}{1.7pt}
 \renewcommand{\arraystretch}{1.10}
-\caption{Measured single-core timings across all nine contenders in the unified 7-host \tg{bench-sigs} (\tg{75253f6}~\cite{benchsigs2026}) harness---short-message 64\,B Sign/Verify (Panel~A) and large-payload 1\,MiB/16\,MiB crossover (Panel~B)---plus physical hardware-wallet Bonsai figures (Panel~C). \tg{ML-DSA} prints \tg{mldsa-native}/\tg{verified-garbage} separately (\tg{n/VG}). Bold marks the fastest contender per host and operation.}
+\caption{Measured single-core timings in the unified \tg{bench-sigs} (\tg{75253f6}~\cite{benchsigs2026}) harness on three of its seven hosts, the most recent design of each architecture---short-message 64\,B Sign/Verify (Panel~A) and large-payload 1\,MiB/16\,MiB crossover (Panel~B)---plus physical hardware-wallet Bonsai figures (Panel~C). Each column gives the faster variant for its operation: Bonsai Regular, SLH-DSA-128f for signing and SLH-DSA-128s for verification, and the faster of the two \tg{ML-DSA-44} builds in each cell. Bold marks the fastest contender per host and operation.}
 \label{tab:bench7}
-\begin{tabularx}{\textwidth}{Y R{9.6mm} R{13.8mm} R{13.8mm} R{9.3mm} R{15mm} R{9.2mm} R{9.8mm} R{9.3mm} R{9.3mm} R{9.3mm} R{15.5mm}}
+\begin{tabularx}{\textwidth}{Y *{11}{R{11.6mm}}}
 \toprule
-\multicolumn{12}{l}{\textbf{Panel A: Unified 7-Host Short-Message Medians --- 64\,B Sign \& 64\,B Verify (\tg{bench-sigs} @ \tg{75253f6})}} \\
+\multicolumn{12}{l}{\textbf{Panel A: Short-Message Medians --- 64\,B Sign \& 64\,B Verify (\tg{bench-sigs} @ \tg{75253f6})}} \\
 \midrule
 & \multicolumn{6}{c}{\textbf{64\,B Sign}} & \multicolumn{5}{c}{\textbf{64\,B Verify}} \\
 \cmidrule(lr){2-7}\cmidrule(l){8-12}
-\textbf{Machine} & \textbf{BLINCS} & \textbf{Bon.\ R/C} & \textbf{SLH-f/s} & \textbf{FN-DSA} & \textbf{ML-DSA (n/VG)} & \textbf{FAEST} & \textbf{BLINCS} & \textbf{Bon.\ R} & \textbf{SLH-s} & \textbf{FN-DSA} & \textbf{ML-DSA (n/VG)} \\
+\textbf{Machine} & \textbf{BLINCS} & \textbf{Bonsai} & \textbf{SLH-f} & \textbf{FN-DSA} & \textbf{ML-DSA} & \textbf{FAEST} & \textbf{BLINCS} & \textbf{Bonsai} & \textbf{SLH-s} & \textbf{FN-DSA} & \textbf{ML-DSA} \\
 \midrule
 \rowcolor{warmtint!70}
-\textbf{Ryzen 9700X} (Z5) & 560\,\textmu s & 11.8/18.0\,ms & 3.76/77.1\,ms & 101\,\textmu s & \textbf{37.0}/38.7\,\textmu s & 1.34\,ms & \textbf{8.06\,\textmu s} & 44.0\,\textmu s & 118\,\textmu s & 20.4\,\textmu s & 11.4/11.1\,\textmu s \\
-\textbf{EPYC 9255} (Z5) & 700\,\textmu s & 14.9/22.6\,ms & 4.72/97.6\,ms & 127\,\textmu s & \textbf{46.7}/48.9\,\textmu s & 1.68\,ms & \textbf{10.2\,\textmu s} & 55.5\,\textmu s & 150\,\textmu s & 25.7\,\textmu s & 14.4/13.9\,\textmu s \\
+\textbf{Ryzen 9700X} (Z5) & 560\,\textmu s & 11.8\,ms & 3.76\,ms & 101\,\textmu s & \textbf{37.0\,\textmu s} & 1.34\,ms & \textbf{8.06\,\textmu s} & 44.0\,\textmu s & 118\,\textmu s & 20.4\,\textmu s & 11.1\,\textmu s \\
+\textbf{Apple M6}\textsuperscript{\dag} & 1.47\,ms & 11.6\,ms & 11.9\,ms & 81.0\,\textmu s & \textbf{29.3\,\textmu s} & 1.82\,ms & 12.8\,\textmu s & 43.4\,\textmu s & 247\,\textmu s & 11.8\,\textmu s & \textbf{9.22\,\textmu s} \\
 \rowcolor{warmtint!70}
-\textbf{Xeon 6330} (ICL) & 2.37\,ms & 43.4/66.0\,ms & 10.7/219\,ms & 323\,\textmu s & \textbf{116}/129\,\textmu s & 4.50\,ms & \textbf{23.1\,\textmu s} & 164\,\textmu s & 373\,\textmu s & 72.6\,\textmu s & 33.0/34.8\,\textmu s \\
-\textbf{2$\times$ EPYC 7443} (Z3) & 2.38\,ms & 19.6/29.8\,ms & 6.68/137\,ms & 161\,\textmu s & \textbf{64.2}/65.3\,\textmu s & 3.04\,ms & \textbf{17.5\,\textmu s} & 75.6\,\textmu s & 208\,\textmu s & 34.9\,\textmu s & 19.1/19.1\,\textmu s \\
-\rowcolor{warmtint!70}
-\textbf{Apple M6}\textsuperscript{\dag} & 1.47\,ms & 11.6/17.7\,ms & 11.9/246\,ms & 81.0\,\textmu s & 38.2/\textbf{29.3\,\textmu s} & 1.82\,ms & 12.8\,\textmu s & 43.4\,\textmu s & 247\,\textmu s & 11.8\,\textmu s & 12.7/\textbf{9.22\,\textmu s} \\
-\textbf{Apple M4}\textsuperscript{\dag} & 1.67\,ms & 12.5/19.1\,ms & 13.8/282\,ms & 101\,\textmu s & 42.4/\textbf{32.9\,\textmu s} & 2.20\,ms & 14.6\,\textmu s & 47.6\,\textmu s & 281\,\textmu s & 14.6\,\textmu s & 13.9/\textbf{10.5\,\textmu s} \\
-\rowcolor{warmtint!70}
-\textbf{AmpereOne}\textsuperscript{\dag} (VM) & 6.39\,ms & 23.4/36.0\,ms & 28.5/590\,ms & 249\,\textmu s & 126/\textbf{93.1\,\textmu s} & 7.24\,ms & 36.0\,\textmu s & 90.4\,\textmu s & 586\,\textmu s & 35.7\,\textmu s & 41.9/\textbf{28.4\,\textmu s} \\
+\textbf{AmpereOne}\textsuperscript{\dag} (VM) & 6.39\,ms & 23.4\,ms & 28.5\,ms & 249\,\textmu s & \textbf{93.1\,\textmu s} & 7.24\,ms & 36.0\,\textmu s & 90.4\,\textmu s & 586\,\textmu s & 35.7\,\textmu s & \textbf{28.4\,\textmu s} \\
 \bottomrule
 \end{tabularx}
 
 \vspace{4pt}
-\begin{tabularx}{\textwidth}{Y R{10.5mm} R{10.5mm} R{10.5mm} R{10.5mm} R{16.5mm} R{10.5mm} R{10.5mm} R{16.5mm} R{10.5mm} R{16.5mm}}
+\begin{tabularx}{\textwidth}{Y *{10}{R{12.6mm}}}
 \toprule
-\multicolumn{11}{l}{\textbf{Panel B: Unified 7-Host Large-Payload Crossover --- 1\,MiB Verify, 1\,MiB Sign \& 16\,MiB Sign (\tg{bench-sigs} @ \tg{75253f6})}} \\
+\multicolumn{11}{l}{\textbf{Panel B: Large-Payload Crossover --- 1\,MiB Verify, 1\,MiB Sign \& 16\,MiB Sign (\tg{bench-sigs} @ \tg{75253f6})}} \\
 \midrule
 & \multicolumn{5}{c}{\textbf{1\,MiB Verify}} & \multicolumn{3}{c}{\textbf{1\,MiB Sign}} & \multicolumn{2}{c}{\textbf{16\,MiB Sign}} \\
 \cmidrule(lr){2-6}\cmidrule(lr){7-9}\cmidrule(l){10-11}
-\textbf{Machine} & \textbf{BLINCS} & \textbf{Bon.\ R} & \textbf{SLH-s} & \textbf{FN-DSA} & \textbf{ML-DSA (n/VG)} & \textbf{BLINCS} & \textbf{FN-DSA} & \textbf{ML-DSA (n/VG)} & \textbf{BLINCS} & \textbf{ML-DSA (n/VG)} \\
+\textbf{Machine} & \textbf{BLINCS} & \textbf{Bonsai} & \textbf{SLH-s} & \textbf{FN-DSA} & \textbf{ML-DSA} & \textbf{BLINCS} & \textbf{FN-DSA} & \textbf{ML-DSA} & \textbf{BLINCS} & \textbf{ML-DSA} \\
 \midrule
 \rowcolor{warmtint!70}
-\textbf{Ryzen 9700X} (Z5) & \textbf{68.6\,\textmu s} & 569\,\textmu s & 1.72\,ms & 1.78\,ms & 1.48/1.36\,ms & \textbf{745\,\textmu s} & 1.86\,ms & 1.49/1.39\,ms & \textbf{3.49\,ms} & 23.5/21.6\,ms \\
-\textbf{EPYC 9255} (Z5) & \textbf{85.5\,\textmu s} & 716\,\textmu s & 2.18\,ms & 2.24\,ms & 1.86/1.71\,ms & \textbf{930\,\textmu s} & 2.34\,ms & 1.89/1.75\,ms & \textbf{4.33\,ms} & 29.7/27.3\,ms \\
+\textbf{Ryzen 9700X} (Z5) & \textbf{68.6\,\textmu s} & 569\,\textmu s & 1.72\,ms & 1.78\,ms & 1.36\,ms & \textbf{745\,\textmu s} & 1.86\,ms & 1.39\,ms & \textbf{3.49\,ms} & 21.6\,ms \\
+\textbf{Apple M6}\textsuperscript{\dag} & \textbf{150\,\textmu s} & 625\,\textmu s & 1.81\,ms & 2.19\,ms & 846\,\textmu s & 1.88\,ms & 2.25\,ms & \textbf{868\,\textmu s} & \textbf{8.18\,ms} & 13.4\,ms \\
 \rowcolor{warmtint!70}
-\textbf{Xeon 6330} (ICL) & \textbf{282\,\textmu s} & 2.29\,ms & 6.32\,ms & 5.98\,ms & 3.75/4.36\,ms & \textbf{3.16\,ms} & 6.24\,ms & 3.81/4.46\,ms & \textbf{15.1\,ms} & 59.6/68.9\,ms \\
-\textbf{2$\times$ EPYC 7443} (Z3) & \textbf{228\,\textmu s} & 953\,\textmu s & 2.82\,ms & 2.99\,ms & 1.98/2.09\,ms & 3.01\,ms & 3.11\,ms & \textbf{2.01}/2.14\,ms & \textbf{12.6\,ms} & 31.5/33.1\,ms \\
-\rowcolor{warmtint!70}
-\textbf{Apple M6}\textsuperscript{\dag} & \textbf{150\,\textmu s} & 625\,\textmu s & 1.81\,ms & 2.19\,ms & 1.26/0.846\,ms & 1.88\,ms & 2.25\,ms & 1.28/\textbf{0.868\,ms} & \textbf{8.18\,ms} & 20.1/13.4\,ms \\
-\textbf{Apple M4}\textsuperscript{\dag} & \textbf{171\,\textmu s} & 691\,\textmu s & 1.97\,ms & 2.26\,ms & 1.34/0.965\,ms & 2.14\,ms & 2.34\,ms & 1.35/\textbf{0.990\,ms} & \textbf{9.72\,ms} & 21.3/15.3\,ms \\
-\rowcolor{warmtint!70}
-\textbf{AmpereOne}\textsuperscript{\dag} (VM) & \textbf{709\,\textmu s} & 1.18\,ms & 3.86\,ms & 5.06\,ms & 3.25/2.06\,ms & 8.51\,ms & 5.28\,ms & 3.30/\textbf{2.13\,ms} & 43.1\,ms & 52.8/\textbf{32.9\,ms} \\
+\textbf{AmpereOne}\textsuperscript{\dag} (VM) & \textbf{709\,\textmu s} & 1.18\,ms & 3.86\,ms & 5.06\,ms & 2.06\,ms & 8.51\,ms & 5.28\,ms & \textbf{2.13\,ms} & 43.1\,ms & \textbf{32.9\,ms} \\
 \bottomrule
 \end{tabularx}
 
@@ -562,7 +550,7 @@ Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} present single-core measur
 \textbf{Bonsai} \textit{(\tg{ZPQ-SHA2-160}, Keystone~3)}\textsuperscript{\ddag} & Cortex-M4 @ 204\,MHz & 3.24\,s & 3.49\,s & 19.8\,ms & Historical SHA-2 PR~\#15 (\tg{lib25519} SHA-512 asm); Nano S+ SHA-2 11.85\,s (PR~\#16)~\cite{bonsai2026} \\
 \bottomrule
 \end{tabularx}
-\tblnote{\textsuperscript{\dag}On ARM64, \tg{sphincsplus} falls back to portable C \tg{ref} without \tg{FEAT\_SHA256}. Additional \tg{bench-sigs} (\tg{75253f6}) TSV medians across the 7 hosts: SLH-DSA-128f 64\,B Verify 316\,\textmu s--1.70\,ms (1\,MiB Verify 1.92--6.91\,ms, 16\,MiB Sign 55.2--201\,ms), SLH-DSA-128s 16\,MiB Sign 128--698\,ms, FAEST-EM-128s 64\,B Verify 1.12--5.60\,ms (1\,MiB Verify 2.21--9.13\,ms, 16\,MiB Sign 14.0--64.9\,ms), FN-DSA-512 16\,MiB Sign 28.2--94.6\,ms, Bonsai Custody 16\,MiB Sign 35.7--137\,ms, Bonsai Regular 16\,MiB Sign 0.99--4.00\,s (from $\approx 512$ randomizer passes), and KeyGen medians across the 6 bare-metal hosts (VM): BLINCS-128 18.0--77.8\,ms (207\,ms), Bonsai Regular 13.8--51.4\,ms (27.6\,ms), Bonsai Custody 1.77--6.57\,s (3.54\,s), SLH-DSA-128s 10.1--37.1\,ms (77.6\,ms), SLH-DSA-128f 160--590\,\textmu s (1.21\,ms), FN-DSA-512 2.59--12.0\,ms (7.60\,ms), ML-DSA-44 9.9--29.7\,\textmu s \tg{n} / 10.3--60.1\,\textmu s \tg{VG} (41.2 / 30.5\,\textmu s), FAEST-EM-128s $<0.1$\,\textmu s. Bonsai Custody 64\,B and 1\,MiB Verify match Bonsai Regular within $0.8\%$ on every host.
+\tblnote{\textsuperscript{\dag}On ARM64, \tg{sphincsplus} falls back to portable C \tg{ref} without \tg{FEAT\_SHA256}. Additional \tg{bench-sigs} (\tg{75253f6}) TSV medians across the 7 hosts: Bonsai Custody 64\,B Sign 17.7--66.0\,ms, SLH-DSA-128s 64\,B Sign 77.1--590\,ms, SLH-DSA-128f 64\,B Verify 316\,\textmu s--1.70\,ms (1\,MiB Verify 1.92--6.91\,ms, 16\,MiB Sign 55.2--201\,ms), SLH-DSA-128s 16\,MiB Sign 128--698\,ms, FAEST-EM-128s 64\,B Verify 1.12--5.60\,ms (1\,MiB Verify 2.21--9.13\,ms, 16\,MiB Sign 14.0--64.9\,ms), FN-DSA-512 16\,MiB Sign 28.2--94.6\,ms, Bonsai Custody 16\,MiB Sign 35.7--137\,ms, Bonsai Regular 16\,MiB Sign 0.99--4.00\,s (from $\approx 512$ randomizer passes), and KeyGen medians across the 6 bare-metal hosts (VM): BLINCS-128 18.0--77.8\,ms (207\,ms), Bonsai Regular 13.8--51.4\,ms (27.6\,ms), Bonsai Custody 1.77--6.57\,s (3.54\,s), SLH-DSA-128s 10.1--37.1\,ms (77.6\,ms), SLH-DSA-128f 160--590\,\textmu s (1.21\,ms), FN-DSA-512 2.59--12.0\,ms (7.60\,ms), ML-DSA-44 9.9--29.7\,\textmu s \tg{n} / 10.3--60.1\,\textmu s \tg{VG} (41.2 / 30.5\,\textmu s), FAEST-EM-128s $<0.1$\,\textmu s. Bonsai Custody 64\,B and 1\,MiB Verify match Bonsai Regular within $0.8\%$ on every host.
 \textsuperscript{\ddag}Physical hardware-wallet timings outside the desktop/server harness~\cite{bonsai2026,benchsigs2026}.}
 \end{table}
 

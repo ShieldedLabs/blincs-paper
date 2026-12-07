@@ -808,10 +808,12 @@ def main():
     assert abs(math.log2(math.e * (16 * Q_CAP + 1)) - 38.66) < 0.01
     assert abs(math.log2(math.e * (14 * (1 << 64) + 1)) - 69.25) < 0.01
 
-    # Structurally parse BOTH Panel A (64 B Sign & Verify: 7 hosts x 15 medians = 105 cells) and
-    # Panel B (1 MiB Verify, 1 MiB Sign, 16 MiB Sign: 7 hosts x 13 medians = 91 cells) directly from
-    # tab:bench7 in BLINCS_COMPARISON.tex against the exact raw-TSV pooled medians from
-    # devonjonte/bench-sigs @ 75253f6 (results/2026-12-06-blincs-0x5f/raw/*.tsv, 196 cells total).
+    # Dataset arrays: the exact raw-TSV pooled medians from devonjonte/bench-sigs @ 75253f6
+    # (results/2026-12-06-blincs-0x5f/raw/*.tsv): 7 hosts x 15 Panel A medians and 7 hosts x 13 Panel B
+    # medians (196 in all). They back the cross-host ratio bounds quoted in "Reading the benchmarks".
+    # tab:bench7 in BLINCS_COMPARISON.tex displays three hosts (Ryzen 9700X, Apple M6, AmpereOne) and one
+    # column per scheme (Bonsai Regular; SLH-DSA-128f for Sign, SLH-DSA-128s for Verify; the faster of the
+    # two ML-DSA-44 builds in each cell). Every displayed cell is parsed from the TeX and checked below.
     # All values below are exact pooled medians of (wall_ns / calls) in microseconds (us).
     panelA_expected = [
         # (BLINCS s64, BonR s64, BonC s64, SLHf s64, SLHs s64, FN s64, MLn s64, MLvg s64, FAEST s64,
@@ -888,21 +890,9 @@ def main():
         tol = 0.51 * (10.0 ** (-dec)) * mult
         return float(num_s) * mult, tol
 
-    def parse_pair_us_with_tol(cell: str) -> list[tuple[float, float] | None]:
-        t = strip_bf(cell)
-        parts = [p.strip() for p in t.split("/")]
-        if len(parts) == 1:
-            return [None if parts[0] == "---" else parse_val_us(parts[0])]
-        assert len(parts) == 2, f"Expected 1 or 2 values in {cell!r}"
-        # Inherit displayed trailing unit from parts[1] ONLY when omitted on parts[0] (never invent units!)
-        if parts[0] != "---" and not re.search(r"(\\textmu s|ms|s)$", parts[0]):
-            m_u = re.search(r"(\\textmu s|ms|s)$", parts[1])
-            assert m_u, f"No trailing unit in {cell!r}"
-            parts[0] = parts[0] + r"\," + m_u.group(1)
-        return [None if p == "---" else parse_val_us(p) for p in parts]
-
     def verify_tab7_tex(tab_src: str) -> None:
-        host_labels = ["Ryzen 9700X", "EPYC 9255", "Xeon 6330", "EPYC 7443", "Apple M6", "Apple M4", "AmpereOne"]
+        host_labels = ["Ryzen 9700X", "Apple M6", "AmpereOne"]
+        host_idx = [0, 4, 6]  # positions of the displayed hosts in the 7-host dataset arrays
         panA_headers, panA_rows = [], []
         panB_headers, panB_rows = [], []
         in_panel = None
@@ -922,13 +912,13 @@ def main():
             if in_panel == "A":
                 if "64\\,B Sign" in line or "Machine" in line:
                     panA_headers.append(cols)
-                elif any(hl in line for hl in host_labels):
+                else:
                     assert len(cols) == 12, f"Panel A row arity != 12: {cols}"
                     panA_rows.append(cols)
             elif in_panel == "B":
                 if "1\\,MiB Verify" in line or "Machine" in line:
                     panB_headers.append(cols)
-                elif any(hl in line for hl in host_labels):
+                else:
                     assert len(cols) == 11, f"Panel B row arity != 11: {cols}"
                     panB_rows.append(cols)
 
@@ -938,8 +928,8 @@ def main():
             "", r"\textbf{64\,B Sign}", r"\textbf{64\,B Verify}",
         ], f"Panel A group header mismatch: {panA_headers[0]}"
         assert [strip_bf(c) for c in panA_headers[1]] == [
-            "Machine", "BLINCS", r"Bon.\ R/C", "SLH-f/s", "FN-DSA", "ML-DSA (n/VG)", "FAEST",
-            "BLINCS", r"Bon.\ R", "SLH-s", "FN-DSA", "ML-DSA (n/VG)",
+            "Machine", "BLINCS", "Bonsai", "SLH-f", "FN-DSA", "ML-DSA", "FAEST",
+            "BLINCS", "Bonsai", "SLH-s", "FN-DSA", "ML-DSA",
         ], f"Panel A subheader mismatch: {panA_headers[1]}"
 
         # Strict schema & column-order verification for Panel B headers
@@ -948,57 +938,47 @@ def main():
             "", r"\textbf{1\,MiB Verify}", r"\textbf{1\,MiB Sign}", r"\textbf{16\,MiB Sign}",
         ], f"Panel B group header mismatch: {panB_headers[0]}"
         assert [strip_bf(c) for c in panB_headers[1]] == [
-            "Machine", "BLINCS", r"Bon.\ R", "SLH-s", "FN-DSA", "ML-DSA (n/VG)",
-            "BLINCS", "FN-DSA", "ML-DSA (n/VG)", "BLINCS", "ML-DSA (n/VG)",
+            "Machine", "BLINCS", "Bonsai", "SLH-s", "FN-DSA", "ML-DSA",
+            "BLINCS", "FN-DSA", "ML-DSA", "BLINCS", "ML-DSA",
         ], f"Panel B subheader mismatch: {panB_headers[1]}"
 
-        # Parse and verify all 7 hosts x 15 medians = 105 cells in Panel A
-        assert len(panA_rows) == 7, f"Expected 7 Panel A rows, got {len(panA_rows)}"
-        for idx, (rowA, expA) in enumerate(zip(panA_rows, panelA_expected)):
-            assert host_labels[idx] in rowA[0], f"Panel A host {idx} mismatch: {rowA[0]}"
-            bon_rc = parse_pair_us_with_tol(rowA[2])
-            slh_fs = parse_pair_us_with_tol(rowA[3])
-            ml_s64 = parse_pair_us_with_tol(rowA[5])
-            ml_v64 = parse_pair_us_with_tol(rowA[11])
-            for pair in (bon_rc, slh_fs, ml_s64, ml_v64):
-                assert len(pair) == 2 and None not in pair
-            parsedA = [
-                parse_val_us(rowA[1]), bon_rc[0], bon_rc[1], slh_fs[0], slh_fs[1],
-                parse_val_us(rowA[4]), ml_s64[0], ml_s64[1], parse_val_us(rowA[6]),
-                parse_val_us(rowA[7]), parse_val_us(rowA[8]), parse_val_us(rowA[9]),
-                parse_val_us(rowA[10]), ml_v64[0], ml_v64[1],
-            ]
-            for j, ((got_us, tol), exp_us) in enumerate(zip(parsedA, expA)):
-                assert abs(got_us - exp_us) <= tol, f"Panel A host {idx} cell {j}: {got_us} vs {exp_us} (tol {tol})"
+        # Panel A: 3 hosts x 11 displayed medians = 33 cells.
+        # Dataset columns: 0 BLINCS s, 1 BonR s, 2 BonC s, 3 SLHf s, 4 SLHs s, 5 FN s, 6 MLn s, 7 MLvg s, 8 FAEST s,
+        #                  9 BLINCS v, 10 BonR v, 11 SLHs v, 12 FN v, 13 MLn v, 14 MLvg v.
+        assert len(panA_rows) == 3, f"Expected 3 Panel A rows, got {len(panA_rows)}"
+        for label, di, rowA in zip(host_labels, host_idx, panA_rows):
+            assert label in rowA[0], f"Panel A host mismatch: {rowA[0]} (expected {label})"
+            e = panelA_expected[di]
+            assert e[1] < e[2] and e[3] < e[4], "displayed Bonsai / SLH-DSA Sign variant is not the faster one"
+            expA = [e[0], e[1], e[3], e[5], min(e[6], e[7]), e[8], e[9], e[10], e[11], e[12], min(e[13], e[14])]
+            for j, (tok, exp_us) in enumerate(zip(rowA[1:], expA)):
+                got_us, tol = parse_val_us(tok)
+                assert abs(got_us - exp_us) <= tol, f"Panel A {label} cell {j}: {got_us} vs {exp_us} (tol {tol})"
 
-        # Parse and verify all 7 hosts x 13 medians = 91 cells in Panel B
-        assert len(panB_rows) == 7, f"Expected 7 Panel B rows, got {len(panB_rows)}"
-        for idx, (rowB, expB) in enumerate(zip(panB_rows, panelB_expected)):
-            assert host_labels[idx] in rowB[0], f"Panel B host {idx} mismatch: {rowB[0]}"
-            ml_v1m = parse_pair_us_with_tol(rowB[5])
-            ml_s1m = parse_pair_us_with_tol(rowB[8])
-            ml_s16 = parse_pair_us_with_tol(rowB[10])
-            for pair in (ml_v1m, ml_s1m, ml_s16):
-                assert len(pair) == 2 and None not in pair
-            parsedB = [
-                parse_val_us(rowB[1]), parse_val_us(rowB[2]), parse_val_us(rowB[3]),
-                parse_val_us(rowB[4]), ml_v1m[0], ml_v1m[1],
-                parse_val_us(rowB[6]), parse_val_us(rowB[7]), ml_s1m[0], ml_s1m[1],
-                parse_val_us(rowB[9]), ml_s16[0], ml_s16[1],
-            ]
-            for j, ((got_us, tol), exp_us) in enumerate(zip(parsedB, expB)):
-                assert abs(got_us - exp_us) <= tol, f"Panel B host {idx} cell {j}: {got_us} vs {exp_us} (tol {tol})"
+        # Panel B: 3 hosts x 10 displayed medians = 30 cells.
+        # Dataset columns: 0 BLINCS v1m, 1 BonR v1m, 2 SLHs v1m, 3 FN v1m, 4 MLn v1m, 5 MLvg v1m,
+        #                  6 BLINCS s1m, 7 FN s1m, 8 MLn s1m, 9 MLvg s1m, 10 BLINCS s16m, 11 MLn s16m, 12 MLvg s16m.
+        assert len(panB_rows) == 3, f"Expected 3 Panel B rows, got {len(panB_rows)}"
+        for label, di, rowB in zip(host_labels, host_idx, panB_rows):
+            assert label in rowB[0], f"Panel B host mismatch: {rowB[0]} (expected {label})"
+            e = panelB_expected[di]
+            expB = [e[0], e[1], e[2], e[3], min(e[4], e[5]), e[6], e[7], min(e[8], e[9]), e[10], min(e[11], e[12])]
+            for j, (tok, exp_us) in enumerate(zip(rowB[1:], expB)):
+                got_us, tol = parse_val_us(tok)
+                assert abs(got_us - exp_us) <= tol, f"Panel B {label} cell {j}: {got_us} vs {exp_us} (tol {tol})"
 
     verify_tab7_tex(tab7)
 
-    # Negative parser regression tests (confirming all 4 corruptions are rejected!)
+    # Negative parser regression tests (confirming all 5 corruptions are rejected!)
     neg_cases = [
         ("swapped Panel A ML-DSA/FAEST headers",
-         tab7.replace(r"\textbf{ML-DSA (n/VG)} & \textbf{FAEST}", r"\textbf{FAEST} & \textbf{ML-DSA (n/VG)}", 1)),
+         tab7.replace(r"\textbf{ML-DSA} & \textbf{FAEST}", r"\textbf{FAEST} & \textbf{ML-DSA}", 1)),
         ("mutated Panel B 16 MiB -> 8 MiB group header",
          tab7.replace(r"\textbf{16\,MiB Sign}", r"\textbf{8\,MiB Sign}", 1)),
-        ("Panel A Bon. R/C unit mismatch (us instead of ms)",
-         tab7.replace(r"11.8/18.0\,ms", r"11.8/17988\,\textmu s", 1)),
+        ("Panel A Bonsai Sign unit mismatch (us instead of ms)",
+         tab7.replace(r"& 11.8\,ms &", r"& 11.8\,\textmu s &", 1)),
+        ("Panel A ML-DSA Verify shows the slower build on Ryzen 9700X",
+         tab7.replace(r"& 11.1\,\textmu s \\", r"& 11.4\,\textmu s \\", 1)),
         ("Panel B perturbed BLINCS 1 MiB Verify median",
          tab7.replace(r"\textbf{68.6\,\textmu s}", r"\textbf{69.9\,\textmu s}", 1)),
     ]
@@ -1010,7 +990,7 @@ def main():
         except AssertionError as exc:
             if "FAILED to reject" in str(exc):
                 raise
-    print("Structurally verified Panel A/B headers, exact hosts, arity, inherited units, all 105 Panel A cells & 91 Panel B cells (196 total, + 4 negative parser regressions PASSED).")
+    print("Structurally verified Panel A/B headers, the 3 displayed hosts, arity, units, all 33 Panel A cells & 30 Panel B cells (63 displayed medians against the 196-median dataset arrays, + 5 negative parser regressions PASSED).")
 
     print("ALL ASSERTIONS IN check_comparison_counts.py EXECUTED (NO -O) AND PASSED.")
 
