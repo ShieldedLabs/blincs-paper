@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Headroom of Symmetric Primitives (1990–2026)</title>
+<title>Headroom of Unstructured Primitives (1990–2026)</title>
 <style>
   :root {
     --bg: #fffffe;
@@ -349,7 +349,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Headroom of symmetric primitives, <span id="chart-year-span">1990–2026</span></h1>
+  <h1>Headroom of unstructured primitives, <span id="chart-year-span">1990–2026</span></h1>
   <p class="dek">
     <strong>Headroom</strong> is the number of unbroken rounds divided by the greatest valid attack reach today; <strong>0 means attacks reach the full design</strong>.
   </p>
@@ -626,20 +626,21 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "chacha20", name: "ChaCha20", family: "arx", unit: "DR", full: 10, pub: 2008.1, defaultOn: true, genAge: 0,
+    id: "chacha20", name: "ChaCha20", family: "arx", unit: "DR", full: 10, pub: 2008.05, defaultOn: true, genAge: 0,
     lineageLabel: "← Salsa20",
     events: [
-      { yr: 2008.1, broken: 3.5, full: 10, label: "ChaCha20 (Jan 2008) & AFKMR (FSE 2008, ePrint 2007/472: 7 SR = 3.5 DR)", comp: "W = 2^248 (p = 1/2), D = 2^27, M = O(1) systolic ⇒ 2D AT ≈ 2^248 < 2^255", status: "reviewed", note: "7 single-rounds (3.5 DR) PNB key recovery with zero random-access table (systolic streaming over D = 2^27 pairs gives AT ≈ c·W < 2^255 at p = 1/2; 6 SR at 2^139 in same paper)." },
-      { yr: 2022, broken: 3.5, full: 10, label: "Dey–Garai–Sarkar–Sharma (EUROCRYPT 2022, 2022/536) → FGT (EUROCRYPT 2025) → Wang et al. (2026/1837)", comp: "2022: W = 2^221.95, M = 2^47.31 (AT ≈ 2^245.6); 2026: W = 2^142.08, M = 2^104 (AT ≈ 2^194.1, p = 88.3%)", status: "reviewed", note: "7-round ChaCha20 complexity drops 106 bits (to 2D AT ≈ 2^194.1 ≪ 2^256); 7.5 R (2026/1837 §V, p. 12) builds a 2^234 distillation table (AT ≈ 2^362.8 ≫ 2^256, excluded)." }
+      { yr: 2008.05, broken: 0, full: 10, label: "Published (Bernstein, Jan 2008)", comp: "—", status: "design", note: "Descended from Salsa20; 10 double-rounds (20 single-rounds) ARX stream cipher." },
+      { yr: 2008.15, broken: 3.5, full: 10, label: "AFKMR (FSE 2008, 2007/472: 7 SR = 3.5 DR) → DGSS (2022/536) → Wang et al. (2026/1837)", comp: "2008: W = 2^248 (p = 1/2), D = 2^27, M = O(1) systolic; 2022: AT ≈ 2^245.6; 2026/1837: W = 2^142.08, M = 2^104 ⇒ AT ≈ 2^194.1", status: "reviewed", note: "7 single-rounds (3.5 DR) PNB key recovery qualifies in Feb 2008 via systolic streaming (AT ≈ c·W < 2^255 at p = 1/2) and improves by 106 bits through 2022–2026 (AT ≈ 2^194.1 ≪ 2^256). 7.5 R (2026/1837 §V, p. 12) builds a 2^234 distillation table (AT ≈ 2^362.8 ≫ 2^256, excluded)." }
     ]
   },
   {
-    id: "salsa20", name: "Salsa20", family: "arx", unit: "DR", full: 10, pub: 2005, endYr: 2008.1, nextId: "chacha20", defaultOn: true, genAge: 3,
+    id: "salsa20", name: "Salsa20", family: "arx", unit: "DR", full: 10, pub: 2005.25, nextId: "chacha20", defaultOn: true, genAge: 1,
     events: [
-      { yr: 2005, broken: 2.5, full: 10, label: "Crowley (ePrint 2005/375; SASC 2006: 5 SR = 2.5 DR)", comp: "T ≈ 2^165, D = 2^6", status: "reviewed", note: "5 single-rounds key recovery." },
+      { yr: 2005.25, broken: 0, full: 10, label: "Published (Bernstein, eSTREAM Apr 2005)", comp: "—", status: "design", note: "10 double-rounds (20 single-rounds) ARX stream cipher; ancestor of ChaCha20 and the BLAKE/BLAKE2/BLAKE3 hash family." },
+      { yr: 2005.85, broken: 2.5, full: 10, label: "Crowley (ePrint 2005/375; SASC 2006: 5 SR = 2.5 DR)", comp: "T ≈ 2^165, D = 2^6", status: "reviewed", note: "5 single-rounds key recovery." },
       { yr: 2006, broken: 3.0, full: 10, label: "Fischer et al. (INDOCRYPT 2006: 6 SR)", comp: "T ≈ 2^177", status: "reviewed", note: "6 single-rounds key recovery." },
       { yr: 2007, broken: 3.5, full: 10, label: "Tsunoo et al. (2007: 7 SR = 3.5 DR)", comp: "T ≈ 2^190, low M", status: "reviewed", note: "7 single-rounds key recovery." },
-      { yr: 2008.0, broken: 4.0, full: 10, label: "AFKMR (FSE 2008, ePrint 2007/472: 8 SR = 4.0 DR) → Dey et al. (ToSC 2025, 2025/289) → Paul et al. (2025/1830)", comp: "2008: W = 2^251 (p = 1/2), D = 2^31, M = O(1) systolic; 2025/289: W = 2^186.01, M = 2^56 ⇒ 2D AT ≈ 2^214.0 ≪ 2^256", status: "reviewed", note: "8 single-rounds (4.0 DR) key recovery qualifies in 2008 via systolic PNB streaming (AT ≈ 2^251 < 2^255 at p = 1/2) and reaches AT ≈ 2^214 in Dey et al. (ToSC 2025, 2025/289) and W = 2^183.54 in Paul–Kundu–Chakrabarti (2025/1830). Salsa20/8.5 (2025/289 p. 16) requires M = 2^102 ⇒ AT = 2^296.8 (excluded)." }
+      { yr: 2008.0, broken: 4.0, full: 10, label: "AFKMR (FSE 2008, 2007/472: 8 SR = 4.0 DR) → Dey et al. (ToSC 2025, 2025/289) → Paul et al. (2025/1830)", comp: "2008: W = 2^251 (p = 1/2), D = 2^31, M = O(1) systolic; 2025/289: W = 2^186.01, M = 2^56 ⇒ 2D AT ≈ 2^214.0 ≪ 2^256", status: "reviewed", note: "8 single-rounds (4.0 DR) key recovery qualifies in 2008 via systolic PNB streaming (AT ≈ 2^251 < 2^255 at p = 1/2) and reaches AT ≈ 2^214 in Dey et al. (ToSC 2025, 2025/289) and W = 2^183.54 in Paul–Kundu–Chakrabarti (2025/1830). Salsa20/8.5 (2025/289 p. 16) requires M = 2^102 ⇒ AT = 2^296.8 (excluded)." }
     ]
   },
 
@@ -1194,7 +1195,7 @@ function renderMain() {
   const spanTxt = `${minYr}–2026`;
   const spanEl = document.getElementById("chart-year-span");
   if (spanEl) spanEl.textContent = spanTxt;
-  document.title = `Headroom of Symmetric Primitives (${spanTxt})`;
+  document.title = `Headroom of Unstructured Primitives (${spanTxt})`;
   const maxU = 5.0;
   const xfn = yr => x0 + (yr - minYr) / (maxYr - minYr) * (x1 - x0);
   const yfn = v => y1 - (Math.min(v, maxU) / maxU) * (y1 - y0);
@@ -1294,7 +1295,7 @@ function renderMain() {
     return v;
   }
   [
-    ["salsa20", "chacha20", "end"], ["chacha20", "blake256", "start"], ["blake256", "blake2s", "end"], ["blake2s", "blake3", "end"],
+    ["salsa20", "chacha20", "atB"], ["chacha20", "blake256", "atB"], ["blake256", "blake2s", "end"], ["blake2s", "blake3", "end"],
     ["panama", "radiogatun", "end"], ["radiogatun", "sha3", "end"],
     ["sha3", "shake128", "atB"], ["sha3", "k12", "atB"], ["sha3", "turboshake128", "atB"], ["sha3", "minishake128", "atB"],
     ["des", "3des", "atB"], ["des", "rabin_des", "atB"], ["des", "merkle_cbcdes", "atB"], ["des", "merkle_dmdes", "atB"]
@@ -1814,9 +1815,9 @@ function renderMultiples() {
     const ceilSegs = [], atkSegs = [], metaSegs = [];
     arxIds.forEach(id => {
       const pr = PRIMITIVES.find(x => x.id === id);
-      const evs = getEvents(pr).filter(e => !(id === "chacha20" && state.checked.has("blake256") && e.yr > 2008.8));
+      const evs = getEvents(pr).filter(e => !(id === "chacha20" && state.checked.has("blake256") && e.yr > 2008.8) && !(id === "salsa20" && state.checked.has("chacha20") && e.yr > 2008.05));
       if (!evs.length) return;
-      const segEnd = (id === "chacha20" && state.checked.has("blake256")) ? 2008.8 : (pr.endYr || 2026.5);
+      const segEnd = (id === "salsa20" && state.checked.has("chacha20")) ? 2008.05 : ((id === "chacha20" && state.checked.has("blake256")) ? 2008.8 : (pr.endYr || 2026.5));
       const { cPts, aPts } = segVals(pr, evs, segEnd);
       ceilSegs.push(cPts);
       atkSegs.push(aPts);
@@ -1841,8 +1842,8 @@ function renderMultiples() {
     const ceilSegs = [], atkSegs = [], metaSegs = [];
     ["salsa20", "chacha20"].forEach(id => {
       const pr = PRIMITIVES.find(x => x.id === id);
-      const evs = getEvents(pr);
-      const segEnd = pr.endYr || 2026.5;
+      const evs = getEvents(pr).filter(e => !(id === "salsa20" && e.yr > 2008.05));
+      const segEnd = id === "salsa20" ? 2008.05 : (pr.endYr || 2026.5);
       const { cPts, aPts } = segVals(pr, evs, segEnd);
       ceilSegs.push(cPts);
       atkSegs.push(aPts);
