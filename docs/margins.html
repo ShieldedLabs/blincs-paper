@@ -139,8 +139,8 @@
 
   .dir-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px 18px;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.92fr) minmax(0, 0.96fr);
+    gap: 14px 16px;
     align-items: start;
   }
   @media (max-width: 980px) { .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -170,8 +170,9 @@
   }
   table.dir-tbl tbody tr.alg-row {
     cursor: pointer;
-    transition: background 0.08s ease;
+    transition: background 0.08s ease, opacity 0.1s ease;
   }
+  #dir-grid.lin-hovering tr.alg-row:not(.lin-hl) { opacity: 0.42; }
   table.dir-tbl tbody tr.alg-row td {
     padding: 2.5px 3px;
     border-bottom: 1px solid #f3f4f6;
@@ -179,6 +180,15 @@
   }
   table.dir-tbl tbody tr.alg-row:hover,
   table.dir-tbl tbody tr.alg-row.hl { background: #f3f4f6; }
+  table.dir-tbl tbody tr.alg-row.lin-hl {
+    background: var(--lhl, var(--lbg, #f3f4f6));
+    box-shadow: inset 3.5px 0 0 var(--lc, #4b5563);
+  }
+  table.dir-tbl tbody tr.alg-row.lin-hl .lin-pill {
+    background: var(--lc);
+    border-color: var(--lc);
+    color: #fff;
+  }
   table.dir-tbl tbody tr.alg-row.off td { color: #6b7280; }
   table.dir-tbl tbody tr.alg-row.broken-row td.num-h { color: #9ca3af; }
   .swatch {
@@ -190,7 +200,95 @@
   }
   .alg-name { font-weight: 600; white-space: nowrap; }
   .alg-row.off .alg-name { font-weight: 400; }
+  .lin-pill {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.35;
+    padding: 0 4px;
+    margin-left: 5px;
+    border-radius: 3px;
+    border: 1px solid var(--lbd, #d1d5db);
+    background: var(--lbg, #f9fafb);
+    color: var(--lc, #4b5563);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
   .lin-tag { font-size: 9.5px; color: #9ca3af; font-weight: 400; margin-left: 4px; white-space: nowrap; }
+
+  .lineage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-bottom: 12px;
+    font-size: 11.5px;
+    color: var(--faint);
+  }
+  .lineage-bar-label { font-weight: 600; color: var(--muted); }
+  .lineage-bar-hint { font-size: 10.8px; color: #9ca3af; margin-left: auto; }
+  .lin-chip {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    background: #fff;
+    overflow: hidden;
+    transition: border-color 0.1s ease, background 0.1s ease, box-shadow 0.1s ease;
+  }
+  .lin-chip.partial, .lin-chip.all-on {
+    border-color: var(--lbd);
+    background: var(--lbg);
+  }
+  .lin-chip.lin-active, .lin-chip:hover {
+    border-color: var(--lc);
+    background: var(--lbg);
+    box-shadow: 0 0 0 1px var(--lc);
+  }
+  .lin-chip button {
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .lin-chip-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px 3px 8px;
+    font-size: 11.2px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .lin-chip.all-on .lin-chip-main, .lin-chip.lin-active .lin-chip-main { color: var(--lc); }
+  .lin-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid var(--lc);
+    background: transparent;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .lin-chip.all-on .lin-dot { background: var(--lc); }
+  .lin-chip.partial .lin-dot {
+    background: linear-gradient(90deg, var(--lc) 50%, transparent 50%);
+  }
+  .lin-cnt {
+    font-size: 10.2px;
+    font-weight: 500;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .lin-chip-only {
+    border-left: 1px solid #e5e7eb !important;
+    padding: 3px 8px 3px 6px;
+    font-size: 10.2px;
+    color: var(--faint);
+  }
+  .lin-chip.partial .lin-chip-only, .lin-chip.all-on .lin-chip-only { border-left-color: var(--lbd) !important; }
+  .lin-chip-only:hover { color: var(--lc); background: rgba(255,255,255,0.65); }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .spark-cell { width: 46px; padding-right: 1px !important; }
   .spark-cell svg { display: block; width: 44px; height: 13px; }
@@ -358,21 +456,19 @@
     <svg id="main-chart" class="main-svg" viewBox="0 0 1040 452" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="chart-foot">
       <span>Dashed 2026 drops &amp; hollow circles = 2026 preprints · Hover or tap any line, drop, or dot for details</span>
-      <span>Click any algorithm or family header below to toggle</span>
+      <span>Click any algorithm, column header, or lineage chip below to toggle</span>
     </div>
   </div>
 
   <div class="dir-section">
     <div class="dir-bar">
-      <input type="text" id="dir-search" class="dir-search" placeholder="Filter algorithms or families…" aria-label="Filter algorithms">
+      <input type="text" id="dir-search" class="dir-search" placeholder="Filter algorithms, roles, or lineages…" aria-label="Filter algorithms">
       <div class="dir-meta">
         <span id="dir-count">0 of 0 shown</span>
         <span>·</span>
         <button id="btn-default" type="button">Default</button>
         <button id="btn-live-hashes" type="button">Live hashes</button>
         <button id="btn-all-hashes" type="button">All hashes</button>
-        <button id="btn-keccak" type="button">Keccak</button>
-        <button id="btn-des" type="button">DES</button>
         <button id="btn-ciphers" type="button">Ciphers</button>
         <button id="btn-broken" type="button">Broken</button>
         <button id="btn-all" type="button">All</button>
@@ -385,6 +481,7 @@
         <button data-sort="name" type="button">Name</button>
       </div>
     </div>
+    <div class="lineage-bar" id="lineage-bar"></div>
     <div class="dir-grid" id="dir-grid"></div>
   </div>
 
@@ -583,19 +680,24 @@ const PALETTE = [
   "#475569"  // slate
 ];
 
-const FAMILIES = [
-  { id: "arx",    label: "BLAKE3 / ARX Lineage" },
-  { id: "keccak", label: "Keccak Lineage" },
-  { id: "des",    label: "DES Lineage" },
-  { id: "hash",   label: "Other Active Hashes" },
+const ROLES = [
+  { id: "hash",   label: "Active Hashes" },
   { id: "cipher", label: "Symmetric Ciphers" },
-  { id: "fallen", label: "Fallen Hash Functions" }
+  { id: "fallen", label: "Fallen Hashes" }
 ];
+
+const LINEAGES = [
+  { id: "arx",    label: "ARX / BLAKE3", short: "ARX",    color: "#0f766e", bg: "#f0fdfa", hl: "#ccfbf1", border: "#99f6e4" },
+  { id: "keccak", label: "Keccak",       short: "Keccak", color: "#7e22ce", bg: "#faf5ff", hl: "#f3e8ff", border: "#e9d5ff" },
+  { id: "des",    label: "DES",          short: "DES",    color: "#b45309", bg: "#fffbeb", hl: "#fef3c7", border: "#fde68a" },
+  { id: "mdsha",  label: "MD / SHA",     short: "MD/SHA", color: "#c2410c", bg: "#fff7ed", hl: "#ffedd5", border: "#fed7aa" }
+];
+const LINEAGE_MAP = Object.fromEntries(LINEAGES.map(l => [l.id, l]));
 
 const PRIMITIVES = [
   // ---- BLAKE3 / ARX LINEAGE ----
   {
-    id: "blake3", name: "BLAKE3", family: "arx", unit: "R", full: 7, pub: 2020, defaultOn: true, genAge: 0,
+    id: "blake3", name: "BLAKE3", role: "hash", lineage: "arx", unit: "R", full: 7, pub: 2020, defaultOn: true, genAge: 0,
     lineageGroup: "arx-hash", lineageLabel: "← BLAKE2s",
     events: [
       { yr: 2020, broken: 0, full: 7, label: "Published (10 → 7 R)", comp: "No attack (spec §4.4 gives 2 R trail bounds)", status: "design", note: "Derived from BLAKE2s; 7 rounds. Spec Table 5 lists differential trail probabilities, not a collision or preimage attack." },
@@ -603,14 +705,14 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "blake2s", name: "BLAKE2s", family: "arx", unit: "R", full: 10, pub: 2012, endYr: 2020, nextId: "blake3", defaultOn: true, genAge: 1,
+    id: "blake2s", name: "BLAKE2s", role: "hash", lineage: "arx", unit: "R", full: 10, pub: 2012, endYr: 2020, nextId: "blake3", defaultOn: true, genAge: 1,
     lineageGroup: "arx-hash", lineageLabel: "← BLAKE",
     events: [
       { yr: 2012, broken: 0, full: 10, label: "Published (Aumasson et al., 2012: 14 → 10 R)", comp: "No published direct hash attack", status: "design", note: "10 rounds; no published standard-IV collision or preimage directly on BLAKE2s (Espitau et al., CRYPTO 2015). Parent BLAKE-256 reached 1.5 R coll. / 2.5 R pre." }
     ]
   },
   {
-    id: "blake256", name: "BLAKE-256", family: "arx", unit: "R", full: 14, pub: 2008.8, endYr: 2012, nextId: "blake2s", defaultOn: true, genAge: 2,
+    id: "blake256", name: "BLAKE-256", role: "hash", lineage: "arx", unit: "R", full: 14, pub: 2008.8, endYr: 2012, nextId: "blake2s", defaultOn: true, genAge: 2,
     lineageGroup: "arx-hash", lineageLabel: "← ChaCha20",
     events: [
       { yr: 2008.8, broken: 0, full: 10, label: "SHA-3 Round 1 (Oct 2008: 10 R)", comp: "—", status: "design", note: "Derived from ChaCha20's ARX quarter-round; originally 10 rounds." },
@@ -619,14 +721,14 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "blake2b", name: "BLAKE2b", family: "arx", unit: "R", full: 12, pub: 2012, defaultOn: false, genAge: 0,
+    id: "blake2b", name: "BLAKE2b", role: "hash", lineage: "arx", unit: "R", full: 12, pub: 2012, defaultOn: false, genAge: 0,
     lineageLabel: "← BLAKE",
     events: [
       { yr: 2012, broken: 0, full: 12, label: "Published (64-bit, 12 R)", comp: "No qualifying direct hash attack (2.75 R pre. at 2^511 is marginal)", status: "design", note: "64-bit sibling of BLAKE2s; 12 rounds. 2.75-round preimage at 2^511 (CRYPTO 2015) is < 1 bit below 2^512 (marginal / hardware-constant parity in 2D AT)." }
     ]
   },
   {
-    id: "chacha20", name: "ChaCha20", family: "arx", unit: "DR", full: 10, pub: 2008.05, defaultOn: true, genAge: 0,
+    id: "chacha20", name: "ChaCha20", role: "cipher", lineage: "arx", unit: "DR", full: 10, pub: 2008.05, defaultOn: true, genAge: 0,
     lineageLabel: "← Salsa20",
     events: [
       { yr: 2008.05, broken: 0, full: 10, label: "Published (Bernstein, Jan 2008)", comp: "—", status: "design", note: "Descended from Salsa20; 10 double-rounds (20 single-rounds) ARX stream cipher." },
@@ -634,7 +736,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "salsa20", name: "Salsa20", family: "arx", unit: "DR", full: 10, pub: 2005.25, nextId: "chacha20", defaultOn: true, genAge: 1,
+    id: "salsa20", name: "Salsa20", role: "cipher", lineage: "arx", unit: "DR", full: 10, pub: 2005.25, nextId: "chacha20", defaultOn: true, genAge: 1,
     events: [
       { yr: 2005.25, broken: 0, full: 10, label: "Published (Bernstein, eSTREAM Apr 2005)", comp: "—", status: "design", note: "10 double-rounds (20 single-rounds) ARX stream cipher; ancestor of ChaCha20 and the BLAKE/BLAKE2/BLAKE3 hash family." },
       { yr: 2005.85, broken: 2.5, full: 10, label: "Crowley (ePrint 2005/375; SASC 2006: 5 SR = 2.5 DR)", comp: "T ≈ 2^165, D = 2^6", status: "reviewed", note: "5 single-rounds key recovery." },
@@ -646,7 +748,7 @@ const PRIMITIVES = [
 
   // ---- KECCAK / SPONGE LINEAGE ----
   {
-    id: "sha3", name: "SHA3-256", family: "keccak", unit: "R", full: 24, pub: 2008, defaultOn: true,
+    id: "sha3", name: "SHA3-256", role: "hash", lineage: "keccak", unit: "R", full: 24, pub: 2008, defaultOn: true,
     lineageLabel: "← RadioGatún",
     events: [
       { yr: 2008, broken: 0, full: 18, label: "Keccak SHA-3 Round 1 (18 R)", comp: "—", status: "design", note: "Descended from RadioGatún; initial Keccak-f[1600] submission used 18 rounds." },
@@ -656,7 +758,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "shake128", name: "SHAKE128", family: "keccak", unit: "R", full: 24, pub: 2015, defaultOn: false,
+    id: "shake128", name: "SHAKE128", role: "hash", lineage: "keccak", unit: "R", full: 24, pub: 2015, defaultOn: false,
     lineageLabel: "← SHA3-256",
     events: [
       { yr: 2015, broken: 4, full: 24, label: "Published (NIST FIPS 202, 24 R Keccak-f[1600])", comp: "4 R inherited from Keccak", status: "design", note: "24-round Keccak[r=1344, c=256] XOF." },
@@ -665,7 +767,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "k12", name: "KangarooTwelve", family: "keccak", unit: "R", full: 12, pub: 2016, defaultOn: false,
+    id: "k12", name: "KangarooTwelve", role: "hash", lineage: "keccak", unit: "R", full: 12, pub: 2016, defaultOn: false,
     lineageLabel: "← SHA3-256",
     events: [
       { yr: 2016, broken: 4, full: 12, label: "Published (Bertoni et al., ePrint 2016/770; ACNS 2018)", comp: "4 R reduced-Keccak benchmark", status: "design", note: "12-round tree-mode Keccak-p[1600,12] XOF (r=1344, c=256)." },
@@ -673,28 +775,28 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "turboshake128", name: "TurboSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2023, defaultOn: true,
+    id: "turboshake128", name: "TurboSHAKE128", role: "hash", lineage: "keccak", unit: "R", full: 12, pub: 2023, defaultOn: true,
     lineageLabel: "← SHA3-256",
     events: [
       { yr: 2023, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2023/342; RFC 9861 in 2025)", comp: "5 R reduced-Keccak benchmark", status: "design", note: "12-round Keccak-p[1600,12] XOF; 5-round Keccak[r=1344,c=256] collision shown as reference benchmark (6 R SHAKE128 trail not published for Keccak-p indexing)." }
     ]
   },
   {
-    id: "minishake128", name: "MiniSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2026, defaultOn: false,
+    id: "minishake128", name: "MiniSHAKE128", role: "hash", lineage: "keccak", unit: "R", full: 12, pub: 2026, defaultOn: false,
     lineageLabel: "← SHA3-256",
     events: [
       { yr: 2026, broken: 0, full: 12, label: "Published (Bertoni et al., ePrint 2026/2363)", comp: "No published attack on Keccak-p[800,12]", status: "design", note: "12-round Keccak-p[800,12] XOF; prior 5-round Keccak collisions target Keccak-f[1600], not b = 800." }
     ]
   },
   {
-    id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", defaultOn: false, genAge: 1,
+    id: "radiogatun", name: "RadioGatún", role: "hash", lineage: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", defaultOn: false, genAge: 1,
     lineageLabel: "← Panama",
     events: [
       { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "No qualifying attack (Fuhr & Peyrin 2008/515: 2^(11w), toy w = 2 only)", status: "design", note: "16 blank rounds, descended from Panama; direct ancestor of Keccak. Fuhr & Peyrin (2008/515) cost 2^352 (w=32) / 2^704 (w=64), above claimed security." }
     ]
   },
   {
-    id: "panama", name: "Panama", family: "keccak", unit: "st", full: 32, pub: 1998, endYr: 2006, nextId: "radiogatun", defaultOn: false, genAge: 2, refDenom: 16,
+    id: "panama", name: "Panama", role: "fallen", lineage: "keccak", unit: "st", full: 32, pub: 1998, endYr: 2006, nextId: "radiogatun", defaultOn: false, genAge: 2, refDenom: 16,
     events: [
       { yr: 1998, broken: 0, full: 32, label: "Published (Daemen & Clapp, FSE 1998)", comp: "—", status: "design", note: "32 blank-pull rounds; ancestor of RadioGatún and Keccak." },
       { yr: 2001, broken: 32, full: 32, label: "Rijmen et al. (FSE 2001) / Daemen & Van Assche (FSE 2007)", comp: "T ≈ 2^82 (2001) → Practical 2^6 (2007)", status: "broken", note: "Full collision attack on Panama hash; led to RadioGatún (2006) and Keccak (2008)." }
@@ -703,7 +805,7 @@ const PRIMITIVES = [
 
   // ---- DES LINEAGE ----
   {
-    id: "merkle_dmdes", name: "Merkle (DM-DES)", family: "des", unit: "R", full: 16, pub: 1989, endYr: 1998, dash: "4,3", defaultOn: false,
+    id: "merkle_dmdes", name: "Merkle (DM-DES)", role: "fallen", lineage: "des", unit: "R", full: 16, pub: 1989, endYr: 1998, dash: "4,3", defaultOn: false,
     lineageLabel: "← DES",
     events: [
       { yr: 1989, broken: 0, full: 16, label: "Merkle Davies–Meyer DES (CRYPTO 1989)", comp: "—", status: "design", note: "Descends from DES: 112-bit hash compression function built by reusing the 16-round DES block cipher." },
@@ -711,7 +813,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "merkle_cbcdes", name: "Merkle (CBC-DES)", family: "des", unit: "R", full: 16, pub: 1979, endYr: 1989, dash: "4,3", defaultOn: false,
+    id: "merkle_cbcdes", name: "Merkle (CBC-DES)", role: "fallen", lineage: "des", unit: "R", full: 16, pub: 1979, endYr: 1989, dash: "4,3", defaultOn: false,
     lineageLabel: "← DES",
     events: [
       { yr: 1979, broken: 0, full: 16, label: "Merkle CBC-DES (1979)", comp: "—", status: "design", note: "Descends from DES: 64-bit hash function built by reusing the 16-round DES block cipher in CBC mode." },
@@ -719,7 +821,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "rabin_des", name: "Rabin (DES)", family: "des", unit: "R", full: 16, pub: 1978, endYr: 1985, dash: "4,3", defaultOn: false,
+    id: "rabin_des", name: "Rabin (DES)", role: "fallen", lineage: "des", unit: "R", full: 16, pub: 1978, endYr: 1985, dash: "4,3", defaultOn: false,
     lineageLabel: "← DES",
     events: [
       { yr: 1978, broken: 0, full: 16, label: "Rabin DES hash (1978)", comp: "—", status: "design", note: "Descends from DES: 64-bit hash function built by reusing the 16-round DES block cipher." },
@@ -727,14 +829,14 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "3des", name: "3DES", family: "des", unit: "R", full: 48, pub: 1978, dash: "2,3", defaultOn: false,
+    id: "3des", name: "3DES", role: "cipher", lineage: "des", unit: "R", full: 48, pub: 1978, dash: "2,3", defaultOn: false,
     lineageLabel: "← DES",
     events: [
       { yr: 1978, broken: 0, full: 48, label: "Triple-DES (Tuchman, 1978)", comp: "No qualifying reduced-round key-recovery entry (Sweet32 is mode-level birthday)", status: "design", note: "Descends from DES: 48 Feistel rounds (3 × 16-round DES, 64-bit block, 112-bit effective key). Sweet32 (CCS 2016) is a generic 64-bit block birthday attack in TLS, not key recovery (see audit table)." }
     ]
   },
   {
-    id: "des", name: "DES", family: "des", unit: "R", full: 16, pub: 1977, endYr: 1994, dash: "4,3", defaultOn: false, genAge: 1,
+    id: "des", name: "DES", role: "cipher", lineage: "des", unit: "R", full: 16, pub: 1977, endYr: 1994, dash: "4,3", defaultOn: false, genAge: 1,
     events: [
       { yr: 1977, broken: 0, full: 16, label: "Published (FIPS 46, 1977)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 56-bit key); root ancestor of 3DES and the early DES-based hashes (Rabin, Merkle CBC-DES, Merkle DM-DES)." },
       { yr: 1992, broken: 16, full: 16, label: "Biham & Shamir (CRYPTO 1992: 2^47 CP) → Matsui (EUROCRYPT 1993 / CRYPTO 1994: 2^43 KP, executed)", comp: "1992: 2^37 DES analysis + 2^47 CP on-the-fly filter checks, M = O(1) (AT ≈ 2^47 filter ops ≪ 2^56 DES); 1994: 2^43 KP executed", status: "broken", note: "First theoretical 16-round DES key-recovery break in 1992 via Biham–Shamir differential cryptanalysis (on-the-fly filtering over 2^47 CP, negligible memory, linear speedup to 2^33 cores), followed by Matsui's 1993–1994 linear cryptanalysis (experimentally executed at 2^43 KP in 50 days)." }
@@ -743,27 +845,27 @@ const PRIMITIVES = [
 
   // ---- OTHER ACTIVE HASH FUNCTIONS ----
   {
-    id: "ascon", name: "Ascon-Hash256", family: "hash", unit: "R", full: 12, pub: 2019, defaultOn: false,
+    id: "ascon", name: "Ascon-Hash256", role: "hash", unit: "R", full: 12, pub: 2019, defaultOn: false,
     events: [
       { yr: 2019, broken: 2, full: 12, label: "Ascon-Hash (NIST LWC 2019; SP 800-232 in 2025) & Zong et al. (ePrint 2019/1115)", comp: "T ≈ 2^125 (2 R theoretical; 64-bit Ascon-Xof practical)", status: "reviewed", note: "12-round sponge permutation; first 2-round Ascon-Hash256 collision at 2^125 (practical attack was 64-bit XOF)." },
       { yr: 2025, broken: 2, full: 12, label: "ToSC 2021 (2^103) → Yu et al. 2023 (2^62.6) → ToSC 2025 (ePrint 2025/1542)", comp: "W ≈ 2^61.79 (2 R); 3–4 R MitM fail 2D AT ≥ 2^170", status: "reviewed", note: "2-round standard-IV collision improved to 2^61.79; 3- and 4-round MitM collisions require M ≥ 2^112 (2D AT ≥ 2^170 > 2^128, excluded)." }
     ]
   },
   {
-    id: "jh", name: "JH-256", family: "hash", unit: "R", full: 42, pub: 2008, defaultOn: false,
+    id: "jh", name: "JH-256", role: "hash", unit: "R", full: 42, pub: 2008, defaultOn: false,
     events: [
       { yr: 2008, broken: 0, full: 42, label: "SHA-3 finalist (Wu, 2008)", comp: "No qualifying standard-IV attack (16 R CRYPTO 2011 is SFS, 2D AT ≈ 2^145.5)", status: "design", note: "42 rounds; published 16-round and 22-round results are semi-free-start / near-collision / distinguishers (excluded)." }
     ]
   },
   {
-    id: "skein", name: "Skein-256", family: "hash", unit: "R", full: 72, pub: 2008, defaultOn: false,
+    id: "skein", name: "Skein-256", role: "hash", unit: "R", full: 72, pub: 2008, defaultOn: false,
     events: [
       { yr: 2008, broken: 0, full: 72, label: "SHA-3 finalist (Ferguson et al., 2008)", comp: "—", status: "design", note: "72 Threefish-256 rounds." },
       { yr: 2012, broken: 9, full: 72, label: "Khovratovich (ASIACRYPT 2012, ePrint 2012/141)", comp: "8 R: 2^120, 9 R: 2^124 (large-M variants fail 2D AT ≥ 2^180; memoryless + small c only)", status: "reviewed", note: "First hash-setting collisions on Skein-256 via sliced bicliques. Table 1's large-memory variants (M ≈ T) fail 2D AT; only the memoryless equivalents (p. 7: '+ small constant, except for marginal ones') qualify, making 9 R borderline vs 8 R." }
     ]
   },
   {
-    id: "ripemd160", name: "RIPEMD-160", family: "hash", unit: "st", full: 80, pub: 1996, defaultOn: false,
+    id: "ripemd160", name: "RIPEMD-160", role: "hash", lineage: "mdsha", lineageLabel: "← RIPEMD", unit: "st", full: 80, pub: 1996, defaultOn: false,
     events: [
       { yr: 1996, broken: 0, full: 80, label: "Published (Dobbertin, Bosselaers, Preneel)", comp: "—", status: "design", note: "80 steps (5 rounds × 16 steps, dual branch)." },
       { yr: 2017, broken: 30, full: 80, label: "Liu, Mendel & Wang (ASIACRYPT 2017, ePrint 2017/800)", comp: "T ≈ 2^70, low M", status: "reviewed", note: "First standard-IV collision on round-reduced RIPEMD-160 (Mendel et al. ASIACRYPT 2013 was SFS-only)." },
@@ -780,7 +882,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "sha512", name: "SHA-512", family: "hash", unit: "st", full: 80, pub: 2001, defaultOn: true,
+    id: "sha512", name: "SHA-512", role: "hash", lineage: "mdsha", lineageLabel: "← SHA-1", unit: "st", full: 80, pub: 2001, defaultOn: true,
     events: [
       { yr: 2001, broken: 0, full: 80, label: "Published (FIPS 180-2)", comp: "—", status: "design", note: "80 compression steps." },
       { yr: 2008, broken: 24, full: 80, label: "Sanadhya & Sarkar (INDOCRYPT 2008, ePrint 2008/270)", comp: "T ≈ 2^32.5, practical", status: "reviewed", note: "24-step practical std-IV collision." },
@@ -797,7 +899,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "groestl", name: "Grøstl-256", family: "hash", unit: "R", full: 10, pub: 2008, defaultOn: false,
+    id: "groestl", name: "Grøstl-256", role: "hash", unit: "R", full: 10, pub: 2008, defaultOn: false,
     events: [
       { yr: 2008, broken: 0, full: 10, label: "SHA-3 finalist (Gauravaram et al., 2008)", comp: "—", status: "design", note: "10 AES-like rounds." },
       { yr: 2010, broken: 3, full: 10, label: "3-round Grøstl-256 collision (cited in Mendel et al., FSE 2014)", comp: "Practical / low M (3 R std-IV)", status: "reviewed", note: "Early 3-round standard-IV rebound collision." },
@@ -805,7 +907,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "whirlpool", name: "Whirlpool", family: "hash", unit: "R", full: 10, pub: 2000, defaultOn: false,
+    id: "whirlpool", name: "Whirlpool", role: "hash", unit: "R", full: 10, pub: 2000, defaultOn: false,
     events: [
       { yr: 2000, broken: 0, full: 10, label: "Published (Barreto & Rijmen, 2000)", comp: "—", status: "design", note: "10 AES-like rounds (512-bit)." },
       { yr: 2009, broken: 4.5, full: 10, label: "Mendel, Rechberger, Schläffer & Thomsen (FSE 2009)", comp: "W ≈ 2^120, negligible M", status: "reviewed", note: "4.5-round rebound collision attack on Whirlpool." },
@@ -813,7 +915,7 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "sm3", name: "SM3", family: "hash", unit: "st", full: 64, pub: 2010, defaultOn: false,
+    id: "sm3", name: "SM3", role: "hash", lineage: "mdsha", lineageLabel: "← SHA-256", unit: "st", full: 64, pub: 2010, defaultOn: false,
     events: [
       { yr: 2010, broken: 0, full: 64, label: "Published (OSCCA / GB/T 32905)", comp: "—", status: "design", note: "64 compression steps." },
       { yr: 2013, broken: 20, full: 64, label: "Mendel, Nad & Schläffer (CT-RSA 2013)", comp: "Practical (20 st)", status: "reviewed", note: "20-step practical standard-IV collision on SM3." },
@@ -821,20 +923,20 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "tiger", name: "Tiger", family: "hash", unit: "R", full: 24, pub: 1996, defaultOn: false,
+    id: "tiger", name: "Tiger", role: "hash", unit: "R", full: 24, pub: 1996, defaultOn: false,
     events: [
       { yr: 1996, broken: 0, full: 24, label: "Published (Anderson & Biham, FSE 1996)", comp: "—", status: "design", note: "24 rounds (3 passes × 8 rounds, 192-bit)." },
       { yr: 2006, broken: 19, full: 24, label: "Kelsey & Lucks (FSE 2006) / Mendel et al. (2006)", comp: "T ≈ 2^62, tiny M (19 R); full 24 R preimage borderline (2010/016, see audit table)", status: "reviewed", note: "19-round collision on Tiger (5 rounds unbroken; 0.26 headroom). Full 24 R preimage (Guo et al., ASIACRYPT 2010: W = 2^188.8 / 2^188.2, M = 2^8) sits at W·√M = 2^192.2 (borderline silicon-constant case; see audit table)." }
     ]
   },
   {
-    id: "gost94", name: "GOST R 34.11-94", family: "hash", unit: "R", full: 32, pub: 1994, defaultOn: false,
+    id: "gost94", name: "GOST R 34.11-94", role: "hash", unit: "R", full: 32, pub: 1994, defaultOn: false,
     events: [
       { yr: 1994, broken: 0, full: 32, label: "Published (GOST R 34.11-94)", comp: "No qualifying 2D AT < 2^128 attack verified", status: "design", note: "32-round cipher-based 256-bit hash. Mendel et al. (CRYPTO 2008) give a full-round collision at W ≈ 2^105 and preimage at 2^192, excluded here because memory is not verified below 2^46 to satisfy 2D AT < 2^128." }
     ]
   },
   {
-    id: "sha256", name: "SHA-256", family: "hash", unit: "st", full: 64, pub: 2001, defaultOn: true,
+    id: "sha256", name: "SHA-256", role: "hash", lineage: "mdsha", lineageLabel: "← SHA-1", unit: "st", full: 64, pub: 2001, defaultOn: true,
     events: [
       { yr: 2001, broken: 0, full: 64, label: "Published (FIPS 180-2)", comp: "—", status: "design", note: "64 compression steps." },
       { yr: 2006, broken: 18, full: 64, label: "Mendel et al. (FSE 2006)", comp: "Practical, tiny M", status: "reviewed", note: "18-step practical std-IV collision." },
@@ -866,42 +968,42 @@ const PRIMITIVES = [
 
   // ---- SYMMETRIC CIPHERS ----
   {
-    id: "cast5", name: "CAST5 (CAST-128)", family: "cipher", unit: "R", full: 16, pub: 1996, dash: "2,3", defaultOn: false,
+    id: "cast5", name: "CAST5 (CAST-128)", role: "cipher", unit: "R", full: 16, pub: 1996, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1996, broken: 0, full: 16, label: "Published (Adams, RFC 2144)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 128-bit key)." },
       { yr: 2023, broken: 7, full: 16, label: "Özdemir, Beyne & Rijmen (ToSC 2023)", comp: "W = 2^77, M = 2^32 (FFT), D = 2^35 ⇒ 2D AT ≈ 2^93 ≪ 2^128", status: "reviewed", note: "7-round multidimensional linear key recovery (ToSC 2023 Tables 2 & 7; 6 R takes W = 2^40, improving Wang–Wang–Hu SAC 2008; 8 R at W = 2^114, M = 2^32 gives W·√M = 2^130 > 2^128, excluded)." }
     ]
   },
   {
-    id: "blowfish", name: "Blowfish", family: "cipher", unit: "R", full: 16, pub: 1993, dash: "2,3", defaultOn: false,
+    id: "blowfish", name: "Blowfish", role: "cipher", unit: "R", full: 16, pub: 1993, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1993, broken: 0, full: 16, label: "Published (Schneier, FSE 1993)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block)." },
       { yr: 1996, broken: 4, full: 16, label: "Vaudenay (FSE 1996)", comp: "T ≈ 2^51 (4 R; note: known-S-box / weak-key caveat)", status: "reviewed", note: "4-round differential key recovery (64-bit birthday limits full block use)." }
     ]
   },
   {
-    id: "serpent", name: "Serpent-128", family: "cipher", unit: "R", full: 32, pub: 1998, dash: "2,3", defaultOn: false,
+    id: "serpent", name: "Serpent-128", role: "cipher", unit: "R", full: 32, pub: 1998, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1998, broken: 0, full: 32, label: "AES finalist (Anderson, Biham, Knudsen)", comp: "—", status: "design", note: "32 rounds." },
       { yr: 2001, broken: 10, full: 32, label: "Biham, Dunkelman & Keller (FSE 2001)", comp: "W = 2^89 En, D = 2^118 KP streamed (small counter M ⇒ 2D AT ≈ 2^118 < 2^128)", status: "reviewed", note: "10-round linear key recovery on Serpent-128 via streaming parity counters (11 R multidimensional linear takes M = 2^108 B ⇒ 2D AT = 2^159.5, excluded)." }
     ]
   },
   {
-    id: "twofish", name: "Twofish-128", family: "cipher", unit: "R", full: 16, pub: 1998, dash: "2,3", defaultOn: false,
+    id: "twofish", name: "Twofish-128", role: "cipher", unit: "R", full: 16, pub: 1998, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1998, broken: 0, full: 16, label: "AES finalist (Schneier et al., 1998)", comp: "—", status: "design", note: "16 Feistel rounds." },
       { yr: 2000, broken: 6, full: 16, label: "Ferguson (1999) / Biham–Furman (INDOCRYPT 2000)", comp: "T ≈ 2^70, low M (6 R)", status: "reviewed", note: "6-round impossible-differential key recovery." }
     ]
   },
   {
-    id: "aes128", name: "AES-128", family: "cipher", unit: "R", full: 10, pub: 1998, dash: "2,3", defaultOn: false,
+    id: "aes128", name: "AES-128", role: "cipher", unit: "R", full: 10, pub: 1998, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1998, broken: 0, full: 10, label: "Rijndael published (FIPS 197 in 2001)", comp: "—", status: "design", note: "10 rounds for 128-bit key." },
       { yr: 2000, broken: 6, full: 10, label: "Ferguson et al. (FSE 2000, Square/Integral)", comp: "W ≈ 2^44, M ≈ 2^32 (2D AT ≈ 2^60 ≪ 2^128)", status: "reviewed", note: "6-round single-key recovery; 7-round MitM/ImpDiff fail 2D AT ≥ 2^144, and full-AES biclique is marginal (1.9 b RAM gain)." }
     ]
   },
   {
-    id: "idea", name: "IDEA", family: "cipher", unit: "R", full: 8.5, pub: 1991, dash: "2,3", defaultOn: false,
+    id: "idea", name: "IDEA", role: "cipher", unit: "R", full: 8.5, pub: 1991, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1991, broken: 0, full: 8.5, label: "Published (Lai & Massey, 1991)", comp: "—", status: "design", note: "8.5 rounds (64-bit block, 128-bit key)." },
       { yr: 2007, broken: 5, full: 8.5, label: "Demirci et al. / Biham–Dunkelman–Keller (FSE 2007)", comp: "W ≈ 2^103, low M (5 R)", status: "reviewed", note: "5-round single-key recovery." },
@@ -909,21 +1011,21 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "gost89", name: "GOST 28147-89", family: "cipher", unit: "R", full: 32, pub: 1989, endYr: 2012, dash: "4,3", defaultOn: false,
+    id: "gost89", name: "GOST 28147-89", role: "cipher", unit: "R", full: 32, pub: 1989, endYr: 2012, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1989, broken: 0, full: 32, label: "Published (GOST 28147-89)", comp: "—", status: "design", note: "32 Feistel rounds (64-bit block, 256-bit key)." },
       { yr: 2012, broken: 32, full: 32, label: "Dinur, Dunkelman & Shamir (FSE 2012)", comp: "W = 2^192, M = 2^36, D = 2^64 (2D AT ≈ 2^210 ≪ 2^256)", status: "broken", note: "Full 32-round single-key recovery (improves on Isobe FSE 2011: W = 2^224, M = 2^64, D = 2^32 ⇒ 2D AT = 2^256, excluded)." }
     ]
   },
   {
-    id: "rc4", name: "RC4", family: "cipher", unit: "st", full: 1, pub: 1987, endYr: 2001, dash: "4,3", defaultOn: false,
+    id: "rc4", name: "RC4", role: "cipher", unit: "st", full: 1, pub: 1987, endYr: 2001, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1987, broken: 0, full: 1, label: "Designed (Rivest, 1987)", comp: "—", status: "design", note: "Stream cipher (256-byte state)." },
       { yr: 2001, broken: 1, full: 1, label: "Fluhrer–Mantin–Shamir (2001) / AlFardan et al. (2013)", comp: "Practical keystream bias (2^24–2^26)", status: "broken", note: "Full practical biases & WEP/TLS plaintext recovery." }
     ]
   },
   {
-    id: "a51", name: "A5/1", family: "cipher", unit: "st", full: 1, pub: 1987, endYr: 2000, dash: "4,3", defaultOn: false,
+    id: "a51", name: "A5/1", role: "cipher", unit: "st", full: 1, pub: 1987, endYr: 2000, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1987, broken: 0, full: 1, label: "Designed for GSM (1987)", comp: "—", status: "design", note: "64-bit LFSR stream cipher." },
       { yr: 2000, broken: 1, full: 1, label: "Biryukov, Shamir & Wagner (FSE 2000)", comp: "Real-time practical key recovery", status: "broken", note: "Full practical key recovery in seconds on a PC." }
@@ -931,28 +1033,28 @@ const PRIMITIVES = [
   },
   // ---- FALLEN HASH FUNCTIONS ----
   {
-    id: "snefru2", name: "Snefru-2", family: "fallen", unit: "R", full: 16, pub: 1990, endYr: 1990.8, dash: "4,3", defaultOn: false,
+    id: "snefru2", name: "Snefru-2", role: "fallen", unit: "R", full: 16, pub: 1990, endYr: 1990.8, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1990, broken: 0, full: 16, label: "Published (Merkle, 1990: 2 passes)", comp: "—", status: "design", note: "2-pass Snefru (128-bit)." },
       { yr: 1990.8, broken: 16, full: 16, label: "Biham & Shamir (CRYPTO 1990)", comp: "Practical (~2^13)", status: "broken", note: "Full practical differential collision." }
     ]
   },
   {
-    id: "ripemd", name: "RIPEMD", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 2004.5, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.55,
+    id: "ripemd", name: "RIPEMD", role: "fallen", lineage: "mdsha", lineageLabel: "← MD4", unit: "st", full: 48, pub: 1990, endYr: 2004.5, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.55,
     events: [
       { yr: 1990, broken: 0, full: 48, label: "Published (RIPE consortium, 1990)", comp: "—", status: "design", note: "48 steps (dual MD4 branch, 128-bit)." },
       { yr: 2004.5, broken: 48, full: 48, label: "Wang et al. (ePrint 2004/199; EUROCRYPT 2005)", comp: "Practical (~2^18)", status: "broken", note: "Full 48-step practical collision." }
     ]
   },
   {
-    id: "md2", name: "MD2", family: "fallen", unit: "R", full: 18, pub: 1989, endYr: 2004.4, dash: "4,3", defaultOn: false,
+    id: "md2", name: "MD2", role: "fallen", unit: "R", full: 18, pub: 1989, endYr: 2004.4, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1989, broken: 0, full: 18, label: "Published (Rivest, RFC 1319)", comp: "—", status: "design", note: "18-round 128-bit hash." },
       { yr: 2004.4, broken: 18, full: 18, label: "Muller (ASIACRYPT 2004) / Knudsen–Mathiassen–Muller–Thomsen (JoC 2010)", comp: "Preimage T ≈ 2^104 (2004) → 2^73 & full collision (2009/2010)", status: "broken", note: "Full 18-round preimage by Muller (ASIACRYPT 2004, 2^104); full standard-IV collision and 2^73 preimage in Knudsen–Mathiassen–Muller–Thomsen (JoC 2010)." }
     ]
   },
   {
-    id: "md4", name: "MD4", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 1995, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.45,
+    id: "md4", name: "MD4", role: "fallen", lineage: "mdsha", unit: "st", full: 48, pub: 1990, endYr: 1995, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.45,
     events: [
       { yr: 1990, broken: 0, full: 48, label: "Published (Rivest, 1990)", comp: "—", status: "design", note: "48 compression steps (approx. 0.45× SHA-2 step weight)." },
       { yr: 1991, broken: 32, full: 48, label: "den Boer & Bosselaers (CRYPTO 1991)", comp: "Practical (last 2 rounds: steps 17–48)", status: "reviewed", note: "Practical collision on the last two rounds (32 of 48 steps, with round 1 stripped)." },
@@ -960,28 +1062,28 @@ const PRIMITIVES = [
     ]
   },
   {
-    id: "md5", name: "MD5", family: "fallen", unit: "st", full: 64, pub: 1992, endYr: 2004.65, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.55,
+    id: "md5", name: "MD5", role: "fallen", lineage: "mdsha", lineageLabel: "← MD4", unit: "st", full: 64, pub: 1992, endYr: 2004.65, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.55,
     events: [
       { yr: 1992, broken: 0, full: 64, label: "Published (Rivest, RFC 1321)", comp: "—", status: "design", note: "64 compression steps (approx. 0.55× SHA-2 step weight; Dobbertin 1996 was a free-start compression collision, excluded)." },
       { yr: 2004.65, broken: 64, full: 64, label: "Wang et al. (ePrint 2004/199; CRYPTO 2004)", comp: "Practical (~2^39 → 2^16)", status: "broken", note: "Full 64-step practical std-IV collision." }
     ]
   },
   {
-    id: "sha0", name: "SHA-0", family: "fallen", unit: "st", full: 80, pub: 1993, endYr: 1998, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.65,
+    id: "sha0", name: "SHA-0", role: "fallen", lineage: "mdsha", lineageLabel: "← MD4", unit: "st", full: 80, pub: 1993, endYr: 1998, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.65,
     events: [
       { yr: 1993, broken: 0, full: 80, label: "Published (FIPS 180)", comp: "—", status: "design", note: "80 steps, withdrawn for SHA-1 (approx. 0.65× SHA-2 step weight)." },
       { yr: 1998, broken: 80, full: 80, label: "Chabaud & Joux (CRYPTO 1998)", comp: "T ≈ 2^61 (1998); executed 2004 at 2^51 (Biham–Chen–Joux et al.); 2^39 in 2005 (Wang–Yu–Yin)", status: "broken", note: "Full 80-step theoretical collision (1998); four-block collision executed in 2004 at 2^51 (EUROCRYPT 2005); improved to 2^39 in 2005 (CRYPTO 2005)." }
     ]
   },
   {
-    id: "haval", name: "HAVAL-128 (3-pass)", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004.2, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.40,
+    id: "haval", name: "HAVAL-128 (3-pass)", role: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004.2, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.40,
     events: [
       { yr: 1992, broken: 0, full: 96, label: "Published (Zheng, Pieprzyk, Seberry)", comp: "—", status: "design", note: "96 steps, 3-pass 128-bit variant (approx. 0.40× SHA-2 step weight)." },
       { yr: 2004.2, broken: 96, full: 96, label: "Wang, Feng, Lai & Yu (ePrint 2004/199)", comp: "Practical (~2^6)", status: "broken", note: "Full 96-step practical collision on 3-pass HAVAL-128." }
     ]
   },
   {
-    id: "sha1", name: "SHA-1", family: "fallen", unit: "st", full: 80, pub: 1995, endYr: 2005, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.75,
+    id: "sha1", name: "SHA-1", role: "fallen", lineage: "mdsha", lineageLabel: "← SHA-0", unit: "st", full: 80, pub: 1995, endYr: 2005, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.75,
     events: [
       { yr: 1995, broken: 0, full: 80, label: "Published (FIPS 180-1)", comp: "—", status: "design", note: "80 compression steps." },
       { yr: 2004, broken: 40, full: 80, label: "Biham, Chen, Joux et al. (CRYPTO 2004 rump / EUROCRYPT 2005)", comp: "Practical (40 st)", status: "reviewed", note: "Neutral-bits collision on 40 steps." },
@@ -997,7 +1099,8 @@ const state = {
   sortBy: "year", // "year" (newest first) | "headroom" | "name"
   viewA: "headroom", // "headroom" | "ceilatk"
   viewB: "ceilatk",  // "ceilatk" | "headroom"
-  hoverId: null
+  hoverId: null,
+  hoverLineage: null
 };
 
 function getEvents(prim) {
@@ -1041,11 +1144,11 @@ const STABLE_COLORS = {};
   const desCols = ["#92400e", "#b45309", "#d97706", "#a16207", "#78350f"];
   let aIdx = 0, fIdx = 0, kIdx = 0, dIdx = 0;
   PRIMITIVES.forEach(p => {
-    if (p.family === "fallen") STABLE_COLORS[p.id] = fallenCols[fIdx++ % fallenCols.length];
-    else if (p.family === "keccak") STABLE_COLORS[p.id] = keccakCols[kIdx++ % keccakCols.length];
-    else if (p.family === "des") STABLE_COLORS[p.id] = desCols[dIdx++ % desCols.length];
+    if (p.lineage === "keccak") STABLE_COLORS[p.id] = keccakCols[kIdx++ % keccakCols.length];
+    else if (p.lineage === "des") STABLE_COLORS[p.id] = desCols[dIdx++ % desCols.length];
     else if (p.lineageGroup === "arx-hash") STABLE_COLORS[p.id] = "#0f766e";
     else if (p.id === "salsa20" || p.id === "chacha20") STABLE_COLORS[p.id] = "#4338ca";
+    else if (p.role === "fallen") STABLE_COLORS[p.id] = fallenCols[fIdx++ % fallenCols.length];
     else STABLE_COLORS[p.id] = activeCols[aIdx++ % activeCols.length];
   });
 })();
@@ -1139,26 +1242,42 @@ function makeBoom(cx, cy, scale = 0.72) {
   return g;
 }
 
-// Calm hover update: NEVER dims other curves — only gently emphasizes the hovered curve (and previews unchecked rows quietly)
+// Calm hover update: NEVER dims other curves — only gently emphasizes the hovered curve or lineage across columns
 function applyHover() {
   const id = state.hoverId;
+  const lid = state.hoverLineage;
   const hasCheckedHover = id && state.checked.has(id);
 
   document.querySelectorAll("#main-chart .series-group").forEach(g => {
-    const isHl = hasCheckedHover && g.dataset.id === id;
+    const prim = PRIMITIVES.find(p => p.id === g.dataset.id);
+    const isHl = (hasCheckedHover && g.dataset.id === id) || (lid && prim && prim.lineage === lid);
     g.querySelectorAll("path.series-line").forEach(p => {
       p.setAttribute("stroke-width", isHl ? "3.2" : (p.dataset.baseWidth || "2.0"));
     });
   });
 
+  const dirGrid = document.getElementById("dir-grid");
+  if (dirGrid) dirGrid.classList.toggle("lin-hovering", Boolean(lid));
+
   document.querySelectorAll("#dir-grid tr.alg-row").forEach(tr => {
-    tr.classList.toggle("hl", tr.dataset.id === id);
+    tr.classList.toggle("hl", !lid && tr.dataset.id === id);
+    tr.classList.toggle("lin-hl", Boolean(lid && tr.dataset.lineage === lid));
+  });
+
+  document.querySelectorAll("#lineage-bar .lin-chip").forEach(ch => {
+    ch.classList.toggle("lin-active", Boolean(lid && ch.dataset.lineage === lid));
   });
 }
 
 function setHover(id) {
   if (state.hoverId === id) return;
   state.hoverId = id;
+  applyHover();
+}
+
+function setHoverLineage(lid) {
+  if (state.hoverLineage === lid) return;
+  state.hoverLineage = lid;
   applyHover();
 }
 
@@ -1175,11 +1294,11 @@ function renderMain() {
   const checkedPrims = PRIMITIVES.filter(p => state.checked.has(p.id));
   const activeCount = checkedPrims.filter(p => {
     const evs = getEvents(p);
-    return p.family !== "fallen" && !evs.some(e => e.status === "broken") && !p.endYr;
+    return p.role !== "fallen" && !evs.some(e => e.status === "broken") && !p.endYr;
   }).length;
   const fallenCount = checkedPrims.filter(p => {
     const evs = getEvents(p);
-    return p.family === "fallen" || evs.some(e => e.status === "broken");
+    return p.role === "fallen" || evs.some(e => e.status === "broken");
   }).length;
 
   const rightPitch = activeCount > 20 ? 14.0 : 15.5;
@@ -1553,7 +1672,7 @@ function renderMain() {
 
     const last = pts[pts.length - 1];
     const brkPt = pts.find(p => p.ev.status === "broken");
-    if (prim.family === "fallen" || brkPt) {
+    if (prim.role === "fallen" || brkPt) {
       const brk = brkPt || last;
       fallenLabels.push({ prim, col, xRaw: xfn(brk.yr), yr: Math.floor(brk.yr) });
     } else if (!prim.endYr) {
@@ -1697,7 +1816,52 @@ function makeSparkline(prim, col, isOn) {
   return svg;
 }
 
+function renderLineageBar() {
+  const bar = document.getElementById("lineage-bar");
+  bar.innerHTML = "";
+  const lbl = document.createElement("span");
+  lbl.className = "lineage-bar-label";
+  lbl.textContent = "Lineages:";
+  bar.appendChild(lbl);
+
+  LINEAGES.forEach(lin => {
+    const members = PRIMITIVES.filter(p => p.lineage === lin.id);
+    const onCnt = members.filter(p => state.checked.has(p.id)).length;
+    const allOn = onCnt === members.length && members.length > 0;
+    const partial = onCnt > 0 && !allOn;
+    const chip = document.createElement("span");
+    chip.className = "lin-chip" + (allOn ? " all-on" : (partial ? " partial" : "")) + (state.hoverLineage === lin.id ? " lin-active" : "");
+    chip.dataset.lineage = lin.id;
+    chip.style.setProperty("--lc", lin.color);
+    chip.style.setProperty("--lbg", lin.bg);
+    chip.style.setProperty("--lbd", lin.border);
+    chip.innerHTML = `
+      <button type="button" class="lin-chip-main" title="Click to toggle all ${members.length} ${lin.label} lineage primitives; hover to highlight across columns">
+        <span class="lin-dot"></span><span>${lin.label}</span><span class="lin-cnt">${onCnt}/${members.length}</span>
+      </button>
+      <button type="button" class="lin-chip-only" id="btn-lineage-${lin.id}" title="Show only ${lin.label} lineage">only</button>`;
+
+    chip.querySelector(".lin-chip-main").addEventListener("click", () => {
+      members.forEach(p => allOn ? state.checked.delete(p.id) : state.checked.add(p.id));
+      renderAll();
+    });
+    chip.querySelector(".lin-chip-only").addEventListener("click", () => {
+      state.checked = new Set(members.map(p => p.id));
+      renderAll();
+    });
+    chip.addEventListener("mouseenter", () => setHoverLineage(lin.id));
+    chip.addEventListener("mouseleave", () => setHoverLineage(null));
+    bar.appendChild(chip);
+  });
+
+  const hint = document.createElement("span");
+  hint.className = "lineage-bar-hint";
+  hint.textContent = "Hover a lineage chip or badge to highlight kinship across columns";
+  bar.appendChild(hint);
+}
+
 function renderDirectory() {
+  renderLineageBar();
   const grid = document.getElementById("dir-grid");
   grid.innerHTML = "";
   const colors = colorMap();
@@ -1707,12 +1871,16 @@ function renderDirectory() {
 
   const matches = p => {
     if (!q) return true;
-    const fam = FAMILIES.find(f => f.id === p.family);
-    return p.name.toLowerCase().includes(q) || (fam && fam.label.toLowerCase().includes(q));
+    const role = ROLES.find(r => r.id === p.role);
+    const lin = p.lineage ? LINEAGE_MAP[p.lineage] : null;
+    return p.name.toLowerCase().includes(q)
+      || (role && role.label.toLowerCase().includes(q))
+      || (lin && (lin.label.toLowerCase().includes(q) || lin.short.toLowerCase().includes(q)))
+      || (p.lineageLabel && p.lineageLabel.toLowerCase().includes(q));
   };
 
-  FAMILIES.forEach(fam => {
-    const items = PRIMITIVES.filter(p => p.family === fam.id && matches(p)).sort((a, b) => {
+  ROLES.forEach(role => {
+    const items = PRIMITIVES.filter(p => p.role === role.id && matches(p)).sort((a, b) => {
       if (state.sortBy === "name") return a.name.localeCompare(b.name);
       if (state.sortBy === "headroom") return sortNum(currentHeadroom(b)) - sortNum(currentHeadroom(a)) || b.pub - a.pub;
       return b.pub - a.pub || sortNum(currentHeadroom(b)) - sortNum(currentHeadroom(a));
@@ -1725,8 +1893,8 @@ function renderDirectory() {
     const onCnt = items.filter(p => state.checked.has(p.id)).length;
     const head = document.createElement("div");
     head.className = "fam-head";
-    head.title = "Click to toggle all visible algorithms in this family";
-    head.innerHTML = `<span>${fam.label}</span><span>${onCnt}/${items.length}</span>`;
+    head.title = "Click to toggle all visible algorithms in this category";
+    head.innerHTML = `<span>${role.label}</span><span>${onCnt}/${items.length}</span>`;
     head.addEventListener("click", () => {
       const allOn = items.every(p => state.checked.has(p.id));
       items.forEach(p => allOn ? state.checked.delete(p.id) : state.checked.add(p.id));
@@ -1743,17 +1911,39 @@ function renderDirectory() {
       const col = colors[p.id] || "transparent";
       const ev = currentEvent(p);
       const hr = currentHeadroom(p);
+      const lin = p.lineage ? LINEAGE_MAP[p.lineage] : null;
       const tr = document.createElement("tr");
-      tr.className = "alg-row" + (isOn ? "" : " off") + (hr === 0 ? " broken-row" : "") + (state.hoverId === p.id ? " hl" : "");
+      tr.className = "alg-row" + (isOn ? "" : " off") + (hr === 0 ? " broken-row" : "")
+        + (!state.hoverLineage && state.hoverId === p.id ? " hl" : "")
+        + (state.hoverLineage && p.lineage === state.hoverLineage ? " lin-hl" : "");
       tr.dataset.id = p.id;
+      if (lin) {
+        tr.dataset.lineage = lin.id;
+        tr.style.setProperty("--lc", lin.color);
+        tr.style.setProperty("--lbg", lin.bg);
+        tr.style.setProperty("--lhl", lin.hl);
+        tr.style.setProperty("--lbd", lin.border);
+      }
+      const parentRedundant = lin && p.lineageLabel && p.lineageLabel.replace(/^←\s*/, "").toLowerCase() === lin.short.toLowerCase();
+      const pillHtml = lin
+        ? `<span class="lin-pill" title="${lin.label} lineage${p.lineageLabel ? ` (${p.lineageLabel})` : ""} — hover to highlight all members across columns">${lin.short}</span>`
+        : "";
+      const parentHtml = (p.lineageLabel && !parentRedundant) ? `<span class="lin-tag">${p.lineageLabel}</span>` : "";
+
       tr.innerHTML = `
         <td style="width:18px;"><input type="checkbox" ${isOn ? "checked" : ""} aria-label="Show ${p.name}"></td>
         <td style="width:12px;"><span class="swatch" style="background:${isOn ? col : "transparent"}; border:${isOn ? "0" : "1px solid #d1d5db"}"></span></td>
-        <td><span class="alg-name">${p.name}</span>${p.lineageLabel ? `<span class="lin-tag">${p.lineageLabel}</span>` : ""}</td>
+        <td><span class="alg-name">${p.name}</span>${pillHtml}${parentHtml}</td>
         <td class="num" style="color:#6b7280;font-size:10.5px;">${ev.broken}/${ev.full}</td>
         <td class="num num-h" style="font-weight:${isOn ? 600 : 400};">${fmtVal(hr)}</td>
         <td class="spark-cell"></td>`;
       tr.querySelector(".spark-cell").appendChild(makeSparkline(p, col, isOn));
+
+      const pillEl = tr.querySelector(".lin-pill");
+      if (pillEl && lin) {
+        pillEl.addEventListener("mouseenter", () => setHoverLineage(lin.id));
+        pillEl.addEventListener("mouseleave", () => setHoverLineage(null));
+      }
 
       tr.addEventListener("click", e => {
         if (e.target.tagName !== "INPUT") {
@@ -2234,36 +2424,27 @@ function renderAll() {
 }
 
 // Wire controls
+document.getElementById("lineage-bar").addEventListener("mouseleave", () => setHoverLineage(null));
+document.getElementById("dir-grid").addEventListener("mouseleave", () => { setHover(null); setHoverLineage(null); });
 document.getElementById("dir-search").addEventListener("input", e => {
   state.query = e.target.value;
   renderDirectory();
 });
-const HASH_IDS = new Set(["blake3", "blake2s", "blake256", "blake2b"]);
-const DES_HASH_IDS = new Set(["rabin_des", "merkle_cbcdes", "merkle_dmdes"]);
-const CIPHER_LINEAGE_IDS = new Set(["salsa20", "chacha20", "des", "3des"]);
 
 document.getElementById("btn-default").addEventListener("click", () => {
   state.checked = new Set(PRIMITIVES.filter(p => p.defaultOn).map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-live-hashes").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || (p.family === "keccak" && currentHeadroom(p) > 0) || HASH_IDS.has(p.id)).map(p => p.id));
+  state.checked = new Set(PRIMITIVES.filter(p => p.role === "hash").map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-all-hashes").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || p.family === "keccak" || p.family === "fallen" || HASH_IDS.has(p.id) || DES_HASH_IDS.has(p.id)).map(p => p.id));
-  renderAll();
-});
-document.getElementById("btn-keccak").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "keccak").map(p => p.id));
-  renderAll();
-});
-document.getElementById("btn-des").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "des").map(p => p.id));
+  state.checked = new Set(PRIMITIVES.filter(p => p.role === "hash" || p.role === "fallen").map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-ciphers").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "cipher" || CIPHER_LINEAGE_IDS.has(p.id)).map(p => p.id));
+  state.checked = new Set(PRIMITIVES.filter(p => p.role === "cipher").map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-broken").addEventListener("click", () => {
