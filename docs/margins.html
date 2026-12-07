@@ -139,13 +139,12 @@
 
   .dir-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 14px 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 18px;
     align-items: start;
   }
-  @media (max-width: 1180px) { .dir-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 780px)  { .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 520px)  { .dir-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 980px) { .dir-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 580px) { .dir-grid { grid-template-columns: 1fr; } }
 
   .fam-box { min-width: 0; }
   .fam-head {
@@ -191,6 +190,7 @@
   }
   .alg-name { font-weight: 600; white-space: nowrap; }
   .alg-row.off .alg-name { font-weight: 400; }
+  .lin-tag { font-size: 9.5px; color: #9ca3af; font-weight: 400; margin-left: 4px; white-space: nowrap; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .spark-cell { width: 46px; padding-right: 1px !important; }
   .spark-cell svg { display: block; width: 44px; height: 13px; }
@@ -372,6 +372,7 @@
         <button id="btn-live-hashes" type="button">Live hashes</button>
         <button id="btn-all-hashes" type="button">All hashes</button>
         <button id="btn-keccak" type="button">Keccak</button>
+        <button id="btn-des" type="button">DES</button>
         <button id="btn-ciphers" type="button">Ciphers</button>
         <button id="btn-broken" type="button">Broken</button>
         <button id="btn-all" type="button">All</button>
@@ -585,6 +586,7 @@ const PALETTE = [
 const FAMILIES = [
   { id: "arx",    label: "BLAKE3 / ARX Lineage" },
   { id: "keccak", label: "Keccak Lineage" },
+  { id: "des",    label: "DES Lineage" },
   { id: "hash",   label: "Other Active Hashes" },
   { id: "cipher", label: "Symmetric Ciphers" },
   { id: "fallen", label: "Fallen Hash Functions" }
@@ -618,6 +620,7 @@ const PRIMITIVES = [
   },
   {
     id: "blake2b", name: "BLAKE2b", family: "arx", unit: "R", full: 12, pub: 2012, defaultOn: false, genAge: 0,
+    lineageLabel: "← BLAKE",
     events: [
       { yr: 2012, broken: 0, full: 12, label: "Published (64-bit, 12 R)", comp: "No qualifying direct hash attack (2.75 R pre. at 2^511 is marginal)", status: "design", note: "64-bit sibling of BLAKE2s; 12 rounds. 2.75-round preimage at 2^511 (CRYPTO 2015) is < 1 bit below 2^512 (marginal / hardware-constant parity in 2D AT)." }
     ]
@@ -643,6 +646,7 @@ const PRIMITIVES = [
   // ---- KECCAK / SPONGE LINEAGE ----
   {
     id: "sha3", name: "SHA3-256", family: "keccak", unit: "R", full: 24, pub: 2008, defaultOn: true,
+    lineageLabel: "← RadioGatún",
     events: [
       { yr: 2008, broken: 0, full: 18, label: "Keccak SHA-3 Round 1 (18 R)", comp: "—", status: "design", note: "Descended from RadioGatún; initial Keccak-f[1600] submission used 18 rounds." },
       { yr: 2009, broken: 0, full: 24, label: "Keccak SHA-3 Round 2 (18 → 24 R; FIPS 202 in 2015)", comp: "—", status: "design", note: "Increased to 24 Keccak-f[1600] rounds." },
@@ -652,6 +656,7 @@ const PRIMITIVES = [
   },
   {
     id: "shake128", name: "SHAKE128", family: "keccak", unit: "R", full: 24, pub: 2015, defaultOn: false,
+    lineageLabel: "← SHA3-256",
     events: [
       { yr: 2015, broken: 4, full: 24, label: "Published (NIST FIPS 202, 24 R Keccak-f[1600])", comp: "4 R inherited from Keccak", status: "design", note: "24-round Keccak[r=1344, c=256] XOF." },
       { yr: 2017, broken: 5, full: 24, label: "Qiao, Song, Liu & Guo (EUROCRYPT 2017, ePrint 2017/128)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "First practical 5-round SHAKE128 collision." },
@@ -660,6 +665,7 @@ const PRIMITIVES = [
   },
   {
     id: "k12", name: "KangarooTwelve", family: "keccak", unit: "R", full: 12, pub: 2016, defaultOn: false,
+    lineageLabel: "← SHA3-256",
     events: [
       { yr: 2016, broken: 4, full: 12, label: "Published (Bertoni et al., ePrint 2016/770; ACNS 2018)", comp: "4 R reduced-Keccak benchmark", status: "design", note: "12-round tree-mode Keccak-p[1600,12] XOF (r=1344, c=256)." },
       { yr: 2017, broken: 5, full: 12, label: "Qiao, Song, Liu & Guo (EUROCRYPT 2017) / Guo et al. (JoC 2020)", comp: "Practical (5 R on Keccak[1344,256])", status: "reviewed", note: "5-round Keccak[r=1344,c=256] collision benchmark (note: 6 R SHAKE128 at 2^123.5 in 2022 has not been published for Keccak-p[1600,12] round indexing)." }
@@ -667,18 +673,21 @@ const PRIMITIVES = [
   },
   {
     id: "turboshake128", name: "TurboSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2023, defaultOn: true,
+    lineageLabel: "← SHA3-256",
     events: [
       { yr: 2023, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2023/342; RFC 9861 in 2025)", comp: "5 R reduced-Keccak benchmark", status: "design", note: "12-round Keccak-p[1600,12] XOF; 5-round Keccak[r=1344,c=256] collision shown as reference benchmark (6 R SHAKE128 trail not published for Keccak-p indexing)." }
     ]
   },
   {
     id: "minishake128", name: "MiniSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2026, defaultOn: false,
+    lineageLabel: "← SHA3-256",
     events: [
       { yr: 2026, broken: 0, full: 12, label: "Published (Bertoni et al., ePrint 2026/2363)", comp: "No published attack on Keccak-p[800,12]", status: "design", note: "12-round Keccak-p[800,12] XOF; prior 5-round Keccak collisions target Keccak-f[1600], not b = 800." }
     ]
   },
   {
     id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", defaultOn: false, genAge: 1,
+    lineageLabel: "← Panama",
     events: [
       { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "No qualifying attack (Fuhr & Peyrin 2008/515: 2^(11w), toy w = 2 only)", status: "design", note: "16 blank rounds, descended from Panama; direct ancestor of Keccak. Fuhr & Peyrin (2008/515) cost 2^352 (w=32) / 2^704 (w=64), above claimed security." }
     ]
@@ -688,6 +697,46 @@ const PRIMITIVES = [
     events: [
       { yr: 1998, broken: 0, full: 32, label: "Published (Daemen & Clapp, FSE 1998)", comp: "—", status: "design", note: "32 blank-pull rounds; ancestor of RadioGatún and Keccak." },
       { yr: 2001, broken: 32, full: 32, label: "Rijmen et al. (FSE 2001) / Daemen & Van Assche (FSE 2007)", comp: "T ≈ 2^82 (2001) → Practical 2^6 (2007)", status: "broken", note: "Full collision attack on Panama hash; led to RadioGatún (2006) and Keccak (2008)." }
+    ]
+  },
+
+  // ---- DES LINEAGE ----
+  {
+    id: "merkle_dmdes", name: "Merkle (DM-DES)", family: "des", unit: "R", full: 16, pub: 1989, endYr: 1998, dash: "4,3", defaultOn: false,
+    lineageLabel: "← DES",
+    events: [
+      { yr: 1989, broken: 0, full: 16, label: "Merkle Davies–Meyer DES (CRYPTO 1989)", comp: "—", status: "design", note: "Descends from DES: 112-bit hash compression function built by reusing the 16-round DES block cipher." },
+      { yr: 1998, broken: 16, full: 16, label: "DES 56-bit key break (EFF Deep Crack, 1998)", comp: "T ≈ 2^56 (practical)", status: "broken", note: "Underlying DES 56-bit key broken practically." }
+    ]
+  },
+  {
+    id: "merkle_cbcdes", name: "Merkle (CBC-DES)", family: "des", unit: "R", full: 16, pub: 1979, endYr: 1989, dash: "4,3", defaultOn: false,
+    lineageLabel: "← DES",
+    events: [
+      { yr: 1979, broken: 0, full: 16, label: "Merkle CBC-DES (1979)", comp: "—", status: "design", note: "Descends from DES: 64-bit hash function built by reusing the 16-round DES block cipher in CBC mode." },
+      { yr: 1989, broken: 16, full: 16, label: "64-bit birthday collision (2^32)", comp: "Practical (~2^32)", status: "broken", note: "64-bit output trivially vulnerable to birthday collisions." }
+    ]
+  },
+  {
+    id: "rabin_des", name: "Rabin (DES)", family: "des", unit: "R", full: 16, pub: 1978, endYr: 1985, dash: "4,3", defaultOn: false,
+    lineageLabel: "← DES",
+    events: [
+      { yr: 1978, broken: 0, full: 16, label: "Rabin DES hash (1978)", comp: "—", status: "design", note: "Descends from DES: 64-bit hash function built by reusing the 16-round DES block cipher." },
+      { yr: 1985, broken: 16, full: 16, label: "Yuval birthday / MITM collision (2^32)", comp: "Practical (~2^32)", status: "broken", note: "64-bit output trivially vulnerable to meet-in-the-middle & birthday collisions." }
+    ]
+  },
+  {
+    id: "3des", name: "3DES", family: "des", unit: "R", full: 48, pub: 1978, dash: "2,3", defaultOn: false,
+    lineageLabel: "← DES",
+    events: [
+      { yr: 1978, broken: 0, full: 48, label: "Triple-DES (Tuchman, 1978)", comp: "No qualifying reduced-round key-recovery entry (Sweet32 is mode-level birthday)", status: "design", note: "Descends from DES: 48 Feistel rounds (3 × 16-round DES, 64-bit block, 112-bit effective key). Sweet32 (CCS 2016) is a generic 64-bit block birthday attack in TLS, not key recovery (see audit table)." }
+    ]
+  },
+  {
+    id: "des", name: "DES", family: "des", unit: "R", full: 16, pub: 1977, endYr: 1994, dash: "4,3", defaultOn: false, genAge: 1,
+    events: [
+      { yr: 1977, broken: 0, full: 16, label: "Published (FIPS 46, 1977)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 56-bit key); root ancestor of 3DES and the early DES-based hashes (Rabin, Merkle CBC-DES, Merkle DM-DES)." },
+      { yr: 1992, broken: 16, full: 16, label: "Biham & Shamir (CRYPTO 1992: 2^47 CP) → Matsui (EUROCRYPT 1993 / CRYPTO 1994: 2^43 KP, executed)", comp: "1992: 2^37 DES analysis + 2^47 CP on-the-fly filter checks, M = O(1) (AT ≈ 2^47 filter ops ≪ 2^56 DES); 1994: 2^43 KP executed", status: "broken", note: "First theoretical 16-round DES key-recovery break in 1992 via Biham–Shamir differential cryptanalysis (on-the-fly filtering over 2^47 CP, negligible memory, linear speedup to 2^33 cores), followed by Matsui's 1993–1994 linear cryptanalysis (experimentally executed at 2^43 KP in 50 days)." }
     ]
   },
 
@@ -879,20 +928,6 @@ const PRIMITIVES = [
       { yr: 2000, broken: 1, full: 1, label: "Biryukov, Shamir & Wagner (FSE 2000)", comp: "Real-time practical key recovery", status: "broken", note: "Full practical key recovery in seconds on a PC." }
     ]
   },
-  {
-    id: "3des", name: "3DES", family: "cipher", unit: "R", full: 48, pub: 1978, dash: "2,3", defaultOn: false,
-    events: [
-      { yr: 1978, broken: 0, full: 48, label: "Triple-DES (Tuchman, 1978)", comp: "No qualifying reduced-round key-recovery entry (Sweet32 is mode-level birthday)", status: "design", note: "48 Feistel rounds (3 × 16-round DES, 64-bit block, 112-bit effective key). Sweet32 (CCS 2016) is a generic 64-bit block birthday attack in TLS, not key recovery (see audit table)." }
-    ]
-  },
-  {
-    id: "des", name: "DES", family: "cipher", unit: "R", full: 16, pub: 1977, endYr: 1994, dash: "4,3", defaultOn: false,
-    events: [
-      { yr: 1977, broken: 0, full: 16, label: "Published (FIPS 46, 1977)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 56-bit key)." },
-      { yr: 1992, broken: 16, full: 16, label: "Biham & Shamir (CRYPTO 1992: 2^47 CP) → Matsui (EUROCRYPT 1993 / CRYPTO 1994: 2^43 KP, executed)", comp: "1992: 2^37 DES analysis + 2^47 CP on-the-fly filter checks, M = O(1) (AT ≈ 2^47 filter ops ≪ 2^56 DES); 1994: 2^43 KP executed", status: "broken", note: "First theoretical 16-round DES key-recovery break in 1992 via Biham–Shamir differential cryptanalysis (on-the-fly filtering over 2^47 CP, negligible memory, linear speedup to 2^33 cores), followed by Matsui's 1993–1994 linear cryptanalysis (experimentally executed at 2^43 KP in 50 days)." }
-    ]
-  },
-
   // ---- FALLEN HASH FUNCTIONS ----
   {
     id: "snefru2", name: "Snefru-2", family: "fallen", unit: "R", full: 16, pub: 1990, endYr: 1990.8, dash: "4,3", defaultOn: false,
@@ -913,27 +948,6 @@ const PRIMITIVES = [
     events: [
       { yr: 1989, broken: 0, full: 18, label: "Published (Rivest, RFC 1319)", comp: "—", status: "design", note: "18-round 128-bit hash." },
       { yr: 2004.4, broken: 18, full: 18, label: "Muller (ASIACRYPT 2004) / Knudsen–Mathiassen–Muller–Thomsen (JoC 2010)", comp: "Preimage T ≈ 2^104 (2004) → 2^73 & full collision (2009/2010)", status: "broken", note: "Full 18-round preimage by Muller (ASIACRYPT 2004, 2^104); full standard-IV collision and 2^73 preimage in Knudsen–Mathiassen–Muller–Thomsen (JoC 2010)." }
-    ]
-  },
-  {
-    id: "merkle_dmdes", name: "Merkle (DM-DES)", family: "fallen", unit: "R", full: 16, pub: 1989, endYr: 1998, dash: "4,3", defaultOn: false,
-    events: [
-      { yr: 1989, broken: 0, full: 16, label: "Merkle Davies–Meyer DES (CRYPTO 1989)", comp: "—", status: "design", note: "112-bit hash built from 16-round DES." },
-      { yr: 1998, broken: 16, full: 16, label: "DES 56-bit key break (EFF Deep Crack, 1998)", comp: "T ≈ 2^56 (practical)", status: "broken", note: "Underlying DES 56-bit key broken practically." }
-    ]
-  },
-  {
-    id: "merkle_cbcdes", name: "Merkle (CBC-DES)", family: "fallen", unit: "R", full: 16, pub: 1979, endYr: 1989, dash: "4,3", defaultOn: false,
-    events: [
-      { yr: 1979, broken: 0, full: 16, label: "Merkle CBC-DES (1979)", comp: "—", status: "design", note: "64-bit hash built from DES." },
-      { yr: 1989, broken: 16, full: 16, label: "64-bit birthday collision (2^32)", comp: "Practical (~2^32)", status: "broken", note: "64-bit output trivially vulnerable to birthday collisions." }
-    ]
-  },
-  {
-    id: "rabin_des", name: "Rabin (DES)", family: "fallen", unit: "R", full: 16, pub: 1978, endYr: 1985, dash: "4,3", defaultOn: false,
-    events: [
-      { yr: 1978, broken: 0, full: 16, label: "Rabin DES hash (1978)", comp: "—", status: "design", note: "64-bit hash built from DES." },
-      { yr: 1985, broken: 16, full: 16, label: "Yuval birthday / MITM collision (2^32)", comp: "Practical (~2^32)", status: "broken", note: "64-bit output trivially vulnerable to meet-in-the-middle & birthday collisions." }
     ]
   },
   {
@@ -1023,10 +1037,12 @@ const STABLE_COLORS = {};
   const fallenCols = ["#78716c", "#a16207", "#9f1239", "#64748b", "#57534e"];
   const activeCols = PALETTE.filter(c => c !== "#0f766e" && c !== "#4338ca");
   const keccakCols = ["#7e22ce", "#9333ea", "#6d28d9", "#a21caf", "#86198f", "#a855f7", "#6b21a8"];
-  let aIdx = 0, fIdx = 0, kIdx = 0;
+  const desCols = ["#92400e", "#b45309", "#d97706", "#a16207", "#78350f"];
+  let aIdx = 0, fIdx = 0, kIdx = 0, dIdx = 0;
   PRIMITIVES.forEach(p => {
     if (p.family === "fallen") STABLE_COLORS[p.id] = fallenCols[fIdx++ % fallenCols.length];
     else if (p.family === "keccak") STABLE_COLORS[p.id] = keccakCols[kIdx++ % keccakCols.length];
+    else if (p.family === "des") STABLE_COLORS[p.id] = desCols[dIdx++ % desCols.length];
     else if (p.lineageGroup === "arx-hash") STABLE_COLORS[p.id] = "#0f766e";
     else if (p.id === "salsa20" || p.id === "chacha20") STABLE_COLORS[p.id] = "#4338ca";
     else STABLE_COLORS[p.id] = activeCols[aIdx++ % activeCols.length];
@@ -1280,7 +1296,8 @@ function renderMain() {
   [
     ["salsa20", "chacha20", "end"], ["chacha20", "blake256", "start"], ["blake256", "blake2s", "end"], ["blake2s", "blake3", "end"],
     ["panama", "radiogatun", "end"], ["radiogatun", "sha3", "end"],
-    ["sha3", "shake128", "atB"], ["sha3", "k12", "atB"], ["sha3", "turboshake128", "atB"], ["sha3", "minishake128", "atB"]
+    ["sha3", "shake128", "atB"], ["sha3", "k12", "atB"], ["sha3", "turboshake128", "atB"], ["sha3", "minishake128", "atB"],
+    ["des", "3des", "atB"], ["des", "rabin_des", "atB"], ["des", "merkle_cbcdes", "atB"], ["des", "merkle_dmdes", "atB"]
   ].forEach(([aId, bId, mode]) => {
     if (byId[aId] && byId[bId]) {
       const pA = getMainPts(byId[aId]);
@@ -1590,17 +1607,17 @@ function renderMain() {
   if (fallenLabels.length <= 6) {
     const fItems = fallenLabels.map(fl => {
       const txt = `${fl.prim.name} (${fl.yr})`;
-      return { ...fl, txt, halfW: (txt.length * 5.9 + 10) / 2, xPos: fl.xRaw };
+      return { ...fl, txt, halfW: (txt.length * 6.3 + 14) / 2, xPos: fl.xRaw };
     });
     // Exact monotonic left-to-right + right-to-left non-overlapping sweep
     for (let i = 0; i < fItems.length; i++) {
-      const lo = i === 0 ? (x0 + fItems[i].halfW) : (fItems[i - 1].xPos + fItems[i - 1].halfW + fItems[i].halfW + 6);
+      const lo = i === 0 ? (x0 + fItems[i].halfW) : (fItems[i - 1].xPos + fItems[i - 1].halfW + fItems[i].halfW + 12);
       fItems[i].xPos = Math.max(fItems[i].xPos, lo);
     }
     if (fItems.length && fItems[fItems.length - 1].xPos + fItems[fItems.length - 1].halfW > x1) {
       fItems[fItems.length - 1].xPos = x1 - fItems[fItems.length - 1].halfW;
       for (let i = fItems.length - 2; i >= 0; i--) {
-        fItems[i].xPos = Math.min(fItems[i].xPos, fItems[i + 1].xPos - fItems[i + 1].halfW - fItems[i].halfW - 6);
+        fItems[i].xPos = Math.min(fItems[i].xPos, fItems[i + 1].xPos - fItems[i + 1].halfW - fItems[i].halfW - 12);
       }
     }
     const yTxt = y1 + 21;
@@ -1731,7 +1748,7 @@ function renderDirectory() {
       tr.innerHTML = `
         <td style="width:18px;"><input type="checkbox" ${isOn ? "checked" : ""} aria-label="Show ${p.name}"></td>
         <td style="width:12px;"><span class="swatch" style="background:${isOn ? col : "transparent"}; border:${isOn ? "0" : "1px solid #d1d5db"}"></span></td>
-        <td><span class="alg-name">${p.name}</span></td>
+        <td><span class="alg-name">${p.name}</span>${p.lineageLabel ? `<span class="lin-tag">${p.lineageLabel}</span>` : ""}</td>
         <td class="num" style="color:#6b7280;font-size:10.5px;">${ev.broken}/${ev.full}</td>
         <td class="num num-h" style="font-weight:${isOn ? 600 : 400};">${fmtVal(hr)}</td>
         <td class="spark-cell"></td>`;
@@ -1889,11 +1906,12 @@ function renderMultiples() {
     const hr = currentHeadroom(p);
     const brkEv = evs.find(e => e.status === "broken");
     const lastEv = evs[evs.length - 1];
+    const linPre = p.lineageLabel ? `Descends from ${p.lineageLabel.replace(/^←\s*/, "")} · ` : "";
     cards.push({
       title: den > 0 ? `${p.name} (1.0 = ${den} ${p.unit})` : `${p.name} (no qualifying attack)`,
       sub: den > 0
-        ? `Ceiling ${((lastEv.full * w) / den).toFixed(2)}; best attack ${lastEv.broken}/${lastEv.full} ${p.unit}`
-        : `0/${lastEv.full} ${p.unit} broken under criteria (unbounded headroom)`,
+        ? `${linPre}Ceiling ${((lastEv.full * w) / den).toFixed(2)}; best attack ${lastEv.broken}/${lastEv.full} ${p.unit}`
+        : `${linPre}0/${lastEv.full} ${p.unit} broken under criteria (unbounded headroom)`,
       col: colors[p.id] || "#4b5563",
       ceilSegs: [ceil], atkSegs: [atk], metaSegs: [{ prim: p, evs }],
       lastC: ceil[ceil.length - 1][1],
@@ -2220,7 +2238,8 @@ document.getElementById("dir-search").addEventListener("input", e => {
   renderDirectory();
 });
 const HASH_IDS = new Set(["blake3", "blake2s", "blake256", "blake2b"]);
-const CIPHER_ARX_IDS = new Set(["salsa20", "chacha20"]);
+const DES_HASH_IDS = new Set(["rabin_des", "merkle_cbcdes", "merkle_dmdes"]);
+const CIPHER_LINEAGE_IDS = new Set(["salsa20", "chacha20", "des", "3des"]);
 
 document.getElementById("btn-default").addEventListener("click", () => {
   state.checked = new Set(PRIMITIVES.filter(p => p.defaultOn).map(p => p.id));
@@ -2231,15 +2250,19 @@ document.getElementById("btn-live-hashes").addEventListener("click", () => {
   renderAll();
 });
 document.getElementById("btn-all-hashes").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || p.family === "keccak" || p.family === "fallen" || HASH_IDS.has(p.id)).map(p => p.id));
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "hash" || p.family === "keccak" || p.family === "fallen" || HASH_IDS.has(p.id) || DES_HASH_IDS.has(p.id)).map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-keccak").addEventListener("click", () => {
   state.checked = new Set(PRIMITIVES.filter(p => p.family === "keccak").map(p => p.id));
   renderAll();
 });
+document.getElementById("btn-des").addEventListener("click", () => {
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "des").map(p => p.id));
+  renderAll();
+});
 document.getElementById("btn-ciphers").addEventListener("click", () => {
-  state.checked = new Set(PRIMITIVES.filter(p => p.family === "cipher" || CIPHER_ARX_IDS.has(p.id)).map(p => p.id));
+  state.checked = new Set(PRIMITIVES.filter(p => p.family === "cipher" || CIPHER_LINEAGE_IDS.has(p.id)).map(p => p.id));
   renderAll();
 });
 document.getElementById("btn-broken").addEventListener("click", () => {
