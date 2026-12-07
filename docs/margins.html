@@ -419,7 +419,7 @@
   </table>
 
   <details>
-    <summary>Excluded attacks audit: boomerang distinguishers &amp; Time × Memory ≥ Brute Force (7 examples)</summary>
+    <summary>Excluded attacks audit: distinguishers, SFS/free-start, mode-level &amp; Time × Memory ≥ Brute Force (14 examples)</summary>
     <table class="data-tbl">
       <thead>
         <tr>
@@ -432,55 +432,101 @@
       <tbody>
         <tr>
           <td><strong>BLAKE / BLAKE2</strong></td>
-          <td>Hao et al. (2014); Biryukov–Nikolić–Roy (2011)</td>
-          <td>7–8 rounds</td>
-          <td>Boomerang / impossible-differential distinguishers on internal permutation/compression; do not produce collisions, preimages, or key recovery.</td>
+          <td>Hao et al. (Inscrypt 2014, ePrint 2014/1012); Biryukov–Nikolić–Roy (2011)</td>
+          <td>7.5–8.5 rounds</td>
+          <td>Boomerang / impossible-differential distinguishers on internal permutation/compression (e.g. 8 R BLAKE-256 at 2<sup>198</sup>, 7.5 R BLAKE2s at 2<sup>184</sup>); do not produce collisions, preimages, or key recovery.</td>
+        </tr>
+        <tr>
+          <td><strong>BLAKE2b (preimage)</strong></td>
+          <td>Espitau, Fouque &amp; Karpman (CRYPTO 2015, ePrint 2015/515)</td>
+          <td>2.75 rounds</td>
+          <td>Preimage at T = 2<sup>511</sup>; fails T × M &lt; 2<sup>512</sup> for any M ≥ 2.</td>
         </tr>
         <tr>
           <td><strong>Salsa20/8</strong></td>
-          <td>Aumasson et al. (FSE 2008) → Dey et al. (ToSC 2022)</td>
+          <td>Aumasson et al. (FSE 2008, ePrint 2007/472)</td>
           <td>8 single-rounds (4.0 DR)</td>
-          <td>PNB key recovery: T ≈ 2<sup>243</sup>–2<sup>251</sup> with D ≈ 2<sup>28</sup>–2<sup>31</sup> stored keystream blocks ⇒ T × M ≈ 2<sup>271</sup>–2<sup>282</sup> &gt; 2<sup>256</sup> brute force.</td>
+          <td>PNB key recovery: T = 2<sup>251</sup> with D = 2<sup>31</sup> stored keystream blocks ⇒ T × M ≥ 2<sup>282</sup> &gt; 2<sup>256</sup> brute force (would qualify only if stored pairs were uncharged).</td>
         </tr>
         <tr>
-          <td><strong>ChaCha7 (early) &amp; ChaCha7.5</strong></td>
-          <td>AFKMR (2008) → BLT (CRYPTO 2020); 7.5 R (2022–23)</td>
+          <td><strong>ChaCha7 (2008–2025) &amp; ChaCha7.5</strong></td>
+          <td>AFKMR (FSE 2008) → DGSS (EUROCRYPT 2022, 2022/536) → Miyashita et al. (ACISP 2022) → Flórez-Gutiérrez &amp; Todo (EUROCRYPT 2025); 7.5 R Wang et al. (2026/1837)</td>
           <td>7–7.5 single-rounds</td>
-          <td>Early ChaCha7 had T × M &gt; 2<sup>256</sup> (crossed below 2<sup>256</sup> in 2022); 7.5 R sits at T ≈ 2<sup>251</sup>–2<sup>255</sup>, D ≥ 2<sup>30</sup> ⇒ T × M &gt; 2<sup>256</sup>.</td>
+          <td>DGSS 2022 has T = 2<sup>221.95</sup>, M = 2<sup>47.31</sup>, D = 2<sup>90.2</sup> (T × M = 2<sup>269.3</sup> &gt; 2<sup>256</sup>); Miyashita 2022 (T = 2<sup>231.63</sup>, D = 2<sup>49.58</sup>) and FGT 2025 (T = 2<sup>154.2</sup>, D = 2<sup>102.9</sup>) exceed 2<sup>256</sup> with stored keystream pairs; 7 R first crosses below 2<sup>256</sup> in Wang et al. (2026/1837). ChaCha7.5 sits at T = 2<sup>242.02</sup>, D = 2<sup>125.04</sup> ⇒ T × M ≥ 2<sup>367</sup> &gt; 2<sup>256</sup>.</td>
         </tr>
         <tr>
           <td><strong>SHA-256 (preimage)</strong></td>
-          <td>Aoki et al. (2009); Khovratovich et al. (2011)</td>
-          <td>43–45 steps</td>
-          <td>Meet-in-the-middle / biclique preimage: T ≈ 2<sup>254.9</sup>–2<sup>255.5</sup> with M ≥ 2<sup>6</sup> ⇒ T × M &gt; 2<sup>256</sup> brute force.</td>
+          <td>Aoki et al. (ASIACRYPT 2009); Khovratovich–Rechberger–Savelieva (FSE 2012); Guo et al. (EUROCRYPT 2026, ePrint 2026/353)</td>
+          <td>43–47 steps</td>
+          <td>Meet-in-the-middle preimage: 43–45 steps at T = 2<sup>254.9</sup>–2<sup>255.5</sup>, M ≥ 2<sup>6</sup>; 46–47 steps (2026) at T = 2<sup>254.5</sup> / 2<sup>255.6</sup>, M = 2<sup>10</sup> / 2<sup>5</sup> ⇒ T × M = 2<sup>260.6</sup>–2<sup>264.5</sup> &gt; 2<sup>256</sup>.</td>
         </tr>
         <tr>
-          <td><strong>SHA3-256</strong></td>
-          <td>Guo–Liu–Song (2019–2020)</td>
+          <td><strong>SHA3-256 (6 R)</strong></td>
+          <td>Guo, Liu, Song &amp; Tu (ASIACRYPT 2022, ePrint 2022/184)</td>
           <td>6 rounds</td>
-          <td>6-round collision estimates sit at T ≈ 2<sup>123.5</sup> with M ≈ 2<sup>64</sup> ⇒ T × M ≈ 2<sup>187.5</sup> &gt; 2<sup>128</sup> brute force.</td>
+          <td>Quantum-only collision attack on 6-round SHA3-224 / SHA3-256; no classical 6-round SHA3-256 collision is known (the 2<sup>123.5</sup> classical result applies to SHAKE128).</td>
         </tr>
         <tr>
-          <td><strong>AES-128</strong></td>
-          <td>7-round MITM / impossible-differential line</td>
-          <td>7 rounds</td>
-          <td>Single-key 7-round AES-128 takes T ≈ 2<sup>99</sup>, M ≈ 2<sup>80</sup> ⇒ T × M ≈ 2<sup>179</sup> &gt; 2<sup>128</sup> brute force (related-key attacks also excluded).</td>
+          <td><strong>Grøstl-256 (4–5 R)</strong></td>
+          <td>Mendel, Rijmen &amp; Schläffer (FSE 2014, ePrint 2014/305)</td>
+          <td>4–5 rounds</td>
+          <td>4 R collision at T = 2<sup>67</sup>, M = 2<sup>64</sup> (T × M = 2<sup>131</sup>) and 5 R at T = 2<sup>120</sup>, M = 2<sup>64</sup> (T × M = 2<sup>184</sup>): both exceed 2<sup>128</sup> brute force.</td>
+        </tr>
+        <tr>
+          <td><strong>Ascon-Hash256 (3–4 R)</strong></td>
+          <td>MitM collisions (ToSC 2024–2025, ePrint 2025/1542 Table 1)</td>
+          <td>3–4 rounds</td>
+          <td>Standard-IV 3 R MitM takes T = 2<sup>114.13</sup>, M = 2<sup>112</sup> (T × M = 2<sup>226.1</sup>) and 4 R takes T = 2<sup>124.85</sup>, M = 2<sup>124</sup> (T × M = 2<sup>248.9</sup>); practical 3 R collisions are semi-free-start only.</td>
+        </tr>
+        <tr>
+          <td><strong>JH-256</strong></td>
+          <td>Naya-Plasencia (CRYPTO 2011, ePrint 2010/607); Naya-Plasencia–Toz–Varici (ASIACRYPT 2011)</td>
+          <td>16–22 rounds / full perm.</td>
+          <td>16-round result is a semi-free-start collision at T = 2<sup>97</sup>, M = 2<sup>97</sup> (T × M = 2<sup>194</sup> &gt; 2<sup>128</sup>); ASIACRYPT 2011 gives SFS near-collisions and permutation distinguishers only.</td>
+        </tr>
+        <tr>
+          <td><strong>AES-128 (7 R &amp; biclique)</strong></td>
+          <td>Bar-On et al. (CRYPTO 2018, ePrint 2018/527); Bogdanov–Khovratovich–Rechberger (ASIACRYPT 2011, ePrint 2011/449)</td>
+          <td>7 rounds / full 10 R biclique</td>
+          <td>7 R MitM takes T = 2<sup>99</sup>, M = 2<sup>98</sup> (T × M = 2<sup>197</sup>) and 7 R ImpDiff takes T = 2<sup>106.88</sup>, M = 2<sup>74</sup> (T × M = 2<sup>180.9</sup>); full-AES biclique takes T = 2<sup>126.1</sup>, M = 2<sup>8</sup> (T × M = 2<sup>134.1</sup> &gt; 2<sup>128</sup>). Related-key attacks also excluded.</td>
+        </tr>
+        <tr>
+          <td><strong>IDEA (narrow bicliques)</strong></td>
+          <td>Khovratovich, Leurent &amp; Rechberger (EUROCRYPT 2012)</td>
+          <td>7.5–8.5 rounds</td>
+          <td>Narrow-biclique key-partitioning speedup near exhaustive search (~2<sup>126</sup> on 128-bit key), excluded alongside full-AES biclique.</td>
+        </tr>
+        <tr>
+          <td><strong>3DES (Sweet32)</strong></td>
+          <td>Bhargavan &amp; Leurent (CCS 2016)</td>
+          <td>64-bit block birthday</td>
+          <td>Generic mode-level CBC/CTR plaintext-recovery attack (2<sup>32</sup> blocks); recovers no key and attacks no reduced-round cipher primitive.</td>
+        </tr>
+        <tr>
+          <td><strong>GOST R 34.11-94</strong></td>
+          <td>Mendel, Pramstaller, Rechberger, Kontak &amp; Szmidt (CRYPTO 2008)</td>
+          <td>Full 32 rounds</td>
+          <td>Full-round collision at T ≈ 2<sup>105</sup> and preimage at T ≈ 2<sup>192</sup>; excluded here because its memory requirement (multicollision / meet-in-the-middle lists) is not verified to satisfy T × M &lt; 2<sup>128</sup>.</td>
         </tr>
         <tr>
           <td><strong>SHA-256 / SHA-512 (SFS)</strong></td>
-          <td>Dobraunig et al. (2015); Li et al. (2024)</td>
+          <td>Dobraunig et al. (2015); Li et al. (EUROCRYPT 2024, ePrint 2024/349)</td>
           <td>39-step practical SFS</td>
-          <td>Semi-free-start collisions allow attacker-chosen IV; tracked separately from standard-IV hash collisions.</td>
+          <td>Semi-free-start collisions allow attacker-chosen IV; tracked separately from standard-IV hash collisions (likewise 1996 MD5 free-start, 2013 RIPEMD-160 SFS, and 2011 32-step Skein SFS near-collisions).</td>
         </tr>
       </tbody>
     </table>
   </details>
 
   <div class="foot">
-    <strong>Methodology:</strong> Excludes non-predictive distinguishers (boomerang, zero-sum, rebound) and attacks with Time × Memory ≥ Brute Force.
+    <strong>Methodology:</strong> Counts only standard-IV hash collisions/preimages and single-key cipher key-recovery attacks on the reduced-round primitive itself.
+    Excludes non-predictive distinguishers (boomerang, zero-sum, impossible-differential, and rebound <em>distinguishers</em> — whereas rebound <em>collision</em> attacks on standard-IV hashes do count), free-start / semi-free-start / pseudo / near-collision attacks, related-key attacks, mode-level block-birthday attacks (e.g. Sweet32), and attacks with Time × Memory ≥ Brute Force (2<sup>n/2</sup> for collisions, 2<sup>n</sup> for preimages, 2<sup>k</sup> for key recovery).
+    For PNB stream-cipher attacks (Salsa20, ChaCha20) that hold D keystream pairs in memory across key-guess trials, stored pairs count toward working memory (M ≥ D); streaming attacks with small counter tables use their actual working memory M.
+    Primitives with zero qualifying attacks have unbounded headroom (<code>∞</code>, plotted at the top ceiling).
     Salsa20 and ChaCha20 are measured in double-rounds (10 DR = 20 single-rounds); SHA-2, SM3, RIPEMD-160, and MD/SHA-1 are measured in compression steps.
-    To avoid collapsing all broken hashes to 1.00 at publication, fallen MD/SHA hashes are calibrated against SHA-256’s 39-step ruler using approximate per-step mixing weights (MD4 0.45×, MD5/RIPEMD 0.55×, HAVAL-3 0.40×, SHA-0 0.65×, SHA-1 0.75×, SHA-2 1.00×).
+    To avoid collapsing all broken hashes to 1.00 at publication, fallen MD/SHA hashes are calibrated against SHA-256’s 39-step ruler using approximate per-step mixing weights (MD4 0.45×, MD5/RIPEMD 0.55×, HAVAL-128 0.40×, SHA-0 0.65×, SHA-1 0.75×, SHA-2 1.00×).
     Related: <a href="./">BLINCS Specification &amp; Comparison Portal</a> ·
+    <a href="https://github.com/servil-software-factory/blincs-paper/issues/98">Fact-Check Audit (#98)</a> ·
     <a href="https://github.com/servil-software-factory/blincs-paper/issues/15">GitHub Issue #15</a> ·
     <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>.
   </div>
@@ -517,15 +563,15 @@ const PRIMITIVES = [
     id: "blake3", name: "BLAKE3", family: "arx", unit: "R", full: 7, pub: 2020, defaultOn: true, genAge: 0,
     lineageGroup: "arx-hash", lineageLabel: "← BLAKE2s",
     events: [
-      { yr: 2020, broken: 2.0, full: 7, label: "Published (10 → 7 R)", comp: "2 R trail search (spec §4.4)", status: "design", note: "Derived from BLAKE2s; 7 rounds. No 3-round attack exists." },
-      { yr: 2026, broken: 2.0, full: 7, label: "HashSmash blake3-r2 (exploratory)", comp: "Claimed T ≈ 2^54.0, M < 1 MiB", status: "preprint", note: "Exploratory 2-round multi-chunk collision candidate." }
+      { yr: 2020, broken: 0, full: 7, label: "Published (10 → 7 R)", comp: "No attack (spec §4.4 gives 2 R trail bounds)", status: "design", note: "Derived from BLAKE2s; 7 rounds. Spec Table 5 lists differential trail probabilities, not a collision or preimage attack." },
+      { yr: 2026, broken: 2.0, full: 7, label: "HashSmash blake3-r2 (exploratory)", comp: "Claimed T ≈ 2^62.62 (2^54 precomp), M ≈ 36 MiB (2^25.18 B), p = 0.39", status: "preprint", note: "Exploratory heuristic 2-round candidate (Layr-Labs/hash-smash @ 0350ee27); no full 2-round collision exhibited." }
     ]
   },
   {
     id: "blake2s", name: "BLAKE2s", family: "arx", unit: "R", full: 10, pub: 2012, endYr: 2020, nextId: "blake3", defaultOn: true, genAge: 1,
     lineageGroup: "arx-hash", lineageLabel: "← BLAKE",
     events: [
-      { yr: 2012, broken: 2.5, full: 10, label: "Published (Aumasson et al., 2012: 14 → 10 R)", comp: "≤ 2.5 R inherited from BLAKE", status: "design", note: "10 rounds; zero valid hash attacks past 2.5 R." }
+      { yr: 2012, broken: 0, full: 10, label: "Published (Aumasson et al., 2012: 14 → 10 R)", comp: "No published direct hash attack", status: "design", note: "10 rounds; no published standard-IV collision or preimage directly on BLAKE2s (Espitau et al., CRYPTO 2015). Parent BLAKE-256 reached 1.5 R coll. / 2.5 R pre." }
     ]
   },
   {
@@ -533,37 +579,30 @@ const PRIMITIVES = [
     lineageGroup: "arx-hash", lineageLabel: "← ChaCha20",
     events: [
       { yr: 2008.8, broken: 0, full: 10, label: "SHA-3 Round 1 (Oct 2008: 10 R)", comp: "—", status: "design", note: "Derived from ChaCha20's ARX quarter-round; originally 10 rounds." },
-      { yr: 2009.5, broken: 2.5, full: 10, label: "Ji–Liang (2009) / Su et al. (SAC 2010)", comp: "Coll. 2^112 (2 R prac.); Pre. 2^241", status: "reviewed", note: "2.5-round collision & compression preimage, tiny M." },
-      { yr: 2010.5, broken: 2.5, full: 14, label: "SHA-3 Round 3 (10 → 14 R)", comp: "≤ 2.5 R unchanged", status: "design", note: "Increased to 14 rounds for SHA-3 Round 3." }
+      { yr: 2009.5, broken: 2.5, full: 10, label: "Li & Xu (ePrint 2009/238)", comp: "Preimage 2.5 R: T = 2^241, trivial M; std-IV coll. 1.5 R: T = 2^96", status: "reviewed", note: "2.5-round unsalted preimage (T = 2^241, trivial M) and 1.5-round standard-IV collision (T = 2^96); 2.5 R 2^112 is free-start (excluded)." },
+      { yr: 2010.5, broken: 2.5, full: 14, label: "SHA-3 Round 3 (10 → 14 R)", comp: "2.5 R preimage / 1.5 R coll. unchanged", status: "design", note: "Increased to 14 rounds for SHA-3 Round 3." }
     ]
   },
   {
     id: "blake2b", name: "BLAKE2b", family: "arx", unit: "R", full: 12, pub: 2012, defaultOn: false, genAge: 0,
     events: [
-      { yr: 2012, broken: 2.5, full: 12, label: "Published (64-bit, 12 R)", comp: "≤ 2.5 R inherited from BLAKE-512", status: "design", note: "64-bit sibling of BLAKE2s; 12 rounds." }
+      { yr: 2012, broken: 0, full: 12, label: "Published (64-bit, 12 R)", comp: "No qualifying direct hash attack (2.75 R pre. at 2^511 fails T×M)", status: "design", note: "64-bit sibling of BLAKE2s; 12 rounds. 2.75-round preimage at 2^511 (CRYPTO 2015) fails T × M < 2^512 for M ≥ 2." }
     ]
   },
   {
     id: "chacha20", name: "ChaCha20", family: "arx", unit: "DR", full: 10, pub: 2008.1, defaultOn: true, genAge: 0,
     lineageLabel: "← Salsa20",
     events: [
-      { yr: 2008.1, broken: 3.0, full: 10, label: "ChaCha20 (Jan 2008) & AFKMR (FSE 2008: 6 SR)", comp: "T ≈ 2^139, D ≈ 2^30 (T×M ≈ 2^169)", status: "reviewed", note: "6 single-rounds (3.0 DR) key recovery. 2008 7-round attack failed T × M < 2^256." },
-      {
-        yr: 2022, broken: 3.5, full: 10, label: "2 independent 7-SR papers (2022)", comp: "Best: T ≈ 2^221.95, D ≈ 2^32.5", status: "reviewed",
-        note: "First 7-single-round (3.5 DR) ChaCha20 key-recovery attacks passing T × M < 2^256.",
-        papers: [
-          { label: "Dey, Garai, Sarkar & Sharma (ToSC 2022)", broken: 3.5, comp: "T ≈ 2^221.95, D ≈ 2^32.5 (T×M ≈ 2^254.5)", status: "reviewed", note: "Improved PNB key recovery on 7 single-rounds (3.5 DR)." },
-          { label: "Miyashita, Ito & Miyaji (2022)", broken: 3.5, comp: "T ≈ 2^224, low D (T×M < 2^256)", status: "reviewed", note: "Independent 7-single-round differential-linear key recovery." }
-        ]
-      }
+      { yr: 2008.1, broken: 3.0, full: 10, label: "ChaCha20 (Jan 2008) & AFKMR (FSE 2008: 6 SR)", comp: "T ≈ 2^139, D ≈ 2^30 (stored pairs ⇒ T×M ≈ 2^169)", status: "reviewed", note: "6 single-rounds (3.0 DR) key recovery. 2008–2025 7-round PNB attacks exceed T × M < 2^256 (see audit table)." },
+      { yr: 2026, broken: 3.5, full: 10, label: "Wang, Ding, Li, Wang, Wan & Hu (ePrint 2026/1837; IEEE IoT J. 2026)", comp: "T ≈ 2^152.3, D ≈ 2^100.91 (T×M ≈ 2^253.2 < 2^256)", status: "reviewed", note: "First 7-single-round (3.5 DR) ChaCha20 key-recovery attack crossing below 2^256 with stored keystream pairs; 7.5 R (2^242.02, D = 2^125.04) fails." }
     ]
   },
   {
     id: "salsa20", name: "Salsa20", family: "arx", unit: "DR", full: 10, pub: 2005, endYr: 2008.1, nextId: "chacha20", defaultOn: true, genAge: 3,
     events: [
-      { yr: 2005, broken: 2.5, full: 10, label: "Crowley (2005: 5 SR = 2.5 DR)", comp: "T ≈ 2^165, tiny M", status: "reviewed", note: "5 single-rounds key recovery." },
-      { yr: 2006, broken: 3.0, full: 10, label: "Fischer et al. (INDOCRYPT 2006: 6 SR)", comp: "T ≈ 2^177, D ≈ 2^16", status: "reviewed", note: "6 single-rounds key recovery." },
-      { yr: 2007, broken: 3.5, full: 10, label: "Tsunoo et al. (2007: 7 SR = 3.5 DR)", comp: "T ≈ 2^190 (later 2^137), low M", status: "reviewed", note: "7 single-rounds key recovery; Salsa20/8 fails T × M < 2^256." }
+      { yr: 2005, broken: 2.5, full: 10, label: "Crowley (ePrint 2005/375; SASC 2006: 5 SR = 2.5 DR)", comp: "T ≈ 2^165, D = 2^6", status: "reviewed", note: "5 single-rounds key recovery." },
+      { yr: 2006, broken: 3.0, full: 10, label: "Fischer et al. (INDOCRYPT 2006: 6 SR)", comp: "T ≈ 2^177", status: "reviewed", note: "6 single-rounds key recovery." },
+      { yr: 2007, broken: 3.5, full: 10, label: "Tsunoo et al. (2007: 7 SR = 3.5 DR)", comp: "T ≈ 2^190, low M", status: "reviewed", note: "7 single-rounds key recovery; Salsa20/8 (AFKMR FSE 2008: T = 2^251, D = 2^31) fails T × M < 2^256 with stored pairs." }
     ]
   },
 
@@ -574,40 +613,40 @@ const PRIMITIVES = [
       { yr: 2008, broken: 0, full: 18, label: "Keccak SHA-3 Round 1 (18 R)", comp: "—", status: "design", note: "Descended from RadioGatún; initial Keccak-f[1600] submission used 18 rounds." },
       { yr: 2009, broken: 0, full: 24, label: "Keccak SHA-3 Round 2 (18 → 24 R; FIPS 202 in 2015)", comp: "—", status: "design", note: "Increased to 24 Keccak-f[1600] rounds." },
       { yr: 2012, broken: 4, full: 24, label: "Dinur, Dunkelman & Shamir (FSE 2012)", comp: "Practical (4 R)", status: "reviewed", note: "4-round SHA3-256 collision." },
-      { yr: 2017, broken: 5, full: 24, label: "Song, Liao & Guo (CRYPTO 2017)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "5-round SHA3-256 collision; 6-round estimates fail T × M < 2^128." }
+      { yr: 2019, broken: 5, full: 24, label: "Guo, Liao, Liu, Liu, Qiao & Song (ePrint 2019/147; JoC 2020)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "First exhibited 5-round SHA3-256 collision; no classical 6-round SHA3-256 collision exists (6 R in ASIACRYPT 2022 is quantum-only)." }
     ]
   },
   {
     id: "shake128", name: "SHAKE128", family: "keccak", unit: "R", full: 24, pub: 2015, defaultOn: false,
     events: [
       { yr: 2015, broken: 4, full: 24, label: "Published (NIST FIPS 202, 24 R Keccak-f[1600])", comp: "4 R inherited from Keccak", status: "design", note: "24-round Keccak[r=1344, c=256] XOF." },
-      { yr: 2017, broken: 5, full: 24, label: "Song, Liao & Guo (CRYPTO 2017)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "5-round Keccak collision benchmark (19 rounds unbroken; 3.80 headroom)." }
+      { yr: 2017, broken: 5, full: 24, label: "Qiao, Song, Liu & Guo (EUROCRYPT 2017, ePrint 2017/128)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "First practical 5-round SHAKE128 collision." },
+      { yr: 2022, broken: 6, full: 24, label: "Guo, Liu, Song & Tu (ASIACRYPT 2022, ePrint 2022/184)", comp: "T ≈ 2^123.5 (M unstated; no tables described)", status: "reviewed", note: "First classical 6-round SHAKE128 differential/connector collision (memory not explicitly reported)." }
     ]
   },
   {
     id: "k12", name: "KangarooTwelve", family: "keccak", unit: "R", full: 12, pub: 2016, defaultOn: false,
     events: [
-      { yr: 2016, broken: 4, full: 12, label: "Published (Bertoni et al., ePrint 2016/770; ACNS 2018)", comp: "4 R reduced-Keccak benchmark", status: "design", note: "12-round tree-mode Keccak-p[1600,12] XOF." },
-      { yr: 2017, broken: 5, full: 12, label: "Song, Liao & Guo (CRYPTO 2017)", comp: "Practical (5 R, tiny M)", status: "reviewed", note: "5-round reduced-Keccak collision benchmark (7 rounds unbroken; 1.40 headroom)." }
+      { yr: 2016, broken: 4, full: 12, label: "Published (Bertoni et al., ePrint 2016/770; ACNS 2018)", comp: "4 R reduced-Keccak benchmark", status: "design", note: "12-round tree-mode Keccak-p[1600,12] XOF (r=1344, c=256)." },
+      { yr: 2017, broken: 5, full: 12, label: "Qiao, Song, Liu & Guo (EUROCRYPT 2017) / Guo et al. (JoC 2020)", comp: "Practical (5 R on Keccak[1344,256])", status: "reviewed", note: "5-round Keccak[r=1344,c=256] collision benchmark (note: 6 R SHAKE128 at 2^123.5 in 2022 has not been published for Keccak-p[1600,12] round indexing)." }
     ]
   },
   {
     id: "turboshake128", name: "TurboSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2023, defaultOn: true,
     events: [
-      { yr: 2023, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2023/342; RFC 9861 in 2025)", comp: "5 R reduced-Keccak benchmark", status: "design", note: "12-round Keccak-p[1600,12] XOF; 5-round Keccak collision reach shown as reference benchmark." }
+      { yr: 2023, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2023/342; RFC 9861 in 2025)", comp: "5 R reduced-Keccak benchmark", status: "design", note: "12-round Keccak-p[1600,12] XOF; 5-round Keccak[r=1344,c=256] collision shown as reference benchmark (6 R SHAKE128 trail not published for Keccak-p indexing)." }
     ]
   },
   {
     id: "minishake128", name: "MiniSHAKE128", family: "keccak", unit: "R", full: 12, pub: 2026, defaultOn: false,
     events: [
-      { yr: 2026, broken: 5, full: 12, label: "Published (Bertoni et al., ePrint 2026/2363)", comp: "5 R valid collision (T×M < 2^128)", status: "design", note: "12-round Keccak-p[800,12] XOF (reduced from 22 nominal rounds for b=800; 6-round estimates fail T×M < 2^128)." }
+      { yr: 2026, broken: 0, full: 12, label: "Published (Bertoni et al., ePrint 2026/2363)", comp: "No published attack on Keccak-p[800,12]", status: "design", note: "12-round Keccak-p[800,12] XOF; prior 5-round Keccak collisions target Keccak-f[1600], not b = 800." }
     ]
   },
   {
-    id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", defaultOn: false, genAge: 1, refDenom: 10,
+    id: "radiogatun", name: "RadioGatún", family: "keccak", unit: "R", full: 16, pub: 2006, endYr: 2008, nextId: "sha3", defaultOn: false, genAge: 1,
     events: [
-      { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "—", status: "design", note: "16 blank rounds, descended from Panama; direct ancestor of Keccak." },
-      { yr: 2008, broken: 16, full: 16, label: "Fuhr & Leurent (FSE 2009 / 2008, full 32-bit collision)", comp: "T ≈ 2^11 (32-bit); 2^352 (64-bit)", status: "broken", note: "Full collision on 32-bit RadioGatún (2008); superseded by Keccak." }
+      { yr: 2006, broken: 0, full: 16, label: "Published (Bertoni, Daemen, Peeters & Van Assche, 2006)", comp: "No qualifying attack (Fuhr & Peyrin 2008/515: 2^(11w), toy w = 2 only)", status: "design", note: "16 blank rounds, descended from Panama; direct ancestor of Keccak. Fuhr & Peyrin (2008/515) cost 2^352 (w=32) / 2^704 (w=64), above claimed security." }
     ]
   },
   {
@@ -622,62 +661,78 @@ const PRIMITIVES = [
   {
     id: "ascon", name: "Ascon-Hash256", family: "hash", unit: "R", full: 12, pub: 2019, defaultOn: false,
     events: [
-      { yr: 2019, broken: 2, full: 12, label: "Ascon-Hash (NIST LWC 2019; SP 800-232 in 2025) & Zong et al. (2019)", comp: "Practical (2 R)", status: "reviewed", note: "12-round sponge permutation; 2-round collision." },
-      { yr: 2023, broken: 3, full: 12, label: "Qin et al. / Gerault et al. (2023)", comp: "T ≈ 2^103, low M (3 R)", status: "reviewed", note: "3-round collision on Ascon-Hash." }
+      { yr: 2019, broken: 2, full: 12, label: "Ascon-Hash (NIST LWC 2019; SP 800-232 in 2025) & Zong et al. (ePrint 2019/1115)", comp: "T ≈ 2^125 (2 R theoretical; 64-bit Ascon-Xof practical)", status: "reviewed", note: "12-round sponge permutation; first 2-round Ascon-Hash256 collision at 2^125 (practical attack was 64-bit XOF)." },
+      { yr: 2025, broken: 2, full: 12, label: "ToSC 2021 (2^103) → Yu et al. 2023 (2^62.6) → ToSC 2025 (ePrint 2025/1542)", comp: "T ≈ 2^61.79 (2 R); 3–4 R MitM fail T×M ≥ 2^226", status: "reviewed", note: "2-round standard-IV collision improved to 2^61.79; 3- and 4-round MitM collisions require M ≥ 2^112 (excluded)." }
     ]
   },
   {
     id: "jh", name: "JH-256", family: "hash", unit: "R", full: 42, pub: 2008, defaultOn: false,
     events: [
-      { yr: 2008, broken: 0, full: 42, label: "SHA-3 finalist (Wu, 2008)", comp: "—", status: "design", note: "42 rounds." },
-      { yr: 2011, broken: 16, full: 42, label: "Naya-Plasencia et al. (ASIACRYPT 2011)", comp: "T ≈ 2^96, M ≈ 2^28 (16 R)", status: "reviewed", note: "16-round collision on JH-256." }
+      { yr: 2008, broken: 0, full: 42, label: "SHA-3 finalist (Wu, 2008)", comp: "No qualifying standard-IV attack (16 R CRYPTO 2011 is SFS, T×M = 2^194)", status: "design", note: "42 rounds; published 16-round and 22-round results are semi-free-start / near-collision / distinguishers (excluded)." }
     ]
   },
   {
     id: "skein", name: "Skein-256", family: "hash", unit: "R", full: 72, pub: 2008, defaultOn: false,
     events: [
       { yr: 2008, broken: 0, full: 72, label: "SHA-3 finalist (Ferguson et al., 2008)", comp: "—", status: "design", note: "72 Threefish-256 rounds." },
-      { yr: 2010, broken: 32, full: 72, label: "Su et al. / Khovratovich et al. (2010)", comp: "T ≈ 2^105, low M (32 R)", status: "reviewed", note: "32-round collision / near-collision on Skein-256." }
+      { yr: 2012, broken: 9, full: 72, label: "Khovratovich (ASIACRYPT 2012, ePrint 2012/141)", comp: "8 R: 2^120, 9 R: 2^124 (memoryless variant + small constant < 2^128)", status: "reviewed", note: "First hash-setting collisions on Skein-256 via sliced bicliques (prior 32-step ePrint 2011/148 was an SFS near-collision, excluded)." }
     ]
   },
   {
     id: "ripemd160", name: "RIPEMD-160", family: "hash", unit: "st", full: 80, pub: 1996, defaultOn: false,
     events: [
       { yr: 1996, broken: 0, full: 80, label: "Published (Dobbertin, Bosselaers, Preneel)", comp: "—", status: "design", note: "80 steps (5 rounds × 16 steps, dual branch)." },
-      { yr: 2013, broken: 30, full: 80, label: "Mendel et al. (FSE 2013)", comp: "T ≈ 2^70, low M", status: "reviewed", note: "30-step std-IV collision." },
-      { yr: 2019, broken: 36, full: 80, label: "Liu et al. (CRYPTO 2019 / EUROCRYPT 2023)", comp: "T ≈ 2^64.5, low M", status: "reviewed", note: "36-step std-IV collision on RIPEMD-160." }
+      { yr: 2017, broken: 30, full: 80, label: "Liu, Mendel & Wang (ASIACRYPT 2017, ePrint 2017/800)", comp: "T ≈ 2^70, low M", status: "reviewed", note: "First standard-IV collision on round-reduced RIPEMD-160 (Mendel et al. ASIACRYPT 2013 was SFS-only)." },
+      { yr: 2019, broken: 34, full: 80, label: "Liu, Mendel & Wang (CRYPTO 2019, ePrint 2018/652)", comp: "T ≈ 2^74.3 (31 st practical at 2^41.5)", status: "reviewed", note: "34-step theoretical and 30/31-step practical standard-IV collisions." },
+      {
+        yr: 2023, broken: 40, full: 80, label: "2 reviewed advances in 2023 (36 → 40 steps)", comp: "36 st: 2^64.5; 40 st practical", status: "reviewed",
+        note: "Two peer-reviewed 2023 advances reaching 40-step practical standard-IV collision.",
+        papers: [
+          { label: "Liu et al. (EUROCRYPT 2023, ePrint 2023/277)", broken: 36, comp: "T ≈ 2^64.5, low M", status: "reviewed", note: "36-step standard-IV collision via MILP characteristic search." },
+          { label: "Li, Liu & Wang (ToSC 2023, ePrint 2024/350)", broken: 40, comp: "Practical (40 st)", status: "reviewed", note: "Exhibited colliding message pair for 40-step standard-IV RIPEMD-160." }
+        ]
+      },
+      { yr: 2026, broken: 42, full: 80, label: "Lu, Yu, Li, Zhang & Lin (ePrint 2026/1744)", comp: "Practical (T ≈ 2^47.4, 3 pairs exhibited)", status: "preprint", note: "Three exhibited colliding message pairs for 42-step standard-IV RIPEMD-160." }
     ]
   },
   {
     id: "sha512", name: "SHA-512", family: "hash", unit: "st", full: 80, pub: 2001, defaultOn: true,
     events: [
       { yr: 2001, broken: 0, full: 80, label: "Published (FIPS 180-2)", comp: "—", status: "design", note: "80 compression steps." },
-      { yr: 2008, broken: 24, full: 80, label: "Sanadhya & Sarkar (2008)", comp: "Practical, tiny M", status: "reviewed", note: "24-step practical std-IV collision." },
-      { yr: 2015, broken: 31, full: 80, label: "Dobraunig, Eichlseder & Mendel (ASIACRYPT 2015)", comp: "Low T, tiny M (28 prac.)", status: "reviewed", note: "31-step std-IV collision." },
-      { yr: 2026, broken: 39, full: 80, label: "Li et al. (2026/1120) / Porechna et al. (arXiv:2611.38903)", comp: "T ≈ 2^178 → 2^101, tiny M", status: "preprint", note: "First 39-step std-IV collision by Li et al. (ePrint 2026/1120, T=2^178, negligible M), improved to T≈2^101 by Porechna et al. (arXiv:2611.38903)." }
+      { yr: 2008, broken: 24, full: 80, label: "Sanadhya & Sarkar (INDOCRYPT 2008, ePrint 2008/270)", comp: "T ≈ 2^32.5, practical", status: "reviewed", note: "24-step practical std-IV collision." },
+      { yr: 2015, broken: 27, full: 80, label: "Dobraunig, Eichlseder & Mendel (ASIACRYPT 2015)", comp: "Practical (27 st), tiny M", status: "reviewed", note: "27-step practical std-IV collision." },
+      { yr: 2024, broken: 31, full: 80, label: "Li, Liu & Wang (EUROCRYPT 2024, ePrint 2024/349)", comp: "28 st prac.; 31 st T = 2^115.6, M = 2^77.3 (→ 2^85.5 / 29s prac. CRYPTO 2025)", status: "reviewed", note: "First 28-step practical and 31-step theoretical std-IV SHA-512 collisions (31 st improved to 2^97.3 / M=2^35.2 at ASIACRYPT 2024 and 2^85.5 / M=2^44.4 at CRYPTO 2025)." },
+      {
+        yr: 2026, broken: 39, full: 80, label: "CRYPTO 2026 (35s prac.) & 39-step preprints", comp: "35s prac. (CRYPTO 2026); 39s: 2^178 → 2^131.3 → 2^101", status: "preprint",
+        note: "Peer-reviewed 35-step practical / 37-step theoretical collision at CRYPTO 2026, plus 39-step preprints.",
+        papers: [
+          { label: "Li, Liu, Wang & Shi (CRYPTO 2026, ePrint 2026/1080)", broken: 37, comp: "35 st practical; 36/37 st theoretical", status: "reviewed", note: "First exhibited 35-step SHA-512 collision and theoretical extension to 36/37 steps." },
+          { label: "Li et al. (2026/1120) → Gong et al. (2026/2867) → Porechna et al. (arXiv:2611.38903)", broken: 39, comp: "T ≈ 2^178 (Li) → 2^131.3 (Gong) → 2^101 (Porechna), small M", status: "preprint", note: "39-step standard-IV SHA-512 collision estimates well below 2^256." }
+        ]
+      }
     ]
   },
   {
     id: "groestl", name: "Grøstl-256", family: "hash", unit: "R", full: 10, pub: 2008, defaultOn: false,
     events: [
       { yr: 2008, broken: 0, full: 10, label: "SHA-3 finalist (Gauravaram et al., 2008)", comp: "—", status: "design", note: "10 AES-like rounds." },
-      { yr: 2011, broken: 5, full: 10, label: "Schläffer et al. (ASIACRYPT 2011)", comp: "T ≈ 2^80, M ≈ 2^32 (5 R)", status: "reviewed", note: "5-round std-IV collision on Grøstl-256." }
+      { yr: 2010, broken: 3, full: 10, label: "3-round Grøstl-256 collision (cited in Mendel et al., FSE 2014)", comp: "3 R std-IV (4–5 R FSE 2014 fail T×M ≥ 2^131)", status: "reviewed", note: "Best qualifying standard-IV collision; 4 R (2^67, M = 2^64) and 5 R (2^120, M = 2^64) in FSE 2014 exceed T × M < 2^128." }
     ]
   },
   {
     id: "whirlpool", name: "Whirlpool", family: "hash", unit: "R", full: 10, pub: 2000, defaultOn: false,
     events: [
       { yr: 2000, broken: 0, full: 10, label: "Published (Barreto & Rijmen, 2000)", comp: "—", status: "design", note: "10 AES-like rounds (512-bit)." },
-      { yr: 2009, broken: 4.5, full: 10, label: "Lamberger et al. (ASIACRYPT 2009)", comp: "T ≈ 2^120, M ≈ 2^16", status: "reviewed", note: "4.5-round collision on Whirlpool." },
-      { yr: 2012, broken: 5, full: 10, label: "Jean, Naya-Plasencia & Peyrin (EUROCRYPT 2012)", comp: "T ≈ 2^120, M ≈ 2^64", status: "reviewed", note: "5-round collision on Whirlpool (T×M < 2^256)." }
+      { yr: 2009, broken: 4.5, full: 10, label: "Mendel, Rechberger, Schläffer & Thomsen (FSE 2009)", comp: "T ≈ 2^120, negligible M", status: "reviewed", note: "4.5-round rebound collision attack on Whirlpool." },
+      { yr: 2013, broken: 5.5, full: 10, label: "Lamberger, Mendel, Schläffer, Rechberger & Rijmen (JoC 2013/2015)", comp: "T ≈ 2^120, M ≈ 2^64 (T×M = 2^184 < 2^256)", status: "reviewed", note: "5.5-round hash collision on Whirlpool (cited in Ma et al., ACNS 2014 Table 1)." }
     ]
   },
   {
     id: "sm3", name: "SM3", family: "hash", unit: "st", full: 64, pub: 2010, defaultOn: false,
     events: [
       { yr: 2010, broken: 0, full: 64, label: "Published (OSCCA / GB/T 32905)", comp: "—", status: "design", note: "64 compression steps." },
-      { yr: 2012, broken: 24, full: 64, label: "Mendel, Nad & Schläffer (2012)", comp: "Practical (24 st)", status: "reviewed", note: "24-step practical std-IV collision." },
-      { yr: 2024, broken: 32, full: 64, label: "Li, Liu & Wang (2024)", comp: "T ≈ 2^96, low M", status: "reviewed", note: "32-step std-IV collision on SM3." }
+      { yr: 2013, broken: 20, full: 64, label: "Mendel, Nad & Schläffer (CT-RSA 2013)", comp: "Practical (20 st)", status: "reviewed", note: "20-step practical standard-IV collision on SM3." },
+      { yr: 2026, broken: 23, full: 64, label: "Yuan, Cui & Yu (ePrint 2026/2700)", comp: "Practical (22 st: 2^52.4; 23 st: 2^54.5)", status: "preprint", note: "Exhibited 22- and 23-step standard-IV collisions on SM3 (prior 32-step ePrint 2012/640 results are pseudo-collisions, excluded)." }
     ]
   },
   {
@@ -690,8 +745,7 @@ const PRIMITIVES = [
   {
     id: "gost94", name: "GOST R 34.11-94", family: "hash", unit: "R", full: 32, pub: 1994, defaultOn: false,
     events: [
-      { yr: 1994, broken: 0, full: 32, label: "Published (GOST R 34.11-94)", comp: "—", status: "design", note: "32-round cipher-based 256-bit hash." },
-      { yr: 2008, broken: 16, full: 32, label: "Mendel et al. (ASIACRYPT 2008)", comp: "Full 32 R collision T=2^105, M=2^70 (T×M > 2^128); 16 R low-M", status: "reviewed", note: "Full-round theoretical collision exceeds T × M < 2^128; reduced-round low-M reach ~16 R." }
+      { yr: 1994, broken: 0, full: 32, label: "Published (GOST R 34.11-94)", comp: "No qualifying T×M < 2^128 attack verified", status: "design", note: "32-round cipher-based 256-bit hash. Mendel et al. (CRYPTO 2008) give a full-round collision at T ≈ 2^105 and preimage at 2^192, excluded here because memory is not verified to satisfy T × M < 2^128." }
     ]
   },
   {
@@ -700,23 +754,26 @@ const PRIMITIVES = [
       { yr: 2001, broken: 0, full: 64, label: "Published (FIPS 180-2)", comp: "—", status: "design", note: "64 compression steps." },
       { yr: 2006, broken: 18, full: 64, label: "Mendel et al. (FSE 2006)", comp: "Practical, tiny M", status: "reviewed", note: "18-step practical std-IV collision." },
       {
-        yr: 2008, broken: 24, full: 64, label: "2 independent 24-step papers (2008)", comp: "T ≈ 2^28.5, tiny M", status: "reviewed",
-        note: "Two independent practical 24-step standard-IV collisions in 2008.",
+        yr: 2008, broken: 24, full: 64, label: "3 landmark 2008 papers (21 → 24 steps)", comp: "24 st: T ≈ 2^28.5, practical", status: "reviewed",
+        note: "Nikolić & Biryukov reached 21 steps (FSE 2008); Indesteege et al. (SAC 2008) and Sanadhya & Sarkar (INDOCRYPT 2008) reached 24 steps.",
         papers: [
-          { label: "Sanadhya & Sarkar (ACNS / INDOCRYPT 2008)", broken: 24, comp: "Practical, tiny M", status: "reviewed", note: "24-step practical standard-IV collision." },
-          { label: "Nikolić & Biryukov (FSE 2008)", broken: 24, comp: "T ≈ 2^28.5, tiny M", status: "reviewed", note: "24-step practical standard-IV collision." }
+          { label: "Nikolić & Biryukov (FSE 2008)", broken: 21, comp: "Practical (~2^19)", status: "reviewed", note: "21-step practical standard-IV collision." },
+          { label: "Indesteege, Mendel, Preneel & Rechberger (SAC 2008, ePrint 2008/131)", broken: 24, comp: "T ≈ 2^28.5, practical", status: "reviewed", note: "First 23- and 24-step standard-IV collisions on SHA-256." },
+          { label: "Sanadhya & Sarkar (INDOCRYPT 2008, ePrint 2008/270)", broken: 24, comp: "T ≈ 2^28.5, practical", status: "reviewed", note: "24-step practical standard-IV collision (ACNS 2008 reached 18 steps)." }
         ]
       },
       { yr: 2011, broken: 27, full: 64, label: "Mendel, Nad & Schläffer (ASIACRYPT 2011)", comp: "Practical, tiny M", status: "reviewed", note: "27-step practical std-IV collision." },
-      { yr: 2013, broken: 31, full: 64, label: "Mendel, Nad & Schläffer (EUROCRYPT 2013)", comp: "T ≈ 2^65.5 (31 prac. 2024)", status: "reviewed", note: "31-step std-IV collision (executed practically by Li–Liu–Wang in 2024)." },
+      { yr: 2013, broken: 31, full: 64, label: "Mendel, Nad & Schläffer (EUROCRYPT 2013)", comp: "T ≈ 2^65.5, M ≈ 2^34 (T×M ≈ 2^99.5; 31s prac. ASIACRYPT 2024)", status: "reviewed", note: "31-step std-IV collision (executed practically by Li–Liu–Wang at ASIACRYPT 2024)." },
       {
-        yr: 2026, broken: 39, full: 64, label: "4 landmark preprints in 2026 (36–39 steps)", comp: "38s: 53 GPU-hr; 39s: T=2^98.7, M=1 MiB", status: "preprint",
-        note: "Four major standard-IV collision papers on SHA-256 in 2026.",
+        yr: 2026, broken: 39, full: 64, label: "6 landmark 2026 papers (35–37s reviewed; 38–39s preprints)", comp: "35s prac. (CRYPTO 2026); 38s exec. (53 GPU-h + 52.3k vCPU-h, 7.4 GB); 39s: 2^98.7, 1 MiB", status: "preprint",
+        note: "Peer-reviewed 2026 breakthroughs (EUROCRYPT & CRYPTO 2026: 35s practical, 37s theoretical) plus 38–39-step preprints.",
         papers: [
+          { label: "Zhang, Li, Gao & Wang (EUROCRYPT 2026, ePrint 2026/232)", broken: 37, comp: "Theoretical (37 st)", status: "reviewed", note: "First 37-step collision attack on SHA-256 (first step-count advance in 12 years)." },
+          { label: "Li, Liu, Wang & Shi (CRYPTO 2026, ePrint 2026/1080)", broken: 37, comp: "35 st practical; 36/37 st theoretical", status: "reviewed", note: "First exhibited 35-step SHA-256 collision and memory-efficient theoretical 36/37-step attacks." },
           { label: "Li et al. (ePrint 2026/1120 — 36s practical, 38s theoretical)", broken: 38, comp: "T = 2^104.3, negligible M", status: "preprint", note: "36-step practical + first 38-step standard-IV collision on SHA-256." },
-          { label: "Goldzweig (ePrint 2026/2913 — 38 steps executed)", broken: 38, comp: "Executed in 53 GPU-hours, tiny M", status: "preprint", note: "Actual colliding message pair found for 38-step standard-IV SHA-256 (0.67 headroom)." },
-          { label: "Gong et al. (ePrint 2026/2867 — 39 steps)", broken: 39, comp: "T < 2^128, low M", status: "preprint", note: "39-step standard-IV collision on SHA-256." },
-          { label: "Porechna et al. (arXiv:2611.38903 — 39 steps)", broken: 39, comp: "T ≈ 2^98.7, M = 1 MiB (T×M ≪ 2^128)", status: "preprint", note: "39-step standard-IV collision on SHA-256 (0.64 headroom)." }
+          { label: "Goldzweig (ePrint 2026/2913 — 38 steps executed)", broken: 38, comp: "T ≈ 2^54.8 (+2^57.5 table lookups), M = 7.4 GB, 52,300 vCPU-h precomp; executed in 53 GPU-h (~10% exp.)", status: "preprint", note: "Actual colliding message pair exhibited for 38-step standard-IV SHA-256." },
+          { label: "Gong et al. (ePrint 2026/2867 — 39 steps)", broken: 39, comp: "T ≈ 2^108.8 expected (2^124.6 upper bound), M ≈ 17 GiB table", status: "preprint", note: "39-step standard-IV collision below 2^128 birthday bound." },
+          { label: "Porechna et al. (arXiv:2611.38903 — 39 steps)", broken: 39, comp: "T ≈ 2^98.7, M = 1 MiB (T×M ≪ 2^128)", status: "preprint", note: "39-step standard-IV collision on SHA-256 in 1 MiB (0.64 headroom)." }
         ]
       }
     ]
@@ -727,51 +784,49 @@ const PRIMITIVES = [
     id: "cast5", name: "CAST5 (CAST-128)", family: "cipher", unit: "R", full: 16, pub: 1996, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1996, broken: 0, full: 16, label: "Published (Adams, RFC 2144)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 128-bit key)." },
-      { yr: 2003, broken: 6, full: 16, label: "Wang et al. (2003, 6 R linear/differential)", comp: "T ≈ 2^54, low M", status: "reviewed", note: "6-round key recovery (64-bit block birthday limits practical use)." }
+      { yr: 2023, broken: 7, full: 16, label: "Özdemir, Beyne & Rijmen (ToSC 2023)", comp: "T = 2^77, M = 2^32 (FFT), D = 2^35 ⇒ T×M = 2^109 < 2^128", status: "reviewed", note: "7-round multidimensional linear key recovery (ToSC 2023 Tables 2 & 7; 6 R takes T = 2^40, improving Wang–Wang–Hu SAC 2008; 8 R at T = 2^114, M = 2^32 gives T×M = 2^146 > 2^128, excluded)." }
     ]
   },
   {
     id: "blowfish", name: "Blowfish", family: "cipher", unit: "R", full: 16, pub: 1993, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1993, broken: 0, full: 16, label: "Published (Schneier, FSE 1993)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block)." },
-      { yr: 1996, broken: 4, full: 16, label: "Vaudenay (FSE 1996)", comp: "T ≈ 2^51, low M (4 R)", status: "reviewed", note: "4-round differential key recovery (64-bit birthday limits full block use)." }
+      { yr: 1996, broken: 4, full: 16, label: "Vaudenay (FSE 1996)", comp: "T ≈ 2^51 (4 R; note: known-S-box / weak-key caveat)", status: "reviewed", note: "4-round differential key recovery (64-bit birthday limits full block use)." }
     ]
   },
   {
     id: "serpent", name: "Serpent-128", family: "cipher", unit: "R", full: 32, pub: 1998, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1998, broken: 0, full: 32, label: "AES finalist (Anderson, Biham, Knudsen)", comp: "—", status: "design", note: "32 rounds." },
-      { yr: 2001, broken: 10, full: 32, label: "Biham, Dunkelman & Keller (2001)", comp: "T ≈ 2^101, M ≈ 2^20", status: "reviewed", note: "10-round linear key recovery." },
-      { yr: 2011, broken: 11, full: 32, label: "Dunkelman, Indesteege & Keller (2011)", comp: "T ≈ 2^118, M ≈ 2^8", status: "reviewed", note: "11-round key recovery on Serpent-128." }
+      { yr: 2001, broken: 10, full: 32, label: "Biham, Dunkelman & Keller (FSE 2001)", comp: "T = 2^89, D = 2^118 KP (M unstated; 11 R BDK 2003 exceeds 2^128)", status: "reviewed", note: "10-round linear key recovery on Serpent-128 (passes literal T×M if M < 2^39; would fail if D were charged as M)." }
     ]
   },
   {
     id: "twofish", name: "Twofish-128", family: "cipher", unit: "R", full: 16, pub: 1998, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1998, broken: 0, full: 16, label: "AES finalist (Schneier et al., 1998)", comp: "—", status: "design", note: "16 Feistel rounds." },
-      { yr: 2000, broken: 6, full: 16, label: "Ferguson (1999) / Shiho Moriai (2000)", comp: "T ≈ 2^70, low M (6 R)", status: "reviewed", note: "6-round impossible-differential key recovery." }
+      { yr: 2000, broken: 6, full: 16, label: "Ferguson (1999) / Biham–Furman (INDOCRYPT 2000)", comp: "T ≈ 2^70, low M (6 R)", status: "reviewed", note: "6-round impossible-differential key recovery." }
     ]
   },
   {
     id: "aes128", name: "AES-128", family: "cipher", unit: "R", full: 10, pub: 1998, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1998, broken: 0, full: 10, label: "Rijndael published (FIPS 197 in 2001)", comp: "—", status: "design", note: "10 rounds for 128-bit key." },
-      { yr: 2000, broken: 6, full: 10, label: "Ferguson et al. (FSE 2000, Square/Integral)", comp: "T ≈ 2^44, M ≈ 2^32 (T×M ≈ 2^76)", status: "reviewed", note: "6-round single-key recovery; 7-round attacks fail T × M < 2^128." }
+      { yr: 2000, broken: 6, full: 10, label: "Ferguson et al. (FSE 2000, Square/Integral)", comp: "T ≈ 2^44, M ≈ 2^32 (T×M ≈ 2^76)", status: "reviewed", note: "6-round single-key recovery; 7-round MitM/ImpDiff and full-AES biclique fail T × M < 2^128." }
     ]
   },
   {
     id: "idea", name: "IDEA", family: "cipher", unit: "R", full: 8.5, pub: 1991, dash: "2,3", defaultOn: false,
     events: [
       { yr: 1991, broken: 0, full: 8.5, label: "Published (Lai & Massey, 1991)", comp: "—", status: "design", note: "8.5 rounds (64-bit block, 128-bit key)." },
-      { yr: 2007, broken: 5, full: 8.5, label: "Demirci et al. / Biham et al. (2007)", comp: "T ≈ 2^103, M ≈ 2^19", status: "reviewed", note: "5-round key recovery." },
-      { yr: 2012, broken: 6, full: 8.5, label: "Khovratovich et al. (EUROCRYPT 2012)", comp: "T ≈ 2^126, tiny M (narrow biclique)", status: "reviewed", note: "6-round key recovery on IDEA." }
+      { yr: 2007, broken: 5, full: 8.5, label: "Demirci et al. / Biham et al. (2007)", comp: "T ≈ 2^103, M ≈ 2^19 (7.5–8.5 R narrow bicliques excluded)", status: "reviewed", note: "5-round key recovery (EUROCRYPT 2012 narrow-biclique attacks on 7.5/8.5 R sit near exhaustive search and are listed in the audit table)." }
     ]
   },
   {
-    id: "gost89", name: "GOST 28147-89", family: "cipher", unit: "R", full: 32, pub: 1989, endYr: 2011, dash: "4,3", defaultOn: false,
+    id: "gost89", name: "GOST 28147-89", family: "cipher", unit: "R", full: 32, pub: 1989, endYr: 2012, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1989, broken: 0, full: 32, label: "Published (GOST 28147-89)", comp: "—", status: "design", note: "32 Feistel rounds (64-bit block, 256-bit key)." },
-      { yr: 2011, broken: 32, full: 32, label: "Isobe (FSE 2011) / Dinur–Dunkelman–Shamir (2012)", comp: "T ≈ 2^224, M ≈ 2^32 (full 32 R)", status: "broken", note: "Full 32-round single-key recovery (reflection-MITM)." }
+      { yr: 2012, broken: 32, full: 32, label: "Dinur, Dunkelman & Shamir (FSE 2012)", comp: "T = 2^192, M = 2^36, D = 2^64 (T×M = 2^228 < 2^256)", status: "broken", note: "Full 32-round single-key recovery (improves on Isobe FSE 2011: T = 2^224, M = 2^64, D = 2^32, which exceeded T × M < 2^256)." }
     ]
   },
   {
@@ -791,15 +846,14 @@ const PRIMITIVES = [
   {
     id: "3des", name: "3DES", family: "cipher", unit: "R", full: 48, pub: 1978, dash: "2,3", defaultOn: false,
     events: [
-      { yr: 1978, broken: 0, full: 48, label: "Triple-DES (Tuchman, 1978)", comp: "—", status: "design", note: "48 Feistel rounds (3 × 16-round DES, 64-bit block, 112-bit effective key)." },
-      { yr: 2016, broken: 16, full: 48, label: "Bhargavan & Leurent (CCS 2016, Sweet32)", comp: "T ≈ 2^32 blocks (64-bit birthday)", status: "reviewed", note: "Practical 64-bit block birthday attack in TLS; NIST deprecated 3DES." }
+      { yr: 1978, broken: 0, full: 48, label: "Triple-DES (Tuchman, 1978)", comp: "No qualifying reduced-round key-recovery entry (Sweet32 is mode-level birthday)", status: "design", note: "48 Feistel rounds (3 × 16-round DES, 64-bit block, 112-bit effective key). Sweet32 (CCS 2016) is a generic 64-bit block birthday attack in TLS, not key recovery (see audit table)." }
     ]
   },
   {
-    id: "des", name: "DES", family: "cipher", unit: "R", full: 16, pub: 1977, endYr: 1998, dash: "4,3", defaultOn: false,
+    id: "des", name: "DES", family: "cipher", unit: "R", full: 16, pub: 1977, endYr: 1994, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1977, broken: 0, full: 16, label: "Published (FIPS 46, 1977)", comp: "—", status: "design", note: "16 Feistel rounds (64-bit block, 56-bit key)." },
-      { yr: 1993, broken: 16, full: 16, label: "Matsui (EUROCRYPT 1993, linear) / EFF Deep Crack (1998)", comp: "T ≈ 2^43 linear; 56-hour brute force (1998)", status: "broken", note: "Full 16-round linear cryptanalysis (1993) and practical 56-bit key recovery (1998)." }
+      { yr: 1993, broken: 16, full: 16, label: "Matsui (EUROCRYPT 1993: 2^47 KP; CRYPTO 1994: 2^43 KP, executed)", comp: "T ≈ 2^43, D = 2^43 KP, tiny counter M (experimentally verified 1994)", status: "broken", note: "Full 16-round linear cryptanalysis (EUROCRYPT 1993: 2^47 KP; CRYPTO 1994: 2^43 KP, executed in 50 days). 1998 EFF Deep Crack was 2^56 brute force." }
     ]
   },
 
@@ -815,14 +869,14 @@ const PRIMITIVES = [
     id: "ripemd", name: "RIPEMD", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 2004.5, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.55,
     events: [
       { yr: 1990, broken: 0, full: 48, label: "Published (RIPE consortium, 1990)", comp: "—", status: "design", note: "48 steps (dual MD4 branch, 128-bit)." },
-      { yr: 2004.5, broken: 48, full: 48, label: "Wang et al. (EUROCRYPT 2005 / 2004)", comp: "Practical (~2^18)", status: "broken", note: "Full 48-step practical collision." }
+      { yr: 2004.5, broken: 48, full: 48, label: "Wang et al. (ePrint 2004/199; EUROCRYPT 2005)", comp: "Practical (~2^18)", status: "broken", note: "Full 48-step practical collision." }
     ]
   },
   {
     id: "md2", name: "MD2", family: "fallen", unit: "R", full: 18, pub: 1989, endYr: 2004.4, dash: "4,3", defaultOn: false,
     events: [
       { yr: 1989, broken: 0, full: 18, label: "Published (Rivest, RFC 1319)", comp: "—", status: "design", note: "18-round 128-bit hash." },
-      { yr: 2004.4, broken: 18, full: 18, label: "Muller (ASIACRYPT 2004) / Knudsen–Mathiassen (2009)", comp: "T ≈ 2^63.3 (full 18 R)", status: "broken", note: "Full 18-round collision attack on MD2." }
+      { yr: 2004.4, broken: 18, full: 18, label: "Muller (ASIACRYPT 2004) / Knudsen–Mathiassen–Muller–Thomsen (JoC 2010)", comp: "Preimage T ≈ 2^104 (2004) → 2^73 & full collision (2009/2010)", status: "broken", note: "Full 18-round preimage by Muller (ASIACRYPT 2004, 2^104); full standard-IV collision and 2^73 preimage in Knudsen–Mathiassen–Muller–Thomsen (JoC 2010)." }
     ]
   },
   {
@@ -850,37 +904,36 @@ const PRIMITIVES = [
     id: "md4", name: "MD4", family: "fallen", unit: "st", full: 48, pub: 1990, endYr: 1995, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.45,
     events: [
       { yr: 1990, broken: 0, full: 48, label: "Published (Rivest, 1990)", comp: "—", status: "design", note: "48 compression steps (approx. 0.45× SHA-2 step weight)." },
-      { yr: 1991, broken: 32, full: 48, label: "den Boer & Bosselaers (CRYPTO 1991)", comp: "Practical (32 st)", status: "reviewed", note: "Practical collision on 32 of 48 steps." },
+      { yr: 1991, broken: 32, full: 48, label: "den Boer & Bosselaers (CRYPTO 1991)", comp: "Practical (last 2 rounds: steps 17–48)", status: "reviewed", note: "Practical collision on the last two rounds (32 of 48 steps, with round 1 stripped)." },
       { yr: 1995, broken: 48, full: 48, label: "Dobbertin (FSE 1996 / 1995)", comp: "T ≈ 2^20, tiny M", status: "broken", note: "Full 48-step practical collision." }
     ]
   },
   {
     id: "md5", name: "MD5", family: "fallen", unit: "st", full: 64, pub: 1992, endYr: 2004.65, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.55,
     events: [
-      { yr: 1992, broken: 0, full: 64, label: "Published (Rivest, RFC 1321)", comp: "—", status: "design", note: "64 compression steps (approx. 0.55× SHA-2 step weight)." },
-      { yr: 1996, broken: 48, full: 64, label: "Dobbertin (1996 compress)", comp: "Practical (partial)", status: "reviewed", note: "Compression-function collision." },
-      { yr: 2004.65, broken: 64, full: 64, label: "Wang et al. (CRYPTO Aug 2004)", comp: "Practical (~2^39 → 2^16)", status: "broken", note: "Full 64-step practical std-IV collision." }
+      { yr: 1992, broken: 0, full: 64, label: "Published (Rivest, RFC 1321)", comp: "—", status: "design", note: "64 compression steps (approx. 0.55× SHA-2 step weight; Dobbertin 1996 was a free-start compression collision, excluded)." },
+      { yr: 2004.65, broken: 64, full: 64, label: "Wang et al. (ePrint 2004/199; CRYPTO 2004)", comp: "Practical (~2^39 → 2^16)", status: "broken", note: "Full 64-step practical std-IV collision." }
     ]
   },
   {
     id: "sha0", name: "SHA-0", family: "fallen", unit: "st", full: 80, pub: 1993, endYr: 1998, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.65,
     events: [
       { yr: 1993, broken: 0, full: 80, label: "Published (FIPS 180)", comp: "—", status: "design", note: "80 steps, withdrawn for SHA-1 (approx. 0.65× SHA-2 step weight)." },
-      { yr: 1998, broken: 80, full: 80, label: "Chabaud & Joux (CRYPTO 1998)", comp: "T ≈ 2^61 (2004 practical: 2^39)", status: "broken", note: "Full 80-step theoretical collision (1998); executed practically by Joux et al. in 2004." }
+      { yr: 1998, broken: 80, full: 80, label: "Chabaud & Joux (CRYPTO 1998)", comp: "T ≈ 2^61 (1998); executed 2004 at 2^51 (Biham–Chen–Joux et al.); 2^39 in 2005 (Wang–Yu–Yin)", status: "broken", note: "Full 80-step theoretical collision (1998); four-block collision executed in 2004 at 2^51 (EUROCRYPT 2005); improved to 2^39 in 2005 (CRYPTO 2005)." }
     ]
   },
   {
-    id: "haval", name: "HAVAL-256-3", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004.2, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.40,
+    id: "haval", name: "HAVAL-128 (3-pass)", family: "fallen", unit: "st", full: 96, pub: 1992, endYr: 2004.2, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.40,
     events: [
-      { yr: 1992, broken: 0, full: 96, label: "Published (Zheng, Pieprzyk, Seberry)", comp: "—", status: "design", note: "96 steps, 3-pass variant (approx. 0.40× SHA-2 step weight)." },
-      { yr: 2004.2, broken: 96, full: 96, label: "Wang et al. (2004)", comp: "Practical (~2^7)", status: "broken", note: "Full 96-step practical collision." }
+      { yr: 1992, broken: 0, full: 96, label: "Published (Zheng, Pieprzyk, Seberry)", comp: "—", status: "design", note: "96 steps, 3-pass 128-bit variant (approx. 0.40× SHA-2 step weight)." },
+      { yr: 2004.2, broken: 96, full: 96, label: "Wang, Feng, Lai & Yu (ePrint 2004/199)", comp: "Practical (~2^6)", status: "broken", note: "Full 96-step practical collision on 3-pass HAVAL-128." }
     ]
   },
   {
     id: "sha1", name: "SHA-1", family: "fallen", unit: "st", full: 80, pub: 1995, endYr: 2005, dash: "4,3", defaultOn: true, refDenom: 39, stepWeight: 0.75,
     events: [
       { yr: 1995, broken: 0, full: 80, label: "Published (FIPS 180-1)", comp: "—", status: "design", note: "80 compression steps." },
-      { yr: 2004, broken: 40, full: 80, label: "Biham & Chen (CRYPTO 2004)", comp: "Practical (40 st)", status: "reviewed", note: "Neutral-bits collision on 40 steps." },
+      { yr: 2004, broken: 40, full: 80, label: "Biham, Chen, Joux et al. (CRYPTO 2004 rump / EUROCRYPT 2005)", comp: "Practical (40 st)", status: "reviewed", note: "Neutral-bits collision on 40 steps." },
       { yr: 2005, broken: 80, full: 80, label: "Wang, Yin & Yu (CRYPTO 2005)", comp: "T ≈ 2^69 (2017 SHAttered: 2^63.1)", status: "broken", note: "Full 80-step theoretical collision (2005); executed practically in 2017." }
     ]
   }
@@ -902,13 +955,21 @@ function getEvents(prim) {
 function bestAttackToday(prim) {
   if (prim.refDenom) return prim.refDenom;
   const evs = getEvents(prim);
-  return Math.max(...evs.map(e => e.broken), 1);
+  return Math.max(...evs.map(e => e.broken), 0);
 }
 function stepWeight(prim) {
   return prim.stepWeight || 1.0;
 }
 function headroomAt(prim, ev) {
-  return Math.max(0, ((ev.full - ev.broken) * stepWeight(prim)) / bestAttackToday(prim));
+  const den = bestAttackToday(prim);
+  if (den <= 0) return Infinity;
+  return Math.max(0, ((ev.full - ev.broken) * stepWeight(prim)) / den);
+}
+function fmtVal(v) {
+  return Number.isFinite(v) ? v.toFixed(2) : "∞";
+}
+function sortNum(v) {
+  return Number.isFinite(v) ? v : 1e9;
 }
 function currentHeadroom(prim) {
   const evs = getEvents(prim);
@@ -955,7 +1016,7 @@ function getSeriesPoints(prim) {
 
 const tt = document.getElementById("tooltip");
 function showTT(evt, prim, ev) {
-  const hr = headroomAt(prim, ev).toFixed(2);
+  const hr = fmtVal(headroomAt(prim, ev));
   const tagCls = ev.status === "preprint" ? "pre" : (ev.status === "broken" ? "brk" : (ev.status === "design" ? "des" : "rev"));
   const tagTxt = ev.status === "preprint" ? "2026 PREPRINT" : (ev.status === "broken" ? "BROKEN" : (ev.status === "design" ? "DESIGN" : "PEER-REVIEWED"));
   if (ev.papers && ev.papers.length > 1) {
@@ -1200,8 +1261,8 @@ function renderMain() {
               ? `Intentional round reduction: ${pObjA.full} ${pObjA.unit} → ${pObjB.full} ${pObjB.unit}`
               : `Successor primitive introduced (${pObjB.full} ${pObjB.unit})`,
             isCut
-              ? `Headroom changed from ${ptA.val.toFixed(2)} to ${ptB.val.toFixed(2)} because the designers chose fewer rounds for ${pObjB.name}, not because of a new attack.`
-              : `${pObjB.name} descends from ${pObjA.name} (${ptA.val.toFixed(2)} → ${ptB.val.toFixed(2)} headroom).`
+              ? `Headroom changed from ${fmtVal(ptA.val)} to ${fmtVal(ptB.val)} because the designers chose fewer rounds for ${pObjB.name}, not because of a new attack.`
+              : `${pObjB.name} descends from ${pObjA.name} (${fmtVal(ptA.val)} → ${fmtVal(ptB.val)} headroom).`
           );
         };
         cHit.addEventListener("mouseenter", showConnTT);
@@ -1325,7 +1386,7 @@ function renderMain() {
               cur.ev.status === "broken" ? "brk" : (cur.ev.status === "preprint" ? "pre" : "rev"),
               cur.ev.status === "broken" ? "BROKEN" : "NEW ATTACK",
               cur.ev.label,
-              `Headroom dropped from <strong>${prev.val.toFixed(2)}</strong> → <strong>${cur.val.toFixed(2)}</strong> (${prev.ev.broken} → ${cur.ev.broken} of ${cur.ev.full} ${prim.unit} broken).<br>Complexity: ${cur.ev.comp}<br>${cur.ev.note}`
+              `Headroom dropped from <strong>${fmtVal(prev.val)}</strong> → <strong>${fmtVal(cur.val)}</strong> (${prev.ev.broken} → ${cur.ev.broken} of ${cur.ev.full} ${prim.unit} broken).<br>Complexity: ${cur.ev.comp}<br>${cur.ev.note}`
             );
           } else {
             showTT(e, prim, cur.ev);
@@ -1431,7 +1492,7 @@ function renderMain() {
     } else if (!prim.endYr) {
       rightLabels.push({
         prim, col, last, yRaw: yfn(last.val), yPos: yfn(last.val),
-        valTxt: isCeilA ? last.val.toFixed(2) : headroomAt(prim, last.ev).toFixed(2)
+        valTxt: isCeilA ? fmtVal(last.val) : fmtVal(headroomAt(prim, last.ev))
       });
     }
   });
@@ -1546,7 +1607,7 @@ function renderMain() {
     layer.appendChild(svgEl("text", {
       x: x1 + 18, y: Math.max(y0 + 10, Math.min(y1 - 6, yfn(last.val) + 3.5)).toFixed(1),
       fill: "#374151", "font-size": 11, "font-weight": 600, opacity: 0.85
-    }, `${prim.name} (${headroomAt(prim, last.ev).toFixed(2)})`));
+    }, `${prim.name} (${fmtVal(headroomAt(prim, last.ev))})`));
   };
   applyHover();
 }
@@ -1585,8 +1646,8 @@ function renderDirectory() {
   FAMILIES.forEach(fam => {
     const items = PRIMITIVES.filter(p => p.family === fam.id && matches(p)).sort((a, b) => {
       if (state.sortBy === "name") return a.name.localeCompare(b.name);
-      if (state.sortBy === "headroom") return currentHeadroom(b) - currentHeadroom(a) || b.pub - a.pub;
-      return b.pub - a.pub || currentHeadroom(b) - currentHeadroom(a);
+      if (state.sortBy === "headroom") return sortNum(currentHeadroom(b)) - sortNum(currentHeadroom(a)) || b.pub - a.pub;
+      return b.pub - a.pub || sortNum(currentHeadroom(b)) - sortNum(currentHeadroom(a));
     });
     if (!items.length) return;
 
@@ -1622,7 +1683,7 @@ function renderDirectory() {
         <td style="width:12px;"><span class="swatch" style="background:${isOn ? col : "transparent"}; border:${isOn ? "0" : "1px solid #d1d5db"}"></span></td>
         <td><span class="alg-name">${p.name}</span></td>
         <td class="num" style="color:#6b7280;font-size:10.5px;">${ev.broken}/${ev.full}</td>
-        <td class="num num-h" style="font-weight:${isOn ? 600 : 400};">${hr.toFixed(2)}</td>
+        <td class="num num-h" style="font-weight:${isOn ? 600 : 400};">${fmtVal(hr)}</td>
         <td class="spark-cell"></td>`;
       tr.querySelector(".spark-cell").appendChild(makeSparkline(p, col, isOn));
 
@@ -1669,24 +1730,32 @@ function renderMultiples() {
 
   // 1. ARX hash lineage card (when BLAKE3 + ancestors are checked)
   const cards = [];
+  const segVals = (pr, evs, segEnd) => {
+    const den = bestAttackToday(pr);
+    const w = stepWeight(pr);
+    const cPts = evs.map(e => [e.yr, den > 0 ? (e.full * w) / den : yMax]);
+    cPts.push([segEnd, cPts[cPts.length - 1][1]]);
+    const aPts = evs.map(e => [e.yr, den > 0 ? (e.broken * w) / den : 0]);
+    aPts.push([segEnd, aPts[aPts.length - 1][1]]);
+    return { cPts, aPts };
+  };
+  const gapLabel = hr => (hr === 0 ? "0 (broken)" : (Number.isFinite(hr) ? `${hr.toFixed(2)}×` : "∞ (0 atk)"));
+
   const arxIds = ["salsa20", "chacha20", "blake256", "blake2s", "blake3"].filter(id => state.checked.has(id));
   if (arxIds.length > 1 && state.checked.has("blake3")) {
     const ceilSegs = [], atkSegs = [], metaSegs = [];
     arxIds.forEach(id => {
       const pr = PRIMITIVES.find(x => x.id === id);
-      const den = bestAttackToday(pr);
       const evs = getEvents(pr).filter(e => !(id === "chacha20" && state.checked.has("blake256") && e.yr > 2008.8));
       if (!evs.length) return;
       const segEnd = (id === "chacha20" && state.checked.has("blake256")) ? 2008.8 : (pr.endYr || 2026.5);
-      const cPts = evs.map(e => [e.yr, e.full / den]);
-      cPts.push([segEnd, cPts[cPts.length - 1][1]]);
-      const aPts = evs.map(e => [e.yr, e.broken / den]);
-      aPts.push([segEnd, aPts[aPts.length - 1][1]]);
+      const { cPts, aPts } = segVals(pr, evs, segEnd);
       ceilSegs.push(cPts);
       atkSegs.push(aPts);
       metaSegs.push({ prim: pr, evs });
     });
     const names = arxIds.map(id => PRIMITIVES.find(x => x.id === id).name.replace("BLAKE-256", "BLAKE").replace("BLAKE2s", "2s").replace("BLAKE3", "3"));
+    const b3 = PRIMITIVES.find(x => x.id === "blake3");
     cards.push({
       title: names.join(" → "),
       sub: "Per-generation segments; old attacks stop at hand-off, new attacks start fresh",
@@ -1694,7 +1763,7 @@ function renderMultiples() {
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "2.50×"
+      gapTxt: gapLabel(currentHeadroom(b3))
     });
   }
 
@@ -1704,25 +1773,24 @@ function renderMultiples() {
     const ceilSegs = [], atkSegs = [], metaSegs = [];
     ["salsa20", "chacha20"].forEach(id => {
       const pr = PRIMITIVES.find(x => x.id === id);
-      const den = bestAttackToday(pr);
       const evs = getEvents(pr);
       const segEnd = pr.endYr || 2026.5;
-      const cPts = evs.map(e => [e.yr, e.full / den]);
-      cPts.push([segEnd, cPts[cPts.length - 1][1]]);
-      const aPts = evs.map(e => [e.yr, e.broken / den]);
-      aPts.push([segEnd, aPts[aPts.length - 1][1]]);
+      const { cPts, aPts } = segVals(pr, evs, segEnd);
       ceilSegs.push(cPts);
       atkSegs.push(aPts);
       metaSegs.push({ prim: pr, evs });
     });
+    const cc = PRIMITIVES.find(x => x.id === "chacha20");
+    const ccDen = bestAttackToday(cc);
+    const ccEv = currentEvent(cc);
     cards.push({
-      title: "Salsa20 → ChaCha20 (1.0 = 3.5 DR)",
-      sub: "Ceiling 2.86; valid key recovery flat at 1.00 (7 of 20 single-rounds)",
+      title: `Salsa20 → ChaCha20 (1.0 = ${ccDen} ${cc.unit})`,
+      sub: `Ceiling ${(ccEv.full / ccDen).toFixed(2)}; best qualifying key recovery ${ccEv.broken}/${ccEv.full} ${cc.unit} (${ccEv.broken * 2} of 20 SR)`,
       col: "#4338ca",
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "1.86×"
+      gapTxt: gapLabel(currentHeadroom(cc))
     });
   }
 
@@ -1733,27 +1801,27 @@ function renderMultiples() {
     const ceilSegs = [], atkSegs = [], metaSegs = [];
     keccakChainIds.forEach(id => {
       const pr = PRIMITIVES.find(x => x.id === id);
-      const den = bestAttackToday(pr);
       const evs = getEvents(pr).filter(e => !(id === "sha3" && e.yr > 2023));
       if (!evs.length) return;
       const segEnd = id === "sha3" ? 2023 : (pr.endYr || 2026.5);
-      const cPts = evs.map(e => [e.yr, e.full / den]);
-      cPts.push([segEnd, cPts[cPts.length - 1][1]]);
-      const aPts = evs.map(e => [e.yr, e.broken / den]);
-      aPts.push([segEnd, aPts[aPts.length - 1][1]]);
+      const { cPts, aPts } = segVals(pr, evs, segEnd);
       ceilSegs.push(cPts);
       atkSegs.push(aPts);
       metaSegs.push({ prim: pr, evs });
     });
     const names = keccakChainIds.map(id => PRIMITIVES.find(x => x.id === id).name);
+    const ts = PRIMITIVES.find(x => x.id === "turboshake128");
+    const tsDen = bestAttackToday(ts);
+    const s3 = PRIMITIVES.find(x => x.id === "sha3");
+    const s3Den = bestAttackToday(s3);
     cards.push({
       title: names.join(" → "),
-      sub: "Designer round cut 24 → 12 R (4.80 → 2.40); attacks flat at 1.00 (5 R)",
+      sub: `Designer round cut ${s3.full} → ${ts.full} R (${(s3.full / s3Den).toFixed(2)} → ${(ts.full / tsDen).toFixed(2)}); attacks at ${tsDen} R`,
       col: "#7e22ce",
       ceilSegs, atkSegs, metaSegs,
       lastC: ceilSegs[ceilSegs.length - 1].slice(-1)[0][1],
       lastA: atkSegs[atkSegs.length - 1].slice(-1)[0][1],
-      gapTxt: "1.40×"
+      gapTxt: gapLabel(currentHeadroom(ts))
     });
   }
 
@@ -1766,23 +1834,21 @@ function renderMultiples() {
     const den = bestAttackToday(p);
     const w = stepWeight(p);
     const endYr = p.endYr || 2026.5;
-    const ceil = evs.map(e => [e.yr, (e.full * w) / den]);
-    ceil.push([endYr, ceil[ceil.length - 1][1]]);
-    const atk = evs.map(e => [e.yr, (e.broken * w) / den]);
-    atk.push([endYr, atk[atk.length - 1][1]]);
+    const { cPts: ceil, aPts: atk } = segVals(p, evs, endYr);
     const hr = currentHeadroom(p);
     const brkEv = evs.find(e => e.status === "broken");
     const lastEv = evs[evs.length - 1];
-    const rem = +(lastEv.full - lastEv.broken).toFixed(1);
     cards.push({
-      title: `${p.name} (1.0 = ${den} ${p.unit})`,
-      sub: `Ceiling ${((lastEv.full * w) / den).toFixed(2)}; best attack ${lastEv.broken}/${lastEv.full} ${p.unit}`,
+      title: den > 0 ? `${p.name} (1.0 = ${den} ${p.unit})` : `${p.name} (no qualifying attack)`,
+      sub: den > 0
+        ? `Ceiling ${((lastEv.full * w) / den).toFixed(2)}; best attack ${lastEv.broken}/${lastEv.full} ${p.unit}`
+        : `0/${lastEv.full} ${p.unit} broken under criteria (unbounded headroom)`,
       col: colors[p.id] || "#4b5563",
       ceilSegs: [ceil], atkSegs: [atk], metaSegs: [{ prim: p, evs }],
       lastC: ceil[ceil.length - 1][1],
       lastA: atk[atk.length - 1][1],
-      gapTxt: hr === 0 ? "0 (broken)" : `${hr.toFixed(2)}×`,
-      brokenPt: brkEv ? [brkEv.yr, (brkEv.broken * w) / den] : null
+      gapTxt: gapLabel(hr),
+      brokenPt: (brkEv && den > 0) ? [brkEv.yr, (brkEv.broken * w) / den] : null
     });
   });
 
@@ -2047,7 +2113,7 @@ function renderLedger() {
   rows.forEach(({ p, e }) => {
     const tr = document.createElement("tr");
     tr.dataset.key = `${p.id}-${Math.floor(e.yr)}`;
-    const hr = headroomAt(p, e).toFixed(2);
+    const hr = fmtVal(headroomAt(p, e));
     const badgeCls = e.status === "preprint" ? "b-pre" : (e.status === "broken" ? "b-brk" : (e.status === "design" ? "b-des" : "b-rev"));
     const badgeTxt = e.status === "preprint" ? "2026 Preprint" : (e.status === "broken" ? "Broken" : (e.status === "design" ? "Design" : "Reviewed"));
     tr.innerHTML = `
