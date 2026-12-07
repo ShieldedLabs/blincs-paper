@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BLINCS — Conservative Hash-Based Post-Quantum Signatures</title>
-  <meta name="description" content="BLINCS is a stateless, hash-based post-quantum signature scheme resting on a single cryptographic hash compression function, backed by 50 years of open symmetric cryptanalysis and direct standard-model proofs." />
+  <meta name="description" content="BLINCS is a stateless, hash-based post-quantum signature scheme resting on a single cryptographic hash compression function, backed by 50 years of open cryptanalysis of unstructured primitives and direct standard-model proofs." />
   <style>
     :root {
       --bg: #fcfbf8;
@@ -524,7 +524,7 @@
         <h1>BLINCS</h1>
         <p class="hero-sub">Post-quantum signatures built on a single cryptographic hash compression function.</p>
         <p class="hero-lead">
-          BLINCS is a stateless post-quantum signature scheme built on a single cryptographic hash compression function. Fifty years of open cryptanalysis have made symmetric hash compression functions among the strongest primitives in cryptography. Until now, choosing hash-only post-quantum security meant accepting slow verification. BLINCS breaks that trade-off: it beats lattice schemes when verifying small messages and beats them several times over on real files.
+          BLINCS is a stateless post-quantum signature scheme built on a single cryptographic hash compression function. Fifty years of open cryptanalysis have studied unstructured primitives. Until now, choosing hash-only post-quantum security meant accepting slow verification. BLINCS breaks that trade-off: it beats lattice schemes when verifying small messages and beats them several times over on real files.
         </p>
 
         <div class="actions">
@@ -543,11 +543,11 @@
         <div class="summary-box">
           <h2>Why BLINCS</h2>
           <ul>
-            <li><strong>Hash-only security:</strong> BLINCS rests on symmetric cryptography alone — a single hash compression function, with no lattice problems and no number-theory trapdoors. That places it at the conservative end of post-quantum design, with a risk profile distinct from ML-DSA and FN-DSA.</li>
-            <li><strong>Backed by 50 years of symmetric cryptanalysis:</strong> security rests on targeted, keyed single-block compression calls — the properties with the strongest track record across fifty years of open cryptanalysis of symmetric primitives. It does not rest on collision resistance of long unkeyed hashes, which is where old hash functions have historically failed (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
-            <li><strong>A direct proof, quantum attackers included:</strong> forging BLINCS would require breaking the underlying single-block hash compression function in a way no modern symmetric primitive has ever been broken. The proofs cover Cryptographically Relevant Quantum Computers.</li>
+            <li><strong>Hash-only security:</strong> BLINCS rests on unstructured cryptography alone — a single hash compression function, with no lattice problems and no number-theory trapdoors. That places it at the conservative end of post-quantum design, with a risk profile distinct from ML-DSA and FN-DSA.</li>
+            <li><strong>Backed by 50 years of open cryptanalysis:</strong> security rests on targeted, keyed single-block compression calls — the properties with the strongest track record across fifty years of open cryptanalysis of unstructured primitives. It does not rest on collision resistance of long unkeyed hashes, which is where old hash functions have historically failed (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
+            <li><strong>A direct proof, quantum attackers included:</strong> forging BLINCS would require breaking the underlying single-block hash compression function in a way no modern unstructured primitive has ever been broken. The proofs cover Cryptographically Relevant Quantum Computers.</li>
             <li><strong>Excellent performance:</strong> fast signing and fast verification with a 32&nbsp;B verifying key, across a wide variety of platforms and use cases.</li>
-            <li><strong>Hardened for production failure modes:</strong> hedged signing survives OS RNG failure; self-checks counter fault and glitch attacks; a stateless 10<sup>9</sup>-signature key budget absorbs heavy use and degrades smoothly if exceeded; and hash-only design hedges against future cryptanalytic surprises.</li>
+            <li><strong>Hardened for production failure modes:</strong> hedged signing survives OS RNG failure; self-checks counter fault and glitch attacks; a stateless 10<sup>9</sup>-signature key budget absorbs heavy use and degrades smoothly if exceeded; and hash-only design protects users against future cryptanalytic surprises.</li>
             <li><strong>High-assurance implementation, available now:</strong> <a href="https://github.com/servil-software-factory/blincs">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> combines machine-checked correctness proofs for every assembly kernel, routine independent AI audits, continuous simplification to keep the code small and clean, and strict supply-chain controls.</li>
           </ul>
         </div>
@@ -557,12 +557,12 @@
       <section id="security-case">
         <h2>The Security Case</h2>
         <p>
-          Firmware, packages, records, and identities signed today may need to keep verifying for decades. Over that horizon, the safest choice is the least new mathematics, tied as directly as possible to the most-studied behavior in symmetric cryptography. BLINCS is built on that principle.
+          Firmware, packages, records, and identities signed today may need to be verifiable for decades. Over that horizon, the safest choice is the least new mathematics, tied as directly as possible to the most-studied behavior in unstructured cryptography. BLINCS is built on that principle.
         </p>
 
         <h3>1. Hash-only: the conservative end of post-quantum design</h3>
         <p>
-          ML-DSA and FN-DSA, the lattice schemes in current standards, rest on structured lattice problems. BLINCS rests on symmetric cryptography alone — a single cryptographic hash compression function (instantiated with unmodified BLAKE3). It is a stateless hash-based scheme with no lattice algebra and no number-theory trapdoors, using the compression function in a carefully constrained way.
+          ML-DSA and FN-DSA, the lattice schemes in current standards, rest on structured lattice problems. BLINCS rests on unstructured cryptography alone — a single cryptographic hash compression function (instantiated with unmodified BLAKE3). It is a stateless hash-based scheme with no lattice algebra and no number-theory trapdoors, using the compression function in a carefully constrained way.
         </p>
         <p>
           Hash-based signatures put the least new mathematical machinery underneath your security. Fewer assumptions means fewer ways to be surprised.
@@ -581,7 +581,7 @@
           Many schemes are proved secure by modeling the hash as a perfect black box. BLINCS's main theorem makes a concrete claim instead: anyone who can forge a BLINCS signature has broken the underlying single-block hash compression function itself.
         </p>
         <p>
-          That narrows the security story to one small, heavily studied piece of symmetric cryptography. It involves no stack of modeling shortcuts and requires no collision resistance anywhere BLINCS does not need it.
+          That narrows the security story to one small, heavily studied piece of unstructured cryptography. It involves no stack of modeling shortcuts and requires no collision resistance anywhere BLINCS does not need it.
         </p>
         <details class="inline-details">
           <summary>For cryptographers: exact proof terms and reduction properties</summary>
@@ -590,7 +590,7 @@
             <ul>
               <li>keyed pseudorandomness (<code>PRF</code>, <code>PRF_salt</code>);</li>
               <li>multi-target one-wayness and undetectability (<code>sm-ow</code>, <code>sm-ow-open</code>, <code>sm-ud</code>), without requiring <code>sm-dspr</code>;</li>
-              <li>tweaked target collision and honest-seed subset resilience (<code>sm-tcr</code>, <code>m-etcr</code>, <code>ITSR</code>).</li>
+              <li>tweaked target collision and honest-seed subset resilience (<code>sm-tcr</code>, <code>S-TCR(+C)</code>, <code>m-etcr</code>, <code>ITSR</code>).</li>
             </ul>
             Companion appendices prove <code>SUF-CMA</code>, <code>BUFF</code> (<code>DEO</code>, <code>CEO</code>, <code>MBS</code>, and independent-source <code>NR</code>), adaptive multi-user security (<code>MU-EUF-CMA-Corr</code>), and preprocessing bounds (<code>AI-ROM</code>, <code>AI-QROM</code>). Zero-dependency exact-rational Python scripts check all numerical bounds.
           </div>
@@ -603,7 +603,7 @@
 
         <h3>4. Built to withstand quantum computers and AI cryptanalysts</h3>
         <p>
-          The most dramatic attacks exploit algebraic structure. That holds for quantum computers, and it holds for AI cryptanalysts. A hash compression function gives both no known algebraic structure to exploit, which leaves only generic speedups such as faster search. BLINCS sizes its internal security margins for that setting. The published proof set includes explicit classical and quantum security analyses, checked in <code>check_qrom_ledger_0x60.py</code>.
+          The most surprising attacks exploit algebraic structure. That holds for quantum computers, and it holds for AI cryptanalysts. Modern, well-studied hash functions give no algebraic structure to exploit, which leaves only generic speedups such as faster search. BLINCS sizes its internal security margins for that setting. The published proof set includes explicit classical and quantum security analyses.
         </p>
 
         <h3>5. Built to protect against the ways signing fails in production</h3>
@@ -614,7 +614,7 @@
           <li><strong>Stateless, with a 1-billion-signature budget:</strong> each key supports up to <strong>10<sup>9</sup> (1 billion) signatures</strong> across replicas and degrades smoothly rather than failing catastrophically if that budget is exceeded. There is no mutable per-key counter to corrupt during backup restore, VM snapshot rollback, or active-active failover.</li>
           <li><strong>Hedged signing for RNG failure:</strong> by specification, signing mixes fresh platform entropy with the secret seed and the message. If the OS RNG stalls, repeats, or is biased, signing degrades gracefully to secret-keyed, message-bound randomness rather than collapsing. Signet adds a lock-free persisted entropy pool.</li>
           <li><strong>Fault and glitch resistance:</strong> Signet self-checks signatures before release, at small overhead. Hostile environments can add redundant checks or independent double-signing with no change to the signature format.</li>
-          <li><strong>Side-channel and misuse resistance:</strong> the implementation uses simple integer operations with zero lookup tables. Verification work is fixed and predictable, domain separation is built into every compression call, and parsing is strict and fail-closed.</li>
+          <li><strong>Side-channel and misuse resistance:</strong> the implementation uses simple integer operations instead of lookup-based designs. Verification work is fixed and predictable, and parsing is strict and fail-closed.</li>
         </ul>
       </section>
 
@@ -630,12 +630,8 @@
       <section id="tradeoffs">
         <h2>Trade-Offs &amp; Comparison</h2>
         <p>
-          <strong>BLINCS-128</strong> targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong> and a fixed <strong>6,240&nbsp;B signature</strong>.
+          <strong>BLINCS</strong> targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong> and a fixed-size <strong>6,240&nbsp;B signature</strong>.
         </p>
-        <ul>
-          <li><strong>Against lattice schemes:</strong> you trade larger signatures and millisecond 64&nbsp;B signing for hash-only security. On Apple&nbsp;M6, BLINCS beats ML-DSA-44 and FN-DSA-512 on 64&nbsp;B verification (<strong>1.3&times;&ndash;1.8&times; faster</strong>), verifies 1&nbsp;MiB files <strong>5.9&times;&ndash;15&times; faster</strong>, and signs 16&nbsp;MiB files <strong>2.4&times;&ndash;6.3&times; faster</strong>.</li>
-          <li><strong>Against SLH-DSA-128s:</strong> BLINCS cuts signature size by 21%, verifies <strong>38&times; faster</strong> on 64&nbsp;B and <strong>13&times; faster</strong> on 1&nbsp;MiB, and signs <strong>227&times; faster</strong> on 64&nbsp;B.</li>
-        </ul>
         <p>
           Hover any point below to inspect its signature size and single-core latency on Apple&nbsp;M6. On both plots, every other hash-based scheme sits inside the upper-right region dominated by BLINCS.
         </p>
@@ -681,7 +677,7 @@
   <text x="116.5" y="224.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">8.73 µs</text>
   <text x="64.0" y="188.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">FN-DSA-512</text>
   <text x="64.0" y="199.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">11.8 µs</text>
-  <g class="pt" tabindex="0" data-name="BLINCS-128" data-sig="6,240 B" data-metric="Verify (64 B)" data-time="6.55 µs" aria-label="BLINCS-128: 6,240 B signature, 6.55 µs verify">
+  <g class="pt" tabindex="0" data-name="BLINCS" data-sig="6,240 B" data-metric="Verify (64 B)" data-time="6.55 µs" aria-label="BLINCS: 6,240 B signature, 6.55 µs verify">
     <circle cx="186.9" cy="235.1" r="13" fill="transparent"/>
     <circle class="dot" cx="186.9" cy="235.1" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
   </g>
@@ -753,7 +749,7 @@
   <text x="117.5" y="237.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">25.4 µs</text>
   <text x="79.5" y="195.0" text-anchor="start" font-size="10.2" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">FN-DSA-512</text>
   <text x="79.5" y="206.5" text-anchor="start" font-size="9" fill="#5b6370" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.4" stroke-linejoin="round" pointer-events="none">81.0 µs</text>
-  <g class="pt" tabindex="0" data-name="BLINCS-128" data-sig="6,240 B" data-metric="Sign (64 B)" data-time="1.09 ms" aria-label="BLINCS-128: 6,240 B signature, 1.09 ms sign">
+  <g class="pt" tabindex="0" data-name="BLINCS" data-sig="6,240 B" data-metric="Sign (64 B)" data-time="1.09 ms" aria-label="BLINCS: 6,240 B signature, 1.09 ms sign">
     <circle cx="186.9" cy="160.4" r="13" fill="transparent"/>
     <circle class="dot" cx="186.9" cy="160.4" r="6.2" fill="#1d3c78" stroke="#ffffff" stroke-width="1.6"/>
   </g>
@@ -807,13 +803,13 @@
             </thead>
             <tbody>
               <tr class="hl">
-                <td class="scheme-col">BLINCS-128<span class="sub">Signet (<code>0x60</code>)</span></td>
+                <td class="scheme-col">BLINCS<span class="sub">Signet</span></td>
                 <td class="assump-col">Hash (BLAKE3)<span class="sub">128-bit</span></td>
                 <td class="num">6,272 B</td>
                 <td class="num">6.55 µs</td>
                 <td class="num">144 µs</td>
                 <td class="num">1.09 ms</td>
-                <td class="num">≈3.71 ms / 2.2 KiB<span class="sub">6.5 KiB Flash, 0 B ROM</span></td>
+                <td class="num">≈3.71 ms / 2.2 KiB<span class="sub">6.5 KiB Flash, M33 model</span></td>
               </tr>
               <tr>
                 <td class="scheme-col">SLH-DSA-128s<span class="sub">SHA-256</span></td>
@@ -864,7 +860,7 @@
           </table>
         </div>
         <p class="table-note">
-          Single-core Apple&nbsp;M6 medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-07; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). Cortex-M column: short-message verify time at 100&nbsp;MHz and verifier working memory, from Table&nbsp;10 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> (M33 cycle models; <code>pqm4</code> Cortex-M4 measurements scaled to 100&nbsp;MHz for the lattice schemes); the BLINCS 6.5&nbsp;KiB Flash (6,666&nbsp;B on M33 / 6,894&nbsp;B on M55) and 0&nbsp;B lookup-table ROM sizes are measured from the compiled <code>#![no_std]</code> ELF. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS-128 targets 10<sup>9</sup> (1 billion).
+          Single-core Apple&nbsp;M6 medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-07; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). Cortex-M column: short-message verify time at 100&nbsp;MHz and verifier working memory, from Table&nbsp;10 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> (M33 cycle models; <code>pqm4</code> Cortex-M4 measurements scaled to 100&nbsp;MHz for the lattice schemes); the BLINCS 6.5&nbsp;KiB Flash size is measured from the compiled <code>#![no_std]</code> ELF. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS targets 10<sup>9</sup> (1 billion).
         </p>
         <p>
           The full side-by-side analysis covers hash-based and lattice signatures, Cortex-M, and proof-system costs:
@@ -894,7 +890,7 @@
         <details class="inline-details">
           <summary>Current branches, PRs, and historical workspace</summary>
           <div class="details-body">
-            The specification, standalone security reduction, KATs, and verifiers for BLINCS-128 live on <code>main</code> in <a href="https://github.com/servil-software-factory/blincs-paper"><code>servil-software-factory/blincs-paper</code></a>. The matching Signet implementation is in <a href="https://github.com/servil-software-factory/blincs"><code>servil-software-factory/blincs</code></a>. An earlier teaching Rust reference and Lean&nbsp;4 workspace is archived in <a href="https://github.com/servil-software-factory/blincs-48x-reference"><code>servil-software-factory/blincs-48x-reference</code></a>.
+            The specification, standalone security reduction, KATs, and verifiers for BLINCS live on <code>main</code> in <a href="https://github.com/servil-software-factory/blincs-paper"><code>servil-software-factory/blincs-paper</code></a>. The matching Signet implementation is in <a href="https://github.com/servil-software-factory/blincs"><code>servil-software-factory/blincs</code></a>. An earlier teaching Rust reference and Lean&nbsp;4 workspace is archived in <a href="https://github.com/servil-software-factory/blincs-48x-reference"><code>servil-software-factory/blincs-48x-reference</code></a>.
           </div>
         </details>
       </section>
@@ -910,12 +906,12 @@
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.pdf"><strong>BLINCS Specification</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.tex">LaTeX</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_0x60_kat.json">KATs</a>
-                <span class="doc-meta">Normative 18-page BLINCS-128 spec (32&nbsp;B key / 6,240&nbsp;B signature).</span>
+                <span class="doc-meta">Normative 18-page BLINCS spec (32&nbsp;B key / 6,240&nbsp;B signature).</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.pdf"><strong>BLINCS Security Proofs (PDF)</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.tex">LaTeX</a>
-                <span class="doc-meta">Standalone 67-page classical and post-quantum security reduction for BLINCS-128.</span>
+                <span class="doc-meta">Standalone 67-page classical and post-quantum security reduction for BLINCS.</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
@@ -948,7 +944,7 @@
                 <a href="BLINCS_SPEC.pdf">Specification</a>
                 &middot; <a href="BLINCS_SECURITY_REDUCTION.pdf">Security Proofs</a>
                 &middot; <a href="BLINCS_COMPARISON.pdf">Comparison</a>
-                <span class="doc-meta">Normative BLINCS-128 specification, standalone security proofs, and comparison paper.</span>
+                <span class="doc-meta">Normative BLINCS specification, standalone security proofs, and comparison paper.</span>
               </li>
             </ul>
           </div>
