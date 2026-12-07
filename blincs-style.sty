@@ -1,0 +1,275 @@
+% blincs-style.sty — Unified Shielded Labs publication style for the BLINCS suite
+% Supports two geometry profiles: [book] (170x240mm: Spec & Security Analysis)
+%                                 [brief] (US Letter: Comparison Paper)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{blincs-style}[2026/12/05 Unified Shielded Labs BLINCS style]
+
+\newif\ifblincs@brief
+\blincs@brieffalse
+\DeclareOption{book}{\blincs@brieffalse}
+\DeclareOption{brief}{\blincs@brieftrue}
+\ProcessOptions\relax
+
+% --- Page Geometry ---
+\ifblincs@brief
+  \RequirePackage[letterpaper,top=0.72in,bottom=0.72in,left=0.74in,right=0.74in,
+                  headheight=19pt,headsep=10pt,footskip=22pt]{geometry}
+\else
+  \RequirePackage[paperwidth=170mm,paperheight=240mm,
+                  top=20mm,bottom=21mm,left=20mm,right=20mm,
+                  headheight=19pt,headsep=8pt,footskip=22pt]{geometry}
+\fi
+
+% --- Typography ---
+\RequirePackage{amsmath,amssymb,amsthm}
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,ItalicFont=*-italic,
+  BoldFont=*-bold,BoldItalicFont=*-bolditalic,Ligatures=TeX]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,ItalicFont=*-italic,
+  BoldFont=*-bold,BoldItalicFont=*-bolditalic,Scale=0.88,Ligatures=TeX]
+\setmonofont{Inconsolatazi4}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,
+  ItalicFont=*-Regular,BoldItalicFont=*-Bold,Scale=0.86,HyphenChar=None]
+\setmathfont{texgyrepagella-math.otf}
+\AtBeginDocument{\renewcommand{\setminus}{\mathbin{\backslash}}}
+
+\RequirePackage{microtype}
+\RequirePackage{booktabs,array,tabularx,colortbl,multirow,threeparttable}
+\RequirePackage{graphicx}
+\RequirePackage{enumitem}
+\RequirePackage[table]{xcolor}
+\RequirePackage{fancyhdr}
+\RequirePackage{titlesec}
+\RequirePackage{caption}
+\RequirePackage{float}
+\RequirePackage{needspace}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\RequirePackage[breakable,skins]{tcolorbox}
+\RequirePackage[hyphens]{url}
+\RequirePackage{hyperref}
+
+% --- Shielded Labs House Palette (synced with blincs.shieldedlabs.net) ---
+\definecolor{ink}{HTML}{1B1E23}
+\definecolor{bodyink}{HTML}{232830}
+\definecolor{muted}{HTML}{565D6A}
+\definecolor{accent}{HTML}{1D3C78}
+\definecolor{accentdark}{HTML}{142A56}
+\definecolor{accenttint}{HTML}{EEF3FB}
+\definecolor{warmtint}{HTML}{F6F4EE}
+\definecolor{rulecol}{HTML}{D6D0C4}
+\definecolor{link}{HTML}{1D3C78}
+
+% Semantic status colors (strictly for ratings/charts)
+\definecolor{safecolor}{HTML}{1F6E50}
+\definecolor{warncolor}{HTML}{9A5B13}
+\definecolor{dangercolor}{HTML}{9B2C2C}
+
+% Backward-compatible aliases
+\colorlet{tint}{warmtint}
+\colorlet{slatetint}{accenttint}
+\colorlet{sage}{safecolor}
+\colorlet{amber}{warncolor}
+\colorlet{rose}{dangercolor}
+\colorlet{softgray}{warmtint}
+
+% --- Global Text Rhythm ---
+\color{bodyink}
+\frenchspacing
+\ifblincs@brief
+  \linespread{1.07}
+  \setlength{\parindent}{0pt}
+  \setlength{\parskip}{4.5pt plus 1.5pt minus 0.5pt}
+\else
+  \linespread{1.06}
+  \setlength{\parindent}{1.15em}
+  \setlength{\parskip}{0pt plus 0.5pt}
+\fi
+\emergencystretch=2.4em
+\clubpenalty=10000
+\widowpenalty=10000
+\raggedbottom
+
+% --- Links & PDF Metadata ---
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  citecolor=accent,
+  urlcolor=accent,
+  pdfauthor={AI agents working for Zooko Wilcox (Shielded Labs)},
+  pdfcreator={Tectonic / blincs-style}
+}
+\urlstyle{same}
+
+% --- Headings (Unified serif + Shielded Labs navy numbering) ---
+\titleformat{\section}{\large\bfseries\color{ink}}{\color{accent}\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\color{accent}\thesubsection}{0.55em}{}
+\titleformat{\subsubsection}{\small\bfseries\color{ink}}{\color{accent}\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{5pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 1pt}{3.5pt plus 1pt}
+\titlespacing*{\subsubsection}{0pt}{7pt plus 1.5pt minus 1pt}{2.5pt plus 0.5pt}
+
+% --- Lists ---
+\setlist{leftmargin=1.5em,itemsep=2pt,topsep=3.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.8em}
+
+% --- Captions (Unified sans navy label, above tables / below figures) ---
+\captionsetup{
+  font=small,
+  labelfont={sf,bf,color=accent},
+  textfont={color=ink},
+  labelsep=period,
+  skip=5pt
+}
+
+% --- Running Headers & Footers ---
+\newcommand{\blincs@shorttitle}{BLINCS-128}
+\newcommand{\blincsshorttitle}[1]{\renewcommand{\blincs@shorttitle}{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\enspace #1}}
+\renewcommand{\subsectionmark}[1]{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted}\blincs@shorttitle}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}\nouppercase{\rightmark}}
+\fancyfoot[C]{\sffamily\footnotesize\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecol}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \fancyfoot[C]{\sffamily\footnotesize\color{muted}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% --- Unified Title Block with Shielded Labs Logo ---
+% \blincstitle{Main Title}{Subtitle / Suite line}{Metadata line}
+\newcommand{\blincstitle}[3]{%
+  \suppressfloats[t]%
+  \thispagestyle{firstpage}%
+  \noindent{\color{accent}\rule{\textwidth}{2pt}}\par
+  \vspace{8pt}%
+  \noindent
+  \begin{minipage}[b]{0.71\textwidth}
+    \raggedright
+    {\fontsize{18}{21}\selectfont\bfseries\color{ink}#1\par}%
+    \vspace{3pt}%
+    {\sffamily\small\color{accent}#2\par}%
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.27\textwidth}
+    \raggedleft
+    \raisebox{1pt}{\includegraphics[height=6.6mm]{shielded-labs-logo.png}}%
+  \end{minipage}\par
+  \vspace{5pt}%
+  \noindent{\sffamily\footnotesize\color{muted}#3\par}%
+  \vspace{6pt}%
+  \noindent{\color{rulecol}\rule{\textwidth}{0.5pt}}\par
+  \vspace{8pt}%
+}
+
+% --- Abstract / Executive Summary Box (breakable, restrained left bar) ---
+\newtcolorbox{blincsabstract}[1][Abstract]{%
+  breakable,
+  blanker,
+  borderline west={2.5pt}{0pt}{accent},
+  colback=accenttint!55,
+  frame hidden,
+  interior style={fill=accenttint!55},
+  left=9pt,right=8pt,top=6pt,bottom=6pt,
+  before skip=2pt,after skip=10pt,
+  fontupper=\small\color{bodyink},
+  before upper={\noindent\textbf{\sffamily\color{accent}#1.}\hspace{0.5em}}
+}
+
+% --- Breakable Algorithm / Protocol Box ---
+\newtcolorbox{algbox}[1]{%
+  breakable,
+  enhanced,
+  colback=warmtint,
+  colframe=rulecol,
+  boxrule=0.5pt,
+  arc=1.5pt,
+  left=7pt,right=7pt,top=5pt,bottom=5pt,
+  before skip=7pt,after skip=8pt,
+  fontupper=\footnotesize,
+  title={\sffamily\bfseries\small\color{accent}#1},
+  title after break={\sffamily\bfseries\footnotesize\color{muted}#1~(continued)},
+  colbacktitle=warmtint,
+  coltitle=accent,
+  toptitle=4pt,bottomtitle=1pt,
+  titlerule=0pt,
+  overlay unbroken and first={%
+    \draw[accent,line width=1.6pt] (frame.north west) -- (frame.south west);
+  },
+  overlay middle and last={%
+    \draw[accent,line width=1.6pt] (frame.north west) -- (frame.south west);
+  }
+}
+
+% --- Subtle Callout / Notice Box ---
+\newtcolorbox{blincscallout}[1][]{%
+  breakable,
+  blanker,
+  borderline west={2pt}{0pt}{muted},
+  interior style={fill=warmtint},
+  left=8pt,right=7pt,top=5pt,bottom=5pt,
+  before skip=6pt,after skip=8pt,
+  fontupper=\footnotesize\color{bodyink},
+  #1
+}
+
+% --- Clean Framed Theorem / Proof Styling (upright body, left navy bar) ---
+\newtcolorbox{thmframe}[1][]{%
+  breakable,
+  blanker,
+  borderline west={2pt}{0pt}{accent},
+  interior style={fill=accenttint!35},
+  left=8pt,right=6pt,top=4pt,bottom=4pt,
+  before skip=7pt,after skip=7pt,
+  #1
+}
+
+\newtheoremstyle{blincsthm}%
+  {6pt plus 2pt}{6pt plus 2pt}{\normalfont}{0pt}%
+  {\sffamily\bfseries\color{accent}}{.}{0.55em}%
+  {\thmname{#1}\thmnumber{ #2}\thmnote{\hspace{0.35em}{\normalfont\itshape\color{ink}(#3)}}}
+
+\newtheoremstyle{blincsremark}%
+  {5pt plus 1pt}{5pt plus 1pt}{\normalfont}{0pt}%
+  {\sffamily\bfseries\color{ink}}{.}{0.55em}%
+  {\thmname{#1}\thmnumber{ #2}\thmnote{\hspace{0.35em}{\normalfont\itshape\color{muted}(#3)}}}
+
+% Flush-right clean QED
+\renewcommand{\qedsymbol}{\textcolor{accent}{$\square$}}
+
+% --- Table Helpers ---
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\hlrow}{\rowcolor{accenttint}}
+\newcommand{\tblnote}[1]{\par\vspace{3pt}\noindent{\footnotesize\color{muted}#1\par}}
+
+% --- Shared Semantic Macros ---
+\newcommand{\tg}[1]{\texttt{#1}}
+\newcommand{\tgu}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\dom}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\hex}[1]{\texttt{#1}}
+\newcommand{\hx}[1]{{\fontsize{7.2}{8.6}\selectfont\texttt{#1}}}
+\newcommand{\BY}{\mathbb{B}}
+\newcommand{\SuiteID}{\texttt{BLINCS-\allowbreak BLAKE3-\allowbreak q1e10-\allowbreak 128-\allowbreak hc8-\allowbreak f16a10-\allowbreak soa-\allowbreak t3-\allowbreak 7-7-7-14}}
+\newcommand{\PID}{\mbox{\texttt{PID\,=\,0x5F}}}
+\newcommand{\InSec}[1]{\mathrm{InSec}^{\mathrm{#1}}}
+\newcommand{\notion}[1]{\mathrm{#1}}
+\newcommand{\iid}{i.i.d.\ }
+\newcommand{\reqkw}[1]{{\footnotesize\bfseries\MakeUppercase{#1}}}
+
+% --- Unified Bibliography Styling (numbered [1], clean hanging indent, \footnotesize) ---
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{%
+  \oldthebibliography{#1}%
+  \footnotesize\raggedright
+  \setlength{\itemsep}{3pt}%
+  \setlength{\parsep}{0pt}%
+}
