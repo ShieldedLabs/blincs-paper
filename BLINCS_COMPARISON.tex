@@ -185,14 +185,14 @@ Any 16\,B-node scheme (BLINCS-128 \tg{0x5F}, SLH-DSA-128s/f, SP~800-230, leanSPH
 \paragraph{3.\enspace Hash-primitive cryptanalysis and security margins.}
 SLH-DSA, SP~800-230, and HSS/LMS rely on SHA-256, SHA-512, or Keccak-$f[1600]$ (SHAKE256); leanSPHINCS relies on Keccak-256; Bonsai switched in December~2026 from SHA-256/512 to BLAKE2s-256 and BLAKE2b-512 (RFC~7693~\cite{blake2spec,bonsai2026}); and BLINCS relies on unmodified BLAKE3~\cite{blake3spec}. No full-primitive collision or preimage attack is known on SHA-256, SHA-512, SHA-3/Keccak, or the BLAKE/\allowbreak BLAKE2/\allowbreak BLAKE3 family. Bare round integers are not comparable across families because per-round diffusion differs sharply: one BLAKE2 or BLAKE3 round (analogous to a ChaCha double-round) mixes all 16 state words through two parallel quarter-round layers, whereas a SHA-256 step updates two of eight words.
 
-BLAKE3 descends from the ARX lineage Salsa20 (2005) $\to$ ChaCha20 (2008) $\to$ BLAKE (2008, SHA-3 finalist) $\to$ BLAKE2 (2012) $\to$ BLAKE3 (2020)~\cite{hashsurvey2026}. In NIST's final SHA-3 report~\cite[p.~5]{nistir7896}, NIST assessed 14-round SHA-3 finalist BLAKE (not 7-round BLAKE3; BLAKE2s and BLAKE3 subsequently reduced compression rounds $14 \to 10 \to 7$~\cite{blake3spec}) as having a ``very large security margin'' (alongside Keccak) and noted that published cryptanalysis on BLAKE ``appears to have a great deal of depth, while the cryptanalysis on Keccak has somewhat less depth.'' Table~\ref{tab:hash_crypt} lists, for each primitive, the furthest reduced-round collision reported from the standard IV with time~$\times$~memory below the generic collision cost. Published cryptanalysis does not establish a security ordering between full SHA-256 and full BLAKE3 in either direction, nor do ordinary fixed-IV reduced-round collisions directly quantify keyed target-collision margins; concrete BLINCS-128 bounds remain conditional on unmodified BLAKE3 meeting the properties stated in~\cite{blincs_sec}.
+BLAKE3 descends from the ARX lineage Salsa20 (2005) $\to$ ChaCha20 (2008) $\to$ BLAKE (2008, SHA-3 finalist) $\to$ BLAKE2 (2012) $\to$ BLAKE3 (2020)~\cite{hashsurvey2026}. In NIST's final SHA-3 report~\cite[p.~5]{nistir7896}, NIST assessed 14-round SHA-3 finalist BLAKE (not 7-round BLAKE3; BLAKE2s and BLAKE3 subsequently reduced compression rounds $14 \to 10 \to 7$~\cite{blake3spec}) as having a ``very large security margin'' (alongside Keccak) and noted that published cryptanalysis on BLAKE ``appears to have a great deal of depth, while the cryptanalysis on Keccak has somewhat less depth.'' Table~\ref{tab:hash_crypt} lists, for each primitive, the furthest reduced-round collision reported from the standard IV with constructive 2D area--time ($AT$) cost (including precomputation) below the generic collision cost~\cite{bernstein2012nonuniform}. Published cryptanalysis does not establish a security ordering between full SHA-256 and full BLAKE3 in either direction, nor do ordinary fixed-IV reduced-round collisions directly quantify keyed target-collision margins; concrete BLINCS-128 bounds remain conditional on unmodified BLAKE3 meeting the properties stated in~\cite{blincs_sec}.
 
 \begin{table}[!htbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4.0pt}
 \renewcommand{\arraystretch}{1.10}
-\caption{Furthest reported reduced-round collisions on the hash primitives used in compared schemes (ordinary collisions from the standard IV, time~$\times$~memory below the generic collision cost).}
+\caption{Furthest reported reduced-round collisions on the hash primitives used in compared schemes (ordinary collisions from the standard IV, constructive 2D area--time $AT$ cost below the generic collision cost~\cite{bernstein2012nonuniform}).}
 \label{tab:hash_crypt}
 \begin{tabularx}{\textwidth}{L{31mm} L{33mm} L{31mm} Y}
 \toprule
@@ -1174,6 +1174,9 @@ J.~Guo, G.~Liao, G.~Liu, M.~Liu, K.~Qiao, and L.~Song, ``Practical Collision Att
 
 \bibitem{hashsmash2026}
 Layr Labs et al., \emph{HashSmash: Reduced-Round Hash Collision Benchmark} (tracks SHA-256 37/38, SHA3-256 5/6, BLAKE3 1/2; \tg{Layr-Labs/hash-smash} commit \tg{0350ee27}, accessed Dec.\ 2026), \url{https://hashsma.sh/}.
+
+\bibitem{bernstein2012nonuniform}
+D.~J.~Bernstein and T.~Lange, ``Non-uniform Cracks in the Concrete: The Power of Free Precomputation,'' \emph{IACR ePrint Archive} 2012/318, 2012, \url{https://eprint.iacr.org/2012/318}.
 \end{thebibliography}
 }
 \end{document}
