@@ -892,7 +892,7 @@
         </ul>
         <p>Around that core:</p>
         <ul>
-          <li><strong>Safe-Rust signature engine on every target (<a href="https://github.com/servil-software-factory/blincs">Signet</a>):</strong> <code>#![forbid(unsafe_code)]</code>, a zero-allocation <code>#![no_std]</code> verifier for Cortex-M, and a zero-import WASM verifier. Outputs are checked 4 ways byte-for-byte across Rust, <code>#![no_std]</code> WASM, pure Python, and TypeScript.</li>
+          <li><strong>Safe-Rust signature engine on every target (<a href="https://github.com/servil-software-factory/blincs">Signet</a>):</strong> <code>#![deny(unsafe_code)]</code> in the host signer (one audited OS CSPRNG FFI wrapper, zero third-party crates), <code>#![forbid(unsafe_code)]</code> in the zero-allocation <code>#![no_std]</code> Cortex-M verifier, and a zero-import WASM verifier. Outputs are checked 4 ways byte-for-byte across Rust, <code>#![no_std]</code> WASM, pure Python, and TypeScript.</li>
           <li><strong>Adversarial testing:</strong> causal and planted-fault testing.</li>
           <li><strong>Specifications, C11 reference, KATs, and formal checks (<a href="https://github.com/servil-software-factory/blincs-paper">blincs-paper</a>):</strong> the normative spec, a standalone zero-warning C11 reference (<code>gen_kat.c</code>), JSON known-answer tests, exact-rational bound checkers, Lean&nbsp;4 formalizations, and chronological review logs.</li>
         </ul>
