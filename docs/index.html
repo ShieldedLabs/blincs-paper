@@ -531,7 +531,7 @@
         <h1>BLINCS</h1>
         <p class="hero-sub">Post-quantum signatures built on a single cryptographic hash compression function.</p>
         <p class="hero-lead">
-          BLINCS is a stateless post-quantum signature scheme built on a single cryptographic hash compression function. Fifty years of open cryptanalysis have made symmetric hash compression functions among the strongest primitives in cryptography. Until now, choosing hash-only post-quantum security meant accepting slow verification. BLINCS breaks that trade-off: it matches lattice schemes when verifying small messages and beats them by an order of magnitude on real files.
+          BLINCS is a stateless post-quantum signature scheme built on a single cryptographic hash compression function. Fifty years of open cryptanalysis have made symmetric hash compression functions among the strongest primitives in cryptography. Until now, choosing hash-only post-quantum security meant accepting slow verification. BLINCS breaks that trade-off: it matches lattice schemes when verifying small messages and beats them several times over on real files.
         </p>
 
         <div class="actions">
@@ -818,7 +818,7 @@
                 <td class="num">12.8 µs</td>
                 <td class="num">150 µs</td>
                 <td class="num">1.47 ms</td>
-                <td class="num">≈9.7 ms / ≈2.9 kB<span class="sub">9.4 kB .text, M33 model</span></td>
+                <td class="num">≈9.7 ms / ≈2.8 KiB<span class="sub">9.2 KiB .text, M33 model</span></td>
               </tr>
               <tr>
                 <td class="scheme-col">SLH-DSA-128s<span class="sub">SHA-256</span></td>
@@ -827,7 +827,7 @@
                 <td class="num">246.8 µs</td>
                 <td class="num">1.81 ms</td>
                 <td class="num">246.4 ms</td>
-                <td class="num">≈25.5 ms / ≈1.5 kB<span class="sub">M33 model</span></td>
+                <td class="num">≈25.5 ms / ≈1.5 KiB<span class="sub">M33 model</span></td>
               </tr>
               <tr>
                 <td class="scheme-col">SLH-DSA-128f<span class="sub">SHA-256</span></td>
@@ -845,7 +845,7 @@
                 <td class="num">43.4 µs</td>
                 <td class="num">625 µs</td>
                 <td class="num">11.55 ms<span class="sub">17.71 ms custody</span></td>
-                <td class="num">≈11.6 ms / ≈2 kB<span class="sub">M33 model</span></td>
+                <td class="num">≈11.6 ms / ≈2 KiB<span class="sub">M33 model</span></td>
               </tr>
               <tr>
                 <td class="scheme-col">ML-DSA-44<span class="sub">verified-garbage</span></td>
@@ -854,7 +854,7 @@
                 <td class="num">9.22 µs</td>
                 <td class="num">846 µs</td>
                 <td class="num">29.3 µs</td>
-                <td class="num">≈14.2 ms / 8.9 kB<span class="sub">pqm4 M4</span></td>
+                <td class="num">≈14.2 ms / 8.7 KiB<span class="sub">pqm4 M4</span></td>
               </tr>
               <tr>
                 <td class="scheme-col">FN-DSA-512<span class="sub">Falcon-512</span></td>
@@ -863,13 +863,13 @@
                 <td class="num">11.8 µs</td>
                 <td class="num">2.19 ms</td>
                 <td class="num">81.0 µs</td>
-                <td class="num">≈4.0 ms / 3.0 kB<span class="sub">pqm4 M4</span></td>
+                <td class="num">≈4.0 ms / 2.9 KiB<span class="sub">pqm4 M4</span></td>
               </tr>
             </tbody>
           </table>
         </div>
         <p class="table-note">
-          Single-core Apple&nbsp;M6 medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-06; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). Cortex-M column: short-message verify time at 100&nbsp;MHz and verifier working memory, from Table&nbsp;10 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> (M33 cycle models; <code>pqm4</code> Cortex-M4 measurements scaled to 100&nbsp;MHz for the lattice schemes); the BLINCS 9.4&nbsp;kB <code>.text</code> size is measured from the compiled <code>#![no_std]</code> ELF. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS-128 targets 10<sup>10</sup> (10 billion).
+          Single-core Apple&nbsp;M6 medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (interleaved 7-host runs, 2026-12-06; <a href="https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf">benchmark PDF report</a>). Cortex-M column: short-message verify time at 100&nbsp;MHz and verifier working memory, from Table&nbsp;10 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> (M33 cycle models; <code>pqm4</code> Cortex-M4 measurements scaled to 100&nbsp;MHz for the lattice schemes); the BLINCS 9.2&nbsp;KiB <code>.text</code> size is measured from the compiled <code>#![no_std]</code> ELF. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS-128 targets 10<sup>10</sup> (10 billion).
         </p>
         <p>
           The full side-by-side analysis covers hash-based and lattice signatures, Cortex-M, and proof-system costs:
