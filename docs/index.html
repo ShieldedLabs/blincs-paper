@@ -553,7 +553,7 @@
             <li><strong>Hash-only security:</strong> BLINCS rests on symmetric cryptography alone — a single hash compression function, with no lattice problems and no number-theory trapdoors. That places it at the conservative end of post-quantum design, with a risk profile distinct from ML-DSA and FN-DSA.</li>
             <li><strong>Backed by 50 years of symmetric cryptanalysis:</strong> security rests on targeted, keyed single-block compression calls — the properties with the strongest track record across fifty years of open cryptanalysis of symmetric primitives. It does not rest on collision resistance of long unkeyed hashes, which is where old hash functions have historically failed (<a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a>).</li>
             <li><strong>A direct proof, quantum attackers included:</strong> forging BLINCS would require breaking the underlying single-block hash compression function in a way no modern symmetric primitive has ever been broken. The proofs cover Cryptographically Relevant Quantum Computers.</li>
-            <li><strong>Lattice-class verification everywhere:</strong> a 32&nbsp;B verifying key that verifies ~78,000 small messages per second on a single Apple&nbsp;M6 core (matching ML-DSA and FN-DSA), streams 1&nbsp;MiB packages at 6.5&nbsp;GiB/s (8&times;&ndash;15&times; faster than lattice schemes), and compiles into a 9.4&nbsp;KiB <code>.text</code> microcontroller verifier — while staying practical inside zero-knowledge proof systems.</li>
+            <li><strong>Excellent performance:</strong> fast signing and fast verification with a 32&nbsp;B verifying key, across a wide variety of platforms and use cases.</li>
             <li><strong>Hardened for production failure modes:</strong> hedged signing survives OS RNG failure; self-checks counter fault and glitch attacks; a stateless 10<sup>10</sup>-signature key budget absorbs heavy use and degrades smoothly if exceeded; and hash-only design hedges against future cryptanalytic surprises.</li>
             <li><strong>High-assurance implementation, available now:</strong> <a href="https://github.com/servil-software-factory/signet">Signet</a> on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a> combines machine-checked correctness proofs for every assembly kernel, routine independent AI audits, continuous simplification to keep the code small and clean, and strict supply-chain controls.</li>
           </ul>
@@ -627,18 +627,9 @@
 
       <!-- EFFICIENCY & DEPLOYMENT -->
       <section id="efficiency">
-        <h2>Efficiency: Built for the Verifier</h2>
+        <h2>Efficiency</h2>
         <p>
-          A signature is created once and checked everywhere — on phones, laptops, build servers, and embedded chips. BLINCS puts its performance budget there, pairing a 32&nbsp;B public key with verification speeds that rival or beat lattice schemes across real workloads (all single-core Apple&nbsp;M6 medians below):
-        </p>
-        <ul>
-          <li><strong>Small messages (transactions, API calls, certificates):</strong> verifies a 64&nbsp;B message in <strong>12.8&nbsp;µs</strong> — roughly <strong>78,000 verifications per second</strong> on one Apple&nbsp;M6 core, neck-and-neck with ML-DSA-44 (12.7&nbsp;µs) and FN-DSA-512 (11.8&nbsp;µs), while running <strong>19&times; faster</strong> than SLH-DSA-128s.</li>
-          <li><strong>Real files (firmware updates, packages, blocks):</strong> verifies a 1&nbsp;MiB artifact in <strong>150&nbsp;µs</strong> (<strong>6.5&nbsp;GiB/s</strong>), running <strong>8.4&times; faster</strong> than ML-DSA-44 (1.26&nbsp;ms), <strong>12&times; faster</strong> than SLH-DSA-128s (1.81&nbsp;ms), and <strong>15&times; faster</strong> than FN-DSA-512 (2.19&nbsp;ms). Pure-mode lattice schemes hash payloads serially with SHAKE256; BLINCS hashes in parallel while keeping per-signature salted hashing end to end.</li>
-          <li><strong>Microcontrollers &amp; browsers:</strong> the zero-allocation <code>#![no_std]</code> Rust verifier compiles to <strong>9.4&nbsp;KiB <code>.text</code></strong> with ~2.8&nbsp;KiB estimated stack on Cortex-M33, alongside a freestanding zero-import WASM verifier for browsers.</li>
-          <li><strong>Zero-knowledge proof systems:</strong> its modeled binary-field R1CS hash core uses under a tenth the constraints of SLH-DSA-128s.</li>
-        </ul>
-        <p>
-          <strong>Fast signing, too:</strong> with its 256&nbsp;KiB top-tree cache resident and pre-release self-verification enabled, BLINCS signs 64&nbsp;B messages in <strong>1.47&nbsp;ms</strong> (~680 signatures per second on one Apple&nbsp;M6 core) — <strong>168&times; faster</strong> than SLH-DSA-128s (246.4&nbsp;ms). On a <strong>16&nbsp;MiB software release</strong>, BLINCS signs in <strong>8.18&nbsp;ms</strong>, beating both ML-DSA-44 (20.1&nbsp;ms) and FN-DSA-512 (34.9&nbsp;ms).
+          BLINCS performance is excellent, for both signing and verification, across a wide variety of platforms and use cases. The graphs below give the quantitative comparison.
         </p>
       </section>
 
@@ -649,7 +640,7 @@
           <strong>BLINCS-128</strong> targets the 128-bit security level with a <strong>32&nbsp;B verifying key</strong> and a fixed <strong>6,480&nbsp;B signature</strong>.
         </p>
         <ul>
-          <li><strong>Against lattice schemes (ML-DSA-44, FN-DSA-512):</strong> you trade larger signatures and millisecond 64&nbsp;B signing for hash-only security and lattice-class verification. On Apple&nbsp;M6, BLINCS verifies small messages right alongside ML-DSA-44 and FN-DSA-512 (<strong>12.8&nbsp;µs</strong> vs. 12.7&nbsp;µs and 11.8&nbsp;µs), verifies 1&nbsp;MiB files <strong>8.4&times;&ndash;15&times; faster</strong>, and signs 16&nbsp;MiB files <strong>2.5&times;&ndash;4.3&times; faster</strong>.</li>
+          <li><strong>Against lattice schemes (ML-DSA-44, FN-DSA-512):</strong> you trade larger signatures and millisecond 64&nbsp;B signing for hash-only security. On Apple&nbsp;M6, BLINCS verifies small messages right alongside ML-DSA-44 and FN-DSA-512 (<strong>12.8&nbsp;µs</strong> vs. 12.7&nbsp;µs and 11.8&nbsp;µs), verifies 1&nbsp;MiB files <strong>8.4&times;&ndash;15&times; faster</strong>, and signs 16&nbsp;MiB files <strong>2.5&times;&ndash;4.3&times; faster</strong>.</li>
           <li><strong>Against SLH-DSA-128s:</strong> BLINCS cuts signature size (6,480&nbsp;B vs. 7,856&nbsp;B), verifies <strong>19&times; faster</strong> on 64&nbsp;B and <strong>12&times; faster</strong> on 1&nbsp;MiB, and signs <strong>168&times; faster</strong> on 64&nbsp;B.</li>
         </ul>
         <p>
