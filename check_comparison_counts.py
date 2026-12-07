@@ -652,6 +652,11 @@ def main():
     for q in table3_counts[:4]:
         assert abs(fors_avg_slot_poisson_hp(26, q, 24, 10) - fors_avg_slot_poisson(26, 26, q, 24, 10)) < 0.01
     assert abs(fors_avg_slot_poisson(26, 26, 1 << 30, 24, 10) - 129.81) < 0.02
+    # SLH-DSA-128s (h = 63, k = 14, a = 12) and SLH-DSA-128f (h = 66, k = 33, a = 6), FIPS 205 Table 2
+    assert [round(fors_avg_slot_poisson_hp(63, q, 14, 12), 1) for q in table3_counts] == [207.7, 204.4, 201.1, 197.8, 194.5, 191.1]
+    assert [round(fors_avg_slot_poisson_hp(66, q, 33, 6), 1) for q in table3_counts] == [240.7, 237.4, 234.0, 230.2, 225.0, 218.6]
+    assert abs(fors_avg_slot_poisson_hp(63, 1 << 64, 14, 12) - 133.75) < 0.01
+    assert abs(fors_avg_slot_poisson_hp(66, 1 << 64, 33, 6) - 131.36) < 0.01
     assert abs(fors_avg_slot_poisson(28, 28, 1 << 32, 21, 11) - 135.50) < 0.02
     assert 127.0 < fors_avg_slot_poisson(26, 26, 1_182_000_000, 24, 10) < 127.5
     assert 127.0 < fors_avg_slot_poisson(28, 28, 6_120_000_000, 21, 11) < 127.5

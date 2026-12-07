@@ -144,7 +144,7 @@ SLH-DSA-128s/f cap each key at $2^{64}$ signatures across $2^{63}$--$2^{66}$ slo
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
 \renewcommand{\arraystretch}{1.08}
-\caption{FORS occupancy security (bits) across absolute signature counts from $10^{7}$ (10\,M) through $10^{12}$ ($1{,}000{,}000{,}000{,}000$, one trillion; occupancy terms only, not whole-scheme classical or QROM bounds; checked in \tg{check\_comparison\_counts.py}). The BLINCS-128 row shows exact-rational single-key averaged-\tg{ITSR} floors ($-\log_2 A_{1,2^{-35}}$); Bonsai and leanSPHINCS rows show Poisson average-slot ROM estimates.}
+\caption{FORS occupancy security (bits) across absolute signature counts from $10^{7}$ (10\,M) through $10^{12}$ ($1{,}000{,}000{,}000{,}000$, one trillion; occupancy terms only, not whole-scheme classical or QROM bounds; checked in \tg{check\_comparison\_counts.py}). The BLINCS-128 row shows exact-rational single-key averaged-\tg{ITSR} floors ($-\log_2 A_{1,2^{-35}}$); the other rows show Poisson average-slot ROM estimates.}
 \label{tab:overrun}
 \begin{tabularx}{\textwidth}{Y C{12mm} C{13mm} R{12mm} R{12.5mm} R{10.5mm} R{13mm} R{13mm} R{12.5mm}}
 \toprule
@@ -152,12 +152,14 @@ SLH-DSA-128s/f cap each key at $2^{64}$ signatures across $2^{63}$--$2^{66}$ slo
 \midrule
 \hlrow
 \textbf{BLINCS-128} (\tg{0x5F}) & $10^{10}$ & $2^{35}$ & 168.27 & 161.10 & 151.56 & \textbf{137.51} & 114.78 & \textbf{78.03} \\
+\textbf{SLH-DSA-128s} & $2^{64}$ & $2^{63}$ & 207.7 & 204.4 & 201.1 & 197.8 & 194.5 & 191.1 \\
+\textbf{SLH-DSA-128f} & $2^{64}$ & $2^{66}$ & 240.7 & 237.4 & 234.0 & 230.2 & 225.0 & 218.6 \\
 \textbf{leanSPHINCS} & $2^{30}$ & $2^{26}$ & 202.7 & 175.9 & 131.5 & 67.1 & 9.1 & 0.0 \\
 \textbf{Bonsai Custody} & $2^{28}$ & $2^{32}$ & 179.3 & 169.1 & 154.3 & 130.7 & 91.9 & 40.6 \\
 \textbf{Bonsai Regular}* & $2^{21}$ & $2^{23}$ live & 147.8 & 113.9 & 64.8 & 18.7 & 9.0 & 9.0 \\
 \bottomrule
 \end{tabularx}
-\tblnote{*Bonsai Regular includes its $+9$\,bit live-slot hit filter ($2^{23}/2^{32}$); at $10^{11}$--$10^{12}$ signatures virtually every live FORS leaf is exposed, leaving only that $9.0$\,bit filter. At their own design caps, Bonsai Regular ($2^{21} \approx 2.10\text{M}$) sits at $162.8$\,bits, Bonsai Custody ($2^{28} \approx 268\text{M}$) at $163.5$\,bits, and leanSPHINCS ($2^{30}$) at $129.8$\,bits. At $3.6\times 10^{11}$ signatures, BLINCS-128 retains $96.16$\,bits~\cite{blincs_sec}.}
+\tblnote{*Bonsai Regular includes its $+9$\,bit live-slot hit filter ($2^{23}/2^{32}$); at $10^{11}$--$10^{12}$ signatures virtually every live FORS leaf is exposed, leaving only that $9.0$\,bit filter. At their own design caps, Bonsai Regular ($2^{21} \approx 2.10\text{M}$) sits at $162.8$\,bits, Bonsai Custody ($2^{28} \approx 268\text{M}$) at $163.5$\,bits, leanSPHINCS ($2^{30}$) at $129.8$\,bits, and SLH-DSA-128s / 128f ($2^{64}$) at $133.8$ / $131.4$\,bits. At $3.6\times 10^{11}$ signatures, BLINCS-128 retains $96.16$\,bits~\cite{blincs_sec}.}
 \end{table}
 
 \paragraph{2.\enspace Node width and whole-scheme query bounds.}
