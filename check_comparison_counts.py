@@ -575,6 +575,87 @@ def main():
         147.8, 113.9, 64.8, 18.7, 9.0, 9.0
     ]
 
+    # leanSPHINCS (EIP-8141; leanVM lean_sphincs @ f26be5b1: 2^30, FORS 24x2^10, WOTS+C w=4 v=64 T=128, layers 8+8+10)
+    # and the sphincs.art exploration set shown only in Appendix B (sphincs.art @ 60e1821e: 2^32, FORS 21x2^11,
+    # WOTS+C w=16 v=32 T=301, layers 8+8+12).
+    # Keccak-256 with 136 B rate: an r-byte input costs r // 136 + 1 permutations; addressed inputs start with 48 B.
+    def keccak256_perms(n_bytes: int) -> int:
+        return n_bytes // 136 + 1
+
+    def wotsc_codewords(v: int, w: int, target: int) -> int:
+        poly = [1]
+        for _ in range(v):
+            nxt = [0] * (len(poly) + w - 1)
+            for i, c in enumerate(poly):
+                for j in range(w):
+                    nxt[i + j] += c
+            poly = nxt
+        return poly[target]
+
+    def lean_shape(k: int, a: int, layers, v: int, w: int, target: int):
+        n, h, d = 16, sum(layers), len(layers)
+        sig = n * (1 + k * (a + 1) + h) + d * (4 + v * n)
+        digest_bytes = -(-k * a // 8) + -(-(h - layers[0]) // 8) + -(-layers[0] // 8)
+        hmsg = -(-digest_bytes // 32) * keccak256_perms(84)
+        t_k, t_v, enc = keccak256_perms(48 + k * n), keccak256_perms(48 + v * n), keccak256_perms(48 + n + 4)
+        ver = hmsg + k * (1 + a) + t_k + d * (enc + (w - 1) * v - target + t_v) + h
+        return sig, ver, t_k, t_v
+
+    ls_sig, ls_ver, ls_tk, ls_tv = lean_shape(24, 10, [8, 8, 10], 64, 4, 128)
+    lc_sig, lc_ver, lc_tk, lc_tv = lean_shape(21, 11, [8, 8, 12], 32, 16, 301)
+    assert (ls_sig, 32 + ls_sig, ls_ver) == (7740, 7772, 515)
+    assert (lc_sig, 32 + lc_sig, lc_ver) == (6044, 6076, 840)
+    ls_code, lc_code = wotsc_codewords(64, 4, 128), wotsc_codewords(32, 16, 301)
+    assert ls_code == 23195210617839120199658819909693679
+    ls_tries, lc_tries = Fraction(1 << 128, ls_code), Fraction(1 << 128, lc_code)
+    assert (round(float(ls_tries)), round(float(lc_tries))) == (14670, 1008)
+    # leanVM set: one PRF call per chain start and per FORS secret
+    ls_leaf = 64 + 3 * 64 + ls_tv
+    ls_keygen = ls_leaf * 1024 + 1023 + 2
+    ls_fors = 24 * (1024 + 1024 + 1023) + ls_tk
+    ls_lower = 2 * (256 * ls_leaf + 255)
+    ls_cached = 5 + ls_fors + ls_lower + 3 * (64 + 128 + ls_tries)
+    assert (ls_leaf, ls_keygen, ls_fors, ls_lower) == (264, 271361, 73708, 135678)
+    assert (round(float(ls_cached)), round(float(ls_cached + ls_keygen - 2))) == (253978, 525337)
+    # compact set: one call derives two chain starts or two sibling FORS secrets
+    lc_leaf = 16 + 15 * 32 + lc_tv
+    lc_keygen = lc_leaf * 4096 + 4095 + 2
+    lc_fors = 21 * (1024 + 2048 + 2047) + lc_tk
+    lc_lower = 2 * (256 * lc_leaf + 255)
+    lc_cached = 5 + lc_fors + lc_lower + 3 * (16 + 301 + lc_tries)
+    assert (lc_leaf, lc_keygen, lc_fors, lc_lower) == (501, 2056193, 107502, 257022)
+    assert (round(float(lc_cached)), round(float(lc_cached + lc_keygen - 2))) == (368505, 2424696)
+    # full top-tree caches: (2^(h_top+1) - 1) 16 B nodes
+    assert (round((2 ** 11 - 1) * 16 / 1024), round((2 ** 13 - 1) * 16 / 1024)) == (32, 128)
+    # F_2-R1CS hash core at 38,400 constraints per Keccak-f[1600] vs. BLINCS-128's 752 * 10,298
+    assert (515 * 38400, 840 * 38400) == (19776000, 32256000)
+    assert (round(515 * 38400 / (752 * 10298), 2), round(840 * 38400 / (752 * 10298), 2)) == (2.55, 4.17)
+
+    # leanSPHINCS Poisson average-slot estimates across Table 3 (120-digit finite PGF), at the caps, and at the
+    # published Lean-proved signature limits (127 bits at 1.182e9 and 6.12e9)
+    def fors_avg_slot_poisson_hp(h: int, q_s: int, k: int, a: int) -> float:
+        with decimal.localcontext() as ctx:
+            ctx.prec = 120
+            lam = decimal.Decimal(q_s) / decimal.Decimal(1 << h)
+            one = decimal.Decimal(1)
+            q_leaf = one - one / decimal.Decimal(1 << a)
+            s_val, q_pow = decimal.Decimal(0), one
+            for j in range(k + 1):
+                term = decimal.Decimal(math.comb(k, j)) * (-lam * (one - q_pow)).exp()
+                s_val = s_val + term if (j % 2 == 0) else s_val - term
+                q_pow *= q_leaf
+            assert s_val > 0
+            return float(-(s_val.ln() / decimal.Decimal(2).ln()))
+
+    table3_counts = (10**7, 10**8, 10**9, 10**10, 10**11, 10**12)
+    assert [round(fors_avg_slot_poisson_hp(26, q, 24, 10), 1) for q in table3_counts] == [202.7, 175.9, 131.5, 67.1, 9.1, 0.0]
+    for q in table3_counts[:4]:
+        assert abs(fors_avg_slot_poisson_hp(26, q, 24, 10) - fors_avg_slot_poisson(26, 26, q, 24, 10)) < 0.01
+    assert abs(fors_avg_slot_poisson(26, 26, 1 << 30, 24, 10) - 129.81) < 0.02
+    assert abs(fors_avg_slot_poisson(28, 28, 1 << 32, 21, 11) - 135.50) < 0.02
+    assert 127.0 < fors_avg_slot_poisson(26, 26, 1_182_000_000, 24, 10) < 127.5
+    assert 127.0 < fors_avg_slot_poisson(28, 28, 6_120_000_000, 21, 11) < 127.5
+
     # Whole-scheme classical Thm 2 (through 1 MiB and 16 MiB), Cor 4 MU classical, & QROM Thm 5 checks
     cm_16m = b3_comps(16 << 20)
     assert fmt_x100(exact_floor_neg_log2_x100(l5f.thm2_classical(1 << 64, Q_CAP, 17407)[3])) == "62.99"
