@@ -622,7 +622,6 @@
           <li><strong>Hedged signing for RNG failure:</strong> by specification, signing mixes fresh platform entropy with the secret seed and the message. If the OS RNG stalls, repeats, or is biased, signing degrades gracefully to secret-keyed, message-bound randomness rather than collapsing. Signet adds a lock-free persisted entropy pool.</li>
           <li><strong>Fault and glitch resistance:</strong> Signet self-checks signatures before release, at small overhead. Hostile environments can add redundant checks or independent double-signing with no change to the signature format.</li>
           <li><strong>Side-channel and misuse resistance:</strong> the implementation uses simple integer operations instead of lookup-heavy designs. Verification work is fixed and predictable, application context binding is mandatory, and parsing is strict and fail-closed.</li>
-          <li><strong>Diversity against surprises:</strong> a hash-based scheme built on single-block compression properties has a different risk profile from lattice-based systems. If post-quantum cryptanalysis takes an unexpected turn, long-lived systems benefit from that diversity.</li>
         </ul>
       </section>
 
