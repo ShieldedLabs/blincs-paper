@@ -1,17 +1,17 @@
 /-!
 # Constant-Sum Winternitz (`WOTS+C`) Antichain & Exact Slice Cardinality
 
-Formalizes the constant-sum slice `S_{64, 4, 68}` of `BLINCS_SPEC.tex` §3.3 and
+Formalizes the constant-sum slice `S_{64, 4, 72}` of `BLINCS_SPEC.tex` §3.3 and
 `BLINCS_SECURITY_REDUCTION.tex` §1.1 & Lemma 1:
 - **Antichain theorem (`wotsC_antichain`):** distinct vectors in `S_{L, w, Σ}`
   are pairwise incomparable under coordinatewise `≤`.
 - **Forgery inversion corollary (`wotsC_requires_inversion`):** given an honest
-  opening at digit vector `u ∈ S_{64,4,68}` and any distinct target `v ∈ S_{64,4,68}`,
+  opening at digit vector `u ∈ S_{64,4,72}` and any distinct target `v ∈ S_{64,4,72}`,
   there exists a chain `c : Fin 64` where the signer's released state lies strictly
   forward of the required forged state (`3 - u c > 3 - v c`, i.e., `u c < v c` —
   and symmetrically `v c < u c`), forcing at least one `0x9 WOTS_CHAIN` inversion.
-- **Exact slice cardinality (`slice68_card_exact`):**
-  `|S_{64, 4, 68}| = 108,926,741,326,539,620,103,616,120,868,672,544` (`∈ (2^116, 2^117)`).
+- **Exact slice cardinality (`slice72_card_exact`):**
+  `|S_{64, 4, 72}| = 410,356,077,965,267,834,847,013,187,094,862,224` (`∈ (2^118, 2^119)`).
 
 Zero `sorry`, zero custom axioms.
 -/
@@ -62,13 +62,13 @@ abbrev WotsDigits := Fin 64 → Fin 4
 /-- Sum of digits of a `WOTS+C` vector. -/
 def digitSum (d : WotsDigits) : Nat := finSum (fun i => (d i).val)
 
-/-- Membership in the constant-sum slice `S_{64, 4, 68}`. -/
-def InSlice68 (d : WotsDigits) : Prop := digitSum d = 68
+/-- Membership in the constant-sum slice `S_{64, 4, 72}`. -/
+def InSlice72 (d : WotsDigits) : Prop := digitSum d = 72
 
-/-- **Constant-Sum Antichain Theorem:** If `u, v ∈ S_{64, 4, 68}` and `∀ c, u c ≤ v c`,
+/-- **Constant-Sum Antichain Theorem:** If `u, v ∈ S_{64, 4, 72}` and `∀ c, u c ≤ v c`,
 then `u = v`. -/
 theorem wotsC_antichain {u v : WotsDigits}
-    (hu : InSlice68 u) (hv : InSlice68 v)
+    (hu : InSlice72 u) (hv : InSlice72 v)
     (hle : ∀ c : Fin 64, (u c).val ≤ (v c).val) : u = v := by
   funext c
   have heq : (u c).val = (v c).val :=
@@ -77,12 +77,12 @@ theorem wotsC_antichain {u v : WotsDigits}
 
 /-- **Forgery Inversion Corollary (Lemma 1 foundation):**
 In BLINCS-128, signing digit `d_c ∈ {0,1,2,3}` releases chain state at step `3 - d_c`.
-For any two distinct valid digit vectors `u ≠ v` in `S_{64, 4, 68}`, there exists a
+For any two distinct valid digit vectors `u ≠ v` in `S_{64, 4, 72}`, there exists a
 chain index `c : Fin 64` such that `3 - v c < 3 - u c` (equivalently `u c < v c`),
 so advancing the honest signature's chain value `x_{c, 3 - u c}` cannot reach
 `x_{c, 3 - v c}` without inverting `0x9 WOTS_CHAIN`. -/
 theorem wotsC_requires_inversion {u v : WotsDigits}
-    (hu : InSlice68 u) (hv : InSlice68 v) (hne : u ≠ v) :
+    (hu : InSlice72 u) (hv : InSlice72 v) (hne : u ≠ v) :
     ∃ c : Fin 64, (u c).val < (v c).val ∧ 3 - (v c).val < 3 - (u c).val := by
   have hnotle : ¬ (∀ c : Fin 64, (v c).val ≤ (u c).val) := by
     intro hle
@@ -117,14 +117,14 @@ def wotsSliceCard (L sigma : Nat) : Nat :=
 
 set_option maxRecDepth 8192 in
 /-- Exact 36-digit slice cardinality matching `BLINCS_SECURITY_REDUCTION.tex` §1.1. -/
-theorem slice68_card_exact :
-    wotsSliceCard 64 68 = 108926741326539620103616120868672544 := by
+theorem slice72_card_exact :
+    wotsSliceCard 64 72 = 410356077965267834847013187094862224 := by
   decide
 
-/-- Certified bounds `2^116 < |S_{64, 4, 68}| < 2^117` (density `≈ 2^{-11.61}`). -/
-theorem slice68_card_bounds :
-    2^116 < wotsSliceCard 64 68 ∧ wotsSliceCard 64 68 < 2^117 := by
-  rw [slice68_card_exact]
+/-- Certified bounds `2^118 < |S_{64, 4, 72}| < 2^119` (density `≈ 2^{-9.70}`). -/
+theorem slice72_card_bounds :
+    2^118 < wotsSliceCard 64 72 ∧ wotsSliceCard 64 72 < 2^119 := by
+  rw [slice72_card_exact]
   decide
 
 end Blincs128

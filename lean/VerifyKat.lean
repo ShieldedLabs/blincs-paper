@@ -23,8 +23,8 @@ def main (args : List String) : IO UInt32 := do
     return 1
   IO.println "BLAKE3(\"abc\") pure-Lean reference: PASS"
 
-  -- 2. Verify all official BLINCS-128 (0x60) E2E KATs + negative bit flips
-  let path := args.headD "../blincs_0x60_kat.json"
+  -- 2. Verify all official BLINCS-128 (0x62) E2E KATs + negative bit flips
+  let path := args.headD "../blincs_0x62_kat.json"
   let content ← IO.FS.readFile path
   let vks  := extractAllHex content "vk"
   let msgs := extractAllHex content "message"
@@ -37,22 +37,22 @@ def main (args : List String) : IO UInt32 := do
     let vk  := hexToBytes vks[i]!
     let msg := hexToBytes msgs[i]!
     let sig := hexToBytes sigs[i]!
-    if !verify0x60 vk msg sig then
+    if !verify0x62 vk msg sig then
       IO.eprintln s!"KAT {i} (len={msg.size}) FAILED verification!"
       return 1
     IO.println s!"KAT {i} (msg_len={msg.size} B, sig_len={sig.size} B): PASS"
 
-    -- Negative test: flip 1 bit in 10 distinct regions + wrong message
-    let offsets : Array Nat := #[0, 32, 36, 48, 112, 368, 1400, 3440, 5000, 6239]
+    -- Negative test: flip 1 bit in 11 distinct regions (incl. pk_seed at 32) + wrong message
+    let offsets : Array Nat := #[0, 32, 56, 60, 72, 136, 392, 1416, 3464, 5000, 6727]
     for off in offsets do
       let bad := sig.set! off ((sig.get! off) ^^^ 1)
-      if verify0x60 vk msg bad then
+      if verify0x62 vk msg bad then
         IO.eprintln s!"KAT {i} negative bit-flip at offset {off} ACCEPTED!"
         return 1
     let badMsg := msg ++ ByteArray.mk #[0x00]
-    if verify0x60 vk badMsg sig then
+    if verify0x62 vk badMsg sig then
       IO.eprintln s!"KAT {i} wrong message ACCEPTED!"
       return 1
 
-  IO.println s!"All {vks.size} official 0x60 E2E KATs + {vks.size * 11} negative tests PASSED in pure Lean 4!"
+  IO.println s!"All {vks.size} official 0x62 E2E KATs + {vks.size * 12} negative tests PASSED in pure Lean 4!"
   return 0

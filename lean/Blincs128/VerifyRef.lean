@@ -185,7 +185,7 @@ def readU32LE (bs : ByteArray) (off : Nat) : Nat :=
   ((bs.get! (off + 3)).toNat <<< 24)
 
 def expandPubKey (pkSeed : ByteArray) : Array UInt32 :=
-  let suffix := "BLINCS-128-PUB".toUTF8 ++ ByteArray.mk #[0x00, 0x60]
+  let suffix := "BLINCS".toUTF8 ++ ByteArray.mk #[0x00, 0x62]
   bytesToWords (pkSeed ++ suffix) 8
 
 def fold4 (keyWords : Array UInt32) (nodes : Array ByteArray) (tFn : Nat → UInt64) : Array ByteArray := Id.run do
@@ -196,45 +196,45 @@ def fold4 (keyWords : Array UInt32) (nodes : Array ByteArray) (tFn : Nat → UIn
     out := out.push (compressAt keyWords blk (tFn q) 16)
   return out
 
-def verify0x60Core (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool := Id.run do
-  let pkSeed := vk.extract 0 16
-  let pkRoot := vk.extract 16 32
-  let keyP := expandPubKey pkSeed
-  let kv := compressAt keyP pkRoot (t_KV.toUInt64) 32
-  let keyKv := bytesToWords kv 8
-
+def verify0x62Core (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool := Id.run do
+  let keyKv := bytesToWords vk 8
   let salt := sig.extract 0 32
-  let ctrF := readU32LE sig 32
-  let ctrW : Array Nat := #[readU32LE sig 36, readU32LE sig 40, readU32LE sig 44]
+  let pkSeed := sig.extract 32 56
+  let keyP := expandPubKey pkSeed
+  let ctrF := readU32LE sig 56
+  let ctrW : Array Nat := #[readU32LE sig 60, readU32LE sig 64, readU32LE sig 68]
 
   let k1 := compressAt keyKv salt (t_K1.toUInt64) 32
   let mu := blake3Hash (bytesToWords k1 8) flagKeyedHash msg
   let x0 := compressAt keyKv mu (t_H_SUBSET ctrF).toUInt64 32
-  if (readU16LE x0 4 &&& 0x3FFF) != 0 then return false
+  if (x0.get! 4).toNat != 0 then return false
 
-  let j := readU32LE x0 0 &&& 0x7FFFFFFF
+  let j := readU32LE x0 0 &&& 0x0FFFFFFF
   let mut forsIdx : Array Nat := Array.mkEmpty 16
   for m in [:16] do
-    let bit := m * 9
-    let byte := 8 + (bit >>> 3)
+    let bit := m * 11
+    let byte := 10 + (bit >>> 3)
     let sh := bit &&& 7
-    let v := (readU16LE x0 byte >>> sh) &&& 0x1FF
+    let w0 := (x0.get! byte).toNat
+    let w1 := if byte + 1 < 32 then (x0.get! (byte + 1)).toNat <<< 8 else 0
+    let w2 := if byte + 2 < 32 then (x0.get! (byte + 2)).toNat <<< 16 else 0
+    let v := ((w0 ||| w1 ||| w2) >>> sh) &&& 0x7FF
     forsIdx := forsIdx.push v
 
   -- Checkpoints: [val0, rootL0, rootL1, topMid]
   let mut ckpt : Array ByteArray := Array.mkEmpty 4
   for i in [:4] do
-    ckpt := ckpt.push (sig.extract (48 + 16*i) (48 + 16*(i+1)))
+    ckpt := ckpt.push (sig.extract (72 + 16*i) (72 + 16*(i+1)))
 
   -- 1. 16 FORS leaves
   let mut fNodes : Array ByteArray := Array.mkEmpty 16
   for m in [:16] do
-    let raw := sig.extract (112 + 16*m) (112 + 16*(m+1))
-    let g := m * 512 + forsIdx[m]!
+    let raw := sig.extract (136 + 16*m) (136 + 16*(m+1))
+    let g := m * 2048 + forsIdx[m]!
     fNodes := fNodes.push (compressAt keyP raw (t_FORS_LEAF j g).toUInt64 16)
 
   -- 2. 3 WOTS+C layers
-  let gis : Array Nat := #[j, j >>> 7, j >>> 15]
+  let gis : Array Nat := #[j, j >>> 7, j >>> 14]
   let mut htLanes : Array ByteArray := Array.mkEmpty 4
   for l in [:3] do
     let dig := compressAt keyP ckpt[l]! (t_H_WOTS l gis[l]! ctrW[l]!).toUInt64 16
@@ -248,10 +248,10 @@ def verify0x60Core (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool :
       let d3 := (b >>> 6) &&& 3
       digits := (((digits.push d0).push d1).push d2).push d3
       dsum := dsum + d0 + d1 + d2 + d3
-    if dsum != 68 then return false
+    if dsum != 72 then return false
     let mut pks : Array ByteArray := Array.mkEmpty 64
     for c in [:64] do
-      let off := 368 + (l * 64 + c) * 16
+      let off := 392 + (l * 64 + c) * 16
       let mut cur := sig.extract off (off + 16)
       let startStep := 3 - digits[c]!
       for s in [startStep:3] do
@@ -263,24 +263,24 @@ def verify0x60Core (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool :
     htLanes := htLanes.push leaf
   htLanes := htLanes.push ckpt[3]!
 
-  -- 3. Wave-major Merkle verification (`w = 0..8`)
+  -- 3. Wave-major Merkle verification (`w = 0..10`, waves `[20x7, 16x4]`)
   let tr0 := j >>> 7
   let k0  := j &&& 0x7F
-  let tr1 := j >>> 15
-  let k1i := (j >>> 7) &&& 0xFF
-  let k2  := j >>> 15
-  let k2lo := k2 &&& 0xFF
-  let k2hi := k2 >>> 8
+  let tr1 := j >>> 14
+  let k1i := (j >>> 7) &&& 0x7F
+  let k2  := j >>> 14
+  let k2lo := k2 &&& 0x7F
+  let k2hi := k2 >>> 7
 
-  let mut pos := 3440
-  for w in [:9] do
+  let mut pos := 3464
+  for w in [:11] do
     let h := w + 1
     let mut nextF : Array ByteArray := Array.mkEmpty 16
     for m in [:16] do
       let sib := sig.extract pos (pos + 16)
       pos := pos + 16
       let pair := if ((forsIdx[m]! >>> w) &&& 1) != 0 then sib ++ fNodes[m]! else fNodes[m]! ++ sib
-      let u := (m <<< (9 - h)) + (forsIdx[m]! >>> h)
+      let u := (m <<< (11 - h)) + (forsIdx[m]! >>> h)
       nextF := nextF.push (compressAt keyP pair (t_FORS_NODE j h u).toUInt64 16)
     fNodes := nextF
 
@@ -288,7 +288,7 @@ def verify0x60Core (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool :
       let s0 := sig.extract pos (pos + 16); pos := pos + 16
       let p0 := if ((k0 >>> w) &&& 1) != 0 then s0 ++ htLanes[0]! else htLanes[0]! ++ s0
       htLanes := htLanes.set! 0 (compressAt keyP p0 (t_HT_NODE 0 tr0 h (k0 >>> h)).toUInt64 16)
-    if w < 8 then
+
       let s1 := sig.extract pos (pos + 16); pos := pos + 16
       let p1 := if ((k1i >>> w) &&& 1) != 0 then s1 ++ htLanes[1]! else htLanes[1]! ++ s1
       htLanes := htLanes.set! 1 (compressAt keyP p1 (t_HT_NODE 1 tr1 h (k1i >>> h)).toUInt64 16)
@@ -299,43 +299,44 @@ def verify0x60Core (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool :
 
       let s2h := sig.extract pos (pos + 16); pos := pos + 16
       let p2h := if ((k2hi >>> w) &&& 1) != 0 then s2h ++ htLanes[3]! else htLanes[3]! ++ s2h
-      htLanes := htLanes.set! 3 (compressAt keyP p2h (t_HT_NODE 2 0 (9 + w) (k2 >>> (9 + w))).toUInt64 16)
+      htLanes := htLanes.set! 3 (compressAt keyP p2h (t_HT_NODE 2 0 (8 + w) (k2 >>> (8 + w))).toUInt64 16)
 
   let midF := fold4 keyP fNodes (fun q => (t_H_COMMIT j 0 q).toUInt64)
   let val0 := (fold4 keyP midF (fun q => (t_H_COMMIT j 1 q).toUInt64))[0]!
+  let kvCheck := compressAt keyP htLanes[3]! (t_KV.toUInt64) 32
 
   return val0 == ckpt[0]! &&
          htLanes[0]! == ckpt[1]! &&
          htLanes[1]! == ckpt[2]! &&
          htLanes[2]! == ckpt[3]! &&
-         htLanes[3]! == pkRoot
+         kvCheck == vk
 
-/-- Normative `BLINCS-128` (`PID = 0x60`) verifier with explicit fail-closed header guards. -/
-def verify0x60 (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool :=
+/-- Normative `BLINCS-128` (`PID = 0x62`) verifier with explicit fail-closed header guards. -/
+def verify0x62 (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool :=
   if vk.size ≠ 32 then false
-  else if sig.size ≠ 6240 then false
-  else if readU32LE sig 36 ≥ 2^21 ∨ readU32LE sig 40 ≥ 2^21 ∨ readU32LE sig 44 ≥ 2^21 then false
-  else verify0x60Core vk msg sig
+  else if sig.size ≠ 6728 then false
+  else if readU32LE sig 60 ≥ 2^21 ∨ readU32LE sig 64 ≥ 2^21 ∨ readU32LE sig 68 ≥ 2^21 then false
+  else verify0x62Core vk msg sig
 
 /-- Universal fail-closed guard: any verifying key with `vk.size ≠ 32` is rejected. -/
-theorem verify0x60_rejects_bad_vk_len (vk msg sig : ByteArray) (h : vk.size ≠ 32) :
-    verify0x60 vk msg sig = false := by
-  simp [verify0x60, h]
+theorem verify0x62_rejects_bad_vk_len (vk msg sig : ByteArray) (h : vk.size ≠ 32) :
+    verify0x62 vk msg sig = false := by
+  simp [verify0x62, h]
 
-/-- Universal fail-closed guard: any signature with `sig.size ≠ 6240` is rejected. -/
-theorem verify0x60_rejects_bad_sig_len (vk msg sig : ByteArray) (h : sig.size ≠ 6240) :
-    verify0x60 vk msg sig = false := by
-  unfold verify0x60
+/-- Universal fail-closed guard: any signature with `sig.size ≠ 6728` is rejected. -/
+theorem verify0x62_rejects_bad_sig_len (vk msg sig : ByteArray) (h : sig.size ≠ 6728) :
+    verify0x62 vk msg sig = false := by
+  unfold verify0x62
   by_cases hvk : vk.size ≠ 32 <;> simp [hvk, h]
 
 /-- Universal SUF-CMA canonicality guard: any signature with `ctr_w[l] ≥ 2^21` is rejected. -/
-theorem verify0x60_rejects_noncanonical_ctrW (vk msg sig : ByteArray)
-    (h : readU32LE sig 36 ≥ 2^21 ∨ readU32LE sig 40 ≥ 2^21 ∨ readU32LE sig 44 ≥ 2^21) :
-    verify0x60 vk msg sig = false := by
-  unfold verify0x60
+theorem verify0x62_rejects_noncanonical_ctrW (vk msg sig : ByteArray)
+    (h : readU32LE sig 60 ≥ 2^21 ∨ readU32LE sig 64 ≥ 2^21 ∨ readU32LE sig 68 ≥ 2^21) :
+    verify0x62 vk msg sig = false := by
+  unfold verify0x62
   by_cases hvk : vk.size ≠ 32
   · simp [hvk]
-  · by_cases hsig : sig.size ≠ 6240
+  · by_cases hsig : sig.size ≠ 6728
     · simp [hvk, hsig]
     · simp [hvk, hsig, h]
 

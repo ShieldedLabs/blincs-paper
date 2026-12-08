@@ -22,7 +22,7 @@ Formalizes three additional components of `BLINCS_SECURITY_REDUCTION.tex`:
 3. **Section 4.1 (`FORS` Bernoulli upper bound):** Exact inductive proof over
    `Nat` that `1 - (1 - 1/T)^r ≤ r / T` for all `T ≥ 1` and `r : Nat`
    (expressed cleanly as `T^r ≤ (T - 1)^r + r * T^(r - 1)` for `r ≥ 1`), plus
-   exact `0x60` mean-load bounds at `q_s = 10^9`, `10^{10}`, and `10^{11}`.
+   exact `0x62` mean-load bounds at `q_s = 10^9`, `10^{10}`, and `10^{11}`.
 
 Zero `sorry`, zero `native_decide`, zero custom axioms.
 -/
@@ -133,7 +133,7 @@ theorem buff_deo_cut
       · exact Or.inr (Or.inr (Or.inl ⟨hk1, hmu⟩))
       · exact Or.inr (Or.inr (Or.inr hmu))
 
-/-! ## Section 4.1: FORS Single-Tree Coverage Bound & `0x60` Load Ceilings -/
+/-! ## Section 4.1: FORS Single-Tree Coverage Bound & `0x62` Load Ceilings -/
 
 /-- **Bernoulli Inequality for FORS Leaf Coverage (Exact `Nat` Form):**
 For any tree width `T ≥ 1` and `r ≥ 1` hits in a FORS bin,
@@ -176,12 +176,12 @@ theorem fors_bernoulli_nat (T : Nat) (hT : 1 ≤ T) :
         omega
       omega
 
-/-- Exact `0x60` FORS mean-load bounds at `1×` (`10^9`), `10×` (`10^{10}`), and
-`100×` (`10^{11}`) signing budgets across `2^31` hypertree slots. -/
-theorem fors_0x60_load_bounds :
-    2 * (10^9) < 2^31 ∧
-    10^10 < 5 * (2^31) ∧
-    10^11 < 47 * (2^31) := by
+/-- Exact `0x62` FORS mean-load bounds at `1×` (`10^9`), `10×` (`10^{10}`), and
+`100×` (`10^{11}`) signing budgets across `2^28` hypertree slots. -/
+theorem fors_0x62_load_bounds :
+    10^9 < 4 * (2^28) ∧
+    10^10 < 38 * (2^28) ∧
+    10^11 < 373 * (2^28) := by
   decide
 
 end Blincs128

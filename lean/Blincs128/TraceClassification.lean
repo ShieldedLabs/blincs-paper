@@ -98,8 +98,8 @@ def HasWotsChainInversion (stepFn : Fin 64 → Nat → Node → Node)
 
 /-- **WOTS+C Layer Cut Lemma (Lemma 1 core):**
 Suppose at a single WOTS+C key `(ℓ, gi)`, an honest signing call authenticated
-target `valH` with valid digits `uH ∈ S_{64,4,68}` and endpoint vector `pkH`,
-and a forged signature authenticates target `valF` with valid digits `vF ∈ S_{64,4,68}`,
+target `valH` with valid digits `uH ∈ S_{64,4,72}` and endpoint vector `pkH`,
+and a forged signature authenticates target `valF` with valid digits `vF ∈ S_{64,4,72}`,
 signature vector `sigF`, and endpoint vector `pkF`, such that both fold to the
 same WOTS leaf `otk pkF = otk pkH`. Then at least one of the following holds:
 1. `valF = valH` (same target authenticated at this layer — walk descends to layer `ℓ - 1`),
@@ -111,7 +111,7 @@ theorem wots_layer_cut
     (otk : (Fin 64 → Node) → Node)
     (valH valF : Node)
     (uH vF : WotsDigits)
-    (huH : InSlice68 uH) (hvF : InSlice68 vF)
+    (huH : InSlice72 uH) (hvF : InSlice72 vF)
     (pkH pkF sigF : Fin 64 → Node)
     (hVerF : ∀ c : Fin 64, advanceChain (stepFn c) (3 - (vF c).val) (vF c).val (sigF c) = pkF c)
     (hOtkEq : otk pkF = otk pkH) :
@@ -183,7 +183,7 @@ theorem hypertree_3layer_cut
     -- Layer 2, 1, 0 targets, WOTS digits, endpoints, signatures, Merkle paths
     (valH valF : Fin 3 → Node)
     (uH vF : Fin 3 → WotsDigits)
-    (huH : ∀ l, InSlice68 (uH l)) (hvF : ∀ l, InSlice68 (vF l))
+    (huH : ∀ l, InSlice72 (uH l)) (hvF : ∀ l, InSlice72 (vF l))
     (pkH pkF sigF : Fin 3 → Fin 64 → Node)
     (hVerWots : ∀ l c, advanceChain (stepFn l c) (3 - (vF l c).val) (vF l c).val (sigF l c) = pkF l c)
     (pathH pathF : Fin 3 → List (Bool × Node))
