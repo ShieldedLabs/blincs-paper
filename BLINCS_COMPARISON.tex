@@ -170,14 +170,14 @@ Any 16\,B-node scheme (BLINCS-128 \tg{0x60}, SLH-DSA-128s/f, SP~800-230, leanSPH
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
 \renewcommand{\arraystretch}{1.10}
-\caption{BLINCS-128 ideal-compression security bounds from~\cite{blincs_sec} (checked in \tg{check\_comparison\_counts.py}; classical floors are tabulated through $|M| \le 1$\,MiB, i.e.\ $c_{\max} \le 17{,}407$, in~\cite{blincs_sec} and confirmed identical through $|M| \le 16$\,MiB by \tg{check\_comparison\_counts.py}; direct multi-user classical Cor.~4 yields $\le 2^{-48.99}$ at $U{=}2^{40}, q_c{=}2^{64}$; sharp QROM bounds assume $s = 10^{9}$ signatures per key and $c_{\max} = 1$, i.e.\ $|M| \le 64$\,B, with $U{=}1, Q{=}2^{40}$ tabulated through $c_{\max} \le 17{,}407$ in~\cite{blincs_sec} and $Q{=}2^{60}$ confirmed identical through $c_{\max} \le 17{,}407$ in \tg{check\_comparison\_counts.py}).}
+\caption{BLINCS-128 ideal-compression security bounds from~\cite{blincs_sec} (checked in \tg{check\_comparison\_counts.py}; classical floors are tabulated through $|M| \le 1$\,MiB, i.e.\ $c_{\max} \le 17{,}407$, in~\cite{blincs_sec} and confirmed identical through $|M| \le 16$\,MiB by \tg{check\_comparison\_counts.py}; direct multi-user classical Cor.~4 yields $\le 2^{-58.89}$ at $U{=}2^{40}, q_c{=}2^{64}$ and $\le 2^{-56.74}$ at $U{=}10^{15}, q_c{=}2^{64}$, $\le 2^{-0.74}$ at $q_c{=}2^{120}$; sharp QROM bounds assume $s = 10^{9}$ signatures per key and $c_{\max} = 1$, i.e.\ $|M| \le 64$\,B, with $U{=}1, Q{=}2^{40}$ tabulated through $c_{\max} \le 17{,}407$ in~\cite{blincs_sec} and $Q{=}2^{60}$ confirmed identical through $c_{\max} \le 17{,}407$ in \tg{check\_comparison\_counts.py}).}
 \label{tab:bounds}
 \begin{tabularx}{\textwidth}{L{28mm} C{16mm} C{17mm} L{26mm} L{35mm} Y}
 \toprule
-\textbf{Suite} & \textbf{Node / FORS} & \textbf{Avg-ITSR ($U{=}1 / 2^{40}$)} & \textbf{Classical EU/SUF ($U{=}1$)} & \textbf{Adaptive QROM ($U{=}1$)} & \textbf{Multi-User QROM ($U{=}2^{40}, Q{=}2^{40}$)} \\
+\textbf{Suite} & \textbf{Node / FORS} & \textbf{Avg-ITSR ($U{=}1 / 10^{15}$)} & \textbf{Classical EU/SUF ($U{=}1$)} & \textbf{Adaptive QROM ($U{=}1$)} & \textbf{Multi-User QROM ($Q{=}2^{40}$)} \\
 \midrule
 \hlrow
-\textbf{BLINCS-128} (\tg{0x60}) & 16\,B / $16{\times}2^{9}$ & 131.83 / 123.07\,b & $\le 2^{-62.95}$ at $q_c{=}2^{64}$; $\le 2^{-0.95}$ at $2^{126}$ & $\le 2^{-44.95}$ at $Q{=}2^{40}$; $\le 2^{-4.95}$ at $2^{60}$ & $\le 2^{-40.97}$ (sharp; $2^{-40.65}$ summary) \\
+\textbf{BLINCS-128} (\tg{0x60}) & 16\,B / $16{\times}2^{9}$ & 131.83 / 120.77\,b & $\le 2^{-62.95}$ at $q_c{=}2^{64}$; $\le 2^{-0.95}$ at $2^{126}$ & $\le 2^{-44.95}$ at $Q{=}2^{40}$; $\le 2^{-4.95}$ at $2^{60}$ & $\le 2^{-40.97}$ ($2^{40}$ keys); $\le 2^{-38.66}$ ($10^{15}$ keys) \\
 \bottomrule
 \end{tabularx}
 \end{table}

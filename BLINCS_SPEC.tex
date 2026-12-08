@@ -496,23 +496,24 @@ Operation & 0--64\,B ($c_M{=}1$) & Arbitrary $|M|$ & Exact Decomposition \\
 \subsection{Companion Security Bounds (Informative)}
 \label{sec:sec_summary}
 
-Table~\ref{tab:sec} summarizes the certified bounds proved in the companion security analysis~\cite{blincs_sec} and verified in exact rational arithmetic by \tgu{check_qrom_ledger_0x60.py}.
+Table~\ref{tab:sec} summarizes the certified bounds proved in the companion security analysis~\cite{blincs_sec} and verified in exact rational arithmetic by \tgu{check_qrom_ledger_0x60.py}, including the multi-target security goal of resisting forgery across up to $U = 10^{15}$ (one quadrillion) signing keys that each exhaust their full $10^{9}$-signature budget.
 
 \begin{table}[htbp]
 \centering
 \caption{Certified security bounds for BLINCS-128 (\PID) from~\cite{blincs_sec} (informative). All classical and QROM bounds assume $q_s \le 10^9$ signatures per key.}
 \label{tab:sec}
 \footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{>{\bfseries}l l Y}
 \toprule
 Security Metric & Bound & Regime / Notes \\
 \midrule
 Averaged-\tg{ITSR} ($U{=}1$, $q_s{=}10^9$) & $131.83$\,bits & Exact rational Poisson occupancy with 14-bit FORS grinding \\
-Multi-user \tg{ITSR} ($U{=}2^{10}/2^{20}/2^{30}/2^{40}$) & $130.65 / 128.47 / 125.65 / 123.07$\,bits & Cumulative Poissonization over $U$ keys at $10^9$ sigs/key \\
-Classical ($U{=}1$, Thm~2) & $2^{-62.95}$ ($q_c{=}2^{64}$); $2^{-0.95}$ ($q_c{=}2^{126}$) & Full ideal-compression ledger (single user, $10^9$ sigs) \\
-Multi-user classical ($U{=}2^{40}$, Cor~4) & $2^{-48.99}$ ($q_c{=}2^{64}$, 1\,MiB msgs) & Full ideal-compression ledger ($U{=}2^{40}$ keys) \\
-Adaptive QROM ($U{=}1$, Thm~5) & $2^{-44.95}$ ($Q{=}2^{40}$, 1\,MiB); $2^{-4.95}$ ($Q{=}2^{60}$) & Exact compressed-oracle + sequential \tgu{0x3} scan-and-swap \\
-Multi-user QROM ($U{=}2^{40}$, $Q{=}2^{40}$) & $2^{-40.97}$ (64\,B); $2^{-40.11}$ (1\,MiB) & Full sharp QROM bound (3-term summary: $2^{-40.65}$ / $2^{-38.83}$) \\
+Multi-user \tg{ITSR} ($U{=}2^{40} / 10^{15}$) & $123.07 / 120.77$\,bits & Cumulative Poissonization over $U$ keys at $10^9$ sigs/key \\
+Classical ($U{=}1$, Thm~2) & $2^{-62.95}$ ($2^{64}$); $2^{-0.95}$ ($2^{126}$) & Full ideal-compression ledger ($q_c$, single user, $10^9$ sigs) \\
+Multi-user classical (Cor~4, $\mu{=}2$) & $2^{-58.89}$ ($2^{40}$); $2^{-56.74}$ ($10^{15}$) & $q_c{=}2^{64}$, $|M|{\le}1$\,MiB ($2^{-0.74}$ at $U{=}10^{15}, q_c{=}2^{120}$) \\
+Adaptive QROM ($U{=}1$, Thm~5) & $2^{-44.95}$ ($2^{40}$); $2^{-4.95}$ ($2^{60}$) & Exact compressed-oracle + sequential \tgu{0x3} scan-and-swap \\
+Multi-user QROM ($Q{=}2^{40}$, 64\,B) & $2^{-40.97}$ ($2^{40}$); $2^{-38.66}$ ($10^{15}$) & Full sharp QROM bound (summary: $2^{-40.65}$ / $2^{-38.41}$) \\
 BUFF (Thm~B.1--B.2) & EO $\le 2^{-46.42}$ ($s{=}10^9$) & DEO/\allowbreak CEO/\allowbreak MBS, ind.-source NR; $2^{80.0}$ valid / $2^{94.0}$ raw MBS \\
 \bottomrule
 \end{tabularx}

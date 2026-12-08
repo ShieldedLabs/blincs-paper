@@ -29,12 +29,15 @@ axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
 - **`Blincs128/SecurityBounds.lean`** — Exact-rational kernel-checked
   verification of every concrete security ledger in `BLINCS_SECURITY_REDUCTION.pdf`:
   Theorem 2 (`q_c = 2^64` → `≤ 2^{-62.95}`, `q_c = 2^126` → `≤ 2^{-0.95}`),
-  Corollary 4 (`U = 2^40, q_c = 2^64` → `≤ 2^{-48.99}`), Theorem 5 QROM sharp
-  bounds (`≤ 2^{-44.95}`, `≤ 2^{-4.95}`, `≤ 2^{-40.97}`), Appendix B `EO`
-  full-budget ledger (`≤ 2^{-46.42}` at `q_c = 0`, `≤ 2^{-36.16}` at `q_c = 2^40`),
-  Appendix C `Theorem C.1` adaptive corruptions (`≤ 2^{-40.97}`), and
-  Appendix D `Theorem D.3` `AI-QROM` preprocessing (`≤ 2^{-35.19}` at
-  `S_adv = 2^40`, `≤ 2^{-15.20}` at `S_adv = 2^60`).
+  Corollary 4 (`U = 2^40, q_c = 2^64` → `≤ 2^{-48.99}` under `μ = 1`; and
+  quadrillion-key `U = 10^{15}` under `μ = 2`: `≤ 2^{-56.74}` at `q_c = 2^64`,
+  `≤ 2^{-0.74}` at `q_c = 2^{120}`), Theorem 5 QROM sharp bounds (`≤ 2^{-44.95}`,
+  `≤ 2^{-4.95}`, `≤ 2^{-40.97}` at `U = 2^40`, and `≤ 2^{-38.66}` at
+  `U = 10^{15}, Q = 2^40`), Appendix B `EO` full-budget ledger (`≤ 2^{-46.42}`
+  at `q_c = 0`, `≤ 2^{-36.16}` at `q_c = 2^40`), Appendix C `Theorem C.1`
+  adaptive corruptions (`≤ 2^{-40.97}` at `U = 2^40`, `≤ 2^{-38.66}` at
+  `U = 10^{15}`), and Appendix D `Theorem D.3` `AI-QROM` preprocessing
+  (`≤ 2^{-35.19}` at `S_adv = 2^40`, `≤ 2^{-15.20}` at `S_adv = 2^60`).
 - **`Blincs128/Extensions.lean`** — Appendix A (`SUF-CMA` fresh-signature
   partition & advantage bound), Appendix B (`BUFF`: `MBS` and `DEO` collision
   cuts under maliciously generated keys), and §4.1 FORS Bernoulli coverage
@@ -43,10 +46,12 @@ axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
   Poisson occupancy upper bounds (`forsExactPr_le_forsBernPr`,
   `PosFrac.le_ceilPow2`, single-user `fors_A1_1e9_le_A1_ub` proving
   `A_1(10^9) ≤ A1_ub` = `131.83` b, multi-user `fors_AU40_1e9_le_AU40_ub`
-  proving `A_{2^40}(10^9) ≤ AU40_ub` = `123.07` b via Poissonized Abel
-  summation — closing BOTH occupancy bounds in `SecurityBounds.lean` with zero
-  imported numerical constants — plus `10×` and `100×` overrun ceilings
-  `fors_A1_1e10_lt_inv2p106` and `fors_A1_1e11_lt_inv2p66`).
+  proving `A_{2^40}(10^9) ≤ AU40_ub` = `123.07` b, and quadrillion-key
+  `fors_A1e15_1e9_le_A1e15_ub` proving `A_{10^{15}}(10^9) ≤ A1e15_ub` = `120.77` b
+  via Poissonized Abel summation — closing all occupancy bounds in
+  `SecurityBounds.lean` with zero imported numerical constants — plus `10×`
+  and `100×` overrun ceilings `fors_A1_1e10_lt_inv2p106` and
+  `fors_A1_1e11_lt_inv2p66`).
 - **`Blincs128/VerifyRef.lean` & `VerifyKat.lean`** — Self-contained pure-Lean 4
   reference implementation of standard BLAKE3 and `BLINCS-128` (`0x60`) `Verify`
   with universal fail-closed header theorems (`verify0x60_rejects_bad_vk_len`,
@@ -55,7 +60,7 @@ axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
   `../blincs_0x60_kat.json` including the 1,025 B multi-chunk message, and 33
   negative bit-flip/wrong-message cases.
 - **`Blincs128/AxiomAudit.lean`** — Automated `#print axioms` audit across all
-  41 headline theorems.
+  46 headline theorems.
 
 ## Build & Verify
 

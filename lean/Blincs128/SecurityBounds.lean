@@ -57,6 +57,64 @@ def choose2 (n : Nat) : Nat := n * (n - 1) / 2
 and `A_{2^40}` (`0.95049 / 2^123`, floor `123.07` b) from `check_qrom_ledger_0x60.py`. -/
 def A1_ub : PosFrac := ⟨5623, 10000 * 2^131, by decide⟩
 def AU40_ub : PosFrac := ⟨951, 1000 * 2^123, by decide⟩
+def A1e15_ub : PosFrac := ⟨5827, 10000 * 2^120, by decide⟩
+
+def choose3 (n : Nat) : Nat := n * (n - 1) * (n - 2) / 6
+
+/-- Exact per-pair virtual-tree collision count `q_leaf + q2_tcr` (`53,354,618,552,320`). -/
+def qCollPair : Nat := 53354618552320
+
+/-- Bounded-multiplicity (`μ = 2`) seed-separation + cross-user virtual-tree collision event
+`a_2(U) = (C(U,3) + C(U,2) * (q_leaf + q2_tcr)) / 2^256`. -/
+def a2Mu (U : Nat) : PosFrac :=
+  ⟨choose3 U + choose2 U * qCollPair, D256, by decide⟩
+
+/-- Corollary 4 multi-user classical ledger under bounded multiplicity `μ = 2`. -/
+def cor4MultiUserMu2 (U qc s cm : Nat) (AU : PosFrac) : PosFrac :=
+  let q0 := qc + 3 + cm
+  let RU := 2 * U + s * (2 * cm + 2)
+  let Rpriv := U + s * cm
+  let tpk := a2Mu U
+  let t128 : PosFrac := ⟨2 * (2 * qc + C128 + W128), N128, by decide⟩
+  let tfors : PosFrac := PosFrac.mul (PosFrac.ofNat (qc + 1)) AU
+  let t256num : Nat :=
+    choose2 RU + 2 * U * RU + q0 * (Rpriv + s * (cm + 1) + 3 * U) + s * (cm + 2) * qc
+  let t256 : PosFrac := ⟨t256num, D256, by decide⟩
+  PosFrac.add (PosFrac.add (PosFrac.add tpk t128) tfors) t256
+
+/-- Theorem 5 (`μ = 2`) and Theorem C.1 (`μ = 2`) QROM radicands & sharp bound. -/
+def thm5RadicandMu2 (U s Q cm : Nat) (AU sC : PosFrac) : PosFrac :=
+  let q0 := Q + 3 + cm
+  let q := Q + VBase + cm
+  let R := 2 * U + s * (2 * cm + 2)
+  let b : PosFrac := ⟨choose2 R + 2 * U * R, D256, by decide⟩
+  let term1 : PosFrac := ⟨8 * q * q, N128, by decide⟩
+  let q2sC := PosFrac.add (PosFrac.ofNat (2 * q)) sC
+  let term2 : PosFrac := PosFrac.mul (PosFrac.mul (PosFrac.ofNat 2) (PosFrac.mul q2sC q2sC)) ⟨1, N128, by decide⟩
+  let term3 : PosFrac := PosFrac.mul (PosFrac.ofNat (4 * q * q)) AU
+  let term4 : PosFrac := ⟨4 * q0 * q0 * (s * (cm + 1) + 3 * U), D256, by decide⟩
+  PosFrac.add (PosFrac.add (PosFrac.add (PosFrac.add term1 term2) term3) term4) b
+
+def thmC1RadicandMu2 (U s Q cm : Nat) (AU sC : PosFrac) : PosFrac :=
+  let q0 := Q + 3 + cm
+  let q := Q + VBase + cm
+  let R := 2 * U + s * (2 * cm + 2)
+  let b : PosFrac := ⟨choose2 R + 2 * U * R, D256, by decide⟩
+  let term1 : PosFrac := ⟨8 * q * q, N128, by decide⟩
+  let q2sC := PosFrac.add (PosFrac.ofNat (2 * q)) sC
+  let term2 : PosFrac := PosFrac.mul (PosFrac.mul (PosFrac.ofNat 2) (PosFrac.mul q2sC q2sC)) ⟨1, N128, by decide⟩
+  let term3 : PosFrac := PosFrac.mul (PosFrac.ofNat (4 * q * q)) AU
+  let term4 : PosFrac := ⟨4 * q0 * q0 * (R + 2 * U), D256, by decide⟩
+  PosFrac.add (PosFrac.add (PosFrac.add (PosFrac.add term1 term2) term3) term4) b
+
+def thm5SharpWithWitnessMu2 (U s Q cm : Nat) (sLb sQ sRpriv : PosFrac) : PosFrac :=
+  let q0 := Q + 3 + cm
+  let e0 : PosFrac :=
+    PosFrac.add
+      (PosFrac.mul (PosFrac.ofNat (2 * s * (4 + 2 * cm))) sQ)
+      (PosFrac.mul (PosFrac.ofNat (2 * q0)) sRpriv)
+  let sTotal := PosFrac.add sLb e0
+  PosFrac.add (a2Mu U) (PosFrac.mul sTotal sTotal)
 
 /-- Theorem 2 classical ledger (`BLINCS_SECURITY_REDUCTION.tex` §4.3). -/
 def thm2Classical (qc qs cm : Nat) (A1 : PosFrac) : PosFrac :=
@@ -313,6 +371,49 @@ theorem theoremD3_AIQROM_S60 :
     PosFrac.le (aiQromSingleRadicand S maxSigs Q 1 A1_ub sC_ub sEta sMsg) (PosFrac.mul sRad sRad) ∧
     PosFrac.lt (aiQromSingleWithWitness S maxSigs Q 1 sRad sQM sRpriv sKv sSeed)
       ⟨174110, 100000 * 2^16, by decide⟩ := by
+  decide
+
+/-! ## Quadrillion-Key (`U = 10^{15}`) Multi-Target Security Ledger (`μ = 2`) -/
+
+/-- **Corollary 4 (`U = 10^{15}, q_c = 2^64, |M| ≤ 1 MiB`, `μ = 2`):** `Adv < 2^{-56.74}`. -/
+theorem corollary4_U1e15_qc64_1MiB :
+    PosFrac.lt (cor4MultiUserMu2 (10^15) (2^64) (10^15 * maxSigs) cMax1MiB A1e15_ub)
+      ⟨119748, 100000 * 2^57, by decide⟩ := by
+  decide
+
+/-- **Corollary 4 (`U = 10^{15}, q_c = 2^{120}, |M| ≤ 1 MiB`, `μ = 2`):** `Adv < 2^{-0.74}`. -/
+theorem corollary4_U1e15_qc120_1MiB :
+    PosFrac.lt (cor4MultiUserMu2 (10^15) (2^120) (10^15 * maxSigs) cMax1MiB A1e15_ub)
+      ⟨119748, 100000 * 2^1, by decide⟩ := by
+  decide
+
+/-- **Theorem 5 (`U = 10^{15}, Q = 2^40, |M| ≤ 64 B`, `μ = 2`):** `Adv < 2^{-38.66}`. -/
+theorem theorem5_U1e15_Q40_64B :
+    let U := 10^15
+    let s := U * maxSigs
+    let sQ : PosFrac := ⟨1, 2^108, by decide⟩
+    let sRpriv : PosFrac := ⟨59607, 2^104, by decide⟩
+    let sLb : PosFrac := ⟨50708, 2^35, by decide⟩
+    PosFrac.le ⟨2^40, D256, by decide⟩ (PosFrac.mul sQ sQ) ∧
+    PosFrac.le ⟨U + s * 1, D256, by decide⟩ (PosFrac.mul sRpriv sRpriv) ∧
+    PosFrac.le (thm5RadicandMu2 U s (2^40) 1 A1e15_ub sC_ub) (PosFrac.mul sLb sLb) ∧
+    PosFrac.lt (thm5SharpWithWitnessMu2 U s (2^40) 1 sLb sQ sRpriv)
+      ⟨126576, 100000 * 2^39, by decide⟩ := by
+  decide
+
+/-- **Appendix C (`Theorem C.1`, adaptive corruptions, `U = 10^{15}, Q = 2^40, |M| ≤ 64 B`, `μ = 2`):**
+`Adv < 2^{-38.66}`. -/
+theorem theoremC1_U1e15_Q40_64B :
+    let U := 10^15
+    let s := U * maxSigs
+    let sQ : PosFrac := ⟨1, 2^108, by decide⟩
+    let sRpriv : PosFrac := ⟨59607, 2^104, by decide⟩
+    let sLb : PosFrac := ⟨50708, 2^35, by decide⟩
+    PosFrac.le ⟨2^40, D256, by decide⟩ (PosFrac.mul sQ sQ) ∧
+    PosFrac.le ⟨U + s * 1, D256, by decide⟩ (PosFrac.mul sRpriv sRpriv) ∧
+    PosFrac.le (thmC1RadicandMu2 U s (2^40) 1 A1e15_ub sC_ub) (PosFrac.mul sLb sLb) ∧
+    PosFrac.lt (thm5SharpWithWitnessMu2 U s (2^40) 1 sLb sQ sRpriv)
+      ⟨126576, 100000 * 2^39, by decide⟩ := by
   decide
 
 end Blincs128

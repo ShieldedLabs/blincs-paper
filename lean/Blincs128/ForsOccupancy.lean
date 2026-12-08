@@ -205,14 +205,24 @@ def m0TableAU40 : Nat → Nat
   | 8 => 165
   | _ => 0
 
-/-- Pure-`Nat` upper bound on `2^16 * E[max_{u ≤ 2^40} N_{u, ≥ r}]` for `r = 1..8`
+/-- Explicit Chernoff thresholds `m_0(r)` for `r = 1..8` at `U = 10^{15}`, `q_s = 10^9`. -/
+def m0TableA1e15 : Nat → Nat
+  | 1 => 801046766
+  | 2 => 172482168
+  | 3 => 25783787
+  | 4 => 2945669
+  | 5 => 273874
+  | 6 => 22050
+  | 7 => 1737
+  | 8 => 188
+  | _ => 0
+
+/-- Pure-`Nat` upper bound on `2^16 * E[max_{u ≤ U} N_{u, ≥ r}]` for `r = 1..8`
 given `nu24 ≥ 2^24 * ν_r`. -/
-def eMaxChernoff16 (nu24 m0 : Nat) : Nat :=
-  let U := 2 ^ 40
+def eMaxChernoff16U (U nu24 m0 : Nat) : Nat :=
   let s24 := 2 ^ 24
   let diff := m0 * s24 - nu24
   let sum := m0 * s24 + nu24
-  -- X/8 = diff^2 / (8 * sum * s24), floored to 2^20
   let x8_20 := (diff * diff * 2 ^ 20) / (8 * sum * s24)
   let eBase20 := expTaylorFixed x8_20 20 12
   let eXNum := eBase20 ^ 8
@@ -220,26 +230,25 @@ def eMaxChernoff16 (nu24 m0 : Nat) : Nat :=
   let tail16 := ceilDiv (U * nu24 * eXDen * 2 ^ 16) (diff * eXNum)
   m0 * 2 ^ 16 + tail16
 
-/-- Pure-`Nat` structurally-recursive Poisson tail sum `2^32 * E[max_{u ≤ 2^40} N_{u, ≥ r}]`
+/-- Pure-`Nat` structurally-recursive Poisson tail sum `2^32 * E[max_{u ≤ U} N_{u, ≥ r}]`
 given `nu100 ≥ 2^100 * ν_r`. -/
-def eMaxSmallNuGo : Nat → Nat → Nat → Nat → Nat → Nat × Nat
-  | 0, _, _, tm100, acc32 => (acc32, tm100)
-  | fuel + 1, nu100, m, tm100, acc32 =>
-      let uTm := 2 ^ 40 * tm100
+def eMaxSmallNuGoU : Nat → Nat → Nat → Nat → Nat → Nat → Nat × Nat
+  | 0, _, _, _, tm100, acc32 => (acc32, tm100)
+  | fuel + 1, U, nu100, m, tm100, acc32 =>
+      let uTm := U * tm100
       let term32 :=
         if uTm ≤ 2 ^ 100 then ceilDiv (uTm * 2 ^ 32) (2 ^ 100) else 2 ^ 32
       let nextTm100 := ceilDiv (tm100 * nu100) (2 ^ 100 * (m + 1))
-      eMaxSmallNuGo fuel nu100 (m + 1) nextTm100 (acc32 + term32)
+      eMaxSmallNuGoU fuel U nu100 (m + 1) nextTm100 (acc32 + term32)
 
-def eMaxSmallNu32 (nu100 mHi : Nat) : Nat :=
-  let (body32, tmEnd100) := eMaxSmallNuGo (mHi - 1) nu100 1 nu100 0
-  let tail32 := ceilDiv (2 ^ 40 * tmEnd100 * (mHi + 1) * 2 ^ 32) ((mHi + 1) * 2 ^ 100 - nu100)
+def eMaxSmallNu32U (U nu100 mHi : Nat) : Nat :=
+  let (body32, tmEnd100) := eMaxSmallNuGoU (mHi - 1) U nu100 1 nu100 0
+  let tail32 := ceilDiv (U * tmEnd100 * (mHi + 1) * 2 ^ 32) ((mHi + 1) * 2 ^ 100 - nu100)
   body32 + tail32
 
-/-- Pure-`Nat` numerator of `2^164 * forsAU40UpperBound` (`2^150` sum × `2^14` grinding). -/
-def forsAU40Num164 : Nat :=
+/-- Pure-`Nat` numerator of `2^164 * forsMultiUserUpperBound U` (`2^150` sum × `2^14` grinding). -/
+def forsMultiUserNum164 (U : Nat) (m0Table : Nat → Nat) (mHi9 : Nat) : Nat :=
   let M := 2 ^ 31
-  let U := 2 ^ 40
   let nP := maxSigs + 2 ^ 21
   let D := 2 ^ 31
   let pDen := forsT ^ forsK  -- 2^144
@@ -247,33 +256,42 @@ def forsAU40Num164 : Nat :=
   let eDen := D ^ 14 * fact 14
   let eNeg64 := ceilDiv (eDen * 2 ^ 64) eNum
   let poisErr150 := ceilDiv (U * fact 25 * 2 ^ 150) (2190 ^ 25)
-  let body150 := sumRange 1 36 fun r =>
+  let body150 := sumRange 1 39 fun r =>
     let dpNum := r ^ forsK - (r - 1) ^ forsK
     if r ≤ 8 then
       let q64 := poisTailFixed nP eNeg64 r 64
       let nu24 := ceilDiv (M * q64 * 2 ^ 24) (2 ^ 64)
-      let em16 := eMaxChernoff16 nu24 (m0TableAU40 r)
+      let em16 := eMaxChernoff16U U nu24 (m0Table r)
       ceilDiv (dpNum * em16 * 2 ^ 150) (pDen * M * 2 ^ 16)
-    else if r ≤ 18 then
+    else if r ≤ 20 then
       let q130 := poisTailFixed nP eNeg64 r 130
       let nu100 := ceilDiv (M * q130 * 2 ^ 100) (2 ^ 130)
-      let em32 := eMaxSmallNu32 nu100 (if r == 9 then 34 else 12)
+      let em32 := eMaxSmallNu32U U nu100 (if r == 9 then mHi9 else 20)
       ceilDiv (dpNum * em32 * 2 ^ 150) (pDen * M * 2 ^ 32)
     else
       let q180 := poisTailFixed nP eNeg64 r 180
       ceilDiv (dpNum * U * q180 * 2 ^ 150) (pDen * 2 ^ 180)
-  let qTail150 := ceilDiv (U * poisTailFixed nP eNeg64 36 180 * 2 ^ 150) (2 ^ 180)
+  let qTail150 := ceilDiv (U * poisTailFixed nP eNeg64 39 180 * 2 ^ 150) (2 ^ 180)
   poisErr150 + body150 + qTail150
 
 /-- Exact-rational multi-user FORS upper bound for `U = 2^{40}`, `q_s = 10^9` (`2^{-14}` grinding included). -/
 def forsAU40UpperBound : PosFrac :=
-  ⟨forsAU40Num164, 2 ^ 164, Nat.pow_pos (by decide)⟩
+  ⟨forsMultiUserNum164 (2 ^ 40) m0TableAU40 34, 2 ^ 164, Nat.pow_pos (by decide)⟩
+
+/-- Exact-rational quadrillion-key FORS upper bound for `U = 10^{15}`, `q_s = 10^9` (`2^{-14}` grinding included). -/
+def forsA1e15UpperBound : PosFrac :=
+  ⟨forsMultiUserNum164 (10 ^ 15) m0TableA1e15 48, 2 ^ 164, Nat.pow_pos (by decide)⟩
 
 /-- **Kernel-checked multi-user `0x60` FORS ceiling at `U = 2^{40}`, `q_s = 10^9` (`123.07` bits):**
-Directly proves `A_{2^{40}}(10^9) ≤ AU40_ub = 951 / (1000 * 2^123)`, closing the LAST
-remaining imported numerical constant in `SecurityBounds.lean` (`Corollary 4` & `Theorem 5`)! -/
+Directly proves `A_{2^{40}}(10^9) ≤ AU40_ub = 951 / (1000 * 2^123)`. -/
 theorem fors_AU40_1e9_le_AU40_ub :
     PosFrac.le forsAU40UpperBound AU40_ub := by
+  decide
+
+/-- **Kernel-checked quadrillion-key `0x60` FORS ceiling at `U = 10^{15}`, `q_s = 10^9` (`120.77` bits):**
+Directly proves `A_{10^{15}}(10^9) ≤ A1e15_ub = 583 / (1000 * 2^120)` inside Lean's kernel! -/
+theorem fors_A1e15_1e9_le_A1e15_ub :
+    PosFrac.le forsA1e15UpperBound A1e15_ub := by
   decide
 
 end Blincs128

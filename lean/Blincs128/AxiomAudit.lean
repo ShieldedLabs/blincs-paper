@@ -49,3 +49,8 @@ Every theorem must depend ONLY on Lean's standard axioms (`propext`,
 #print axioms Blincs128.theoremC1_U40_Q40_64B
 #print axioms Blincs128.theoremD3_AIQROM_S40
 #print axioms Blincs128.theoremD3_AIQROM_S60
+#print axioms Blincs128.fors_A1e15_1e9_le_A1e15_ub
+#print axioms Blincs128.corollary4_U1e15_qc64_1MiB
+#print axioms Blincs128.corollary4_U1e15_qc120_1MiB
+#print axioms Blincs128.theorem5_U1e15_Q40_64B
+#print axioms Blincs128.theoremC1_U1e15_Q40_64B

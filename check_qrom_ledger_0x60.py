@@ -314,13 +314,37 @@ def thm2_classical(qc: int, qs: int, cm: int):
     )
     return t128, tfors, t256, min(F(1), t128 + tfors + t256)
 
-def cor4_mu_classical(U: int, qc: int, s: int, cm: int, n_val: int = Q_CAP):
+N_WOTS = sum(1 << (H_TOTAL - sum(HEIGHTS[:l])) for l in range(D_LAYERS))
+assert N_WOTS == 2164326400
+Q_LEAF = M_BINS * K_FORS * T_LEAVES + N_WOTS * L_WOTS
+Q_TCR_VIRT = (
+    M_BINS * K_FORS * T_LEAVES
+    + N_WOTS * L_WOTS * (W_WOTS - 1)
+    + M_BINS * (K_FORS * (T_LEAVES - 1) + FOLD4_COMMIT)
+    + (FOLD4_OTK + 1) * N_WOTS
+)
+assert Q_LEAF == 17730702934016
+assert Q_TCR_VIRT == 35623915618304
+Q_COLL_PAIR = Q_LEAF + Q_TCR_VIRT  # 53,354,618,552,320
+
+def pk_seed_event(U: int, mu: int = 1) -> F:
+    """Seed-separation error for max pk_seed bucket multiplicity mu in {1, 2}.
+    mu = 1: pairwise distinct pk_seed (cost C(U,2)/N).
+    mu = 2: no 3-way pk_seed collision and no cross-user virtual-tree collision
+            on any collided pair (cost (C(U,3) + C(U,2)*(Q_LEAF + Q_TCR_VIRT))/N^2).
+    """
+    if mu == 1:
+        return F(comb(U, 2), N)
+    assert mu == 2
+    return F(comb(U, 3) + comb(U, 2) * Q_COLL_PAIR, N * N)
+
+def cor4_mu_classical(U: int, qc: int, s: int, cm: int, n_val: int = Q_CAP, mu: int = 1):
     q0 = qc + 3 + cm
     RU = 2 * U + s * (2 * cm + 2)
     Rpriv = U + s * cm
     A_U = avg_itsr_eff(U, n_val)
-    tpk = F(comb(U, 2), N)
-    t128 = F(2 * qc + C128 + W128, N)
+    tpk = pk_seed_event(U, mu)
+    t128 = F(mu * (2 * qc + C128 + W128), N)
     tfors = F(qc + 1, 1) * A_U
     t256 = F(
         comb(RU, 2) + 2 * U * RU
@@ -329,34 +353,35 @@ def cor4_mu_classical(U: int, qc: int, s: int, cm: int, n_val: int = Q_CAP):
     )
     return tpk, t128, tfors, t256, min(F(1), tpk + t128 + tfors + t256)
 
-def thm5_sharp(U: int, n_val: int, s: int, Q: int, cm: int) -> F:
+def thm5_sharp(U: int, n_val: int, s: int, Q: int, cm: int, mu: int = 1) -> F:
     q0 = Q + 3 + cm
     q = Q + V_BASE + cm
     Rpriv = U + s * cm
     R = 2 * U + s * (2 * cm + 2)
     A_U = avg_itsr_eff(U, n_val)
-    a = F(comb(U, 2), N)
+    a = pk_seed_event(U, mu)
     b = F(comb(R, 2) + 2 * U * R, D)
-    L = F(4 * q * q, N) + (F(2 * q) + sqrt_up(F(C128))) ** 2 / N + F(4 * q * q) * A_U + F(4 * q0 * q0 * (s * (cm + 1) + 3 * U), D)
+    L = F(mu * 4 * q * q, N) + F(mu, 1) * (F(2 * q) + sqrt_up(F(C128))) ** 2 / N + F(4 * q * q) * A_U + F(4 * q0 * q0 * (s * (cm + 1) + 3 * U), D)
     e0 = F(2 * s * (4 + 2 * cm)) * sqrt_up(F(Q, D)) + F(2 * q0) * sqrt_up(F(Rpriv, D))
     return min(F(1), a + (sqrt_up(min(F(1), L + b)) + e0) ** 2)
 
-def thm5_short(U: int, n_val: int, s: int, Q: int, cm: int) -> F:
+def thm5_short(U: int, n_val: int, s: int, Q: int, cm: int, mu: int = 1) -> F:
     q0 = Q + 3 + cm
     q = Q + V_BASE + cm
     R = 2 * U + s * (2 * cm + 2)
     A_U = avg_itsr_eff(U, n_val)
-    return min(F(1), F(comb(U, 2) + 10 * q * q, N) + F(5 * q * q) * A_U + F(2 * R * R + 45 * q0 * q0 * R + 105 * R * R * Q, D))
+    a = pk_seed_event(U, mu)
+    return min(F(1), a + F(mu * 10 * q * q, N) + F(5 * q * q) * A_U + F(2 * R * R + 45 * q0 * q0 * R + 105 * R * R * Q, D))
 
-def thm_c1_sharp(U: int, n_val: int, s: int, Q: int, cm: int) -> F:
+def thm_c1_sharp(U: int, n_val: int, s: int, Q: int, cm: int, mu: int = 1) -> F:
     q0 = Q + 3 + cm
     q = Q + V_BASE + cm
     Rpriv = U + s * cm
     R = 2 * U + s * (2 * cm + 2)
     A_U = avg_itsr_eff(U, n_val)
-    a = F(comb(U, 2), N)
+    a = pk_seed_event(U, mu)
     b = F(comb(R, 2) + 2 * U * R, D)
-    L_corr = F(4 * q * q, N) + (F(2 * q) + sqrt_up(F(C128))) ** 2 / N + F(4 * q * q) * A_U + F(4 * q0 * q0 * (R + 2 * U), D)
+    L_corr = F(mu * 4 * q * q, N) + F(mu, 1) * (F(2 * q) + sqrt_up(F(C128))) ** 2 / N + F(4 * q * q) * A_U + F(4 * q0 * q0 * (R + 2 * U), D)
     e0 = F(2 * s * (4 + 2 * cm)) * sqrt_up(F(Q, D)) + F(2 * q0) * sqrt_up(F(Rpriv, D))
     return min(F(1), a + (sqrt_up(min(F(1), L_corr + b)) + e0) ** 2)
 
@@ -365,9 +390,6 @@ assert F(7, 6) * 4 < 5
 assert F(7, 6) * (F(1, 2) + 1) < 2
 assert F(7, 6) * 4 * 2 + F(35, 2) * 4 * F(1, 2) < 45
 assert F(35, 3) * 4 * F(9, 4) <= 105
-
-N_WOTS = sum(1 << (H_TOTAL - sum(HEIGHTS[:l])) for l in range(D_LAYERS))
-assert N_WOTS == 2164326400
 
 def ai_qrom_single(S_adv: int, n_val: int, s: int, Q: int, cm: int, B_f: int = 1 << 21, B_w: int = 1 << 19) -> F:
     r = max(1, S_adv)
@@ -440,6 +462,7 @@ def main() -> None:
         ("U=2^20, n=10^9 (cum-Pois + 14b)",          avg_itsr_eff(1 << 20, Q_CAP), 12847),
         ("U=2^30, n=10^9 (cum-Pois + 14b)",          avg_itsr_eff(1 << 30, Q_CAP), 12565),
         ("U=2^40, n=10^9 (cum-Pois + 14b)",          avg_itsr_eff(1 << 40, Q_CAP), 12307),
+        ("U=10^15, n=10^9 (cum-Pois + 14b)",         avg_itsr_eff(10**15, Q_CAP), 12077),
         ("U=1, n=10^9, cond-only (+14b)",            avg_itsr_u1_raw(Q_CAP, F(1, M_BINS), 80, False) / GF_INV, 13113),
         ("U=1, n=10^9, alpha=1.01*2^-31 (+14b)",     avg_itsr_u1_raw(Q_CAP, F(101, 100 * M_BINS), 80, True) / GF_INV, 13174),
         ("U=1, n=10^9, alpha=1.10*2^-31 (+14b)",     avg_itsr_u1_raw(Q_CAP, F(110, 100 * M_BINS), 80, True) / GF_INV, 13102),
@@ -463,36 +486,49 @@ def main() -> None:
         t128, tfors, t256, tot = thm2_classical(1 << lgq, Q_CAP, cm)
         check(exact_floor_neg_log2_x100(tot) == exp_tot, f"Thm2 q_c=2^{lgq} cm={cm}")
         print(f"  q_c=2^{lgq:3} cm={cm:5}: 128b={fmt_prob(t128):>10} FORS={fmt_prob(tfors):>10} 256b={fmt_prob(t256):>11} TOT={fmt_prob(tot):>10}")
-    for lgq, cm, exp_tot in [(64, 17407, 4899), (80, 1, 4295)]:
-        tpk, t128, tfors, t256, tot = cor4_mu_classical(1 << 40, 1 << lgq, (1 << 40) * Q_CAP, cm)
-        check(exact_floor_neg_log2_x100(tot) == exp_tot, f"Cor4 q_c=2^{lgq}")
-        print(f"  Cor4 U=2^40 q_c=2^{lgq} cm={cm:5}: TOT={fmt_prob(tot)}")
+    for U_val, lgq, cm, mu, exp_tot in [
+        (1 << 40, 64, 17407, 1, 4899),
+        (1 << 40, 64, 17407, 2, 5889),
+        (1 << 40, 80, 1, 1, 4295),
+        (10**15, 64, 1, 2, 5674),
+        (10**15, 64, 17407, 2, 5674),
+        (10**15, 80, 17407, 2, 4074),
+        (10**15, 120, 17407, 2, 74),
+    ]:
+        tpk, t128, tfors, t256, tot = cor4_mu_classical(U_val, 1 << lgq, U_val * Q_CAP, cm, mu=mu)
+        check(exact_floor_neg_log2_x100(tot) == exp_tot, f"Cor4 U={U_val} mu={mu} q_c=2^{lgq}: {exact_floor_neg_log2_x100(tot)} != {exp_tot}")
+        print(f"  Cor4 U={U_val:15} mu={mu} q_c=2^{lgq:3} cm={cm:5}: TOT={fmt_prob(tot)}")
 
     print("\n=== Section 5.3 & Appendix C: Theorem 5 & Theorem C.1 ===")
     qrom_rows = [
-        (1, -1, 1, 10716, 10687),
-        (1, 40, 1, 4495, 4462),
-        (1, 40, 17407, 4495, 4462),
-        (1, 48, 1, 2895, 2862),
-        (1, 60, 1, 495, 462),
-        (1 << 10, 40, 1, 4488, 4456),
-        (1 << 20, 40, 1, 4455, 4423),
-        (1 << 40, -1, 1, 4900, 4900),
-        (1 << 40, 40, 1, 4097, 4065),
-        (1 << 40, 48, 1, 2498, 2465),
-        (1 << 40, 40, 17407, 4011, 3883),
+        (1, -1, 1, 1, 10716, 10687),
+        (1, 40, 1, 1, 4495, 4462),
+        (1, 40, 17407, 1, 4495, 4462),
+        (1, 48, 1, 1, 2895, 2862),
+        (1, 60, 1, 1, 495, 462),
+        (1 << 10, 40, 1, 1, 4488, 4456),
+        (1 << 20, 40, 1, 1, 4455, 4423),
+        (1 << 40, -1, 1, 1, 4900, 4900),
+        (1 << 40, -1, 1, 2, 10313, 10281),
+        (1 << 40, 40, 1, 1, 4097, 4065),
+        (1 << 40, 48, 1, 1, 2498, 2465),
+        (1 << 40, 40, 17407, 1, 4011, 3883),
+        (10**15, -1, 1, 2, 9353, 9154),
+        (10**15, 40, 1, 2, 3866, 3841),
+        (10**15, 48, 1, 2, 2273, 2241),
+        (10**15, 40, 17407, 2, 2435, 1965),
     ]
-    for U, lgQ, cm, exp_sh, exp_sm in qrom_rows:
+    for U, lgQ, cm, mu, exp_sh, exp_sm in qrom_rows:
         Q = 0 if lgQ < 0 else (1 << lgQ)
         s = U * Q_CAP
-        sh = thm5_sharp(U, Q_CAP, s, Q, cm)
-        sm = thm5_short(U, Q_CAP, s, Q, cm)
-        cr = thm_c1_sharp(U, Q_CAP, s, Q, cm)
+        sh = thm5_sharp(U, Q_CAP, s, Q, cm, mu=mu)
+        sm = thm5_short(U, Q_CAP, s, Q, cm, mu=mu)
+        cr = thm_c1_sharp(U, Q_CAP, s, Q, cm, mu=mu)
         check(sh <= sm and cr <= sm, "summary dominates sharp and corr")
-        check(exact_floor_neg_log2_x100(sh) == exp_sh, f"Thm5 sharp U={U} Q={Q} cm={cm}: {exact_floor_neg_log2_x100(sh)} != {exp_sh}")
-        check(exact_floor_neg_log2_x100(sm) == exp_sm, f"Thm5 short U={U} Q={Q} cm={cm}: {exact_floor_neg_log2_x100(sm)} != {exp_sm}")
-        check(exact_floor_neg_log2_x100(cr) == exp_sh, f"ThmC1 sharp U={U} Q={Q} cm={cm}: {exact_floor_neg_log2_x100(cr)} != {exp_sh}")
-        print(f"  U={U:13} Q={Q:19} cm={cm:5}  Thm5 {fmt_prob(sh):>11}/{fmt_prob(sm):>11}  C.1 {fmt_prob(cr):>11}")
+        check(exact_floor_neg_log2_x100(sh) == exp_sh, f"Thm5 sharp U={U} mu={mu} Q={Q} cm={cm}: {exact_floor_neg_log2_x100(sh)} != {exp_sh}")
+        check(exact_floor_neg_log2_x100(sm) == exp_sm, f"Thm5 short U={U} mu={mu} Q={Q} cm={cm}: {exact_floor_neg_log2_x100(sm)} != {exp_sm}")
+        check(exact_floor_neg_log2_x100(cr) == exp_sh, f"ThmC1 sharp U={U} mu={mu} Q={Q} cm={cm}: {exact_floor_neg_log2_x100(cr)} != {exp_sh}")
+        print(f"  U={U:15} mu={mu} Q={Q:19} cm={cm:5}  Thm5 {fmt_prob(sh):>11}/{fmt_prob(sm):>11}  C.1 {fmt_prob(cr):>11}")
 
     print("\n=== Appendix B: Full-budget EO Ledger (s = 10^9) ===")
     for lgq, exp_eo in [(-1, 4642), (40, 3616), (60, 519)]:
