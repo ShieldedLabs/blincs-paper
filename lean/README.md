@@ -30,8 +30,12 @@ axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
   verification of Theorem 2 (`q_c = 2^64` → `≤ 2^{-62.95}`, `q_c = 2^126` →
   `≤ 2^{-0.95}`), Corollary 4 (`U = 2^40, q_c = 2^64` → `≤ 2^{-48.99}`), and
   Theorem 5 QROM sharp bounds (`≤ 2^{-44.95}`, `≤ 2^{-4.95}`, `≤ 2^{-40.97}`).
+- **`Blincs128/Extensions.lean`** — Appendix A (`SUF-CMA` fresh-signature
+  partition & advantage bound), Appendix B (`BUFF`: `MBS` and `DEO` collision
+  cuts under maliciously generated keys), and §4.1 FORS Bernoulli coverage
+  bound (`fors_bernoulli_nat`) + `0x60` load ceilings at `10^9`/`10^{10}`/`10^{11}`.
 - **`Blincs128/AxiomAudit.lean`** — Automated `#print axioms` audit across all
-  headline theorems.
+  27 headline theorems.
 
 ## Build & Verify
 

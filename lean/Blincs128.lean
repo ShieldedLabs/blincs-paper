@@ -3,3 +3,4 @@ import Blincs128.WotsC
 import Blincs128.TraceClassification
 import Blincs128.StandardModel
 import Blincs128.SecurityBounds
+import Blincs128.Extensions

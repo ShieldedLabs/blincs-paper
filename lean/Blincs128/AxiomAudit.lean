@@ -29,3 +29,9 @@ Every theorem must depend ONLY on Lean's standard axioms (`propext`,
 #print axioms Blincs128.theorem5_U1_Q40_1MiB
 #print axioms Blincs128.theorem5_U1_Q60_64B
 #print axioms Blincs128.theorem5_U40_Q40_64B
+#print axioms Blincs128.suf_cma_diff_partition
+#print axioms Blincs128.suf_cma_advantage_bound
+#print axioms Blincs128.buff_mbs_cut
+#print axioms Blincs128.buff_deo_cut
+#print axioms Blincs128.fors_bernoulli_nat
+#print axioms Blincs128.fors_0x60_load_bounds
