@@ -27,9 +27,14 @@ axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
   (salt-collection hybrid telescoping), and Proposition 1(3) (`ITSR`
   decomposition through 256-bit `m-etcr` + `0x3 H_SUBSET`, §3.3).
 - **`Blincs128/SecurityBounds.lean`** — Exact-rational kernel-checked
-  verification of Theorem 2 (`q_c = 2^64` → `≤ 2^{-62.95}`, `q_c = 2^126` →
-  `≤ 2^{-0.95}`), Corollary 4 (`U = 2^40, q_c = 2^64` → `≤ 2^{-48.99}`), and
-  Theorem 5 QROM sharp bounds (`≤ 2^{-44.95}`, `≤ 2^{-4.95}`, `≤ 2^{-40.97}`).
+  verification of every concrete security ledger in `BLINCS_SECURITY_REDUCTION.pdf`:
+  Theorem 2 (`q_c = 2^64` → `≤ 2^{-62.95}`, `q_c = 2^126` → `≤ 2^{-0.95}`),
+  Corollary 4 (`U = 2^40, q_c = 2^64` → `≤ 2^{-48.99}`), Theorem 5 QROM sharp
+  bounds (`≤ 2^{-44.95}`, `≤ 2^{-4.95}`, `≤ 2^{-40.97}`), Appendix B `EO`
+  full-budget ledger (`≤ 2^{-46.42}` at `q_c = 0`, `≤ 2^{-36.16}` at `q_c = 2^40`),
+  Appendix C `Theorem C.1` adaptive corruptions (`≤ 2^{-40.97}`), and
+  Appendix D `Theorem D.3` `AI-QROM` preprocessing (`≤ 2^{-35.19}` at
+  `S_adv = 2^40`, `≤ 2^{-15.20}` at `S_adv = 2^60`).
 - **`Blincs128/Extensions.lean`** — Appendix A (`SUF-CMA` fresh-signature
   partition & advantage bound), Appendix B (`BUFF`: `MBS` and `DEO` collision
   cuts under maliciously generated keys), and §4.1 FORS Bernoulli coverage
@@ -50,7 +55,7 @@ axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
   `../blincs_0x60_kat.json` including the 1,025 B multi-chunk message, and 33
   negative bit-flip/wrong-message cases.
 - **`Blincs128/AxiomAudit.lean`** — Automated `#print axioms` audit across all
-  36 headline theorems.
+  41 headline theorems.
 
 ## Build & Verify
 

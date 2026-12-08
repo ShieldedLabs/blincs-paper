@@ -44,3 +44,8 @@ Every theorem must depend ONLY on Lean's standard axioms (`propext`,
 #print axioms Blincs128.VerifyRef.verify0x60_rejects_bad_vk_len
 #print axioms Blincs128.VerifyRef.verify0x60_rejects_bad_sig_len
 #print axioms Blincs128.VerifyRef.verify0x60_rejects_noncanonical_ctrW
+#print axioms Blincs128.eo_ledger_qc0
+#print axioms Blincs128.eo_ledger_qc40
+#print axioms Blincs128.theoremC1_U40_Q40_64B
+#print axioms Blincs128.theoremD3_AIQROM_S40
+#print axioms Blincs128.theoremD3_AIQROM_S60
