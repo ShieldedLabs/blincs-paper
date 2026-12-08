@@ -1,0 +1,31 @@
+import Blincs128
+
+/-!
+# Automated Axiom Audit
+
+Prints the exact axioms used by every headline theorem in `Blincs128`.
+Every theorem must depend ONLY on Lean's standard axioms (`propext`,
+`Classical.choice`, `Quot.sound`) — zero `sorryAx`, zero custom axioms.
+-/
+
+#print axioms Blincs128.sigBytes_eq
+#print axioms Blincs128.packDom_disjoint
+#print axioms Blincs128.raw_chunk_disjoint_from_structured
+#print axioms Blincs128.t_WOTS_CHAIN_inj
+#print axioms Blincs128.t_HT_NODE_inj
+#print axioms Blincs128.wotsC_antichain
+#print axioms Blincs128.wotsC_requires_inversion
+#print axioms Blincs128.slice68_card_exact
+#print axioms Blincs128.merkle_same_root_imp_eq_or_coll
+#print axioms Blincs128.wots_layer_cut
+#print axioms Blincs128.fors_forest_cut
+#print axioms Blincs128.hypertree_3layer_cut
+#print axioms Blincs128.theorem1_euf_cma
+#print axioms Blincs128.prop1_1_hybrid_telescope
+#print axioms Blincs128.prop1_3_itsr_decomposition
+#print axioms Blincs128.theorem2_qc64_1MiB
+#print axioms Blincs128.theorem2_qc126_1MiB
+#print axioms Blincs128.corollary4_U40_qc64_1MiB
+#print axioms Blincs128.theorem5_U1_Q40_1MiB
+#print axioms Blincs128.theorem5_U1_Q60_64B
+#print axioms Blincs128.theorem5_U40_Q40_64B

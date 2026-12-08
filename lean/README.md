@@ -1,0 +1,42 @@
+# Lean 4 Formal Verification of BLINCS-128 (`PID = 0x60`)
+
+Self-contained Lean 4 (`v4.36.0`) formalization of the core structural,
+combinatorial, standard-model reduction, and exact-rational concrete security
+ledger proofs in `BLINCS_SECURITY_REDUCTION.pdf`.
+
+Zero external dependencies, zero `sorry`, zero `native_decide`, zero custom
+axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
+
+## Modules
+
+- **`Blincs128/Params.lean`** — Exact `0x60` constants, `sigBytes = 6,240`,
+  all 13 structured counter-tweak domains (`0x1`–`0xD`) + raw `H_SALT`/`H_MSG`,
+  `< 2^58` counter bounds, pairwise domain disjointness, and within-domain
+  injectivity (Construction 1 / Proposition 2).
+- **`Blincs128/WotsC.lean`** — Constant-sum Winternitz (`WOTS+C`) antichain
+  theorem (`wotsC_antichain`), forgery inversion corollary
+  (`wotsC_requires_inversion`), and exact kernel-checked slice cardinality
+  `|S_{64,4,68}| = 108,926,741,326,539,620,103,616,120,868,672,544`
+  (`2^116 < card < 2^117`).
+- **`Blincs128/TraceClassification.lean`** — Deterministic forgery trace
+  classification across the 3-layer hypertree and FORS forest (Lemma 1, §3.1):
+  `merkle_same_root_imp_eq_or_coll`, `wots_layer_cut`, `fors_forest_cut`, and
+  `hypertree_3layer_cut`.
+- **`Blincs128/StandardModel.lean`** — Abstract probability/advantage algebra,
+  Theorem 1 (8-term standard-model EUF-CMA reduction, §3.2), Proposition 1(1)
+  (salt-collection hybrid telescoping), and Proposition 1(3) (`ITSR`
+  decomposition through 256-bit `m-etcr` + `0x3 H_SUBSET`, §3.3).
+- **`Blincs128/SecurityBounds.lean`** — Exact-rational kernel-checked
+  verification of Theorem 2 (`q_c = 2^64` → `≤ 2^{-62.95}`, `q_c = 2^126` →
+  `≤ 2^{-0.95}`), Corollary 4 (`U = 2^40, q_c = 2^64` → `≤ 2^{-48.99}`), and
+  Theorem 5 QROM sharp bounds (`≤ 2^{-44.95}`, `≤ 2^{-4.95}`, `≤ 2^{-40.97}`).
+- **`Blincs128/AxiomAudit.lean`** — Automated `#print axioms` audit across all
+  headline theorems.
+
+## Build & Verify
+
+```bash
+cd lean
+lake build
+lake env lean Blincs128/AxiomAudit.lean
+```

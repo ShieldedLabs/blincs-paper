@@ -1,0 +1,6 @@
+name = "blincs128"
+version = "0.1.0"
+defaultTargets = ["Blincs128"]
+
+[[lean_lib]]
+name = "Blincs128"
