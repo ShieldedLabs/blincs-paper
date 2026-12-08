@@ -799,6 +799,98 @@ def main():
     s2_ver_m33_ms = (float(ver_s2_mean) * 1150 + 30000) / 1e5
     s2_sign_m33_s = float(cac_s2_full) * 1150 / 1e8
     assert abs(s2_ver_m33_ms - 25.5) < 0.1 and abs(s2_sign_m33_s - 22.2) < 0.1
+
+    # Exact analytical p99 checks for Tables 9, 10, 11, and 15 (where algorithmic variance makes p99 != mean)
+    def cdf_exp_erlang3(x, a, b):
+        c = b - a
+        p_s3 = 1.0 - math.exp(-b * x) * (1.0 + b * x + 0.5 * (b * x) ** 2)
+        term = (b / c) ** 3 * math.exp(-a * x) - 0.5 * (b ** 3) * math.exp(-b * x) * (x ** 2 / c + 2.0 * x / c ** 2 + 2.0 / c ** 3)
+        return p_s3 - term
+    def cdf_erlang3(x, b):
+        return 1.0 - math.exp(-b * x) * (1.0 + b * x + 0.5 * (b * x) ** 2)
+    def inv99(f, hi=1e10):
+        lo = 0.0
+        for _ in range(100):
+            m = 0.5 * (lo + hi)
+            if f(m) < 0.99: lo = m
+            else: hi = m
+        return hi
+
+    # BLINCS-128 0x60 Sign p99 (Geom(2^-14) + Erlang-3(wots60_expected_trials))
+    g60_p99 = inv99(lambda x: cdf_exp_erlang3(x, 1.0 / 16384.0, 1.0 / float(wots60_expected_trials)), 1e6)
+    sign60_1m_p99 = round(115337 + g60_p99)
+    sign60_16k_p99 = round(146423 + g60_p99)
+    sign60_unc_p99 = round(16236791 + g60_p99)
+    assert (sign60_1m_p99, sign60_16k_p99, sign60_unc_p99) == (201186, 232272, 16322640)
+    assert (round(sign60_16k_p99 * 757.1 / 1e8, 2), round(sign60_1m_p99 * 757.1 / 1e8, 2)) == (1.76, 1.52)
+
+    # Bonsai Regular & Custody Sign p99
+    bon_w_p99 = inv99(lambda x: cdf_erlang3(x, 1.0 / 4141.0), 1e6)
+    bon_cus_p99 = round((bon_sign_cus_b2s + bon_sign_cus_b2b) - 3 * 4141 + bon_w_p99)
+    bon_reg_g_p99 = inv99(lambda x: cdf_exp_erlang3(x, 1.0 / (4 * 512.0), 1.0 / 4141.0), 1e6)
+    bon_reg_p99 = round((bon_sign_reg_b2s + bon_sign_reg_b2b) - 3 * 4141 - 4 * 512 + bon_reg_g_p99)
+    assert (round(bon_reg_p99 / 1e3, 1), round(bon_cus_p99 / 1e3, 1)) == (205.0, 313.6)
+    bon_reg_cyc_fix = (bon_sign_reg_b2s - 3 * 4141) * b2s_m33 + (bon_sign_reg_b2b - 4 * 512) * 3600
+    bon_reg_cyc_p99 = bon_reg_cyc_fix + inv99(lambda x: cdf_exp_erlang3(x, 1.0 / (4 * 512 * 3600.0), 1.0 / (4141.0 * b2s_m33)), 1e10)
+    assert round(bon_reg_cyc_p99 / 1e8, 2) == 2.41
+
+    # leanSPHINCS & sphincs.art Sign p99
+    ls_p99 = round(float(ls_cached) - 3 * float(ls_tries) + inv99(lambda x: cdf_erlang3(x, 1.0 / float(ls_tries)), 1e6))
+    lc_p99 = round(float(lc_cached) - 3 * float(lc_tries) + inv99(lambda x: cdf_erlang3(x, 1.0 / float(lc_tries)), 1e6))
+    assert (round(ls_p99 / 1e3, 1), round(lc_p99 / 1e3, 1)) == (333.3, 374.0)
+
+    # SLH-DSA-128s Verify exact DP p99 (7 layers) & M33 / R1CS
+    dp_slh = [0] * (32 * 15 + 1); dp_slh[0] = 1
+    for _ in range(32):
+        ndp = [0] * len(dp_slh)
+        for s_v, cnt in enumerate(dp_slh):
+            if cnt:
+                for dv in range(16): ndp[s_v + dv] += cnt
+        dp_slh = ndp
+    tot_slh = sum(dp_slh); lpmf = {}
+    for s_v, cnt in enumerate(dp_slh):
+        if cnt:
+            C_v = 480 - s_v
+            st = C_v + (15 - (C_v & 15)) + (15 - ((C_v >> 4) & 15)) + (15 - ((C_v >> 8) & 15))
+            lpmf[st] = lpmf.get(st, 0.0) + cnt / tot_slh
+    cur_slh = {0: 1.0}
+    for _ in range(7):
+        nxt = {}
+        for k1, p1 in cur_slh.items():
+            for k2, p2 in lpmf.items(): nxt[k1 + k2] = nxt.get(k1 + k2, 0.0) + p1 * p2
+        cur_slh = nxt
+    acc_slh, slh_w_p99 = 0.0, 0
+    for kv in sorted(cur_slh):
+        acc_slh += cur_slh[kv]
+        if acc_slh >= 0.99: slh_w_p99 = kv; break
+    slh_s2_ver_p99 = round(float(ver_s2_mean) - sum(k * p for k, p in cur_slh.items()) + slh_w_p99)
+    slh_sk_ver_p99 = round(float(ver_k_mean) - sum(k * p for k, p in cur_slh.items()) + slh_w_p99)
+    assert (slh_s2_ver_p99, slh_sk_ver_p99) == (2378, 2339)
+    assert round((slh_s2_ver_p99 * 1150 + 30000) / 1e5, 1) == 27.6
+    assert (round(slh_s2_ver_p99 * 22187 / 1e6, 1), round(slh_sk_ver_p99 * 38400 / 1e6, 1)) == (52.8, 89.8)
+
+    # HSS/LMS (20+20) Verify exact DP p99
+    dp_hss = [0.0] * (32 * 255 + 1); dp_hss[0] = 1.0
+    for _ in range(32):
+        ndp, run = [0.0] * len(dp_hss), 0.0
+        for s_v in range(len(dp_hss)):
+            run += dp_hss[s_v] - (dp_hss[s_v - 256] if s_v >= 256 else 0.0)
+            ndp[s_v] = run / 256.0
+        dp_hss = ndp
+    hlvl = {}
+    for s_v, pv in enumerate(dp_hss):
+        if pv > 0:
+            C_v = 32 * 255 - s_v
+            st = C_v + (255 - (C_v & 255)) + (255 - ((C_v >> 8) & 255))
+            hlvl[st] = hlvl.get(st, 0.0) + pv
+    h2 = {}
+    for k1, p1 in hlvl.items():
+        for k2, p2 in hlvl.items(): h2[k1 + k2 + 122] = h2.get(k1 + k2 + 122, 0.0) + p1 * p2
+    acc_h, hss_ver_p99 = 0.0, 0
+    for kv in sorted(h2):
+        acc_h += h2[kv]
+        if acc_h >= 0.99: hss_ver_p99 = kv; break
+    assert hss_ver_p99 == 10322 and round(hss_ver_p99 * 22187 / 1e6, 1) == 229.0
     # pqm4 commit 0dd10ee5 STM32F407 m4f/m4fstack cycle->100 MHz ms & stack KiB conversions
     assert (round(1421623 / 1e5, 1), round(3943121 / 1e5, 1)) == (14.2, 39.4)
     assert (round(3242333 / 1e5, 1), round(12134284 / 1e5, 1)) == (32.4, 121.3)
