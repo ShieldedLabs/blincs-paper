@@ -329,7 +329,7 @@ Because all four checkpoints $[\mathrm{val}_0, \mathrm{root}_{L0}, \mathrm{root}
 \subsection{Wire Format (6,240 Bytes)}
 \label{sec:wire}
 
-Every BLINCS-128 signature is an exact 6,240-byte ($390 \times 16$\,B) byte string with zero padding or unused wire bytes. Table~\ref{tab:wire} and Figure~\ref{fig:wire} fix the byte layout. Because headers, checkpoints, FORS leaves, WOTS+C signatures, and wave-major Merkle siblings appear strictly in consumption order, a streaming verifier can process bytes $0 \to 6{,}240$ in a single forward pass with $< 1.5$\,KiB of stack RAM and zero full-signature buffer.
+Every BLINCS-128 signature is an exact 6,240-byte ($390 \times 16$\,B) byte string with zero padding or unused wire bytes. Table~\ref{tab:wire} and Figure~\ref{fig:wire} fix the byte layout. Because headers, checkpoints, FORS leaves, WOTS+C signatures, and wave-major Merkle siblings appear strictly in consumption order, a streaming verifier processes bytes $0 \to 6{,}240$ in a single forward pass with zero full-signature buffer (measured full call-graph peak stack: $3.33$\,KiB on Cortex-M33 scalar and $4.38$\,KiB on Cortex-M55 Helium MVE).
 
 \begin{table}[htbp]
 \centering
@@ -401,7 +401,7 @@ Layer~2 ($h_2 = 16$, $65{,}536$ leaves) depends solely on $(S, \tgu{pk_seed})$ a
 Two canonical cache profiles are defined (both yielding bit-for-bit identical signatures to uncached signing):
 \begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
   \item \textbf{1\,MiB host internal cache ($h = 1..16$):} Stores all $65{,}535$ internal nodes in slots $1 \ldots 65{,}535$ ($65{,}536 \times 16 = 1{,}048{,}576$\,B). Signing recomputes only the single height-0 sibling leaf $k_2 \oplus 1$ ($245$ compressions) and reads $h = 1..15$ siblings plus \tgu{top_mid} directly in $O(1)$.
-  \item \textbf{16\,KiB embedded Flash cache ($h = 7..16$):} Stores the upper $1{,}023$ internal nodes in slots $1 \ldots 1{,}023$ ($1{,}024 \times 16 = 16{,}384$\,B). Signing streams only the 128-leaf layer-2 subtree beneath $h = 7$ in $< 4$\,KiB stack SRAM, checks the computed $h = 7$ root against the cache, and reads $h = 7..15$ siblings plus \tgu{top_mid} from Flash.
+  \item \textbf{16\,KiB embedded Flash cache ($h = 7..16$):} Stores the upper $1{,}023$ internal nodes in slots $1 \ldots 1{,}023$ ($1{,}024 \times 16 = 16{,}384$\,B). Signing streams only the 128-leaf layer-2 subtree beneath $h = 7$, checks the computed $h = 7$ root against the cache, and reads $h = 7..15$ siblings plus \tgu{top_mid} from Flash (measured bare-metal peak stack including BLAKE3 call frames and pre-release \tgu{verify_core}: $6.46$\,KiB on Cortex-M33 and $7.38$\,KiB on Cortex-M55 Helium MVE; KeyGen measures $2.13$\,KiB / $3.47$\,KiB).
 \end{itemize}
 
 \begin{table}[htbp]
@@ -464,7 +464,7 @@ C4. Public data & Layer-2 caches hold public Merkle nodes only, so compromising 
     \widehat{\mathrm{val}}_0 = \mathrm{ckpt}[0] \ \wedge\ L_0 = \mathrm{ckpt}[1] \ \wedge\ L_1 = \mathrm{ckpt}[2] \ \wedge\ L_{2\mathrm{lo}} = \mathrm{ckpt}[3] \ \wedge\ L_{2\mathrm{hi}} = \tg{root}.
   \]
 \end{enumerate}
-\noindent\emph{Forward-streaming note (informative):} Because every step consumes $\mathrm{sig}$ strictly left-to-right ($[0:112) \to [112:368) \to [368:3440) \to [3440:6240)$), an embedded verifier can stream $\mathrm{sig}$ directly from a byte reader with $< 1.5$\,KiB stack RAM.
+\noindent\emph{Forward-streaming note (informative):} Because every step consumes $\mathrm{sig}$ strictly left-to-right ($[0:112) \to [112:368) \to [368:3440) \to [3440:6240)$), an embedded verifier streams $\mathrm{sig}$ directly from a byte reader with zero full-signature buffer (measured full call-graph peak stack including BLAKE3 frames: $3.33$\,KiB on Cortex-M33 scalar and $4.38$\,KiB on Cortex-M55 Helium MVE).
 
 \subsection{Baseline Schedule Compression Counts (Informative)}
 \label{sec:counts}
@@ -473,7 +473,7 @@ Table~\ref{tab:counts} reports exact BLAKE3 compression counts for 0--64\,B mess
 
 \begin{table}[htbp]
 \centering
-\caption{Exact BLAKE3 compression counts for BLINCS-128 (\PID) on 0--64\,B messages ($c_M = 1$; recomputing $K_v$). Mean grinding adds $2^{14} = 16{,}384$ (\tgu{0x3 H_SUBSET}) $+ 3 \times 3{,}123.96 \approx 9{,}372$ (\tgu{0xC H_WOTS}) $= 25{,}756$ compressions.}
+\caption{Exact BLAKE3 compression counts for BLINCS-128 (\PID) on 0--64\,B messages ($c_M = 1$; recomputing $K_v$; \tg{KeyGen} counts \tgu{KeyGen_internal} before the 2 master-seed \tg{B3DeriveKey} calls). Mean grinding adds $2^{14} = 16{,}384$ (\tgu{0x3 H_SUBSET}) $+ 3 \times 3{,}123.96 \approx 9{,}372$ (\tgu{0xC H_WOTS}) $= 25{,}756$ compressions. Sign rows assume active-leaf intermediate chain-state capture during rebuilt subtrees; without chain capture, recomputing WOTS+C signing adds $+312$ on 1\,MiB cache ($141{,}405$ mean; $+248 = 141{,}341$ reusing L0/L1 \tgu{WOTS_PRF} only) and $+468$ on 16\,KiB cache ($172{,}647$ mean) and uncached ($16{,}263{,}015$ mean).}
 \label{tab:counts}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\bfseries}l r r Y}
@@ -729,7 +729,7 @@ Unforgeability of \tg{Sign} holds even if \tgu{opt_rand} silently repeats, where
 \label{sec:faults}
 
 \paragraph{Alternative layer-2 cache layouts.}
-Section~\ref{sec:cache} specifies two canonical layer-2 binary-heap caches: a 1\,MiB host internal cache ($h{=}1..16$, 141,093 mean signing compressions) and a 16\,KiB embedded Flash cache ($h{=}7..16$, 172,179 mean signing compressions, $< 4$\,KiB stack SRAM). Any intermediate cutoff height $h_{\min} \in [1, 16]$ trades Flash footprint ($2^{17 - h_{\min}} \times 16$\,B) against a $2^{h_{\min}}$-leaf layer-2 subtree rebuild, and constrained signers with zero on-device cache may validate a host-supplied layer-2 path against $v[16:32)$. Table~\ref{tab:cache} applies to every cache layout.
+Section~\ref{sec:cache} specifies two canonical layer-2 binary-heap caches: a 1\,MiB host internal cache ($h{=}1..16$, 141,093 mean signing compressions with chain capture / 141,405 without) and a 16\,KiB embedded Flash cache ($h{=}7..16$, 172,179 / 172,647 mean signing compressions; measured bare-metal peak stack including \tgu{verify_core}: $6.46$\,KiB on Cortex-M33 and $7.38$\,KiB on Cortex-M55 Helium MVE). Any intermediate cutoff height $h_{\min} \in [1, 16]$ trades Flash footprint ($2^{17 - h_{\min}} \times 16$\,B) against a $2^{h_{\min}}$-leaf layer-2 subtree rebuild, and constrained signers with zero on-device cache may validate a host-supplied layer-2 path against $v[16:32)$. Table~\ref{tab:cache} applies to every cache layout.
 
 \paragraph{Pre-release self-verification (recommended self-check).}
 Before releasing a signature, software signers are strongly encouraged to verify the private 6,240-byte buffer against $(v, \mu)$ via internal \tgu{verify_core} (reusing the pass-2 digest $\mu$ with zero extra message passes and only $+467$ compressions, $= 141{,}560$ mean on 0--64\,B messages) or via standalone $\tg{Verify}(v, M, \mathrm{sig})$ ($+470$ compressions $= 141{,}563$ mean, $+0.33\%$), aborting ($\bot$) on failure without releasing the buffer. This confirms full wire validity and layer-2 path binding before bytes leave the signer.

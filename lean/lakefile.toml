@@ -4,3 +4,7 @@ defaultTargets = ["Blincs128"]
 
 [[lean_lib]]
 name = "Blincs128"
+
+[[lean_exe]]
+name = "verify-kat"
+root = "VerifyKat"

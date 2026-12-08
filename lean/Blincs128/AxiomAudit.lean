@@ -35,3 +35,7 @@ Every theorem must depend ONLY on Lean's standard axioms (`propext`,
 #print axioms Blincs128.buff_deo_cut
 #print axioms Blincs128.fors_bernoulli_nat
 #print axioms Blincs128.fors_0x60_load_bounds
+#print axioms Blincs128.forsExactPr_le_forsBernPr
+#print axioms Blincs128.fors_A1_1e9_le_A1_ub
+#print axioms Blincs128.fors_A1_1e10_lt_inv2p106
+#print axioms Blincs128.fors_A1_1e11_lt_inv2p66

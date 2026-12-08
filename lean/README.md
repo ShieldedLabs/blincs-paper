@@ -34,8 +34,18 @@ axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
   partition & advantage bound), Appendix B (`BUFF`: `MBS` and `DEO` collision
   cuts under maliciously generated keys), and §4.1 FORS Bernoulli coverage
   bound (`fors_bernoulli_nat`) + `0x60` load ceilings at `10^9`/`10^{10}`/`10^{11}`.
+- **`Blincs128/ForsOccupancy.lean`** — Kernel-checked exact-rational FORS
+  Poisson occupancy upper bounds (`forsExactPr_le_forsBernPr`,
+  `fors_A1_1e9_le_A1_ub` proving `A_1(10^9) ≤ A1_ub` = `131.83` bits and
+  closing the loop with `SecurityBounds.lean`, plus `10×` and `100×` overrun
+  ceilings `fors_A1_1e10_lt_inv2p106` and `fors_A1_1e11_lt_inv2p66`).
+- **`Blincs128/VerifyRef.lean` & `VerifyKat.lean`** — Self-contained pure-Lean 4
+  reference implementation of standard BLAKE3 and `BLINCS-128` (`0x60`) `Verify`
+  (`lake exe verify-kat` checks BLAKE3 `"abc"`, all 3 official E2E KATs in
+  `../blincs_0x60_kat.json` including the 1,025 B multi-chunk message, and 33
+  negative bit-flip/wrong-message cases).
 - **`Blincs128/AxiomAudit.lean`** — Automated `#print axioms` audit across all
-  27 headline theorems.
+  31 headline theorems.
 
 ## Build & Verify
 
