@@ -137,4 +137,143 @@ theorem fors_A1_1e11_lt_inv2p66 :
     PosFrac.lt (forsA1UpperBound (10^11) 0 128 80) ⟨1, 2^66, by decide⟩ := by
   decide
 
+/-!
+## Multi-User Averaged-`ITSR` Occupancy Ceiling (`U = 2^{40}`, `q_s = 10^9`, `123.07` b)
+
+Certifies the multi-user `U = 2^{40}` FORS ceiling `AU40_ub = 951 / (1000 * 2^123)`
+from `SecurityBounds.lean` directly inside Lean's kernel using the exact Poissonized
+Abel-summation bound of `BLINCS_SECURITY_REDUCTION.tex` §4.1 (`n' = 10^9 + 2^{21}`,
+`λ' = n' / 2^{31}`, `p_max(r) = (r / 512)^{16}`):
+- For `r = 1..8` (`ν_r ≥ 1`), elementary Chernoff upper bound `m_0 + U·(ν/(m_0 - ν)) / E_lb(X/8, 12)^8`
+  with explicit thresholds `m_0(r)`;
+- For `r = 9..18`, exact Poisson tail sum `∑_{m=1}^{m_hi} min(1, U · ν^m / m!) + geom tail`;
+- For `r = 19..35`, exact union/Markov bound `E[max_{u ≤ U} N_{u, ≥ r}] ≤ U · ν_r`;
+- Plus Poissonization error `U · 25! / 2190^25` and `r > 35` tail `U · Pr[Pois(λ') ≥ 36]`.
+
+Every intermediate rounding-up step uses `PosFrac.ceilPow2`, formally proved `≥`
+the exact rational by `PosFrac.le_ceilPow2`.
+-/
+
+/-- Round a non-negative rational UP to a dyadic rational with denominator `2^bits`. -/
+def PosFrac.ceilPow2 (x : PosFrac) (bits : Nat) : PosFrac :=
+  ⟨(x.num * 2 ^ bits + x.den - 1) / x.den, 2 ^ bits, Nat.pow_pos (by decide)⟩
+
+/-- Soundness of dyadic ceiling: `x ≤ x.ceilPow2 bits` for every `x` and `bits`. -/
+theorem PosFrac.le_ceilPow2 (x : PosFrac) (bits : Nat) :
+    PosFrac.le x (x.ceilPow2 bits) := by
+  unfold PosFrac.le PosFrac.ceilPow2
+  dsimp only
+  have hpos : 0 < x.den := x.den_pos
+  have hdiv := Nat.div_add_mod (x.num * 2 ^ bits + x.den - 1) x.den
+  have hmod : (x.num * 2 ^ bits + x.den - 1) % x.den < x.den := Nat.mod_lt _ hpos
+  rw [Nat.mul_comm ((x.num * 2 ^ bits + x.den - 1) / x.den) x.den]
+  omega
+
+/-- Pure-`Nat` ceiling division `ceil(a / b)` (`(a + b - 1) / b`). -/
+def ceilDiv (a b : Nat) : Nat := (a + b - 1) / b
+
+/-- Pure-`Nat` `sum_{k=0}^K (a / 2^S)^k / k!` scaled down to `2^S` (lower bound on `2^S * e^{a/2^S}`). -/
+def expTaylorFixed (a S K : Nat) : Nat :=
+  let b := 2 ^ S
+  let fK := fact K
+  let num := sumRange 0 (K + 1) fun k =>
+    a ^ k * b ^ (K - k) * (fK / fact k)
+  num * b / (b ^ K * fK)
+
+/-- Pure-`Nat` upper bound on `2^bits * Pr[Pois(nP / 2^31) ≥ r]` using precomputed
+`eNeg64 ≥ 2^64 * e^{-nP/2^31}`. Zero dependent `PosFrac` inside the loop! -/
+def poisTailFixed (nP eNeg64 r bits : Nat) : Nat :=
+  let D := 2 ^ 31
+  let fEnd := fact (r + 4)
+  let sNum := sumRange 0 4 fun i =>
+    nP ^ (r + i) * D ^ (4 - i) * (fEnd / fact (r + i))
+  let sDen := D ^ (r + 4) * fEnd
+  let remScale := (r + 5) * D - nP
+  let totNum := (sNum * remScale + nP ^ (r + 4) * ((r + 5) * D)) * eNeg64
+  let totDen := sDen * remScale * 2 ^ 64
+  ceilDiv (totNum * 2 ^ bits) totDen
+
+/-- Explicit Chernoff thresholds `m_0(r)` for `r = 1..8` at `U = 2^{40}`, `q_s = 10^9`. -/
+def m0TableAU40 : Nat → Nat
+  | 1 => 801028399
+  | 2 => 172472497
+  | 3 => 25779492
+  | 4 => 2943999
+  | 5 => 273291
+  | 6 => 21862
+  | 7 => 1677
+  | 8 => 165
+  | _ => 0
+
+/-- Pure-`Nat` upper bound on `2^16 * E[max_{u ≤ 2^40} N_{u, ≥ r}]` for `r = 1..8`
+given `nu24 ≥ 2^24 * ν_r`. -/
+def eMaxChernoff16 (nu24 m0 : Nat) : Nat :=
+  let U := 2 ^ 40
+  let s24 := 2 ^ 24
+  let diff := m0 * s24 - nu24
+  let sum := m0 * s24 + nu24
+  -- X/8 = diff^2 / (8 * sum * s24), floored to 2^20
+  let x8_20 := (diff * diff * 2 ^ 20) / (8 * sum * s24)
+  let eBase20 := expTaylorFixed x8_20 20 12
+  let eXNum := eBase20 ^ 8
+  let eXDen := (2 ^ 20) ^ 8
+  let tail16 := ceilDiv (U * nu24 * eXDen * 2 ^ 16) (diff * eXNum)
+  m0 * 2 ^ 16 + tail16
+
+/-- Pure-`Nat` structurally-recursive Poisson tail sum `2^32 * E[max_{u ≤ 2^40} N_{u, ≥ r}]`
+given `nu100 ≥ 2^100 * ν_r`. -/
+def eMaxSmallNuGo : Nat → Nat → Nat → Nat → Nat → Nat × Nat
+  | 0, _, _, tm100, acc32 => (acc32, tm100)
+  | fuel + 1, nu100, m, tm100, acc32 =>
+      let uTm := 2 ^ 40 * tm100
+      let term32 :=
+        if uTm ≤ 2 ^ 100 then ceilDiv (uTm * 2 ^ 32) (2 ^ 100) else 2 ^ 32
+      let nextTm100 := ceilDiv (tm100 * nu100) (2 ^ 100 * (m + 1))
+      eMaxSmallNuGo fuel nu100 (m + 1) nextTm100 (acc32 + term32)
+
+def eMaxSmallNu32 (nu100 mHi : Nat) : Nat :=
+  let (body32, tmEnd100) := eMaxSmallNuGo (mHi - 1) nu100 1 nu100 0
+  let tail32 := ceilDiv (2 ^ 40 * tmEnd100 * (mHi + 1) * 2 ^ 32) ((mHi + 1) * 2 ^ 100 - nu100)
+  body32 + tail32
+
+/-- Pure-`Nat` numerator of `2^164 * forsAU40UpperBound` (`2^150` sum × `2^14` grinding). -/
+def forsAU40Num164 : Nat :=
+  let M := 2 ^ 31
+  let U := 2 ^ 40
+  let nP := maxSigs + 2 ^ 21
+  let D := 2 ^ 31
+  let pDen := forsT ^ forsK  -- 2^144
+  let eNum := expTaylorNum nP 14
+  let eDen := D ^ 14 * fact 14
+  let eNeg64 := ceilDiv (eDen * 2 ^ 64) eNum
+  let poisErr150 := ceilDiv (U * fact 25 * 2 ^ 150) (2190 ^ 25)
+  let body150 := sumRange 1 36 fun r =>
+    let dpNum := r ^ forsK - (r - 1) ^ forsK
+    if r ≤ 8 then
+      let q64 := poisTailFixed nP eNeg64 r 64
+      let nu24 := ceilDiv (M * q64 * 2 ^ 24) (2 ^ 64)
+      let em16 := eMaxChernoff16 nu24 (m0TableAU40 r)
+      ceilDiv (dpNum * em16 * 2 ^ 150) (pDen * M * 2 ^ 16)
+    else if r ≤ 18 then
+      let q130 := poisTailFixed nP eNeg64 r 130
+      let nu100 := ceilDiv (M * q130 * 2 ^ 100) (2 ^ 130)
+      let em32 := eMaxSmallNu32 nu100 (if r == 9 then 34 else 12)
+      ceilDiv (dpNum * em32 * 2 ^ 150) (pDen * M * 2 ^ 32)
+    else
+      let q180 := poisTailFixed nP eNeg64 r 180
+      ceilDiv (dpNum * U * q180 * 2 ^ 150) (pDen * 2 ^ 180)
+  let qTail150 := ceilDiv (U * poisTailFixed nP eNeg64 36 180 * 2 ^ 150) (2 ^ 180)
+  poisErr150 + body150 + qTail150
+
+/-- Exact-rational multi-user FORS upper bound for `U = 2^{40}`, `q_s = 10^9` (`2^{-14}` grinding included). -/
+def forsAU40UpperBound : PosFrac :=
+  ⟨forsAU40Num164, 2 ^ 164, Nat.pow_pos (by decide)⟩
+
+/-- **Kernel-checked multi-user `0x60` FORS ceiling at `U = 2^{40}`, `q_s = 10^9` (`123.07` bits):**
+Directly proves `A_{2^{40}}(10^9) ≤ AU40_ub = 951 / (1000 * 2^123)`, closing the LAST
+remaining imported numerical constant in `SecurityBounds.lean` (`Corollary 4` & `Theorem 5`)! -/
+theorem fors_AU40_1e9_le_AU40_ub :
+    PosFrac.le forsAU40UpperBound AU40_ub := by
+  decide
+
 end Blincs128

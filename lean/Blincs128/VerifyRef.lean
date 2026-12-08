@@ -196,8 +196,7 @@ def fold4 (keyWords : Array UInt32) (nodes : Array ByteArray) (tFn : Nat → UIn
     out := out.push (compressAt keyWords blk (tFn q) 16)
   return out
 
-def verify0x60 (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool := Id.run do
-  if vk.size != 32 || sig.size != 6240 then return false
+def verify0x60Core (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool := Id.run do
   let pkSeed := vk.extract 0 16
   let pkRoot := vk.extract 16 32
   let keyP := expandPubKey pkSeed
@@ -207,7 +206,6 @@ def verify0x60 (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool := Id
   let salt := sig.extract 0 32
   let ctrF := readU32LE sig 32
   let ctrW : Array Nat := #[readU32LE sig 36, readU32LE sig 40, readU32LE sig 44]
-  if ctrW[0]! ≥ 2^21 || ctrW[1]! ≥ 2^21 || ctrW[2]! ≥ 2^21 then return false
 
   let k1 := compressAt keyKv salt (t_K1.toUInt64) 32
   let mu := blake3Hash (bytesToWords k1 8) flagKeyedHash msg
@@ -311,5 +309,34 @@ def verify0x60 (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool := Id
          htLanes[1]! == ckpt[2]! &&
          htLanes[2]! == ckpt[3]! &&
          htLanes[3]! == pkRoot
+
+/-- Normative `BLINCS-128` (`PID = 0x60`) verifier with explicit fail-closed header guards. -/
+def verify0x60 (vk : ByteArray) (msg : ByteArray) (sig : ByteArray) : Bool :=
+  if vk.size ≠ 32 then false
+  else if sig.size ≠ 6240 then false
+  else if readU32LE sig 36 ≥ 2^21 ∨ readU32LE sig 40 ≥ 2^21 ∨ readU32LE sig 44 ≥ 2^21 then false
+  else verify0x60Core vk msg sig
+
+/-- Universal fail-closed guard: any verifying key with `vk.size ≠ 32` is rejected. -/
+theorem verify0x60_rejects_bad_vk_len (vk msg sig : ByteArray) (h : vk.size ≠ 32) :
+    verify0x60 vk msg sig = false := by
+  simp [verify0x60, h]
+
+/-- Universal fail-closed guard: any signature with `sig.size ≠ 6240` is rejected. -/
+theorem verify0x60_rejects_bad_sig_len (vk msg sig : ByteArray) (h : sig.size ≠ 6240) :
+    verify0x60 vk msg sig = false := by
+  unfold verify0x60
+  by_cases hvk : vk.size ≠ 32 <;> simp [hvk, h]
+
+/-- Universal SUF-CMA canonicality guard: any signature with `ctr_w[l] ≥ 2^21` is rejected. -/
+theorem verify0x60_rejects_noncanonical_ctrW (vk msg sig : ByteArray)
+    (h : readU32LE sig 36 ≥ 2^21 ∨ readU32LE sig 40 ≥ 2^21 ∨ readU32LE sig 44 ≥ 2^21) :
+    verify0x60 vk msg sig = false := by
+  unfold verify0x60
+  by_cases hvk : vk.size ≠ 32
+  · simp [hvk]
+  · by_cases hsig : sig.size ≠ 6240
+    · simp [hvk, hsig]
+    · simp [hvk, hsig, h]
 
 end Blincs128.VerifyRef

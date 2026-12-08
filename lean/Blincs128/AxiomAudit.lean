@@ -39,3 +39,8 @@ Every theorem must depend ONLY on Lean's standard axioms (`propext`,
 #print axioms Blincs128.fors_A1_1e9_le_A1_ub
 #print axioms Blincs128.fors_A1_1e10_lt_inv2p106
 #print axioms Blincs128.fors_A1_1e11_lt_inv2p66
+#print axioms Blincs128.PosFrac.le_ceilPow2
+#print axioms Blincs128.fors_AU40_1e9_le_AU40_ub
+#print axioms Blincs128.VerifyRef.verify0x60_rejects_bad_vk_len
+#print axioms Blincs128.VerifyRef.verify0x60_rejects_bad_sig_len
+#print axioms Blincs128.VerifyRef.verify0x60_rejects_noncanonical_ctrW
