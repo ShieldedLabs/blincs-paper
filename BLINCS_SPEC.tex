@@ -106,7 +106,7 @@ One-time signature (\tg{WOTS+C}) & Base $w = 4$ ($3$ chain steps), $L = 64$ chai
 4-ary 64-byte folding (\tg{Fold4}) & \tgu{0x7 H_COMMIT} ($16 \to 4 \to 1$, 5 calls); \tgu{0xA WOTS_OTK} ($64 \to 16 \to 4 \to 1$, 21 calls) \\
 Wire checkpoints & 4 nodes (64\,B): $[\mathrm{val}_0, \mathrm{root}_{L0}, \mathrm{root}_{L1}, \tgu{top_mid}]$ \\
 Signature size & \textbf{6,240 bytes} fixed ($390 \times 16$\,B, wave-major forward-streaming layout; Table~\ref{tab:wire}) \\
-Master seed \& interchange & 32\,B master seed (Section~\ref{sec:cache}) or 48/64\,B raw $(S, \tgu{pk_seed}[, \tg{root}])$; optional 1\,MiB host ($h{=}1..16$) or 16\,KiB embedded ($h{=}7..16$) layer-2 cache \\
+Secret key \& cache & 32\,B master seed (sole canonical secret key; Section~\ref{sec:cache}); optional 1\,MiB host ($h{=}1..16$) or 16\,KiB embedded ($h{=}7..16$) layer-2 cache \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -214,7 +214,7 @@ Given verifying key $v = \tgu{pk_seed} \parallel \tg{root}$, expanded public key
   Bytes $X[6:8)$ and $X[26:32)$ (and bit~31 of $X[0:4)$, bits $[15:14]$ of $X[4:6)$) are unused.
 \end{enumerate}
 
-\noindent\textbf{Normative signer rule for $\mathrm{ctr}_f$:} Signers \reqkw{MUST} select the \emph{smallest} non-negative 32-bit unsigned integer $\mathrm{ctr}_f \in [0, 2^{32})$ for which $\operatorname{Parse}(X) \neq \bot$. (Failure over all $2^{32}$ counters occurs with probability $(1 - 2^{-14})^{2^{32}} < 2^{-378{,}205}$; if exhausted, \tg{Sign} \reqkw{MUST} abort.) Verifiers \reqkw{MUST} accept any $\mathrm{ctr}_f \in [0, 2^{32})$ satisfying $g_f = 0$ (and all remaining verification checks) without searching smaller counters.
+\noindent\textbf{Normative rules for $\mathrm{ctr}_f$:} Signers \reqkw{SHOULD} select the \emph{smallest} non-negative 32-bit unsigned integer $\mathrm{ctr}_f \in [0, 2^{32})$ for which $\operatorname{Parse}(X) \neq \bot$ (Section~\ref{sec:kats} deterministic conformance vectors use the smallest valid $\mathrm{ctr}_f$; failure over all $2^{32}$ counters occurs with probability $(1 - 2^{-14})^{2^{32}} < 2^{-378{,}205}$; if exhausted, \tg{Sign} \reqkw{MUST} abort). Verifiers \reqkw{MUST} accept any $\mathrm{ctr}_f \in [0, 2^{32})$ satisfying $g_f = 0$ (and all remaining verification checks) without searching smaller counters.
 
 \paragraph{FORS forest ($16 \times 2^9$).}
 For hypertree address $J \in [0, 2^{31})$, the forest consists of $k = 16$ binary Merkle trees of height $a = 9$ ($T = 512$ leaves per tree, 8,192 leaves indexed globally by $g = 512m + \iota \in [0, 8192)$ for $m \in [0, 16), \iota \in [0, 512)$):
@@ -268,7 +268,7 @@ The valid constant-sum slice $\mathcal{S}_{64,4,68}$ has exact cardinality
 giving per-trial acceptance probability $p_{\mathrm{wots}} = |\mathcal{S}_{64,4,68}| / 2^{128} \approx 1 / 3{,}123.96$ and exhaustion probability $(1 - p_{\mathrm{wots}})^{2^{21}} < 2^{-968.49}$.
 
 \paragraph{Normative counter rules and chain direction.}
-Signers \reqkw{MUST} select the \emph{smallest} valid $\mathrm{ctr}_w \in [0, 2^{21})$ (aborting if none exists). Verifiers \reqkw{MUST} reject any $\mathrm{ctr}_w \ge 2^{21}$ or $\sum_{c=0}^{63} d_c \neq 68$, and accept any valid $\mathrm{ctr}_w < 2^{21}$ that completes the chains and authenticates the hypertree.
+Signers \reqkw{MUST} select the \emph{smallest} valid $\mathrm{ctr}_w \in [0, 2^{21})$ (aborting if none exists), because upper hypertree WOTS keys are reused across signatures and replicas on the same child subtree root and must always sign the identical digit vector. Verifiers \reqkw{MUST} reject any $\mathrm{ctr}_w \ge 2^{21}$ or $\sum_{c=0}^{63} d_c \neq 68$, and accept any valid $\mathrm{ctr}_w < 2^{21}$ that completes the chains and authenticates the hypertree.
 Secret chain starts come from 32 calls to \tgu{0x8 WOTS_PRF}: for pair $p \in [0, 32)$, $U \leftarrow \operatorname{B3Xof}_{32}(S, \varepsilon, t_{\mathrm{WOTS\_PRF}}(\ell, \mathrm{gi}, p))$, giving $x_{c,0} = U[0:16)$ for $c = 2p$ and $U[16:32)$ for $c = 2p+1$. Each chain advances three steps ($s = 0, 1, 2$):
 \[
   x_{c, s+1} \leftarrow \operatorname{B3Xof}_{16}\!\bigl(P,\, x_{c,s},\, t_{\mathrm{WOTS\_CHAIN}}(\ell, \mathrm{gi}, c, s)\bigr).
@@ -341,7 +341,7 @@ Every BLINCS-128 signature is an exact 6,240-byte ($390 \times 16$\,B) byte stri
 \normalfont\bfseries\sffamily Byte Slice & \normalfont\bfseries\sffamily Size & \bfseries\sffamily Contents and Ordering \\
 \midrule
 {[0, 32)} & 32\,B & $R$: hedged, secret-keyed 32-byte message salt \\
-{[32, 36)} & 4\,B & $\mathrm{ctr}_f$: $\operatorname{u32le}$ counter for \tgu{0x3 H_SUBSET} (smallest valid on sign) \\
+{[32, 36)} & 4\,B & $\mathrm{ctr}_f$: $\operatorname{u32le}$ counter for \tgu{0x3 H_SUBSET} (smallest valid recommended on sign) \\
 {[36, 48)} & 12\,B & $\mathrm{ctr}_{w,0}, \mathrm{ctr}_{w,1}, \mathrm{ctr}_{w,2}$: three $\operatorname{u32le}$ counters for \tgu{0xC H_WOTS} (each $< 2^{21}$) \\
 {[48, 112)} & 64\,B & Four 16-byte wire checkpoints: $\mathrm{ckpt}[0]{=}\mathrm{val}_0$, $\mathrm{ckpt}[1]{=}\mathrm{root}_{L0}$, $\mathrm{ckpt}[2]{=}\mathrm{root}_{L1}$, $\mathrm{ckpt}[3]{=}\tgu{top_mid}$ \\
 {[112, 368)} & 256\,B & FORS raw leaves $s_{J,\,512m+x_m}$ for $m = 0, \ldots, 15$ ($16 \times 16$\,B) \\
@@ -382,19 +382,16 @@ Every BLINCS-128 signature is an exact 6,240-byte ($390 \times 16$\,B) byte stri
 \label{fig:wire}
 \end{figure}
 
-\subsection{Key Interchange and Optional Layer-2 Caches}
+\subsection{Key Format and Optional Layer-2 Caches}
 \label{sec:cache}
 
 \paragraph{Key representations.}
-The canonical verifying key is the 32-byte string $v = \tgu{pk_seed} \parallel \tg{root}$ (16\,B each). A signing key can be stored or exchanged in two interoperable formats:
-\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{32-byte master seed (recommended):} Given a 32-byte uniform master seed $\mathrm{seed}$ and suite prefix $\mathrm{ID} = \texttt{"BLINCS-BLAKE3-q1e9-128-w4c-f16a9-t4-7-8-16"}$, derive
-  \begin{align*}
-    S &\leftarrow \operatorname{B3DeriveKey}(\mathrm{ID} \parallel \texttt{" secret seed"},\, \mathrm{seed}), \\
-    \tgu{pk_seed} &\leftarrow \operatorname{trunc}_{16}\!\bigl(\operatorname{B3DeriveKey}(\mathrm{ID} \parallel \texttt{" public seed"},\, \mathrm{seed})\bigr).
-  \end{align*}
-  \item \textbf{Raw secret-key interchange:} Either 48 bytes $S \parallel \tgu{pk_seed}$ (recomputing \tg{root} via \tgu{KeyGen_internal}) or 64 bytes $S \parallel \tgu{pk_seed} \parallel \tg{root}$ (when \tg{root} is persisted alongside $S$).
-\end{itemize}
+The canonical verifying key is the 32-byte string $v = \tgu{pk_seed} \parallel \tg{root}$ (16\,B each). The sole canonical secret key format is a 32-byte uniform master seed $\mathrm{seed}$; implementations \reqkw{MUST} derive $(S, \tgu{pk_seed})$ from $\mathrm{seed}$ using suite prefix $\mathrm{ID} = \texttt{"BLINCS-BLAKE3-q1e9-128-w4c-f16a9-t4-7-8-16"}$ via
+\begin{align*}
+  S &\leftarrow \operatorname{B3DeriveKey}(\mathrm{ID} \parallel \texttt{" secret seed"},\, \mathrm{seed}), \\
+  \tgu{pk_seed} &\leftarrow \operatorname{trunc}_{16}\!\bigl(\operatorname{B3DeriveKey}(\mathrm{ID} \parallel \texttt{" public seed"},\, \mathrm{seed})\bigr),
+\end{align*}
+which prevents reusing one secret seed $S$ across distinct public seeds by construction. Implementations \reqkw{MAY} retain derived $(S, \tgu{pk_seed}, \tg{root})$ internally after expansion.
 
 \paragraph{Optional layer-2 top-tree caches.}
 Layer~2 ($h_2 = 16$, $65{,}536$ leaves) depends solely on $(S, \tgu{pk_seed})$ and never changes across signatures. To map any layer-2 internal node at 1-based height $h \in \{1, \ldots, 16\}$ and index $u \in [0, 2^{16 - h})$ to a canonical 1-indexed binary-heap slot (slot~1 is \tg{root}, slot~0 unused), define
@@ -440,7 +437,7 @@ C4. Public data & Layer-2 caches hold public Merkle nodes only, so compromising 
   \item Compute $P \leftarrow \tgu{expand}(v[0:16))$, $K_v \leftarrow \tgu{0x1 K_V}(P; v[16:32))$.
   \item Derive $K_{\mathrm{salt}} \leftarrow \tgu{0xD KDF_SALT}(S; v \parallel \tgu{opt_rand})$ and $R \leftarrow \operatorname{B3Keyed}(K_{\mathrm{salt}}, M)$.
   \item Derive $K_1 \leftarrow \tgu{0x2 K_1}(K_v; R)$ and $\mu \leftarrow \operatorname{B3Keyed}(K_1, M)$.
-  \item Find the \emph{smallest} $\mathrm{ctr}_f \in [0, 2^{32})$ such that $X \leftarrow \tgu{0x3 H_SUBSET}(K_v; \mu, \mathrm{ctr}_f)$ satisfies $\operatorname{Parse}(X) = (J, x_{0..15}) \neq \bot$ (abort if none).
+  \item Find a valid $\mathrm{ctr}_f \in [0, 2^{32})$ such that $X \leftarrow \tgu{0x3 H_SUBSET}(K_v; \mu, \mathrm{ctr}_f)$ satisfies $\operatorname{Parse}(X) = (J, x_{0..15}) \neq \bot$ (selecting the \emph{smallest} valid counter is recommended and used for Section~\ref{sec:kats} KATs; abort if none).
   \item Compute hypertree coordinates $(\mathrm{gi}_\ell, \mathrm{tree}_\ell, k_\ell)$ for $\ell \in \{0,1,2\}$ from $J$ (Section~\ref{sec:ht}).
   \item Build the $16 \times 2^9$ FORS forest at address $J$: collect raw leaves $s_{J,512m+x_m}$, siblings $\mathrm{sib}^{\mathrm{FORS}}_{w,m}$ ($w \in [0,9)$, $m \in [0,16)$), and $\mathrm{val}_0 \leftarrow \operatorname{Fold4}_{\mathrm{commit}}(P, J, \mathrm{root}_{0..15})$.
   \item Build the layer-0 subtree ($\mathrm{tree}_0$, 128 leaves) for $(\mathrm{root}_{L0}, \mathrm{sib}^{L0}_{0..6})$ and the layer-1 subtree ($\mathrm{tree}_1$, 256 leaves) for $(\mathrm{root}_{L1}, \mathrm{sib}^{L1}_{0..7})$; obtain layer-2 siblings $\mathrm{sib}^{L2}_{0..15}$ and midpoint $\tgu{top_mid} = N^{(2,0)}_{8,\,k_2 \gg 8}$ from cache or recomputation (Table~\ref{tab:cache}).
@@ -525,9 +522,9 @@ BUFF (Thm~B.1--B.2) & EO $\le 2^{-46.42}$ ($s{=}10^9$) & DEO/\allowbreak CEO/\al
 \label{sec:reqs}
 
 \begin{reqs}
-  \item\label{req:budget} \textbf{Per-key signature budget ($q_s \le 10^{9}$).} Operators \reqkw{MUST} ensure that no signing key executes more than 1,000,000,000 signing invocations across all copies and replicas; every \tg{Sign} invocation (including aborted or unreleased calls and retries on the same $M$) counts toward $q_s$.
+  \item\label{req:budget} \textbf{Per-key signature budget ($q_s \le 10^{9}$).} Operators \reqkw{MUST} ensure that no signing key exceeds the signature budget of 1,000,000,000 signatures across all copies and replicas of the signing key. Executing 10,000,000,000 signatures results in security falling to a 106.6-bit security level, and executing 100,000,000,000 signatures results in security falling to a 67.5-bit security level. Operators \reqkw{MAY} ensure compliance with the signature budget by upper-bounding aggregate signing rate $\times$ key lifetime (for example, 10 signatures/second---about 162\,GB/month of signature egress---stays below 1,000,000,000 signatures for over 3~years).
 
-  \item\label{req:rng} \textbf{Randomness generation and RNG failure.} \tg{KeyGen} \reqkw{MUST} draw a 32-byte master seed (or raw $(S, \tgu{pk_seed})$) from a cryptographic RBG providing at least 256-bit security strength and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill rather than substituting fixed or weak bytes. Production \tg{Sign} uses hedged, secret-keyed randomization with the same 256-bit-strength RBG requirement: on every call it \reqkw{MUST} draw 32 fresh bytes for \tgu{opt_rand} (fixed \tgu{opt_rand} values are reserved for deterministic conformance test vectors in Section~\ref{sec:kats}) and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill.
+  \item\label{req:rng} \textbf{Randomness generation and RNG failure.} \tg{KeyGen} \reqkw{MUST} draw a 32-byte master seed from a cryptographic RBG providing at least 256-bit security strength and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill rather than substituting fixed or weak bytes. Production \tg{Sign} uses hedged, secret-keyed randomization with the same 256-bit-strength RBG requirement: on every call it \reqkw{MUST} draw 32 fresh bytes for \tgu{opt_rand} (fixed \tgu{opt_rand} values are reserved for deterministic conformance test vectors in Section~\ref{sec:kats}) and \reqkw{MUST} abort ($\bot$) on any reported RNG error or incomplete fill.
 
   \item\label{req:immut} \textbf{Message immutability and streaming completion.} \tg{Sign} reads $M$ twice (\tgu{H_SALT} and \tgu{H_MSG}, or three times if running a standalone full \tg{Verify} instead of reusing $\mu$ in \tgu{verify_core}). Implementations \reqkw{MUST} keep $(S, v)$ stable across all passes, ensure every signing pass consumes the same complete byte string, treat read errors or declared-length mismatches on any pass as abort ($\bot$) rather than EOF, and enforce $|M| < 2^{64}$ without wrapping arithmetic. Conforming mechanisms include:
   \begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=1pt]
@@ -535,7 +532,7 @@ BUFF (Thm~B.1--B.2) & EO $\le 2^{-46.42}$ ($s{=}10^9$) & DEO/\allowbreak CEO/\al
     \item computing $R_1 \leftarrow \operatorname{B3Keyed}(K_{\mathrm{salt}}, M)$ on pass~1 and simultaneously recomputing $(R_2, \mu)$ on pass~2 while verifying equal byte counts and $R_1 = R_2$ before proceeding.
   \end{enumerate}
 
-  \item\label{req:cache} \textbf{Cache validation and normative smallest counters.} Any supplied layer-2 cache \reqkw{MUST} satisfy Table~\ref{tab:cache}. Conforming signers \reqkw{MUST} emit the \emph{smallest} valid $\mathrm{ctr}_f \in [0, 2^{32})$ and the \emph{smallest} valid $\mathrm{ctr}_{w,\ell} \in [0, 2^{21})$ ($\ell \in \{0,1,2\}$) so that deterministic signing outputs are uniquely defined across implementations. Verifiers \reqkw{MUST} enforce $\mathrm{ctr}_{w,\ell} < 2^{21}$, $g_f = 0$, and $\sum_{c=0}^{63} d_c = 68$ for all three layers.
+  \item\label{req:cache} \textbf{Cache validation and normative counters.} Any supplied layer-2 cache \reqkw{MUST} satisfy Table~\ref{tab:cache}. Conforming signers \reqkw{MUST} emit the \emph{smallest} valid $\mathrm{ctr}_{w,\ell} \in [0, 2^{21})$ ($\ell \in \{0,1,2\}$) so that reused upper hypertree WOTS keys always sign the identical digit vector across calls and replicas, and \reqkw{SHOULD} emit the \emph{smallest} valid $\mathrm{ctr}_f \in [0, 2^{32})$ (used for deterministic Section~\ref{sec:kats} KATs). Verifiers \reqkw{MUST} enforce $\mathrm{ctr}_{w,\ell} < 2^{21}$, $g_f = 0$, and $\sum_{c=0}^{63} d_c = 68$ for all three layers.
 
   \item\label{req:sc} \textbf{Side-channel boundary and declassification policy.} Implementations \reqkw{MUST NOT} branch on secret bytes $S$, raw FORS leaves $s_{J,g}$ prior to publication, or unrevealed WOTS chain elements, and \reqkw{MUST} execute all BLAKE3 compressions, secret-key memory accesses, and final equality checks without secret-dependent timing or cache patterns. Once computed, $R$, $\mathrm{ctr}_f$, $\mathrm{ctr}_{w,0..2}$, $J$, $x_{0..15}$, $\mathrm{ckpt}[0..3]$, and $d^{(0..2)}_{0..63}$ are public signature data and \reqkw{MAY} use non-secret control flow (such as iterating chain steps $3 - d_c$ and wave-major sibling order).
 \end{reqs}
@@ -701,18 +698,32 @@ This section provides non-normative operational guidance for implementers and sy
 \subsection{Hedged, Secret-Keyed Signing (\tgu{opt_rand})}
 \label{sec:hedged}
 
-BLINCS-128 derives the 32-byte salt $R$ from both the secret key $S$ and 32 fresh bytes of caller randomness \tgu{opt_rand} via $K_{\mathrm{salt}} \leftarrow \tgu{0xD KDF_SALT}(S; v \parallel \tgu{opt_rand})$ and $R \leftarrow \operatorname{B3Keyed}(K_{\mathrm{salt}}, M)$. Fresh \tgu{opt_rand} ensures that repeated signatures of the same message produce independent salts, independent FORS addresses $J$, and unlinkable signatures, while keeping fault attacks from replaying identical signing executions~\cite{fips204,fips205}. Because $S$ is mixed into $K_{\mathrm{salt}}$, unforgeability still holds even if the host RNG exhibits low entropy, repeats outputs after a VM snapshot rollback~\cite{ristenpart2010}, or suffers a weak-seeding defect~\cite{heninger2012,cve20080166}.
+In \tg{Sign} (Algorithm~2), the per-signature salt mixes fresh randomness \tgu{opt_rand} with the secret seed $S$, verifying key $v$, and raw message $M$:
+\[
+  K_{\mathrm{salt}} = \tgu{0xD KDF_SALT}(S;\, v \parallel \tgu{opt_rand}),
+  \qquad
+  R = \operatorname{B3Keyed}(K_{\mathrm{salt}},\, M).
+\]
+This hedged design provides two complementary protections:
+\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Preventing equality tests by direct signature comparison:} Fresh 32-byte \tgu{opt_rand} prevents byte-identical salts and signatures when $(v, M)$ repeats. Without fresh randomness, signing the same confidential message twice---even a long, high-entropy message---emits byte-identical signatures, revealing message equality to an observer of signatures alone. Fresh \tgu{opt_rand} also diversifies $J$, $x_{0..15}$, and lower-layer choices across repeated inputs and keeps fault attacks from replaying identical signing executions~\cite{fips204,fips205}.
+  \item \textbf{Resilience to silent RNG failure:} Because \tgu{opt_rand} is combined with $S$, $v$, and $M$ via \tgu{0xD KDF_SALT} and \tgu{H_SALT}, unforgeability holds even if the host RNG exhibits low entropy, repeats outputs after a VM snapshot rollback~\cite{ristenpart2010}, or suffers a weak-seeding defect~\cite{heninger2012,cve20080166}. Requirement~\ref{req:rng} governs handling of reported RNG errors or incomplete fills.
+\end{itemize}
 
 \subsection{Host Entropy Failure Modes and Defense-in-Depth Options}
 \label{sec:entropy}
 
-Production signers should draw \tgu{opt_rand} directly from the OS cryptographic RBG (\tg{getrandom}, \tg{SecRandomCopyBytes}, \tg{BCryptGenRandom}) and fail closed on any error (Requirement~\ref{req:rng}). Long-lived hosts that supplement the platform RBG with an independent hardware source or private local state should evaluate four questions:
-\begin{enumerate}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
-  \item \emph{Supplement, not replace:} Continue calling the platform RBG and aborting on primary-RBG errors per Requirement~\ref{req:rng}.
-  \item \emph{Initial provisioning and snapshots:} Seed persisted state from a fresh primary RBG draw and store it outside rollbackable VM disk snapshots~\cite{ristenpart2010}.
-  \item \emph{Backtracking resistance:} Use fast-key-erasure state transitions~\cite{bernstein2017fke} so compromising current RAM does not expose prior outputs.
-  \item \emph{State lifecycle:} Treat persisted RNG state as long-lived secret material subject to permissions, crash-consistency, \tg{fork}, and concurrency hazards.
-\end{enumerate}
+Unforgeability of \tg{Sign} holds even if \tgu{opt_rand} silently repeats, whereas \tg{KeyGen} relies on an unpredictable RBG (Requirement~\ref{req:rng}). Real-world randomness failures take distinct forms: OS CSPRNGs have suffered early-boot starvation~\cite{heninger2012}, libraries have suffered seeding bugs (such as Debian OpenSSL~\cite{cve20080166}), hardware TRNGs and drivers can fault or stall, and stateful generators can duplicate state across VM snapshot rollback~\cite{ristenpart2010}, process \tg{fork}, or concurrent startup, or leak state under memory disclosure. Full RBG design is outside this specification; common deployment options include:
+\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Direct platform or hardware-backed RBG (simplest baseline):} Draw directly from a platform OS CSPRNG (for example, Linux \tg{getrandom} blocking until initialized, macOS \tg{getentropy} or \tg{SecRandomCopyBytes}, or Windows \tg{BCryptGenRandom}) or a hardware-backed RBG, confirming that the provider meets the 256-bit security strength of Requirement~\ref{req:rng} and aborting on any reported error or incomplete fill. This fits HSMs, read-only or ephemeral containers, sandboxed environments, constrained devices once seeded before first use, and deployments avoiding additional on-disk secrets. Its trade-off is single-source reliance: \tg{KeyGen} and \tgu{opt_rand} freshness depend solely on the platform RBG, leaving them exposed if the OS or hardware RNG suffers early-boot entropy starvation~\cite{heninger2012}, VM snapshot rollback~\cite{ristenpart2010}, or a hardware, driver, or seeding fault.
+  \item \textbf{Supplemental randomness (platform RBG $+$ secondary source or persisted state):} Long-lived hosts with an independent hardware entropy source or private local storage may supplement---not replace---the platform RBG with an independently reviewed multi-source or fast-key-erasure RNG subsystem (for example, mixing fresh OS randomness with a persisted local-state pool on startup and advancing in-memory state via fast key erasure~\cite{bernstein2017fke}). This protects against single-source failure in either direction: entropy remains protected when the platform or OS RNG is weak, stuck, or faulted (provided the secondary source or persisted pool retains uncompromised entropy) as well as when the supplemental state is stuck or leaked (provided the platform RBG is healthy). Deployments adopting a supplemental mechanism should evaluate four design checks:
+  \begin{enumerate}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+    \item \emph{Supplement, not replace:} Always mix the platform RBG with the supplemental source, and fail closed (abort) if either source reports an error.
+    \item \emph{Threat-model boundaries:} Persisted local state cannot bootstrap initial entropy on a freshly provisioned or already-compromised host and does not protect if both the OS RNG and persisted state roll back together~\cite{ristenpart2010}.
+    \item \emph{Backtracking resistance:} Use fast-key-erasure state transitions~\cite{bernstein2017fke} so compromising current RAM does not expose prior outputs.
+    \item \emph{State lifecycle:} Treat persisted RNG state as long-lived secret material subject to permissions, crash-consistency, \tg{fork}, concurrency, and snapshot-rollback hazards.
+  \end{enumerate}
+\end{itemize}
 
 \subsection{Signer Cache Layouts, Self-Verification, and Optional Fault Hardening}
 \label{sec:faults}
@@ -724,7 +735,7 @@ Section~\ref{sec:cache} specifies two canonical layer-2 binary-heap caches: a 1\
 Before releasing a signature, software signers are strongly encouraged to verify the private 6,240-byte buffer against $(v, \mu)$ via internal \tgu{verify_core} (reusing the pass-2 digest $\mu$ with zero extra message passes and only $+467$ compressions, $= 141{,}560$ mean on 0--64\,B messages) or via standalone $\tg{Verify}(v, M, \mathrm{sig})$ ($+470$ compressions $= 141{,}563$ mean, $+0.33\%$), zeroing any caller-visible output and aborting ($\bot$) on failure. This confirms full wire validity and layer-2 path binding before bytes leave the signer.
 
 \paragraph{Independent double execution (optional glitch hardening).}
-Where physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute two independent signing passes inside one logical \tg{Sign} call (drawing \tgu{opt_rand} once per call), compare both 6,240-byte buffers in constant time, and run pre-release self-verification before release ($\approx 2\times$ cached signing cost on short messages). Because conforming signers deterministically select the smallest valid $\mathrm{ctr}_f$ and $\mathrm{ctr}_{w,\ell}$ (Requirement~\ref{req:cache}), independent double execution detects both grafting-tree faults~\cite{castelnovi2018grafting,li_srcc} and WOTS+C counter-skip faults across all three hypertree layers.
+Where physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute two independent signing passes inside one logical \tg{Sign} call (drawing \tgu{opt_rand} once per call), compare both 6,240-byte buffers in constant time, and run pre-release self-verification before release ($\approx 2\times$ cached signing cost on short messages). When both passes select the smallest valid $\mathrm{ctr}_f$ and $\mathrm{ctr}_{w,\ell}$ (Requirement~\ref{req:cache}), independent double execution produces byte-identical buffers and detects both grafting-tree faults~\cite{castelnovi2018grafting,li_srcc} and WOTS+C counter-skip faults across all three hypertree layers.
 
 \vspace{-10pt}
 {\raggedright
