@@ -19,7 +19,7 @@
   {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 8 December 2026}
 
 \begin{blincsabstract}[Overview]
-BLINCS-128 is a stateless hash-based signature suite (\SuiteID) built on unmodified keyed BLAKE3 with 128-bit tree nodes, zero-table fixed-sum base-4 Winternitz chains (\tg{WOTS+C}, $w{=}4, L{=}64, \Sigma{=}72$), an 8-bit ground FORS forest ($16{\times}2^{11}$), 64-byte keyed XOF secret generation, and single-compression 4-ary folding (\tg{Fold4}). Every internal domain uses a disjoint 58-bit BLAKE3 counter tweak ($t < 2^{58}$), bit-for-bit identical to standard unmodified BLAKE3 keyed XOF sought to byte offset $64t$. The verifying key is the 32-byte commitment $v = K_v$, and every signature is 6,728 bytes ($420.5 \times 16$\,B, carrying the 24-byte \tgu{pk_seed}) arranged in a single-pass forward-streaming wave-major wire layout. For messages of 0--64 bytes, verification executes exactly 511 BLAKE3 compressions. Each signing key is limited to $10^{9}$ (one billion) signatures. Sections~\ref{sec:params}--\ref{sec:kats} are normative (except labeled informative notes, figures, and Section~\ref{sec:sec_summary}); Section~\ref{sec:informative} is informative. The companion security analysis appears in~\cite{blincs_sec}.
+BLINCS-128 is a stateless hash-based signature suite (\SuiteID) built on unmodified keyed BLAKE3 with 128-bit tree nodes, zero-table fixed-sum base-4 Winternitz chains (\tg{WOTS+C}, $w{=}4, L{=}64, \Sigma{=}72$), an 8-bit ground FORS forest ($16{\times}2^{11}$), and single-compression 4-ary folding (\tg{Fold4}). Every internal domain uses a disjoint 58-bit BLAKE3 counter tweak ($t < 2^{58}$), bit-for-bit identical to standard unmodified BLAKE3 keyed XOF sought to byte offset $64t$. The verifying key is 32 bytes ($v = K_v$), and every signature is 6,728 bytes arranged in a single-pass forward-streaming wave-major wire layout. For messages of 0--64 bytes, verification executes exactly 511 BLAKE3 compressions. Each signing key is limited to $10^{9}$ (one billion) signatures. Sections~\ref{sec:params}--\ref{sec:kats} are normative (except labeled informative notes, figures, and Section~\ref{sec:sec_summary}); Section~\ref{sec:informative} is informative. The companion security analysis appears in~\cite{blincs_sec}.
 \end{blincsabstract}
 
 \section{Parameters, Architecture, and Notation}
@@ -80,7 +80,7 @@ Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow acro
         at ([yshift=1mm,xshift=1mm]vbox.north west) {Verifier path (inputs: $v{=}K_v$, $M$, wire $\mathrm{sig}$ carrying 24\,B \tgu{pk_seed})};
 \end{scope}
 \end{tikzpicture}
-\caption{BLINCS-128 (\PID) dataflow across keyed BLAKE3 domains (\tgu{0x4 FORS_PRF} and \tgu{0x8 WOTS_PRF} omitted; informative). Parenthesized tags \tg{(1c)} and \tg{(5c)} denote fixed BLAKE3 compression counts. Top strip: signer-only salt derivation producing wire header $R$. Dashed box: single-pass message verification path using $v = K_v$ directly, streaming $M$ once, checking the 8-bit grinding condition in $X \leftarrow \tgu{0x3 H_SUBSET}(K_v; \mu, \mathrm{ctr}_f)$, expanding $P$ from the 24-byte \tgu{pk_seed} in $\mathrm{sig}$, and checking all four wire checkpoints and $\tgu{0x1 K_V}(P; \widehat{\tg{root}}) = v$ in lockstep.}
+\caption{BLINCS-128 (\PID) dataflow across keyed BLAKE3 domains (\tgu{0x4 FORS_PRF} and \tgu{0x8 WOTS_PRF} omitted; informative). Parenthesized tags \tg{(1c)} and \tg{(5c)} denote fixed BLAKE3 compression counts. Top strip: signer-only salt derivation producing wire header $R$. Dashed box: single-pass message verification path streaming $M$ once, checking 8-bit grinding in $X \leftarrow \tgu{0x3 H_SUBSET}(K_v; \mu, \mathrm{ctr}_f)$, and verifying all four wire checkpoints and $v$ in lockstep.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -98,7 +98,7 @@ Protocol identifier (\tg{PID}) & \tg{0x62} (1 byte) \\
 Per-key signature cap ($q_s$) & $10^{9}$ (one billion signatures across all copies/replicas; Section~\ref{sec:reqs}) \\
 Node / hash widths & $n = 16$\,B (128 bits) for tree/chain nodes; $\kappa = 32$\,B (256 bits) for keys, salts, and digests \\
 Verifying key $v$ (32\,B) & $v = K_v = \tgu{0x1 K_V}(P; \tg{root})$ (binds 24\,B \tgu{pk_seed}, 16\,B \tg{root}, and \tg{PID}) \\
-Public seed \& expanded key $P$ & $\tgu{pk_seed}\,(24\,\text{B})$ carried in $\mathrm{sig}[32:56)$; $P = \tgu{pk_seed}\,(24\,\text{B}) \parallel \texttt{"BLINCS\textbackslash 0"}\,(7\,\text{B}) \parallel \texttt{0x62}\,(1\,\text{B})$ \\
+Public seed \& expanded key $P$ & $P = \tgu{pk_seed}\,(24\,\text{B}) \parallel \texttt{"BLINCS\textbackslash 0"}\,(7\,\text{B}) \parallel \texttt{0x62}\,(1\,\text{B})$ \\
 Hypertree geometry & $d = 3$ layers, heights $(h_0, h_1, h_2) = (7, 7, 14)$, total $H = 28$ bits ($2^{28}$ slots); layer~2 split $7 + 7$ at \tgu{top_mid} \\
 FORS forest & $k = 16$ binary trees of height $a = 11$ ($T = 2{,}048$ leaves/tree, 32,768 leaves total); $g_f = 8$-bit grinding on \tgu{0x3 H_SUBSET} \\
 One-time signature (\tg{WOTS+C}) & Base $w = 4$ ($3$ chain steps), $L = 64$ chains ($16$ secret quads via 64\,B XOF), exact constant sum $\Sigma = 72$, canonical bound $\mathrm{ctr}_w < 2^{21}$, zero lookup tables \\
@@ -123,7 +123,7 @@ Every cryptographic operation in BLINCS-128 is an unmodified call to standard BL
   \[
     \operatorname{B3Xof}_{m}(K, B, t) \in \{0,1\}^{8m} \qquad (m \in \{16, 32, 64\})
   \]
-  as the first $m$ bytes of the standard BLAKE3 keyed-mode XOF output on $(K, B)$ starting at byte seek offset $64t$ (initializing a standard BLAKE3 keyed hasher with $K$, absorbing $B$, finalizing the XOF reader, seeking to byte position $64t$, and reading $m$ bytes). Because $|B| \le 64$ and $m \le 64$, the single chunk has one block and produces one 64-byte root output block ($s[0..8] \oplus s[8..16]$ followed by $s[8..16] \oplus \mathrm{cv}[0..8]$), so the compression function executes once on $(K, B, t, |B|, \mathtt{0x1B})$, where $\mathtt{0x1B} = 27 = \tgu{KEYED_HASH} \mid \tgu{CHUNK_START} \mid \tgu{CHUNK_END} \mid \tgu{ROOT}$ (Section~\ref{sec:domains}).
+  as the first $m$ bytes of the standard BLAKE3 keyed-mode XOF output on $(K, B)$ starting at byte seek offset $64t$ (initializing a standard BLAKE3 keyed hasher with $K$, absorbing $B$, finalizing the XOF reader, seeking to byte position $64t$, and reading $m$ bytes). Because $|B| \le 64$ and $m \le 64$, the single chunk has one block and produces one 64-byte root output block, so the compression function executes once on $(K, B, t, |B|, \mathtt{0x1B})$, where $\mathtt{0x1B} = 27 = \tgu{KEYED_HASH} \mid \tgu{CHUNK_START} \mid \tgu{CHUNK_END} \mid \tgu{ROOT}$ (Section~\ref{sec:domains}).
   \item \textbf{Key derivation} $\operatorname{B3DeriveKey}(\mathrm{ctx}, \mathrm{mat}) \to \{0,1\}^{256}$: standard BLAKE3 \tg{derive\_key} mode (used only to expand a 32-byte master seed into $(S, \tgu{pk_seed})$; Section~\ref{sec:cache}).
 \end{itemize}
 
@@ -186,7 +186,7 @@ Structured \tg{0x1}--\tg{0xD} & 32\,B key $K$ & $|B| \in \{0,16,32,64\}$ & \tg{0
 \paragraph{Domain separation invariants.}
 Table~\ref{tab:domains} guarantees strict domain disjointness:
 (i) every public-key call under $P$ (\tg{0x1}, \tg{0x5}--\tg{0x7}, \tg{0x9}--\tg{0xC}) carries the 24-byte $\tgu{pk_seed}$, the ASCII label $\texttt{"BLINCS\textbackslash 0"}$, and $\mathrm{PID}{=}\mathtt{0x62}$ inside $P$ itself;
-(ii) every call under $S$ (\tg{0x4}, \tg{0x8}, \tg{0xD}) or $K_v$ (\tg{0x2}, \tg{0x3})---as well as \tgu{0x1 K_V} for defense in depth---explicitly encodes $\mathrm{PID} \ll 46$ in bits $[53:46]$ of $t$;
+(ii) every call under $S$ (\tg{0x4}, \tg{0x8}, \tg{0xD}), $K_v$ (\tg{0x2}, \tg{0x3}), or \tgu{0x1 K_V} explicitly encodes $\mathrm{PID} \ll 46$ in bits $[53:46]$ of $t$;
 (iii) within every domain, no two fields overlap (verified across all boundary maxima: $j < 2^{28}$, $\ell \in \{0,1,2\}$, $\mathrm{tree} < 2^{21}$, $h \le 14$, $u < 2^{13}$, $\mathrm{ctr}_w < 2^{21}$, and every packed $t < 2^{58}$); and
 (iv) secret-generation domains \tgu{0x4 FORS_PRF} and \tgu{0x8 WOTS_PRF} produce four consecutive 16-byte secrets per 64-byte XOF block: index $4q + k$ ($k \in \{0,1,2,3\}$) uses bytes $[16k : 16(k+1))$.
 
@@ -210,7 +210,7 @@ Given verifying key $v = K_v = \tgu{0x1 K_V}(P; \tg{root})$, 32-byte salt $R$, a
   \[
     x_m \leftarrow \Bigl(\bigl(X[\mathrm{byte}] \mid (X[\mathrm{byte}{+}1] \ll 8) \mid (X[\mathrm{byte}{+}2] \ll 16)\bigr) \gg \mathrm{sh}\Bigr) \mathbin{\&} \mathtt{0x7FF},
   \]
-  taking $X[i] = 0$ for $i \ge 32$ (at $m{=}15$, $\mathrm{byte}{=}30$ and $\mathrm{sh}{=}5$, so only $X[30]$ and $X[31]$ carry active bits). Bits $[31:28]$ of $X[0:4)$ and bytes $X[5:10)$ are unused.
+  taking $X[i] = 0$ for $i \ge 32$. Bits $[31:28]$ of $X[0:4)$ and bytes $X[5:10)$ are unused.
 \end{enumerate}
 
 \noindent\textbf{Normative rules for $\mathrm{ctr}_f$:} Signers \reqkw{SHOULD} select the \emph{smallest} non-negative 32-bit unsigned integer $\mathrm{ctr}_f \in [0, 2^{32})$ for which $\operatorname{Parse}(X) \neq \bot$ (Section~\ref{sec:kats} deterministic conformance vectors use the smallest valid $\mathrm{ctr}_f$; failure over all $2^{32}$ counters occurs with probability $(1 - 2^{-8})^{2^{32}} < 2^{-24{,}250{,}000}$; if exhausted, \tg{Sign} \reqkw{MUST} abort). Verifiers \reqkw{MUST} accept any $\mathrm{ctr}_f \in [0, 2^{32})$ satisfying $g_f = 0$ (and all remaining verification checks) without searching smaller counters.
@@ -328,7 +328,7 @@ Because all four checkpoints $[\mathrm{val}_0, \mathrm{root}_{L0}, \mathrm{root}
 \subsection{Wire Format (6,728 Bytes)}
 \label{sec:wire}
 
-Every BLINCS-128 signature is an exact 6,728-byte byte string with zero padding or unused wire bytes. Table~\ref{tab:wire} and Figure~\ref{fig:wire} fix the byte layout. Because headers, checkpoints, FORS leaves, WOTS+C signatures, and wave-major Merkle siblings appear strictly in consumption order, a streaming verifier processes bytes $0 \to 6{,}728$ in a single forward pass with zero full-signature buffer.
+Every BLINCS-128 signature is an exact 6,728-byte byte string with zero padding or unused wire bytes. Table~\ref{tab:wire} and Figure~\ref{fig:wire} fix the byte layout. Because headers, checkpoints, FORS leaves, WOTS+C signatures, and wave-major Merkle siblings appear strictly in consumption order, a streaming verifier processes bytes $0 \to 6{,}728$ in a single forward pass with $\approx 3.2$\,KiB of stack RAM and zero full-signature buffer.
 
 \begin{table}[htbp]
 \centering
@@ -472,7 +472,7 @@ Table~\ref{tab:counts} reports exact BLAKE3 compression counts for 0--64\,B mess
 
 \begin{table}[htbp]
 \centering
-\caption{Exact BLAKE3 compression counts for BLINCS-128 (\PID) on 0--64\,B messages ($c_M = 1$; \tg{KeyGen} excludes the two master-seed \tg{B3DeriveKey} calls). Mean grinding adds $2^{8} = 256$ (\tgu{0x3 H_SUBSET}) $+ 3 \times 829.24 \approx 2{,}488$ (\tgu{0xC H_WOTS}) $= 2{,}744$ compressions (p99 grinding $= 7{,}262$). Sign rows reuse chain values captured during subtree rebuilds; recomputing them adds 272 (512/256\,KiB caches) or 408 (4\,KiB cache, uncached) compressions.}
+\caption{Exact BLAKE3 compression counts for BLINCS-128 (\PID) on 0--64\,B messages ($c_M = 1$). Mean grinding adds $2^{8} = 256$ (\tgu{0x3 H_SUBSET}) $+ 3 \times 829.24 \approx 2{,}488$ (\tgu{0xC H_WOTS}) $= 2{,}744$ compressions (p99 grinding $= 7{,}262$).}
 \label{tab:counts}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\bfseries}l r r Y}
@@ -496,7 +496,7 @@ Operation & 0--64\,B ($c_M{=}1$) & Arbitrary $|M|$ & Exact Decomposition \\
 \subsection{Companion Security Bounds (Informative)}
 \label{sec:sec_summary}
 
-BLINCS-128 targets unforgeability across $U = 10^{15}$ signing keys, each signing its $10^{9}$-signature budget. Table~\ref{tab:sec} summarizes the certified bounds from~\cite{blincs_sec}, verified in exact rational arithmetic by \tgu{check_qrom_ledger_0x62.py} and in Lean~4.
+BLINCS-128 targets unforgeability across $U = 10^{15}$ signing keys, each signing its $10^{9}$-signature budget. Table~\ref{tab:sec} summarizes the certified bounds proved in the companion security analysis~\cite{blincs_sec}.
 
 \begin{table}[htbp]
 \centering
@@ -511,7 +511,7 @@ Security Metric & Bound & Regime / Notes \\
 Averaged-\tg{ITSR} ($U{=}1$, $q_s{=}10^9$) & $135.51$\,bits & Exact rational Poisson occupancy with 8-bit FORS grinding \\
 Multi-user \tg{ITSR} ($U{=}2^{40} / 10^{15}$) & $130.54 / 128.65$\,bits & Cumulative Poissonization over $U$ keys at $10^9$ sigs/key \\
 Classical ($U{=}1$, Thm~2; $q_c$) & $2^{-62.99}$ ($2^{64}$); $2^{-0.99}$ ($2^{126}$) & Full ideal-compression ledger (single user, $|M|{\le}1$\,MiB) \\
-Multi-user classical (Cor~4; $U$) & $2^{-62.88}$ ($2^{40}$); $2^{-62.55}$ ($10^{15}$) & $q_c{=}2^{64}$, $|M|{\le}1$\,MiB; 192-bit \tgu{pk_seed} ($a_1(10^{15}){=}2^{-93.34}$) \\
+Multi-user classical (Cor~4; $U$) & $2^{-62.88}$ ($2^{40}$); $2^{-62.55}$ ($10^{15}$) & $q_c{=}2^{64}$, $|M|{\le}1$\,MiB; 192-bit \tgu{pk_seed} \\
 Adaptive QROM ($U{=}1$, Thm~5; $Q$) & $2^{-44.99}$ ($2^{40}$, 1\,MiB); $2^{-4.99}$ ($2^{60}$, 64\,B) & Exact compressed-oracle + sequential \tgu{0x3} scan-and-swap \\
 Multi-user QROM ($Q{=}2^{40}$, 64\,B; $U$) & $2^{-44.88}$ ($2^{40}$); $2^{-44.09}$ ($10^{15}$) & Sharp QROM bound ($2^{-4.60}$ at $U{=}10^{15}, Q{=}2^{60}$) \\
 AI-QROM preprocessing (Thm~D.3) & $2^{-43.99}$ ($S_{\mathrm{adv}} \le 2^{60}$) & $U{=}1, Q{=}2^{40}$, 64\,B; 192-bit \tgu{pk_seed} absorbs preprocessing \\

@@ -645,7 +645,7 @@
         <h1>BLINCS</h1>
         <p class="hero-sub">Post-quantum signatures built on a single cryptographic hash compression function.</p>
         <p class="hero-lead">
-          BLINCS is a stateless post-quantum signature scheme built on a single cryptographic hash compression function. Fifty years of open cryptanalysis have studied unstructured primitives. Until now, choosing hash-only post-quantum security meant accepting slow verification. BLINCS breaks that trade-off: it matches or beats lattice schemes when verifying small messages and beats them several times over on real files.
+          BLINCS is a stateless post-quantum signature scheme built on a single cryptographic hash compression function. Fifty years of open cryptanalysis have studied unstructured primitives. Until now, choosing hash-only post-quantum security meant accepting slow verification. BLINCS breaks that trade-off: it beats lattice schemes when verifying small messages and beats them several times over on real files.
         </p>
 
         <div class="actions">
@@ -659,7 +659,7 @@
           <h2>Why BLINCS</h2>
           <ul>
             <li><strong>Hash-only security:</strong> BLINCS rests on unstructured cryptography alone — a single hash compression function, with no lattice problems and no number-theory trapdoors. That places it at the conservative end of post-quantum design, with a risk profile distinct from ML-DSA and FN-DSA.</li>
-            <li><strong>Backed by 50 years of open cryptanalysis:</strong> security rests on targeted, keyed single-block compression calls — the properties with the strongest track record across fifty years of open cryptanalysis of unstructured primitives. It does not rest on collision resistance of long unkeyed hashes, which is where old hash functions have historically failed (<a href="margins.html">security margins of unstructured primitives</a>).</li>
+            <li><strong>Backed by 50 years of open cryptanalysis:</strong> security rests on targeted/keyed single-block compression calls — the cryptographic primitive with the strongest track record across fifty years of open cryptanalysis. It does not rest on collision resistance of long unkeyed hashes, which is where old hash functions historically failed (<a href="margins.html">headroom of unstructured primitives</a>), nor on any structured/algebraic assumption.</li>
             <li><strong>A direct proof, quantum attackers included:</strong> forging BLINCS would require breaking the underlying single-block hash compression function in a way no modern unstructured primitive has ever been broken. The proofs cover Cryptographically Relevant Quantum Computers.</li>
             <li><strong>Excellent performance:</strong> fast signing and fast verification with a 32&nbsp;B verifying key, across a wide variety of platforms and use cases.</li>
             <li><strong>Hardened for production failure modes:</strong> hedged signing survives OS RNG failure; self-checks counter fault and glitch attacks; a stateless 10<sup>9</sup>-signature key budget absorbs heavy use and degrades smoothly if exceeded; and hash-only design protects users against future cryptanalytic surprises.</li>
@@ -745,7 +745,7 @@
       <section id="tradeoffs">
         <h2>Trade-Offs &amp; Comparison</h2>
         <p>
-          <strong>BLINCS</strong> has a <strong>32&nbsp;B public key</strong> and a <strong>6,728&nbsp;B signature</strong>. In every Verify panel below, BLINCS is faster than every other hash-based scheme — and beats lattice schemes on 1&nbsp;MiB payloads. Hover or click any scheme to trace it across all nine views.
+          <strong>BLINCS</strong> targets the 128-bit post-quantum security level with a <strong>32&nbsp;B public key</strong> and a fixed-size <strong>6,728&nbsp;B signature</strong>. In every Verify panel below, BLINCS is faster than every other hash-based scheme — and beats lattice schemes on 1&nbsp;MiB payloads. The charts below compare eight post-quantum schemes across <strong>Verify&nbsp;64&nbsp;B</strong>, <strong>Verify&nbsp;1&nbsp;MiB</strong>, and <strong>Sign&nbsp;64&nbsp;B</strong> on Apple&nbsp;M6, next-generation Arm Cortex-M with Helium SIMD, and tiny embedded security chips (Arm Cortex-M33). Hover or click any scheme to trace it across all nine views.
         </p>
 
         <div class="pk-strip" aria-label="Interactive scheme index and public key sizes (separate from signature size)">
@@ -1533,12 +1533,12 @@
             </table>
           </div>
           <p class="table-note" style="margin-top:0.75rem">
-            Apple&nbsp;M6 points are single-core native measurements from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (<code>BLINCS</code> from <code>436ee78c</code> with empirical single-call p99 Sign; contenders from <code>a60a357</code>); <code>leanSPHINCS</code> shows the leading <a href="https://sphincs.art/144-multi-trees-5e1aa7913dcd583b/"><code>144-multi-trees</code></a> candidate (default &ldquo;Fast keygen, slow signing&rdquo; variant: 36&nbsp;B pk, 5,826&nbsp;B sig, 845 Keccak-f Verify, 103.6k p99 server / 135.1k p99 16&nbsp;KiB MCU Sign), scaled on Apple&nbsp;M6 from <code>bench-sigs</code>&rsquo;s measured scalar Keccak rate until its Rust implementation is public. Next-generation Cortex-M55 (400&nbsp;MHz, Helium SIMD) models combine Section&nbsp;5.2 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> and <code>bench-sigs</code>: 4-lane Helium MVE BLAKE3 (~660&nbsp;cyc/comp; 344k&nbsp;cyc Verify, 169.3k-comp p99 4&nbsp;KiB Flash-cache Sign, 4-way parallel 1&nbsp;MiB BLAKE3 tree), 4-lane MVE BLAKE2s (943&nbsp;cyc) + scalar 64-bit BLAKE2b (3,600&nbsp;cyc), 4-lane MVE Keccak-f[1600] (~6,500&nbsp;cyc/perm parallel; 11,040&nbsp;cyc/perm sequential 1&nbsp;MiB) for leanSPHINCS (16&nbsp;KiB pruned MCU cache), 4-lane MVE SHA-256 (~800&nbsp;cyc/blk parallel; 1,150&nbsp;cyc/blk sequential 1&nbsp;MiB), Becker et&nbsp;al. (TCHES&nbsp;2022) MVE NTT for ML-DSA-44 (750k / 2.10M&nbsp;cyc), native FPv5-D16 FP64 + MVE NTT for FN-DSA-512 (240k / 6.5M&nbsp;cyc), and MVE AES/GF128 for FAEST (120M / 135M&nbsp;cyc). Tiny embedded security chips (Cortex-M33 @ 100&nbsp;MHz) combine Table&nbsp;10 Thumb-2 cycle models (BLAKE3 757.1&nbsp;cyc/blk; BLAKE2s 1,082; BLAKE2b 3,600; Thumb-2 asm SHA-256 1,150; <code>pqm4</code> Thumb-2 Keccak-f[1600] 11,040; FAEST ref&nbsp;+&nbsp;<code>pqm4</code> <code>aimer128s</code>) with <code>pqm4</code> STM32F407 hardware cycles scaled to 100&nbsp;MHz for ML-DSA-44 and FN-DSA-512. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; leanSPHINCS (<code>144-multi-trees</code>) proves 143-bit security to 1.48B signatures (144&nbsp;MiB server key) or 716K (16&nbsp;KiB pruned MCU key); BLINCS targets 10<sup>9</sup>.
+            Apple&nbsp;M6 points are single-core native measurements from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (empirical single-call p99 Sign for BLINCS; <code>leanSPHINCS</code> uses the <a href="https://sphincs.art/144-multi-trees-5e1aa7913dcd583b/"><code>144-multi-trees</code></a> candidate scaled from <code>bench-sigs</code>&rsquo;s measured Keccak rate). Next-generation Cortex-M55 (400&nbsp;MHz, Helium SIMD) and tiny embedded security chip (Cortex-M33 @ 100&nbsp;MHz) rows combine the cycle models in Section&nbsp;5.2 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> with published <code>pqm4</code> STM32F4 hardware measurements scaled to 100&nbsp;MHz. Full per-host provenance, exact cycle counts, and signing-budget comparisons appear in the comparison paper. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS targets 10<sup>9</sup>.
           </p>
         </details>
 
         <p>
-          The full side-by-side analysis covers hash-based and lattice signatures, Cortex-M, and proof-system costs:
+          Full multi-host benchmarks, Cortex-M memory breakdowns, and SNARK verification costs:
           <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf"><strong>BLINCS in Context: Post-Quantum Signature Trade-Offs (PDF)</strong></a>
           &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.tex">LaTeX</a>.
         </p>
@@ -1591,7 +1591,7 @@
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf"><strong>Post-Quantum Comparison Paper</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.tex">LaTeX</a>
-                <span class="doc-meta">BLINCS against SLH-DSA, leanSPHINCS, ML-DSA, and FN-DSA, including embedded and proof-system costs.</span>
+                <span class="doc-meta">BLINCS against SLH-DSA, Bonsai, leanSPHINCS, ML-DSA, and FN-DSA, including embedded and proof-system costs.</span>
               </li>
               <li>
                 <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/"><strong>Symmetric Cryptography Survey</strong></a>
