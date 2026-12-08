@@ -565,10 +565,9 @@ def main():
         147.8, 113.9, 64.8, 18.7, 9.0, 9.0
     ]
 
-    # leanSPHINCS (EIP-8141; leanVM lean_sphincs @ f26be5b1: 2^30, FORS 24x2^10, WOTS+C w=4 v=64 T=128, layers 8+8+10)
-    # and the sphincs.art exploration set shown only in Appendix B (sphincs.art @ 60e1821e: 2^32, FORS 21x2^11,
-    # WOTS+C w=16 v=32 T=301, layers 8+8+12).
-    # Keccak-256 with 136 B rate: an r-byte input costs r // 136 + 1 permutations; addressed inputs start with 48 B.
+    # leanSPHINCS leading candidate: 144-multi-trees (https://sphincs.art/144-multi-trees-5e1aa7913dcd583b/)
+    # Default Variant A ("Fast keygen, slow signing"): n=18 B, h=34=[22,6,6], FORS 18x2^9, WOTS+C v=36 w=16 T=338, per_derivation=7.
+    # Variant B (#b, "Slow keygen, fast signing"): n=18 B, h=33=[23,5,5], FORS 16x2^10, WOTS+C v=36 w=16 T=338, per_derivation=7.
     def keccak256_perms(n_bytes: int) -> int:
         return n_bytes // 136 + 1
 
@@ -582,47 +581,48 @@ def main():
             poly = nxt
         return poly[target]
 
-    def lean_shape(k: int, a: int, layers, v: int, w: int, target: int):
-        n, h, d = 16, sum(layers), len(layers)
+    def lean144_shape(k: int, a: int, layers, v: int, w: int, target: int, n: int = 18):
+        h, d = sum(layers), len(layers)
         sig = n * (1 + k * (a + 1) + h) + d * (4 + v * n)
-        digest_bytes = -(-k * a // 8) + -(-(h - layers[0]) // 8) + -(-layers[0] // 8)
-        hmsg = -(-digest_bytes // 32) * keccak256_perms(84)
-        t_k, t_v, enc = keccak256_perms(48 + k * n), keccak256_perms(48 + v * n), keccak256_perms(48 + n + 4)
+        hb = layers[-1]
+        digest_bytes = -(-(h - hb) // 8) + -(-hb // 8) + -(-(k * a) // 8)
+        hmsg = -(-digest_bytes // 32) * keccak256_perms(3 * n + 36)
+        t_k, t_v, enc = keccak256_perms(n + 32 + k * n), keccak256_perms(n + 32 + v * n), keccak256_perms(n + 32 + n + 4)
         ver = hmsg + k * (1 + a) + t_k + d * (enc + (w - 1) * v - target + t_v) + h
-        return sig, ver, t_k, t_v
+        vcalls = -(-digest_bytes // 32) + k * (1 + a) + 1 + d * (2 + (w - 1) * v - target) + h
+        return sig, ver, vcalls, t_k, t_v
 
-    ls_sig, ls_ver, ls_tk, ls_tv = lean_shape(24, 10, [8, 8, 10], 64, 4, 128)
-    lc_sig, lc_ver, lc_tk, lc_tv = lean_shape(21, 11, [8, 8, 12], 32, 16, 301)
-    assert (ls_sig, 32 + ls_sig, ls_ver) == (7740, 7772, 515)
-    assert (lc_sig, 32 + lc_sig, lc_ver) == (6044, 6076, 840)
-    ls_code, lc_code = wotsc_codewords(64, 4, 128), wotsc_codewords(32, 16, 301)
-    assert ls_code == 23195210617839120199658819909693679
-    ls_tries, lc_tries = Fraction(1 << 128, ls_code), Fraction(1 << 128, lc_code)
-    assert (round(float(ls_tries)), round(float(lc_tries))) == (14670, 1008)
-    # leanVM set: one PRF call per chain start and per FORS secret
-    ls_leaf = 64 + 3 * 64 + ls_tv
-    ls_keygen = ls_leaf * 1024 + 1023 + 2
-    ls_fors = 24 * (1024 + 1024 + 1023) + ls_tk
-    ls_lower = 2 * (256 * ls_leaf + 255)
-    ls_cached = 5 + ls_fors + ls_lower + 3 * (64 + 128 + ls_tries)
-    assert (ls_leaf, ls_keygen, ls_fors, ls_lower) == (264, 271361, 73708, 135678)
-    assert (round(float(ls_cached)), round(float(ls_cached + ls_keygen - 2))) == (253978, 525337)
-    # compact set: one call derives two chain starts or two sibling FORS secrets
-    lc_leaf = 16 + 15 * 32 + lc_tv
-    lc_keygen = lc_leaf * 4096 + 4095 + 2
-    lc_fors = 21 * (1024 + 2048 + 2047) + lc_tk
-    lc_lower = 2 * (256 * lc_leaf + 255)
-    lc_cached = 5 + lc_fors + lc_lower + 3 * (16 + 301 + lc_tries)
-    assert (lc_leaf, lc_keygen, lc_fors, lc_lower) == (501, 2056193, 107502, 257022)
-    assert (round(float(lc_cached)), round(float(lc_cached + lc_keygen - 2))) == (368505, 2424696)
-    # full top-tree caches: (2^(h_top+1) - 1) 16 B nodes
-    assert (round((2 ** 11 - 1) * 16 / 1024), round((2 ** 13 - 1) * 16 / 1024)) == (32, 128)
+    la_sig, la_ver, la_vcalls, la_tk, la_tv = lean144_shape(18, 9, [22, 6, 6], 36, 16, 338)
+    lb_sig, lb_ver, lb_vcalls, lb_tk, lb_tv = lean144_shape(16, 10, [23, 5, 5], 36, 16, 338)
+    assert (la_sig, 36 + la_sig, la_ver, la_vcalls) == (5826, 5862, 845, 828)
+    assert (lb_sig, 36 + lb_sig, lb_ver, lb_vcalls) == (5736, 5772, 840, 823)
+    l144_code = wotsc_codewords(36, 16, 338)
+    l144_tries = Fraction(16 ** 36, l144_code)
+    assert round(float(l144_tries)) == 1431
+    # per_derivation = 7 secrets per Keccak squeeze (7 * 18 = 126 <= 136 B)
+    l144_leaf = -(-36 // 7) + 15 * 36 + la_tv
+    assert l144_leaf == 552
+    la_lower = 2 * (64 * l144_leaf + 63)
+    lb_lower = 2 * (32 * l144_leaf + 31)
+    la_fors = 18 * (-(-512 // 7) + 512 + 511) + la_tk
+    lb_fors = 16 * (-(-1024 // 7) + 1024 + 1023) + lb_tk
+    la_keygen_srv = (1 << 22) * l144_leaf + ((1 << 22) - 1) + 3
+    la_keygen_hw = (1 << 9) * l144_leaf + ((1 << 9) - 1) + 2 * (22 - 9) + 3
+    lb_keygen_srv = (1 << 23) * l144_leaf + ((1 << 23) - 1) + 3
+    la_sign_srv = 1 + 1 + la_fors + la_lower + 3 * (6 + 338 + float(l144_tries))
+    lb_sign_srv = 1 + 1 + lb_fors + lb_lower + 3 * (6 + 338 + float(l144_tries))
+    la_sign_hw = 1 + 8192 + la_fors + la_lower + 2 * l144_leaf + 3 * (6 + 338 + float(l144_tries))
+    lb_sign_hw = 1 + 8192 + lb_fors + lb_lower + 2 * l144_leaf + 3 * (6 + 338 + float(l144_tries))
+    assert (la_lower, lb_lower, la_fors, lb_fors) == (70782, 35390, 19749, 35107)
+    assert (la_keygen_srv, la_keygen_hw, lb_keygen_srv) == (2319450114, 283164, 4638900226)
+    assert (round(la_sign_srv), round(lb_sign_srv), round(la_sign_hw), round(lb_sign_hw)) == (95857, 75823, 105152, 85118)
+    # Full top-tree caches: 144 MiB (2^22 * 2 * 18 B) / 288 MiB (2^23 * 2 * 18 B)
+    assert ((1 << 22) * 36 // 1024, (1 << 23) * 36 // 1024) == (147456, 294912)
     # F_2-R1CS hash core at 38,400 constraints per Keccak-f[1600] vs. BLINCS-128's 511 * 10,298
-    assert (515 * 38400, 840 * 38400) == (19776000, 32256000)
-    assert (round(515 * 38400 / c62, 2), round(840 * 38400 / c62, 2)) == (3.76, 6.13)
+    assert (la_ver * 38400, lb_ver * 38400) == (32448000, 32256000)
+    assert (round(la_ver * 38400 / c62, 2), round(lb_ver * 38400 / c62, 2)) == (6.17, 6.13)
 
-    # leanSPHINCS Poisson average-slot estimates across Table 3 (120-digit finite PGF), at the caps, and at the
-    # published Lean-proved signature limits (127 bits at 1.182e9 and 6.12e9)
+    # leanSPHINCS (144-multi-trees) Poisson average-slot estimates across Table 3 (120-digit finite PGF) & at caps
     def fors_avg_slot_poisson_hp(h: int, q_s: int, k: int, a: int) -> float:
         with decimal.localcontext() as ctx:
             ctx.prec = 120
@@ -638,18 +638,15 @@ def main():
             return float(-(s_val.ln() / decimal.Decimal(2).ln()))
 
     table3_counts = (10**7, 10**8, 10**9, 10**10, 10**11, 10**12)
-    assert [round(fors_avg_slot_poisson_hp(26, q, 24, 10), 1) for q in table3_counts] == [202.7, 175.9, 131.5, 67.1, 9.1, 0.0]
-    for q in table3_counts[:4]:
-        assert abs(fors_avg_slot_poisson_hp(26, q, 24, 10) - fors_avg_slot_poisson(26, 26, q, 24, 10)) < 0.01
-    assert abs(fors_avg_slot_poisson(26, 26, 1 << 30, 24, 10) - 129.81) < 0.02
+    assert [round(fors_avg_slot_poisson_hp(34, q, 18, 9), 1) for q in table3_counts] == [166.1, 157.7, 146.0, 128.4, 99.5, 55.1]
+    assert abs(fors_avg_slot_poisson_hp(34, 1_481_000_000, 18, 9) - 143.53) < 0.02
+    assert abs(fors_avg_slot_poisson_hp(34, 10_420_000_000, 18, 9) - 128.00) < 0.02
+    assert abs(fors_avg_slot_poisson_hp(33, 1_070_000_000, 16, 10) - 143.42) < 0.02
     # SLH-DSA-128s (h = 63, k = 14, a = 12) and SLH-DSA-128f (h = 66, k = 33, a = 6), FIPS 205 Table 2
     assert [round(fors_avg_slot_poisson_hp(63, q, 14, 12), 1) for q in table3_counts] == [207.7, 204.4, 201.1, 197.8, 194.5, 191.1]
     assert [round(fors_avg_slot_poisson_hp(66, q, 33, 6), 1) for q in table3_counts] == [240.7, 237.4, 234.0, 230.2, 225.0, 218.6]
     assert abs(fors_avg_slot_poisson_hp(63, 1 << 64, 14, 12) - 133.75) < 0.01
     assert abs(fors_avg_slot_poisson_hp(66, 1 << 64, 33, 6) - 131.36) < 0.01
-    assert abs(fors_avg_slot_poisson(28, 28, 1 << 32, 21, 11) - 135.50) < 0.02
-    assert 127.0 < fors_avg_slot_poisson(26, 26, 1_182_000_000, 24, 10) < 127.5
-    assert 127.0 < fors_avg_slot_poisson(28, 28, 6_120_000_000, 21, 11) < 127.5
 
     # Whole-scheme classical Thm 2 (through 1 MiB and 16 MiB), Cor 4 MU classical, & QROM Thm 5 checks
     cm_16m = b3_comps(16 << 20)
@@ -833,10 +830,13 @@ def main():
     bon_reg_cyc_p99 = bon_reg_cyc_fix + inv99(lambda x: cdf_exp_erlang3(x, 1.0 / (4 * 512 * 3600.0), 1.0 / (4141.0 * b2s_m33)), 1e10)
     assert round(bon_reg_cyc_p99 / 1e8, 2) == 2.41
 
-    # leanSPHINCS & sphincs.art Sign p99
-    ls_p99 = round(float(ls_cached) - 3 * float(ls_tries) + inv99(lambda x: cdf_erlang3(x, 1.0 / float(ls_tries)), 1e6))
-    lc_p99 = round(float(lc_cached) - 3 * float(lc_tries) + inv99(lambda x: cdf_erlang3(x, 1.0 / float(lc_tries)), 1e6))
-    assert (round(ls_p99 / 1e3, 1), round(lc_p99 / 1e3, 1)) == (333.3, 374.0)
+    # leanSPHINCS (144-multi-trees) Sign p99: server (Erlang-3 WOTS+C) & Ledger (Geom(2^-13) pruning + Erlang-3 WOTS+C)
+    l144_w_p99 = inv99(lambda x: cdf_erlang3(x, 1.0 / float(l144_tries)), 1e6)
+    l144_hw_p99 = inv99(lambda x: cdf_exp_erlang3(x, 1.0 / 8192.0, 1.0 / float(l144_tries)), 1e6)
+    la_srv_p99 = round(la_sign_srv - 3 * float(l144_tries) + l144_w_p99)
+    lb_srv_p99 = round(lb_sign_srv - 3 * float(l144_tries) + l144_w_p99)
+    la_hw_p99 = round(la_sign_hw - 8192 - 3 * float(l144_tries) + l144_hw_p99)
+    assert (round(la_srv_p99 / 1e3, 1), round(lb_srv_p99 / 1e3, 1), round(la_hw_p99 / 1e3, 1)) == (103.6, 83.6, 135.1)
 
     # SLH-DSA-128s Verify exact DP p99 (7 layers) & M33 / R1CS
     dp_slh = [0] * (32 * 15 + 1); dp_slh[0] = 1
