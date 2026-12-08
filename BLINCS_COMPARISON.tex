@@ -667,10 +667,10 @@ Table~\ref{tab:bench7} and Figure~\ref{fig:crossover} present single-core measur
   \end{scope}
 
   \node[anchor=north,font=\scriptsize\sffamily,color=muted,text width=12.6cm,align=center] at (6.3,-0.45) {%
-    Filled dot = \textbf{Ryzen~9700X} \quad Open circle = \textbf{Apple~M6} \quad All seven rows from the same unified \tg{bench-sigs} (\tg{a60a357}) harness.
+    Filled dot = \textbf{Ryzen~9700X} \quad Open circle = \textbf{Apple~M6} \quad All seven rows from \tg{bench-sigs} (\tg{0x62} @ \tg{436ee78c}; contenders @ \tg{a60a357}).
   };
 \end{tikzpicture}
-\caption{Measured verification latency on 64\,B and 1\,MiB unprehashed payloads on Ryzen~7 9700X and Apple~M6, all co-measured in \tg{bench-sigs} (\tg{a60a357}~\cite{benchsigs2026}; \tg{SLH-DSA-128s} on ARM64 uses portable C \tg{ref} without \tg{FEAT\_SHA256}).}
+\caption{Measured verification latency on 64\,B and 1\,MiB unprehashed payloads on Ryzen~7 9700X and Apple~M6 in \tg{bench-sigs} (\tg{BLINCS-128 0x62} @ \tg{436ee78c}, contenders @ \tg{a60a357}~\cite{benchsigs2026}; \tg{SLH-DSA-128s} on ARM64 uses portable C \tg{ref} without \tg{FEAT\_SHA256}).}
 \label{fig:crossover}
 \end{figure}
 
