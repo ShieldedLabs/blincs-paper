@@ -5,10 +5,10 @@ import Blincs128.TraceClassification
 /-!
 # Standard-Model Security Reduction (Theorem 1 & Proposition 1, §§3.2–3.3)
 
-Formalizes the game-hopping algebra, Theorem 1 (8-term EUF-CMA reduction),
-Proposition 1(1) (salt-collection hybrid bound), and Proposition 1(3)
-(`ITSR` decomposition through 256-bit `m-etcr` + `0x3 H_SUBSET`) of
-`BLINCS_SECURITY_REDUCTION.tex`.
+Formalizes the game-hopping arithmetic of Theorem 1 (9-term EUF-CMA reduction,
+given Claims 1–6), Proposition 1(1) (salt-collection hybrid bound), and
+Proposition 1(3) (`ITSR` decomposition through 256-bit `m-etcr` + `0x3 H_SUBSET`)
+of `BLINCS_SECURITY_REDUCTION.tex`.
 
 Zero `sorry`, zero custom axioms.
 -/
@@ -64,79 +64,76 @@ theorem ProbMeasure.union6_le {Ω : Type} (μ : ProbMeasure Ω)
     simp only [Rat.add_assoc]
   rwa [rass] at t
 
-/-- **Game-Hopping Lemma:** If `g0 - g1 ≤ d1`, `g1 - g2 ≤ d2`, `g2 - g3 ≤ d3`,
-`g3 - g4 ≤ d4`, and `g4 ≤ b`, then `g0 ≤ d1 + d2 + d3 + d4 + b`. -/
-theorem game_hop_4 {g0 g1 g2 g3 g4 d1 d2 d3 d4 b : Rat}
-    (h1 : g0 ≤ g1 + d1) (h2 : g1 ≤ g2 + d2) (h3 : g2 ≤ g3 + d3)
-    (h4 : g3 ≤ g4 + d4) (hb : g4 ≤ b) :
-    g0 ≤ d1 + d2 + d3 + d4 + b := by
-  have t3 : g3 ≤ d4 + b := by
-    have := Rat.le_trans h4 (Rat.add_le_add_right.mpr hb)
-    rwa [Rat.add_comm] at this
-  have t2 : g2 ≤ d3 + d4 + b := by
-    have := Rat.le_trans h3 (Rat.add_le_add_right.mpr t3)
-    have hEq : d4 + b + d3 = d3 + d4 + b := by
-      rw [Rat.add_comm (d4 + b) d3, Rat.add_assoc]
-    rwa [hEq] at this
-  have t1 : g1 ≤ d2 + d3 + d4 + b := by
-    have := Rat.le_trans h2 (Rat.add_le_add_right.mpr t2)
-    have hEq : d3 + d4 + b + d2 = d2 + d3 + d4 + b := by
-      rw [Rat.add_comm (d3 + d4 + b) d2]; simp only [Rat.add_assoc]
-    rwa [hEq] at this
-  have t0 := Rat.le_trans h1 (Rat.add_le_add_right.mpr t1)
-  have hEq : d2 + d3 + d4 + b + d1 = d1 + d2 + d3 + d4 + b := by
-    rw [Rat.add_comm (d2 + d3 + d4 + b) d1]; simp only [Rat.add_assoc]
-  rwa [hEq] at t0
+/-- **Game-Hopping Lemma (7 hops):** Telescopes `g0 → g1 → g2 → g2b → g3 → g4 → g4b → g5`
+with `g5 ≤ b` into `g0 ≤ d1 + d2 + d2b + d3 + d4 + d4b + d5 + b`. -/
+theorem game_hop_7 {g0 g1 g2 g2b g3 g4 g4b g5 d1 d2 d2b d3 d4 d4b d5 b : Rat}
+    (h1 : g0 ≤ g1 + d1) (h2 : g1 ≤ g2 + d2) (h2b : g2 ≤ g2b + d2b)
+    (h3 : g2b ≤ g3 + d3) (h4 : g3 ≤ g4 + d4) (h4b : g4 ≤ g4b + d4b)
+    (h5 : g4b ≤ g5 + d5) (hb : g5 ≤ b) :
+    g0 ≤ d1 + d2 + d2b + d3 + d4 + d4b + d5 + b := by
+  have step : ∀ {x y z w : Rat}, x ≤ y + z → y ≤ w → x ≤ z + w := fun hxy hyw => by
+    have t := Rat.le_trans hxy (Rat.add_le_add_right.mpr hyw)
+    rwa [Rat.add_comm] at t
+  have t5 : g4b ≤ d5 + b := step h5 hb
+  have t4b : g4 ≤ d4b + (d5 + b) := step h4b t5
+  have t4 : g3 ≤ d4 + (d4b + (d5 + b)) := step h4 t4b
+  have t3 : g2b ≤ d3 + (d4 + (d4b + (d5 + b))) := step h3 t4
+  have t2b : g2 ≤ d2b + (d3 + (d4 + (d4b + (d5 + b)))) := step h2b t3
+  have t2 : g1 ≤ d2 + (d2b + (d3 + (d4 + (d4b + (d5 + b))))) := step h2 t2b
+  have t1 : g0 ≤ d1 + (d2 + (d2b + (d3 + (d4 + (d4b + (d5 + b)))))) := step h1 t2
+  simpa only [Rat.add_assoc] using t1
 
-/-- **Theorem 1 (Standard-Model 8-Term EUF-CMA Bound, `BLINCS_SECURITY_REDUCTION.tex` §3.2):**
-Given the game-hopping transitions (`GAME.0` → `GAME.4` via `PRF`, `PRF_salt`,
-`sm-ud(FORS_LEAF)`, and `sm-ud(WOTS_CHAIN)`) and Lemma 1's deterministic forgery
-trace classification in `GAME.4` into the six cut events (`ITSR`, `sm-ow-open`,
-`sm-tcr`, `S-TCR(+C)`, `sm-ow`), the EUF-CMA forging probability is bounded by the
-exact 8-term sum:
-`Adv_PRF + Adv_PRF_salt + Adv_sm_ud_fors + Adv_sm_ud_wots + Adv_ITSR + Adv_sm_ow_open + Adv_sm_tcr + Adv_STCR_C + Adv_sm_ow`.
-(Combining the two `sm-ud` hops into a single `sm-ud` term yields the 8-term bound
-stated in Theorem 1.) -/
+/-- **Theorem 1 (Standard-Model 9-Term EUF-CMA Game-Hopping Arithmetic, `BLINCS_SECURITY_REDUCTION.tex` §3.2):**
+Given Claims 1–6 across the exact game sequence
+`GAME.0 → GAME.1 (PRF) → GAME.2 (PRF_salt) → GAME.2b (vkColl / tcr(H_vk)) → GAME.3 (ITSR) → GAME.4 (sm-tcr) → GAME.4b (S-TCR(+C)) → GAME.4b(1) → GAME.4b(2) = GAME.5 ((w-2)·sm-ud)`
+and Lemma 1's residual preimage split in `GAME.5` (`sm-ow` for WOTS cut-predecessor
+and `sm-ow-open` for unopened FORS leaves; zero `sm-dspr` and zero `sm-ud` on FORS),
+the EUF-CMA forging probability is bounded by the exact 9-term sum of Theorem 1:
+`Adv_PRF + Adv_PRF_salt + Adv_tcr_Hvk + Adv_ITSR + Adv_sm_tcr + Adv_STCR_C + (w - 2) * Adv_sm_ud + Adv_sm_ow + Adv_sm_ow_open`.
+(Claims 1–6 themselves are proved on paper in §3.2; this theorem machine-checks the
+game-hopping and residual union-bound arithmetic.) -/
 theorem theorem1_euf_cma
     {Ω : Type} (μ : ProbMeasure Ω)
-    -- Winning probabilities across GAME.0 .. GAME.4
-    (pGame0 pGame1 pGame2 pGame3 : Rat)
-    -- Forgery event and 6 cut events in GAME.4
-    (Forge E_itsr E_ow_open E_tcr_ht E_tcr_fors E_stcr E_ow_wots : Ω → Prop)
-    (hClassify : ∀ ω, Forge ω →
-      E_itsr ω ∨ E_ow_open ω ∨ E_tcr_ht ω ∨ E_tcr_fors ω ∨ E_stcr ω ∨ E_ow_wots ω)
-    -- Component advantage upper bounds
-    (advPRF advPRFsalt advUD_fors advUD_wots
-     advITSR advOWopen advTCR_ht advTCR_fors advSTCR advOWwots : Rat)
-    (hHop1 : pGame0 ≤ pGame1 + advPRF)
-    (hHop2 : pGame1 ≤ pGame2 + advPRFsalt)
-    (hHop3 : pGame2 ≤ pGame3 + advUD_fors)
-    (hHop4 : pGame3 ≤ μ.prob Forge + advUD_wots)
-    (hB1 : μ.prob E_itsr ≤ advITSR)
-    (hB2 : μ.prob E_ow_open ≤ advOWopen)
-    (hB3 : μ.prob E_tcr_ht ≤ advTCR_ht)
-    (hB4 : μ.prob E_tcr_fors ≤ advTCR_fors)
-    (hB5 : μ.prob E_stcr ≤ advSTCR)
-    (hB6 : μ.prob E_ow_wots ≤ advOWwots) :
+    -- Winning probabilities across GAME.0 .. GAME.4b(1)
+    (pGame0 pGame1 pGame2 pGame2b pGame3 pGame4 pGame4b pGame4b1 : Rat)
+    -- Residual GAME.5 forgery event and its two preimage branches (WOTS cut / FORS leaf)
+    (Forge5 E_ow_wots E_ow_open : Ω → Prop)
+    (hClassify5 : ∀ ω, Forge5 ω → E_ow_wots ω ∨ E_ow_open ω)
+    -- Exact 9 component advantage upper bounds from Theorem 1
+    (advPRF advPRFsalt advTCR_vk advITSR advSM_tcr advSTCR_C advUD_wots advOW_wots advOW_open : Rat)
+    (hClaim1 : pGame0 ≤ pGame1 + advPRF)
+    (hClaim2 : pGame1 ≤ pGame2 + advPRFsalt)
+    (hClaim2b : pGame2 ≤ pGame2b + advTCR_vk)
+    (hClaim3 : pGame2b ≤ pGame3 + advITSR)
+    (hClaim4 : pGame3 ≤ pGame4 + advSM_tcr)
+    (hClaim4b : pGame4 ≤ pGame4b + advSTCR_C)
+    -- Claim 5: (w - 2) = 2 sm-ud hybrids on WOTS chains (GAME.4b → GAME.4b(1) → GAME.5)
+    (hClaim5a : pGame4b ≤ pGame4b1 + advUD_wots)
+    (hClaim5b : pGame4b1 ≤ μ.prob Forge5 + advUD_wots)
+    -- Claim 6: WOTS cut-predecessor sm-ow + FORS sm-ow-open
+    (hClaim6a : μ.prob E_ow_wots ≤ advOW_wots)
+    (hClaim6b : μ.prob E_ow_open ≤ advOW_open) :
     pGame0 ≤
-      advPRF + advPRFsalt + advUD_fors + advUD_wots +
-      (advITSR + advOWopen + advTCR_ht + advTCR_fors + advSTCR + advOWwots) := by
-  have hForge : μ.prob Forge ≤
-      advITSR + advOWopen + advTCR_ht + advTCR_fors + advSTCR + advOWwots := by
-    have hm := μ.mono hClassify
-    have hu := μ.union6_le E_itsr E_ow_open E_tcr_ht E_tcr_fors E_stcr E_ow_wots
-    have h1 := Rat.le_trans hm hu
-    have hsum :
-      μ.prob E_itsr + μ.prob E_ow_open + μ.prob E_tcr_ht + μ.prob E_tcr_fors +
-        μ.prob E_stcr + μ.prob E_ow_wots ≤
-      advITSR + advOWopen + advTCR_ht + advTCR_fors + advSTCR + advOWwots := by
-      have s12 := Rat.le_trans (Rat.add_le_add_right.mpr hB1) (Rat.add_le_add_left.mpr hB2)
-      have s123 := Rat.le_trans (Rat.add_le_add_right.mpr s12) (Rat.add_le_add_left.mpr hB3)
-      have s1234 := Rat.le_trans (Rat.add_le_add_right.mpr s123) (Rat.add_le_add_left.mpr hB4)
-      have s12345 := Rat.le_trans (Rat.add_le_add_right.mpr s1234) (Rat.add_le_add_left.mpr hB5)
-      exact Rat.le_trans (Rat.add_le_add_right.mpr s12345) (Rat.add_le_add_left.mpr hB6)
-    exact Rat.le_trans h1 hsum
-  exact game_hop_4 hHop1 hHop2 hHop3 hHop4 hForge
+      advPRF + advPRFsalt + advTCR_vk + advITSR + advSM_tcr + advSTCR_C +
+      ((wotsW - 2 : Nat) : Rat) * advUD_wots + (advOW_wots + advOW_open) := by
+  have h5_combined : pGame4b ≤ μ.prob Forge5 + ((wotsW - 2 : Nat) : Rat) * advUD_wots := by
+    have hstep := Rat.le_trans hClaim5a (Rat.add_le_add_right.mpr hClaim5b)
+    have h2 : ((wotsW - 2 : Nat) : Rat) * advUD_wots = advUD_wots + advUD_wots := by
+      have h11 : ((wotsW - 2 : Nat) : Rat) = ((1 : Nat) : Rat) + ((1 : Nat) : Rat) := by
+        have hnat : wotsW - 2 = 1 + 1 := by decide
+        rw [hnat]
+        exact Rat.natCast_add 1 1
+      rw [h11, Rat.add_mul]
+      change (1 : Rat) * advUD_wots + (1 : Rat) * advUD_wots = advUD_wots + advUD_wots
+      rw [Rat.one_mul]
+    rw [h2]
+    simpa only [Rat.add_assoc] using hstep
+  have hForge5 : μ.prob Forge5 ≤ advOW_wots + advOW_open := by
+    have hm := μ.mono hClassify5
+    have hu := μ.union_le E_ow_wots E_ow_open
+    have hsum := Rat.le_trans (Rat.add_le_add_right.mpr hClaim6a) (Rat.add_le_add_left.mpr hClaim6b)
+    exact Rat.le_trans (Rat.le_trans hm hu) hsum
+  exact game_hop_7 hClaim1 hClaim2 hClaim2b hClaim3 hClaim4 hClaim4b h5_combined hForge5
 
 /-- **Proposition 1(1) (Salt-Collection Hybrid Telescoping, §3.3):**
 If `H 0, H 1, ..., H q` is a sequence of hybrids with `H j ≤ H (j + 1) + eps`

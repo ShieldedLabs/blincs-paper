@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Exact-rational arithmetic upper-enclosure verification for BLINCS-128 (PID = 0x62):
-BLINCS-BLAKE3-q1e9-128-w4c72-f16a11-t4-7-7-14.
+"""Exact-rational arithmetic upper-enclosure verification for BLINCS-128 (PID = 0x63):
+BLINCS-BLAKE3-q1e9-128-w4c72-f16a10-t4-7-8-16.
 
 Certifies in exact Python Fractions (zero floating-point rounding):
   - All 13 structured 58-bit BLAKE3 counter-tweak layouts (0x1..0xD, t < 2^58, zero overlap),
-  - Exact 6,728-byte wire format (with 24 B pk_seed in sig, 32 B vk = K_V),
+  - Exact 6,520-byte wire format (with 24 B pk_seed in sig, 32 B vk = K_V),
   - Exact 64 B XOF PRF compression counts (KeyGen, Sign, Verify) and WOTS+C slice |S_{64,4,72}|,
   - Theorem 1 & Appendix E target/query counts (including 256-bit m-sec on 0x1 K_V),
   - Section 4.1: exact single-user averaged-ITSR floor (with 8-bit FORS grinding) and
@@ -23,12 +23,12 @@ if not __debug__:
     raise RuntimeError("Run with `python3 -B`, NOT `-O`!")
 
 N, P_SEED_SPACE, D = 1 << 128, 1 << 192, 1 << 256
-HEIGHTS = (7, 7, 14)
-H_TOTAL = sum(HEIGHTS)          # 28
+HEIGHTS = (7, 8, 16)
+H_TOTAL = sum(HEIGHTS)          # 31
 D_LAYERS = len(HEIGHTS)         # 3
-M_BINS = 1 << H_TOTAL           # 2^28
-A_FORS = 11
-T_LEAVES = 1 << A_FORS          # 2,048
+M_BINS = 1 << H_TOTAL           # 2^31
+A_FORS = 10
+T_LEAVES = 1 << A_FORS          # 1,024
 K_FORS = 16
 GF_BITS = 8
 GF_INV = 1 << GF_BITS           # 256
@@ -37,7 +37,7 @@ L_WOTS = 64
 SIGMA_WOTS = 72
 CTR_W_BITS = 21
 Q_CAP = 10 ** 9
-PID = 0x62
+PID = 0x63
 
 # 4-ary single-block folds: 64 -> 16 -> 4 -> 1 (21); 16 -> 4 -> 1 (5)
 FOLD4_OTK = 16 + 4 + 1
@@ -48,47 +48,47 @@ assert (FOLD4_OTK, FOLD4_COMMIT) == (21, 5)
 WOTS_PRF = L_WOTS // 4                                             # 16 (0x8, 64 B XOF)
 WOTS_PUB = L_WOTS * (W_WOTS - 1) + FOLD4_OTK                       # 64*3 + 21 = 213
 WOTS_LEAF = WOTS_PRF + WOTS_PUB                                    # 229
-KG_PRF = (1 << HEIGHTS[-1]) * WOTS_PRF                             # 262,144
-KG_PUB = (1 << HEIGHTS[-1]) * WOTS_PUB + ((1 << HEIGHTS[-1]) - 1)  # 3,506,175
-KG_TREE = KG_PRF + KG_PUB                                          # 3,768,319
-KG_COMPS = KG_TREE + 1                                             # 3,768,320 (+1 for vk = K_V)
-FORS_PRF = K_FORS * (T_LEAVES // 4)                                # 8,192 (0x4, 64 B XOF)
-FORS_PUB = K_FORS * (T_LEAVES + (T_LEAVES - 1)) + FOLD4_COMMIT     # 65,525
-FORS_COMPS = FORS_PRF + FORS_PUB                                   # 73,717
-LOW_PRF = sum((1 << h) * WOTS_PRF for h in HEIGHTS[:-1])           # 4,096
-LOW_PUB = sum((1 << h) * WOTS_PUB + ((1 << h) - 1) for h in HEIGHTS[:-1])  # 54,782
-LOW_SUBTREES = LOW_PRF + LOW_PUB                                   # 58,878
+KG_PRF = (1 << HEIGHTS[-1]) * WOTS_PRF                             # 1,048,576
+KG_PUB = (1 << HEIGHTS[-1]) * WOTS_PUB + ((1 << HEIGHTS[-1]) - 1)  # 14,024,703
+KG_TREE = KG_PRF + KG_PUB                                          # 15,073,279
+KG_COMPS = KG_TREE + 1                                             # 15,073,280 (+1 for vk = K_V)
+FORS_PRF = K_FORS * (T_LEAVES // 4)                                # 4,096 (0x4, 64 B XOF)
+FORS_PUB = K_FORS * (T_LEAVES + (T_LEAVES - 1)) + FOLD4_COMMIT     # 32,757
+FORS_COMPS = FORS_PRF + FORS_PUB                                   # 36,853
+LOW_PRF = sum((1 << h) * WOTS_PRF for h in HEIGHTS[:-1])           # 6,144
+LOW_PUB = sum((1 << h) * WOTS_PUB + ((1 << h) - 1) for h in HEIGHTS[:-1])  # 82,174
+LOW_SUBTREES = LOW_PRF + LOW_PUB                                   # 88,318
 TOP_ACT_SIGN = WOTS_PRF + L_WOTS * (W_WOTS - 1) - SIGMA_WOTS       # 136
-SIGN_NONGRIND_BASE = 2 + FORS_COMPS + LOW_SUBTREES + TOP_ACT_SIGN + WOTS_LEAF  # 132,962 (+ 2 c_M = 132,964 on 64 B)
+SIGN_NONGRIND_BASE = 2 + FORS_COMPS + LOW_SUBTREES + TOP_ACT_SIGN + WOTS_LEAF  # 125,538 (+ 2 c_M = 125,540 on 64 B)
 C128 = K_FORS + K_FORS * A_FORS + FOLD4_COMMIT + D_LAYERS + D_LAYERS * SIGMA_WOTS + D_LAYERS * FOLD4_OTK + H_TOTAL
 W128 = K_FORS + D_LAYERS * L_WOTS                                  # 208
-V_BASE = 3 + C128                                                  # 510 (Verify = 510 + c_M = 511 on 0..64 B)
+V_BASE = 3 + C128                                                  # 497 (Verify = 497 + c_M = 498 on 0..64 B)
 WIRE_BYTES = 32 + 24 + 4 + 4 * D_LAYERS + (D_LAYERS + 1) * 16 + K_FORS * (1 + A_FORS) * 16 + D_LAYERS * L_WOTS * 16 + H_TOTAL * 16
 
-assert (WOTS_LEAF, KG_PRF, KG_PUB, KG_TREE, KG_COMPS) == (229, 262144, 3506175, 3768319, 3768320)
-assert (FORS_PRF, FORS_PUB, FORS_COMPS, LOW_PRF, LOW_PUB, LOW_SUBTREES) == (8192, 65525, 73717, 4096, 54782, 58878)
-assert (TOP_ACT_SIGN, SIGN_NONGRIND_BASE, C128, W128, V_BASE, WIRE_BYTES) == (136, 132962, 507, 208, 510, 6728)
+assert (WOTS_LEAF, KG_PRF, KG_PUB, KG_TREE, KG_COMPS) == (229, 1048576, 14024703, 15073279, 15073280)
+assert (FORS_PRF, FORS_PUB, FORS_COMPS, LOW_PRF, LOW_PUB, LOW_SUBTREES) == (4096, 32757, 36853, 6144, 82174, 88318)
+assert (TOP_ACT_SIGN, SIGN_NONGRIND_BASE, C128, W128, V_BASE, WIRE_BYTES) == (136, 125538, 494, 208, 497, 6520)
 
 def check_domain_packing(heights=HEIGHTS):
     h_tot = sum(heights)
-    assert h_tot == 28
+    assert h_tot == 31
     max_j = (1 << h_tot) - 1
-    max_tree = (1 << (h_tot - heights[0])) - 1          # 2^21 - 1
-    max_h_ht = max(heights)                              # 14 (4 bits)
-    max_u_ht = (1 << (max(heights) - 1)) - 1            # 2^13 - 1
+    max_tree = (1 << (h_tot - heights[0])) - 1          # 2^24 - 1
+    max_h_ht = max(heights)                              # 16 (5 bits)
+    max_u_ht = (1 << (max(heights) - 1)) - 1            # 2^15 - 1
     domains = {
-        0x1: [("pid", 46, 0xFF)],                                                        # K_V: PID also in P[31] (defense in depth, matches 0x60)
+        0x1: [("pid", 46, 0xFF)],
         0x2: [("pid", 46, 0xFF)],
         0x3: [("pid", 46, 0xFF), ("ctr_f", 0, (1 << 32) - 1)],
-        0x4: [("pid", 46, 0xFF), ("j", 13, max_j), ("quad", 0, (K_FORS * T_LEAVES // 4) - 1)],
-        0x5: [("j", 15, max_j), ("leaf", 0, K_FORS * T_LEAVES - 1)],
-        0x6: [("j", 18, max_j), ("h", 14, A_FORS), ("u", 0, (K_FORS * T_LEAVES // 2) - 1)],
+        0x4: [("pid", 46, 0xFF), ("j", 12, max_j), ("quad", 0, (K_FORS * T_LEAVES // 4) - 1)],
+        0x5: [("j", 14, max_j), ("leaf", 0, K_FORS * T_LEAVES - 1)],
+        0x6: [("j", 17, max_j), ("h", 13, A_FORS), ("u", 0, (K_FORS * T_LEAVES // 2) - 1)],
         0x7: [("j", 4, max_j), ("lvl", 2, 1), ("q", 0, 3)],
-        0x8: [("pid", 46, 0xFF), ("l", 32, D_LAYERS - 1), ("gi", 4, max_j), ("quad", 0, WOTS_PRF - 1)],
-        0x9: [("l", 36, D_LAYERS - 1), ("gi", 8, max_j), ("c", 2, L_WOTS - 1), ("step", 0, W_WOTS - 2)],
-        0xA: [("l", 34, D_LAYERS - 1), ("gi", 6, max_j), ("lvl", 4, 2), ("q", 0, 15)],
-        0xB: [("l", 38, D_LAYERS - 1), ("tree", 17, max_tree), ("h", 13, max_h_ht), ("u", 0, max_u_ht)],
-        0xC: [("l", 49, D_LAYERS - 1), ("gi", 21, max_j), ("ctr_w", 0, (1 << CTR_W_BITS) - 1)],
+        0x8: [("pid", 46, 0xFF), ("l", 35, D_LAYERS - 1), ("gi", 4, max_j), ("quad", 0, WOTS_PRF - 1)],
+        0x9: [("l", 39, D_LAYERS - 1), ("gi", 8, max_j), ("c", 2, L_WOTS - 1), ("step", 0, W_WOTS - 2)],
+        0xA: [("l", 37, D_LAYERS - 1), ("gi", 6, max_j), ("lvl", 4, 2), ("q", 0, 15)],
+        0xB: [("l", 44, D_LAYERS - 1), ("tree", 20, max_tree), ("h", 15, max_h_ht), ("u", 0, max_u_ht)],
+        0xC: [("l", 52, D_LAYERS - 1), ("gi", 21, max_j), ("ctr_w", 0, (1 << CTR_W_BITS) - 1)],
         0xD: [("pid", 46, 0xFF)],
     }
     assert len(domains) == 13
@@ -103,7 +103,7 @@ def check_domain_packing(heights=HEIGHTS):
         assert used < (1 << 58)
     assert ((K_FORS - 1) << (A_FORS - 2)) + ((T_LEAVES - 1) >> 2) == (K_FORS * T_LEAVES // 4) - 1
     assert ((K_FORS - 1) << A_FORS) + (T_LEAVES - 1) == K_FORS * T_LEAVES - 1
-    assert max(((K_FORS - 1) << (A_FORS - h)) + ((T_LEAVES - 1) >> h) for h in range(1, A_FORS + 1)) == 16383
+    assert max(((K_FORS - 1) << (A_FORS - h)) + ((T_LEAVES - 1) >> h) for h in range(1, A_FORS + 1)) == 8191
     assert max(((1 << hl) - 1) >> h for hl in heights for h in range(1, hl + 1)) == max_u_ht
     assert 4 * (WOTS_PRF - 1) + 3 == L_WOTS - 1
 
@@ -363,7 +363,7 @@ def thm_c1_sharp(U: int, n_val: int, s: int, Q: int, cm: int) -> F:
     e0 = F(2 * s * (4 + 2 * cm)) * sqrt_up(F(Q, D)) + F(2 * q0) * sqrt_up(F(Rpriv, D))
     return min(F(1), a + (sqrt_up(min(F(1), L_corr + b)) + e0) ** 2)
 
-# Verify short-form dominance inequalities for 0x62
+# Verify short-form dominance inequalities for 0x63
 assert F(7, 6) * (4 + (2 + F(1, 22)) ** 2) < 10 and C128 * 22 * 22 < (V_BASE + 1) ** 2
 assert F(7, 6) * 4 < 5
 assert F(7, 6) * (F(1, 2) + 1) < 2
@@ -371,7 +371,7 @@ assert F(7, 6) * 4 * 2 + F(35, 2) * 4 * F(1, 2) < 45
 assert F(35, 3) * 4 * F(9, 4) <= 105
 
 N_WOTS = sum(1 << (H_TOTAL - sum(HEIGHTS[:l])) for l in range(D_LAYERS))
-assert N_WOTS == 270548992
+assert N_WOTS == 2164326400
 
 def ai_qrom_single(S_adv: int, n_val: int, s: int, Q: int, cm: int, B_f: int = 1 << 15, B_w: int = 1 << 17) -> F:
     r = max(1, S_adv)
@@ -417,58 +417,64 @@ def main() -> None:
     q3_fors = M_BINS * K_FORS * T_LEAVES
     q3_wots = N_WOTS * L_WOTS * (W_WOTS - 1)
     q2_tcr = q3_fors + q3_wots + M_BINS * (K_FORS * (T_LEAVES - 1) + FOLD4_COMMIT) + (FOLD4_OTK + 1) * N_WOTS
+    # Corollary 1 visited-structure public tweak bounds (derived from parameters)
+    wots_pub = L_WOTS * (W_WOTS - 1) + FOLD4_OTK
+    vis_top = (1 << HEIGHTS[-1]) * wots_pub + ((1 << HEIGHTS[-1]) - 1)
+    vis_per_sig = (K_FORS * (2 * T_LEAVES - 1) + FOLD4_COMMIT) + sum((1 << h) * wots_pub + ((1 << h) - 1) for h in HEIGHTS[:-1]) + D_LAYERS
+    check((vis_top, vis_per_sig) == (14024703, 114934), f"Cor 1 visited tweaks mismatch: {(vis_top, vis_per_sig)}")
     e_tries = float(F(N, SLICE_WOTS))
-    print(f"N_wots = {N_WOTS:,}, q2_tcr = {q2_tcr:,} (~2^{log2(q2_tcr):.2f})")
+    print(f"N_wots = {N_WOTS:,}, q2_tcr = {q2_tcr:,} (~2^{log2(q2_tcr):.2f}), Cor1 vis = {vis_top:,} + {vis_per_sig:,}*q_s")
     print(f"|S_{{64,4,72}}| = {SLICE_WOTS:,} (~2^{log2(SLICE_WOTS):.2f}, density ~2^{log2(SLICE_WOTS)-128:.2f}, E[tries] = {e_tries:,.4f})")
     print(f"KeyGen = {KG_COMPS:,}, Sign(non-grind,64B) = {SIGN_NONGRIND_BASE+2:,}, Sign(mean,64B) = {SIGN_NONGRIND_BASE+2+GF_INV+round(D_LAYERS*e_tries):,}, Verify(64B) = {V_BASE+1}")
 
     occ_checks = [
-        ("U=1, n=10^9 (exact i.i.d. + 8b)",         avg_itsr_eff(1, Q_CAP), 13551),
-        ("U=2^10, n=10^9 (cum-Pois + 8b)",          avg_itsr_eff(1 << 10, Q_CAP), 13505),
-        ("U=2^20, n=10^9 (cum-Pois + 8b)",          avg_itsr_eff(1 << 20, Q_CAP), 13428),
-        ("U=2^30, n=10^9 (cum-Pois + 8b)",          avg_itsr_eff(1 << 30, Q_CAP), 13260),
-        ("U=2^40, n=10^9 (cum-Pois + 8b)",          avg_itsr_eff(1 << 40, Q_CAP), 13054),
-        ("U=10^15, n=10^9 (cum-Pois + 8b)",         avg_itsr_eff(10**15, Q_CAP), 12865),
-        ("U=1, n=10^9, cond-only (+8b)",            avg_itsr_u1_raw(Q_CAP, F(1, M_BINS), 120, False) / GF_INV, 13053),
-        ("U=1, n=10^9, alpha=1.01*2^-28 (+8b)",     avg_itsr_u1_raw(Q_CAP, F(101, 100 * M_BINS), 120, True) / GF_INV, 13537),
-        ("U=1, n=10^9, alpha=1.10*2^-28 (+8b)",     avg_itsr_u1_raw(Q_CAP, F(110, 100 * M_BINS), 120, True) / GF_INV, 13422),
-        ("U=1, n=10^8 (0.1x, +8b)",                 avg_itsr_u1_raw(10**8, F(1, M_BINS), 80, True) / GF_INV, 15956),
-        ("U=1, n=2*10^9 (2x, +8b)",                 avg_itsr_u1_raw(2 * 10**9, F(1, M_BINS), 150, True) / GF_INV, 12549),
-        ("U=1, n=10^10 (10x, +8b)",                 avg_itsr_u1_raw(10**10, F(1, M_BINS), 260, True) / GF_INV, 9699),
-        ("U=1, n=10^11 (100x, +8b)",                avg_itsr_u1_raw(10**11, F(1, M_BINS), 1400, True) / GF_INV, 4897),
+        ("U=1, n=10^9 (exact i.i.d. + 8b)",         avg_itsr_eff(1, Q_CAP), 14177),
+        ("U=2^10, n=10^9 (cum-Pois + 8b)",          avg_itsr_eff(1 << 10, Q_CAP), 14065),
+        ("U=2^20, n=10^9 (cum-Pois + 8b)",          avg_itsr_eff(1 << 20, Q_CAP), 13847),
+        ("U=2^30, n=10^9 (cum-Pois + 8b)",          avg_itsr_eff(1 << 30, Q_CAP), 13565),
+        ("U=2^40, n=10^9 (cum-Pois + 8b)",          avg_itsr_eff(1 << 40, Q_CAP), 13307),
+        ("U=10^15, n=10^9 (cum-Pois + 8b)",         avg_itsr_eff(10**15, Q_CAP), 13077),
+        ("U=1, n=10^9, cond-only (+8b)",            avg_itsr_u1_raw(Q_CAP, F(1, M_BINS), 120, False) / GF_INV, 14113),
+        ("U=1, n=10^9, alpha=1.01*2^-31 (+8b)",     avg_itsr_u1_raw(Q_CAP, F(101, 100 * M_BINS), 120, True) / GF_INV, 14168),
+        ("U=1, n=10^9, alpha=1.10*2^-31 (+8b)",     avg_itsr_u1_raw(Q_CAP, F(110, 100 * M_BINS), 120, True) / GF_INV, 14096),
+        ("U=1, n=10^8 (0.1x, +8b)",                 avg_itsr_u1_raw(10**8, F(1, M_BINS), 80, True) / GF_INV, 15716),
+        ("U=1, n=2*10^9 (2x, +8b)",                 avg_itsr_u1_raw(2 * 10**9, F(1, M_BINS), 150, True) / GF_INV, 13549),
+        ("U=1, n=10^10 (10x, +8b)",                 avg_itsr_u1_raw(10**10, F(1, M_BINS), 260, True) / GF_INV, 11642),
+        ("U=1, n=10^11 (100x, +8b)",                avg_itsr_u1_raw(10**11, F(1, M_BINS), 1400, True) / GF_INV, 7681),
+        ("U=1, n=10^12 (1000x, +8b)",               avg_itsr_u1_raw(10**12, F(1, M_BINS), 2000, True) / GF_INV, 3090),
     ]
-    print("\n=== Section 4.1: Averaged-ITSR Floors (certified, 0x62) ===")
+    print("\n=== Section 4.1: Averaged-ITSR Floors (certified, 0x63) ===")
     for label, val, exp in occ_checks:
         got = exact_floor_neg_log2_x100(val)
         check(got == exp, f"{label}: got {got}, expected {exp}")
         print(f"  {label:40}: {fmt_x100(got):>6} b")
 
-    print("\n=== Section 4.3: Theorem 2 & Corollary 4 (0x62) ===")
+    print("\n=== Section 4.3: Theorem 2 & Corollary 4 (0x63) ===")
     for lgq, cm, exp_tot in [
-        (64, 1, 6299), (64, 17407, 6299), (80, 1, 4699), (96, 1, 3099),
+        (64, 1, 6299), (64, 17407, 6299), (64, 278527, 6299), (80, 1, 4699), (96, 1, 3099),
         (112, 1, 1499), (120, 1, 699), (120, 17407, 699), (124, 1, 299),
-        (126, 1, 99), (126, 17407, 99),
+        (126, 1, 99), (126, 17407, 99), (126, 278527, 99),
     ]:
         t128, tfors, t256, tot = thm2_classical(1 << lgq, Q_CAP, cm)
         check(exact_floor_neg_log2_x100(tot) == exp_tot, f"Thm2 q_c=2^{lgq} cm={cm}")
         print(f"  q_c=2^{lgq:3} cm={cm:5}: 128b={fmt_prob(t128):>10} FORS={fmt_prob(tfors):>10} 256b={fmt_prob(t256):>11} TOT={fmt_prob(tot):>10}")
     for U_val, lgq, cm, exp_tot in [
-        (1 << 40, 64, 17407, 6288), (1 << 40, 80, 1, 4688), (1 << 40, 120, 17407, 688),
-        (10**15, 64, 1, 6260), (10**15, 64, 17407, 6255), (10**15, 80, 17407, 4660), (10**15, 120, 17407, 660),
+        (1 << 40, 64, 17407, 6297), (1 << 40, 80, 1, 4697), (1 << 40, 120, 17407, 697),
+        (10**15, 64, 1, 6289), (10**15, 64, 17407, 6283), (10**15, 80, 17407, 4689), (10**15, 120, 17407, 689),
     ]:
         tpk, t128, tfors, t256, tot = cor4_mu_classical(U_val, 1 << lgq, U_val * Q_CAP, cm)
         check(exact_floor_neg_log2_x100(tot) == exp_tot, f"Cor4 U={U_val} q_c=2^{lgq}: {exact_floor_neg_log2_x100(tot)} != {exp_tot}")
         print(f"  Cor4 U={U_val:15} q_c=2^{lgq:3} cm={cm:5}: a1={fmt_prob(tpk):>10} TOT={fmt_prob(tot)}")
 
-    print("\n=== Section 5.3 & Appendix C: Theorem 5 & Theorem C.1 (0x62) ===")
+    print("\n=== Section 5.3 & Appendix C: Theorem 5 & Theorem C.1 (0x63) ===")
     for U, lgQ, cm, exp_sh, exp_sm in [
-        (1, -1, 1, 10696, 10667), (1, 40, 1, 4499, 4467), (1, 40, 17407, 4499, 4467),
+        (1, -1, 1, 10704, 10675), (1, 40, 1, 4499, 4467), (1, 40, 17407, 4499, 4467),
         (1, 48, 1, 2899, 2867), (1, 60, 1, 499, 467),
-        (1 << 10, 40, 1, 4499, 4467), (1 << 20, 40, 1, 4499, 4466),
-        (1 << 40, -1, 1, 10681, 10649), (1 << 40, 40, 1, 4488, 4455),
-        (1 << 40, 48, 1, 2888, 2855), (1 << 40, 40, 17407, 4242, 3927),
-        (10**15, -1, 1, 9244, 9118), (10**15, 40, 1, 4409, 4385),
-        (10**15, 48, 1, 2856, 2827), (10**15, 60, 1, 460, 428), (10**15, 40, 17407, 2436, 1965),
+        (1 << 10, 40, 1, 4499, 4467), (1 << 20, 40, 1, 4499, 4467),
+        (1 << 40, -1, 1, 10698, 10665), (1 << 40, 40, 1, 4497, 4465),
+        (1 << 40, 48, 1, 2897, 2865), (1 << 40, 40, 17407, 4246, 3928),
+        (10**15, -1, 1, 9244, 9118), (10**15, 40, 1, 4434, 4407),
+        (10**15, 48, 1, 2886, 2857), (10**15, 60, 1, 489, 457), (10**15, 40, 17407, 2437, 1965),
     ]:
         Q = 0 if lgQ < 0 else (1 << lgQ)
         s = U * Q_CAP
@@ -481,20 +487,20 @@ def main() -> None:
         check(exact_floor_neg_log2_x100(cr) == exp_sh, f"ThmC1 sharp U={U} Q={Q} cm={cm}")
         print(f"  U={U:15} Q={Q:19} cm={cm:5}  Thm5 {fmt_prob(sh):>11}/{fmt_prob(sm):>11}  C.1 {fmt_prob(cr):>11}")
 
-    print("\n=== Appendix B: Full-budget EO Ledger (s = 10^9, 0x62) ===")
-    for lgq, exp_eo in [(-1, 4892), (40, 3643), (60, 519)]:
+    print("\n=== Appendix B: Full-budget EO Ledger (s = 10^9, 0x63) ===")
+    for lgq, exp_eo in [(-1, 4833), (40, 3651), (60, 519)]:
         qc = 0 if lgq < 0 else (1 << lgq)
         val = eo_ledger(qc)
         check(exact_floor_neg_log2_x100(val) == exp_eo, f"EO qc={qc}")
         print(f"  EO q_c={qc:19}: {fmt_prob(val)}")
 
-    print("\n=== Appendix D: Theorem D.3 AI-QROM (U=1, n=s=10^9, Q=2^40, cm=1, 0x62) ===")
+    print("\n=== Appendix D: Theorem D.3 AI-QROM (U=1, n=s=10^9, Q=2^40, cm=1, 0x63) ===")
     for lgS, exp_ai in [(40, 4399), (50, 4399), (60, 4399)]:
         val = ai_qrom_single(1 << lgS, Q_CAP, Q_CAP, 1 << 40, 1)
         check(exact_floor_neg_log2_x100(val) == exp_ai, f"AI-QROM S=2^{lgS}")
         print(f"  S_adv=2^{lgS}: {fmt_prob(val)}")
 
-    print("\nALL EXACT-RATIONAL 0x62 CERTIFICATES PASSED.")
+    print("\nALL EXACT-RATIONAL 0x63 CERTIFICATES PASSED.")
 
 if __name__ == "__main__":
     main()

@@ -1,15 +1,15 @@
 /*
- * Standalone C11 reference implementation and KAT generator/verifier for BLINCS-128 (PID = 0x62):
- *   BLINCS-BLAKE3-q1e9-128-w4c72-f16a11-t4-7-7-14
+ * Standalone C11 reference implementation and KAT generator/verifier for BLINCS-128 (PID = 0x63):
+ *   BLINCS-BLAKE3-q1e9-128-w4c72-f16a10-t4-7-8-16
  *
  * Self-contained unmodified BLAKE3 (hash, keyed_hash, keyed_xof_block 32/64 B at 64*t for t < 2^58,
- * derive_key), full 16,384-leaf KeyGen (vk = K_V, 24 B pk_seed), Sign (normative smallest ctr_f
- * and ctr_w < 2^21), and single-pass Verify (exact 510 + c_M compressions).
+ * derive_key), full 65,536-leaf KeyGen (vk = K_V, 24 B pk_seed), Sign (normative smallest ctr_f
+ * and ctr_w < 2^21), and single-pass Verify (exact 497 + c_M compressions).
  *
  * Build & run:
- *   cc -std=c11 -O3 -Wall -Wextra -Werror gen_kat_0x62.c -o gen_kat_0x62 && ./gen_kat_0x62
+ *   cc -std=c11 -O3 -Wall -Wextra -Werror gen_kat.c -o gen_kat && ./gen_kat
  * Emit canonical JSON KATs:
- *   ./gen_kat_0x62 --emit-json > blincs_0x62_kat.json
+ *   ./gen_kat --emit-json > blincs_0x63_kat.json
  */
 
 #include <stdint.h>
@@ -17,17 +17,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define BLINCS_PID        0x62u
+#define BLINCS_PID        0x63u
 #define BLINCS_N          16u
 #define BLINCS_PK_SEED    24u
 #define BLINCS_VK_LEN     32u
-#define BLINCS_SIG_LEN    6728u
+#define BLINCS_SIG_LEN    6520u
 #define FORS_K            16u
-#define FORS_A            11u
-#define FORS_T            2048u
+#define FORS_A            10u
+#define FORS_T            1024u
 #define H_L0              7u
-#define H_L1              7u
-#define H_L2              14u
+#define H_L1              8u
+#define H_L2              16u
 #define L2_LEAVES         (1u << H_L2)
 #define WOTS_LEN          64u
 #define WOTS_QUADS        16u
@@ -179,25 +179,25 @@ static void b3_derive_key(const char *ctx, const uint8_t *mat, size_t mat_len, u
 }
 
 /* -------------------------------------------------------------------------
- * BLINCS-128 (0x62) counter-tweak helpers (all t < 2^58)
+ * BLINCS-128 (0x63) counter-tweak helpers (all t < 2^58)
  * ------------------------------------------------------------------------- */
 static inline uint64_t pid_shift(void) { return ((uint64_t)BLINCS_PID) << 46; }
 static inline uint64_t t_k_v(void) { return (0x1ULL << 54) | pid_shift(); }
 static inline uint64_t t_k_1(void) { return (0x2ULL << 54) | pid_shift(); }
 static inline uint64_t t_h_subset(uint32_t cf) { return (0x3ULL << 54) | pid_shift() | cf; }
-static inline uint64_t t_fors_prf(uint32_t j, uint16_t quad) { return (0x4ULL << 54) | pid_shift() | ((uint64_t)j << 13) | quad; }
-static inline uint64_t t_fors_leaf(uint32_t j, uint16_t g) { return (0x5ULL << 54) | ((uint64_t)j << 15) | g; }
-static inline uint64_t t_fors_node(uint32_t j, uint8_t h, uint16_t u) { return (0x6ULL << 54) | ((uint64_t)j << 18) | ((uint64_t)h << 14) | u; }
+static inline uint64_t t_fors_prf(uint32_t j, uint16_t quad) { return (0x4ULL << 54) | pid_shift() | ((uint64_t)j << 12) | quad; }
+static inline uint64_t t_fors_leaf(uint32_t j, uint16_t g) { return (0x5ULL << 54) | ((uint64_t)j << 14) | g; }
+static inline uint64_t t_fors_node(uint32_t j, uint8_t h, uint16_t u) { return (0x6ULL << 54) | ((uint64_t)j << 17) | ((uint64_t)h << 13) | u; }
 static inline uint64_t t_h_commit(uint32_t j, uint8_t lvl, uint8_t q) { return (0x7ULL << 54) | ((uint64_t)j << 4) | ((uint64_t)lvl << 2) | q; }
-static inline uint64_t t_wots_prf(uint8_t l, uint32_t gi, uint8_t quad) { return (0x8ULL << 54) | pid_shift() | ((uint64_t)l << 32) | ((uint64_t)gi << 4) | quad; }
-static inline uint64_t t_wots_chain(uint8_t l, uint32_t gi, uint8_t c, uint8_t s) { return (0x9ULL << 54) | ((uint64_t)l << 36) | ((uint64_t)gi << 8) | ((uint64_t)c << 2) | s; }
-static inline uint64_t t_wots_otk(uint8_t l, uint32_t gi, uint8_t lvl, uint8_t q) { return (0xAULL << 54) | ((uint64_t)l << 34) | ((uint64_t)gi << 6) | ((uint64_t)lvl << 4) | q; }
-static inline uint64_t t_ht_node(uint8_t l, uint32_t tr, uint8_t h, uint16_t u) { return (0xBULL << 54) | ((uint64_t)l << 38) | ((uint64_t)tr << 17) | ((uint64_t)h << 13) | u; }
-static inline uint64_t t_h_wots(uint8_t l, uint32_t gi, uint32_t cw) { return (0xCULL << 54) | ((uint64_t)l << 49) | ((uint64_t)gi << 21) | cw; }
+static inline uint64_t t_wots_prf(uint8_t l, uint32_t gi, uint8_t quad) { return (0x8ULL << 54) | pid_shift() | ((uint64_t)l << 35) | ((uint64_t)gi << 4) | quad; }
+static inline uint64_t t_wots_chain(uint8_t l, uint32_t gi, uint8_t c, uint8_t s) { return (0x9ULL << 54) | ((uint64_t)l << 39) | ((uint64_t)gi << 8) | ((uint64_t)c << 2) | s; }
+static inline uint64_t t_wots_otk(uint8_t l, uint32_t gi, uint8_t lvl, uint8_t q) { return (0xAULL << 54) | ((uint64_t)l << 37) | ((uint64_t)gi << 6) | ((uint64_t)lvl << 4) | q; }
+static inline uint64_t t_ht_node(uint8_t l, uint32_t tr, uint8_t h, uint16_t u) { return (0xBULL << 54) | ((uint64_t)l << 44) | ((uint64_t)tr << 20) | ((uint64_t)h << 15) | u; }
+static inline uint64_t t_h_wots(uint8_t l, uint32_t gi, uint32_t cw) { return (0xCULL << 54) | ((uint64_t)l << 52) | ((uint64_t)gi << 21) | cw; }
 static inline uint64_t t_kdf_salt(void) { return (0xDULL << 54) | pid_shift(); }
 
 /* -------------------------------------------------------------------------
- * BLINCS-128 (0x62) core primitives: Fold4, WOTS+C, FORS, Hypertree
+ * BLINCS-128 (0x63) core primitives: Fold4, WOTS+C, FORS, Hypertree
  * ------------------------------------------------------------------------- */
 static void expand_pub_key(const uint8_t pk_seed[BLINCS_PK_SEED], uint8_t pub_key[32]) {
     static const uint8_t label[7] = "BLINCS"; /* 6 ASCII + NUL = 7 bytes */
@@ -221,13 +221,13 @@ static unsigned decode_wots_digits(const uint8_t h16[16], uint8_t digits[64]) {
 
 static int parse_subset(const uint8_t x0[32], uint32_t *j_out, uint16_t fors_idx[16]) {
     if (x0[4] != 0u) return 0; /* 8-bit FORS grinding */
-    *j_out = load32le(x0) & 0x0FFFFFFFu;
+    *j_out = load32le(x0) & 0x7FFFFFFFu;
     for (size_t m = 0; m < FORS_K; m++) {
-        size_t bit = m * 11u, byte = 10u + (bit >> 3), sh = bit & 7u;
+        size_t bit = m * 10u, byte = 12u + (bit >> 3), sh = bit & 7u;
         uint32_t w = (uint32_t)x0[byte]
                    | ((byte + 1u < 32u) ? ((uint32_t)x0[byte + 1u] << 8) : 0u)
                    | ((byte + 2u < 32u) ? ((uint32_t)x0[byte + 2u] << 16) : 0u);
-        fors_idx[m] = (uint16_t)((w >> sh) & 0x7FFu);
+        fors_idx[m] = (uint16_t)((w >> sh) & 0x3FFu);
     }
     return 1;
 }
@@ -300,8 +300,8 @@ typedef struct {
 } blincs_key;
 
 static void blincs_keygen(blincs_key *kp, const uint8_t seed[32]) {
-    static const char *CTX_S = "BLINCS-BLAKE3-q1e9-128-w4c72-f16a11-t4-7-7-14 secret seed";
-    static const char *CTX_P = "BLINCS-BLAKE3-q1e9-128-w4c72-f16a11-t4-7-7-14 public seed";
+    static const char *CTX_S = "BLINCS-BLAKE3-q1e9-128-w4c72-f16a10-t4-7-8-16 secret seed";
+    static const char *CTX_P = "BLINCS-BLAKE3-q1e9-128-w4c72-f16a10-t4-7-8-16 public seed";
     uint8_t sk[32], pk_full[32], pub_key[32];
     b3_derive_key(CTX_S, seed, 32, sk);
     b3_derive_key(CTX_P, seed, 32, pk_full);
@@ -331,7 +331,7 @@ static void blincs_keygen(blincs_key *kp, const uint8_t seed[32]) {
 static void build_subtree(const blincs_key *kp, uint8_t layer, uint32_t tree, size_t hl,
                           uint16_t target_leaf, uint8_t root_out[16], uint8_t sibs_out[][16]) {
     size_t n = (size_t)1u << hl;
-    uint8_t lvl[128][16];
+    uint8_t lvl[256][16];
     uint32_t gi_base = tree << hl;
     for (size_t k = 0; k < n; k++) wots_pk_leaf(kp->sk_w, kp->pub_w, layer, gi_base + (uint32_t)k, lvl[k]);
     for (size_t w = 0; w < hl; w++) {
@@ -366,11 +366,11 @@ static void blincs_sign(const blincs_key *kp, const uint8_t opt_rand[32], const 
 
     uint32_t gi[3]   = { j, j >> H_L0, j >> (H_L0 + H_L1) };
     uint32_t tree[3] = { gi[0] >> H_L0, gi[1] >> H_L1, 0u };
-    uint16_t leaf[3] = { (uint16_t)(gi[0] & 0x7Fu), (uint16_t)(gi[1] & 0x7Fu), (uint16_t)(gi[2] & 0x3FFFu) };
+    uint16_t leaf[3] = { (uint16_t)(gi[0] & 0x7Fu), (uint16_t)(gi[1] & 0xFFu), (uint16_t)(gi[2] & 0xFFFFu) };
 
-    uint8_t fors_leaves[16][16], fors_sibs[11][16][16], fors_roots[16][16];
+    uint8_t fors_leaves[16][16], fors_sibs[10][16][16], fors_roots[16][16];
     for (size_t m = 0; m < FORS_K; m++) {
-        uint8_t lvl[2048][16], raw[64];
+        uint8_t lvl[1024][16], raw[64];
         for (size_t idx = 0; idx < FORS_T; idx += 4) {
             uint16_t g0 = (uint16_t)(m * FORS_T + idx);
             b3_xof_block(kp->sk_w, NULL, 0, t_fors_prf(j, (uint16_t)(g0 >> 2)), raw, 64);
@@ -392,7 +392,7 @@ static void blincs_sign(const blincs_key *kp, const uint8_t opt_rand[32], const 
         memcpy(fors_roots[m], lvl[0], 16);
     }
 
-    uint8_t ckpts[4][16], sibs_l0[7][16], sibs_l1[7][16], sibs_l2[14][16];
+    uint8_t ckpts[4][16], sibs_l0[7][16], sibs_l1[8][16], sibs_l2[16][16];
     fold_h_commit(kp->pub_w, j, fors_roots, ckpts[0]);
     build_subtree(kp, 0, tree[0], H_L0, leaf[0], ckpts[1], sibs_l0);
     build_subtree(kp, 1, tree[1], H_L1, leaf[1], ckpts[2], sibs_l1);
@@ -400,7 +400,7 @@ static void blincs_sign(const blincs_key *kp, const uint8_t opt_rand[32], const 
     for (size_t h = 1; h < H_L2; h++) {
         memcpy(sibs_l2[h], kp->l2_cache[top_slot(h, (leaf[2] >> h) ^ 1u)], 16);
     }
-    memcpy(ckpts[3], kp->l2_cache[top_slot(7, leaf[2] >> 7)], 16);
+    memcpy(ckpts[3], kp->l2_cache[top_slot(8, leaf[2] >> 8)], 16);
 
     uint8_t wots[3][64][16];
     uint32_t ctr_w[3];
@@ -418,8 +418,8 @@ static void blincs_sign(const blincs_key *kp, const uint8_t opt_rand[32], const 
         for (size_t m = 0; m < FORS_K; m++) { memcpy(sig + pos, fors_sibs[w][m], 16); pos += 16; }
         if (w < H_L0) { memcpy(sig + pos, sibs_l0[w], 16);     pos += 16; }
         if (w < H_L1) { memcpy(sig + pos, sibs_l1[w], 16);     pos += 16; }
-        if (w < 7)    { memcpy(sig + pos, sibs_l2[w], 16);     pos += 16; }
-        if (w < 7)    { memcpy(sig + pos, sibs_l2[7 + w], 16); pos += 16; }
+        if (w < 8)    { memcpy(sig + pos, sibs_l2[w], 16);     pos += 16; }
+        if (w < 8)    { memcpy(sig + pos, sibs_l2[8 + w], 16); pos += 16; }
     }
     if (pos != BLINCS_SIG_LEN) { fprintf(stderr, "sig pos %zu != %u\n", pos, BLINCS_SIG_LEN); exit(1); }
 }
@@ -444,7 +444,7 @@ static int blincs_verify(const uint8_t vk[32], const uint8_t *msg, size_t msg_le
 
     uint32_t gi[3]   = { j, j >> H_L0, j >> (H_L0 + H_L1) };
     uint32_t tree[3] = { gi[0] >> H_L0, gi[1] >> H_L1, 0u };
-    uint16_t leaf[3] = { (uint16_t)(gi[0] & 0x7Fu), (uint16_t)(gi[1] & 0x7Fu), (uint16_t)(gi[2] & 0x3FFFu) };
+    uint16_t leaf[3] = { (uint16_t)(gi[0] & 0x7Fu), (uint16_t)(gi[1] & 0xFFu), (uint16_t)(gi[2] & 0xFFFFu) };
 
     uint8_t cur_fors[16][16], ht_leaves[3][16];
     for (size_t m = 0; m < FORS_K; m++) {
@@ -491,17 +491,17 @@ static int blincs_verify(const uint8_t vk[32], const uint8_t *msg, size_t msg_le
             memcpy(pair + (bit ? 16 : 0), c_l1, 16); memcpy(pair + (bit ? 0 : 16), sib, 16);
             b3_xof_block(pub_w, pair, 32, t_ht_node(1, tree[1], h, (uint16_t)(leaf[1] >> h)), c_l1, 16);
         }
-        if (w < 7) {
+        if (w < 8) {
             const uint8_t *sib = sig + pos; pos += 16;
             unsigned bit = (leaf[2] >> w) & 1u;
             memcpy(pair + (bit ? 16 : 0), c_l2lo, 16); memcpy(pair + (bit ? 0 : 16), sib, 16);
             b3_xof_block(pub_w, pair, 32, t_ht_node(2, 0, h, (uint16_t)(leaf[2] >> h)), c_l2lo, 16);
         }
-        if (w < 7) {
+        if (w < 8) {
             const uint8_t *sib = sig + pos; pos += 16;
-            unsigned bit = (leaf[2] >> (7u + w)) & 1u;
+            unsigned bit = (leaf[2] >> (8u + w)) & 1u;
             memcpy(pair + (bit ? 16 : 0), c_l2hi, 16); memcpy(pair + (bit ? 0 : 16), sib, 16);
-            b3_xof_block(pub_w, pair, 32, t_ht_node(2, 0, (uint8_t)(8u + w), (uint16_t)(leaf[2] >> (8u + w))), c_l2hi, 16);
+            b3_xof_block(pub_w, pair, 32, t_ht_node(2, 0, (uint8_t)(9u + w), (uint16_t)(leaf[2] >> (9u + w))), c_l2hi, 16);
         }
     }
     uint8_t val0[16];
@@ -528,14 +528,14 @@ int main(int argc, char **argv) {
 
     uint8_t msg2[1025];
     memset(msg2, 0xEEu, sizeof(msg2));
-    const uint8_t *msgs[3] = { (const uint8_t *)"", (const uint8_t *)"BLINCS-128 (0x62) canonical", msg2 };
+    const uint8_t *msgs[3] = { (const uint8_t *)"", (const uint8_t *)"BLINCS-128 (0x63) canonical", msg2 };
     const size_t lens[3] = { 0, 27, 1025 };
     const uint8_t opt_base[3] = { 0x35u, 0x6Au, 0x9Fu };
 
     uint8_t sig[BLINCS_SIG_LEN], sig_b3[32], opt_rand[32];
     if (emit_json) {
-        printf("{\n  \"suite\": \"BLINCS-BLAKE3-q1e9-128-w4c72-f16a11-t4-7-7-14\",\n");
-        printf("  \"pid\": \"0x62\",\n  \"imprint_len\": %u,\n  \"vectors\": [\n", BLINCS_SIG_LEN);
+        printf("{\n  \"suite\": \"BLINCS-BLAKE3-q1e9-128-w4c72-f16a10-t4-7-8-16\",\n");
+        printf("  \"pid\": \"0x63\",\n  \"imprint_len\": %u,\n  \"vectors\": [\n", BLINCS_SIG_LEN);
     }
     for (size_t v = 0; v < 3; v++) {
         for (size_t i = 0; i < 32; i++) opt_rand[i] = (uint8_t)(opt_base[v] + i);
@@ -568,7 +568,7 @@ int main(int argc, char **argv) {
         }
     }
     if (emit_json) printf("  ]\n}\n");
-    else printf("PASS: C11 BLINCS-128 (0x62) full 16,384-leaf KeyGen + Sign + Verify succeeded!\n");
+    else printf("PASS: C11 BLINCS-128 (0x63) full 65,536-leaf KeyGen + Sign + Verify succeeded!\n");
     free(kp);
     return 0;
 }

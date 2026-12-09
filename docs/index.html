@@ -745,12 +745,12 @@
       <section id="tradeoffs">
         <h2>Trade-Offs &amp; Comparison</h2>
         <p>
-          <strong>BLINCS</strong> targets the 128-bit post-quantum security level with a <strong>32&nbsp;B public key</strong> and a fixed-size <strong>6,728&nbsp;B signature</strong>. In every Verify panel below, BLINCS is faster than every other hash-based scheme — and beats lattice schemes on 1&nbsp;MiB payloads. The charts below compare eight post-quantum schemes across <strong>Verify&nbsp;64&nbsp;B</strong>, <strong>Verify&nbsp;1&nbsp;MiB</strong>, and <strong>Sign&nbsp;64&nbsp;B</strong> on Apple&nbsp;M6, next-generation Arm Cortex-M with Helium SIMD, and tiny embedded security chips (Arm Cortex-M33). Hover or click any scheme to trace it across all nine views.
+          <strong>BLINCS</strong> targets the 128-bit post-quantum security level with a <strong>32&nbsp;B public key</strong> and a fixed-size <strong>6,520&nbsp;B signature</strong>. In every Verify panel below, BLINCS is faster than every other hash-based scheme — and beats lattice schemes on 1&nbsp;MiB payloads. The charts below compare eight post-quantum schemes across <strong>Verify&nbsp;64&nbsp;B</strong>, <strong>Verify&nbsp;1&nbsp;MiB</strong>, and <strong>Sign&nbsp;64&nbsp;B</strong> on Apple&nbsp;M6, next-generation Arm Cortex-M with Helium SIMD, and tiny embedded security chips (Arm Cortex-M33). Hover or click any scheme to trace it across all nine views.
         </p>
 
         <div class="pk-strip" aria-label="Interactive scheme index and public key sizes (separate from signature size)">
           <span class="pk-strip-lbl">Public key sizes:</span>
-          <button type="button" class="pk-chip pk-chip-hl" data-scheme="blincs" title="BLINCS · Hash (BLAKE3), 128-bit · Public key: 32 B · Signature: 6,728 B"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle class="dot" cx="7.0" cy="7.0" r="5.4" fill="#1d3c78" stroke="#ffffff" stroke-width="1.5"/></svg><span class="pk-chip-name">BLINCS</span><span class="pk-chip-pk">32 B pk</span></button>
+          <button type="button" class="pk-chip pk-chip-hl" data-scheme="blincs" title="BLINCS · Hash (BLAKE3), 128-bit · Public key: 32 B · Signature: 6,520 B"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle class="dot" cx="7.0" cy="7.0" r="5.4" fill="#1d3c78" stroke="#ffffff" stroke-width="1.5"/></svg><span class="pk-chip-name">BLINCS</span><span class="pk-chip-pk">32 B pk</span></button>
           <button type="button" class="pk-chip" data-scheme="bonsai" title="Bonsai · Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust) · Public key: 40 B · Signature: 7,812 B"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle class="dot" cx="7.0" cy="7.0" r="4.3" fill="#15803d" stroke="#ffffff" stroke-width="1.5"/></svg><span class="pk-chip-name">Bonsai</span><span class="pk-chip-pk">40 B pk</span></button>
           <button type="button" class="pk-chip" data-scheme="leansphincs" title="leanSPHINCS · Hash (Keccak-256), 143-bit (144-multi-trees, q ≤ 1.48B srv / 716K MCU) · Public key: 36 B · Signature: 5,826 B"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle class="dot" cx="7.0" cy="7.0" r="4.3" fill="#6d28d9" stroke="#ffffff" stroke-width="1.5"/></svg><span class="pk-chip-name">leanSPHINCS</span><span class="pk-chip-pk">36 B pk</span></button>
           <button type="button" class="pk-chip" data-scheme="slh128s" title="SLH-DSA-128s · Hash (SHA-256), 128-bit · Public key: 32 B · Signature: 7,856 B"><svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><circle class="dot" cx="7.0" cy="7.0" r="4.3" fill="#0f766e" stroke="#ffffff" stroke-width="1.5"/></svg><span class="pk-chip-name">SLH-DSA-128s</span><span class="pk-chip-pk">32 B pk</span></button>
@@ -785,12 +785,12 @@
   <text x="193.6" y="219" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">12k</text>
   <line x1="242.8" y1="24" x2="242.8" y2="206" stroke="#eeebe3"/>
   <text x="242.8" y="219" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
-  <rect class="dom-wash" x="128.8" y="24" width="163.2" height="157.4" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="128.8" y1="24" x2="128.8" y2="181.4" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="128.8" y1="181.4" x2="292" y2="181.4" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="126.2" y="24" width="165.8" height="157.8" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="126.2" y1="24" x2="126.2" y2="181.8" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="126.2" y1="181.8" x2="292" y2="181.8" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="51" y="202" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="137.8" y="182.4" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="137.8" y="192.9" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">7.05 µs</text>
+  <text class="pt-lbl" data-scheme="blincs" x="135.2" y="182.8" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="135.2" y="193.3" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">6.87 µs</text>
   <text class="pt-lbl" data-scheme="bonsai" x="151.1" y="166.3" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="110.5" y="138.0" text-anchor="end" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="151.6" y="128.1" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -798,9 +798,9 @@
   <text class="pt-lbl" data-scheme="faest" x="96.6" y="110.2" text-anchor="start" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="56.2" y="160.3" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="83.8" y="173.5" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Apple M6 · Verify 64 B" data-time="7.05 µs" data-prov="Measured on Apple M6 (bench-sigs @ 436ee78c)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Apple M6 · Verify 64 B 7.05 µs">
-    <circle cx="128.8" cy="181.4" r="11" fill="transparent"/>
-    <circle class="dot" cx="128.8" cy="181.4" r="5.4" fill="#1d3c78" stroke="#ffffff" stroke-width="1.5"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Apple M6 · Verify 64 B" data-time="6.87 µs" data-prov="Measured on Apple M6 (bench-sigs @ 4654fb7)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Apple M6 · Verify 64 B 6.87 µs">
+    <circle cx="126.2" cy="181.8" r="11" fill="transparent"/>
+    <circle class="dot" cx="126.2" cy="181.8" r="5.4" fill="#1d3c78" stroke="#ffffff" stroke-width="1.5"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Apple M6 · Verify 64 B" data-time="43.3 µs" data-prov="Measured on Apple M6 (ZPQ-B2SB-160, bench-sigs @ a60a357)" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Apple M6 · Verify 64 B 43.3 µs">
     <circle cx="142.1" cy="156.3" r="11" fill="transparent"/>
@@ -850,12 +850,12 @@
   <text x="165.6" y="219" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">12k</text>
   <line x1="214.8" y1="24" x2="214.8" y2="206" stroke="#eeebe3"/>
   <text x="214.8" y="219" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
-  <rect class="dom-wash" x="100.8" y="24" width="163.2" height="115.5" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="100.8" y1="24" x2="100.8" y2="139.5" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="100.8" y1="139.5" x2="264" y2="139.5" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="98.2" y="24" width="165.8" height="115.6" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="98.2" y1="24" x2="98.2" y2="139.6" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="98.2" y1="139.6" x2="264" y2="139.6" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="23" y="202" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="109.8" y="152.5" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="109.8" y="163.0" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">145 µs</text>
+  <text class="pt-lbl" data-scheme="blincs" x="107.2" y="152.6" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="107.2" y="163.1" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">145 µs</text>
   <text class="pt-lbl" data-scheme="bonsai" x="123.1" y="129.2" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="89.7" y="123.5" text-anchor="middle" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="123.6" y="94.5" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -863,9 +863,9 @@
   <text class="pt-lbl" data-scheme="faest" x="69.6" y="96.7" text-anchor="start" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="32.2" y="89.8" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="55.8" y="127.1" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Apple M6 · Verify 1 MiB" data-time="145 µs" data-prov="Measured on Apple M6 (bench-sigs @ 436ee78c)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Apple M6 · Verify 1 MiB 145 µs">
-    <circle cx="100.8" cy="139.5" r="11" fill="transparent"/>
-    <circle class="dot" cx="100.8" cy="139.5" r="5.4" fill="#1d3c78" stroke="#ffffff" stroke-width="1.5"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Apple M6 · Verify 1 MiB" data-time="145 µs" data-prov="Measured on Apple M6 (bench-sigs @ 4654fb7)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Apple M6 · Verify 1 MiB 145 µs">
+    <circle cx="98.2" cy="139.6" r="11" fill="transparent"/>
+    <circle class="dot" cx="98.2" cy="139.6" r="5.4" fill="#1d3c78" stroke="#ffffff" stroke-width="1.5"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Apple M6 · Verify 1 MiB" data-time="625 µs" data-prov="Measured on Apple M6 (ZPQ-B2SB-160, bench-sigs @ a60a357)" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Apple M6 · Verify 1 MiB 625 µs">
     <circle cx="114.1" cy="119.2" r="11" fill="transparent"/>
@@ -915,12 +915,12 @@
   <text x="165.6" y="219" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">12k</text>
   <line x1="214.8" y1="24" x2="214.8" y2="206" stroke="#eeebe3"/>
   <text x="214.8" y="219" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
-  <rect class="dom-wash" x="100.8" y="24" width="163.2" height="87.9" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="100.8" y1="24" x2="100.8" y2="111.9" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="100.8" y1="111.9" x2="264" y2="111.9" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="98.2" y="24" width="165.8" height="89.7" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="98.2" y1="24" x2="98.2" y2="113.7" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="98.2" y1="113.7" x2="264" y2="113.7" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="23" y="202" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="109.8" y="126.9" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="109.8" y="137.4" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">1.06 ms</text>
+  <text class="pt-lbl" data-scheme="blincs" x="107.2" y="128.7" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="107.2" y="139.2" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">933 µs</text>
   <text class="pt-lbl" data-scheme="bonsai" x="123.1" y="85.8" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="81.5" y="74.0" text-anchor="end" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="123.6" y="39.3" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -928,9 +928,9 @@
   <text class="pt-lbl" data-scheme="faest" x="53.6" y="94.4" text-anchor="end" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="32.2" y="138.6" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="55.8" y="168.7" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Apple M6 · Sign 64 B" data-time="1.06 ms" data-prov="Measured single-call p99 on Apple M6 (bench-sigs @ 436ee78c)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Apple M6 · Sign 64 B 1.06 ms">
-    <circle cx="100.8" cy="111.9" r="11" fill="transparent"/>
-    <circle class="dot" cx="100.8" cy="111.9" r="5.4" fill="#1d3c78" stroke="#ffffff" stroke-width="1.5"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Apple M6 · Sign 64 B" data-time="933 µs" data-prov="Measured median on Apple M6 (bench-sigs @ 4654fb7; analytical single-call p99 +3.5% = 966 µs)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Apple M6 · Sign 64 B 933 µs">
+    <circle cx="98.2" cy="113.7" r="11" fill="transparent"/>
+    <circle class="dot" cx="98.2" cy="113.7" r="5.4" fill="#1d3c78" stroke="#ffffff" stroke-width="1.5"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Apple M6 · Sign 64 B" data-time="11.55 ms" data-prov="Measured on Apple M6 (Regular; 17.71 ms Custody)" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Apple M6 · Sign 64 B 11.55 ms">
     <circle cx="114.1" cy="78.8" r="11" fill="transparent"/>
@@ -988,12 +988,12 @@
   <text x="193.6" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">12k</text>
   <line x1="242.8" y1="24" x2="242.8" y2="199" stroke="#eeebe3"/>
   <text x="242.8" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
-  <rect class="dom-wash" x="128.8" y="24" width="163.2" height="154.7" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="128.8" y1="24" x2="128.8" y2="178.7" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="128.8" y1="178.7" x2="292" y2="178.7" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="126.2" y="24" width="165.8" height="155.1" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="126.2" y1="24" x2="126.2" y2="179.1" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="126.2" y1="179.1" x2="292" y2="179.1" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="51" y="195" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="138.8" y="182.7" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="138.8" y="193.2" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈0.86 ms</text>
+  <text class="pt-lbl" data-scheme="blincs" x="136.2" y="183.1" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="136.2" y="193.6" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈0.84 ms</text>
   <text class="pt-lbl" data-scheme="bonsai" x="151.1" y="172.6" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="110.5" y="137.0" text-anchor="end" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="151.6" y="154.9" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -1001,9 +1001,9 @@
   <text class="pt-lbl" data-scheme="faest" x="96.6" y="100.5" text-anchor="start" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="61.2" y="187.8" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="81.8" y="157.9" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 64 B" data-time="≈0.86 ms" data-prov="400 MHz M55 model (511×660 MVE + 7k = 344k cyc)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 64 B ≈0.86 ms">
-    <circle cx="128.8" cy="178.7" r="11" fill="transparent"/>
-    <circle class="dot" cx="128.8" cy="178.7" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="128.8" cy="178.7" r="1.6" fill="#1d3c78" pointer-events="none"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 64 B" data-time="≈0.84 ms" data-prov="400 MHz M55 model (498×660 MVE + 7k = 336k cyc)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 64 B ≈0.84 ms">
+    <circle cx="126.2" cy="179.1" r="11" fill="transparent"/>
+    <circle class="dot" cx="126.2" cy="179.1" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="126.2" cy="179.1" r="1.6" fill="#1d3c78" pointer-events="none"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 64 B" data-time="≈1.92 ms" data-prov="400 MHz M55 model (769k cyc): 4-lane MVE BLAKE2s (943 cyc) + scalar 64-bit BLAKE2b (3,600 cyc)" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 64 B ≈1.92 ms">
     <circle cx="142.1" cy="167.6" r="11" fill="transparent"/>
@@ -1053,12 +1053,12 @@
   <text x="165.6" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">12k</text>
   <line x1="214.8" y1="24" x2="214.8" y2="199" stroke="#eeebe3"/>
   <text x="214.8" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
-  <rect class="dom-wash" x="100.8" y="24" width="163.2" height="105.6" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="100.8" y1="24" x2="100.8" y2="129.6" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="100.8" y1="129.6" x2="264" y2="129.6" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="98.2" y="24" width="165.8" height="105.7" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="98.2" y1="24" x2="98.2" y2="129.7" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="98.2" y1="129.7" x2="264" y2="129.7" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="23" y="195" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="92.8" y="143.6" text-anchor="end" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="92.8" y="154.1" text-anchor="end" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈29.6 ms</text>
+  <text class="pt-lbl" data-scheme="blincs" x="90.2" y="143.7" text-anchor="end" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="90.2" y="154.2" text-anchor="end" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈29.6 ms</text>
   <text class="pt-lbl" data-scheme="bonsai" x="123.1" y="112.6" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="97.7" y="96.0" text-anchor="start" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="123.6" y="132.9" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -1066,9 +1066,9 @@
   <text class="pt-lbl" data-scheme="faest" x="69.6" y="89.2" text-anchor="start" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="24.2" y="91.3" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="51.8" y="117.1" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 1 MiB" data-time="≈29.6 ms" data-prov="400 MHz M55 model (4-way parallel BLAKE3 tree + 344k cyc)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 1 MiB ≈29.6 ms">
-    <circle cx="100.8" cy="129.6" r="11" fill="transparent"/>
-    <circle class="dot" cx="100.8" cy="129.6" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="100.8" cy="129.6" r="1.6" fill="#1d3c78" pointer-events="none"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 1 MiB" data-time="≈29.6 ms" data-prov="400 MHz M55 model (4-way parallel BLAKE3 tree + 336k cyc)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 1 MiB ≈29.6 ms">
+    <circle cx="98.2" cy="129.7" r="11" fill="transparent"/>
+    <circle class="dot" cx="98.2" cy="129.7" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="98.2" cy="129.7" r="1.6" fill="#1d3c78" pointer-events="none"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 1 MiB" data-time="≈75.7 ms" data-prov="400 MHz M55 model: 8,193×3,600 scalar 64-bit BLAKE2b + 769k cyc" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Verify 1 MiB ≈75.7 ms">
     <circle cx="114.1" cy="116.6" r="11" fill="transparent"/>
@@ -1118,12 +1118,12 @@
   <text x="165.6" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">12k</text>
   <line x1="214.8" y1="24" x2="214.8" y2="199" stroke="#eeebe3"/>
   <text x="214.8" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
-  <rect class="dom-wash" x="100.8" y="24" width="163.2" height="74.5" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="100.8" y1="24" x2="100.8" y2="98.5" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="100.8" y1="98.5" x2="264" y2="98.5" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="98.2" y="24" width="165.8" height="75.1" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="98.2" y1="24" x2="98.2" y2="99.1" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="98.2" y1="99.1" x2="264" y2="99.1" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="23" y="195" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="109.8" y="113.5" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="109.8" y="124.0" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈279 ms</text>
+  <text class="pt-lbl" data-scheme="blincs" x="107.2" y="114.1" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="107.2" y="124.6" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈267 ms</text>
   <text class="pt-lbl" data-scheme="bonsai" x="123.1" y="86.6" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="81.5" y="68.0" text-anchor="end" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="123.6" y="68.1" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -1131,9 +1131,9 @@
   <text class="pt-lbl" data-scheme="faest" x="53.6" y="85.9" text-anchor="end" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="32.2" y="127.9" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="55.8" y="158.7" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Sign 64 B" data-time="≈279 ms" data-prov="400 MHz M55 p99 model (4 KiB Flash cache, 169.3k×660 MVE cyc)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Sign 64 B ≈279 ms">
-    <circle cx="100.8" cy="98.5" r="11" fill="transparent"/>
-    <circle class="dot" cx="100.8" cy="98.5" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="100.8" cy="98.5" r="1.6" fill="#1d3c78" pointer-events="none"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Sign 64 B" data-time="≈267 ms" data-prov="400 MHz M55 p99 model (16 KiB Flash cache, 161.9k×660 MVE cyc)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Sign 64 B ≈267 ms">
+    <circle cx="98.2" cy="99.1" r="11" fill="transparent"/>
+    <circle class="dot" cx="98.2" cy="99.1" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="98.2" cy="99.1" r="1.6" fill="#1d3c78" pointer-events="none"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Sign 64 B" data-time="≈459 ms" data-prov="400 MHz M55 Regular model (10 KiB cache): 177.8k×943 MVE BLAKE2s + 4.37k×3,600 BLAKE2b" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Next-generation Arm Cortex-M with Helium SIMD (Cortex-M55 @ 400 MHz) · Sign 64 B ≈459 ms">
     <circle cx="114.1" cy="91.6" r="11" fill="transparent"/>
@@ -1192,12 +1192,12 @@
   <line x1="242.8" y1="24" x2="242.8" y2="199" stroke="#eeebe3"/>
   <text x="242.8" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
   <text x="169.0" y="228" text-anchor="middle" font-size="9.5" fill="#565d6a">Signature size (bytes)</text>
-  <rect class="dom-wash" x="128.8" y="24" width="163.2" height="133.3" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="128.8" y1="24" x2="128.8" y2="157.3" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="128.8" y1="157.3" x2="292" y2="157.3" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="126.2" y="24" width="165.8" height="133.7" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="126.2" y1="24" x2="126.2" y2="157.7" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="126.2" y1="157.7" x2="292" y2="157.7" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="51" y="195" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="138.8" y="164.3" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="138.8" y="174.8" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈4.02 ms</text>
+  <text class="pt-lbl" data-scheme="blincs" x="136.2" y="164.7" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="136.2" y="175.2" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈3.92 ms</text>
   <text class="pt-lbl" data-scheme="bonsai" x="151.1" y="150.8" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="110.5" y="110.5" text-anchor="end" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="151.6" y="133.7" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -1205,9 +1205,9 @@
   <text class="pt-lbl" data-scheme="faest" x="96.6" y="73.9" text-anchor="start" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="61.2" y="167.4" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="83.8" y="131.9" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 64 B" data-time="≈4.02 ms" data-prov="100 MHz M33 model: 511×757.1 + 15.3k = 402k cyc" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 64 B ≈4.02 ms">
-    <circle cx="128.8" cy="157.3" r="11" fill="transparent"/>
-    <circle class="dot" cx="128.8" cy="157.3" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="128.8" cy="157.3" r="1.6" fill="#1d3c78" pointer-events="none"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 64 B" data-time="≈3.92 ms" data-prov="100 MHz M33 model: 498×757.1 + 15.3k = 392k cyc" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 64 B ≈3.92 ms">
+    <circle cx="126.2" cy="157.7" r="11" fill="transparent"/>
+    <circle class="dot" cx="126.2" cy="157.7" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="126.2" cy="157.7" r="1.6" fill="#1d3c78" pointer-events="none"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 64 B" data-time="≈8.6 ms" data-prov="100 MHz M33 BLAKE2s+2b model (860k cyc) · ≈2 KiB stack" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 64 B ≈8.6 ms">
     <circle cx="142.1" cy="146.8" r="11" fill="transparent"/>
@@ -1258,12 +1258,12 @@
   <line x1="214.8" y1="24" x2="214.8" y2="199" stroke="#eeebe3"/>
   <text x="214.8" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
   <text x="141.0" y="228" text-anchor="middle" font-size="9.5" fill="#565d6a">Signature size (bytes)</text>
-  <rect class="dom-wash" x="100.8" y="24" width="163.2" height="84.5" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="100.8" y1="24" x2="100.8" y2="108.5" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="100.8" y1="108.5" x2="264" y2="108.5" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="98.2" y="24" width="165.8" height="84.5" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="98.2" y1="24" x2="98.2" y2="108.5" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="98.2" y1="108.5" x2="264" y2="108.5" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="23" y="195" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="92.8" y="122.5" text-anchor="end" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="92.8" y="133.0" text-anchor="end" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈136 ms</text>
+  <text class="pt-lbl" data-scheme="blincs" x="90.2" y="122.5" text-anchor="end" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="90.2" y="133.0" text-anchor="end" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈136 ms</text>
   <text class="pt-lbl" data-scheme="bonsai" x="123.1" y="93.3" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="97.7" y="77.5" text-anchor="start" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="123.6" y="113.2" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -1271,9 +1271,9 @@
   <text class="pt-lbl" data-scheme="faest" x="69.6" y="63.8" text-anchor="start" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="24.2" y="73.0" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="53.8" y="96.8" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 1 MiB" data-time="≈136 ms" data-prov="100 MHz M33 model: (17,407 + 510)×757.1 + 15.3k cyc" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 1 MiB ≈136 ms">
-    <circle cx="100.8" cy="108.5" r="11" fill="transparent"/>
-    <circle class="dot" cx="100.8" cy="108.5" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="100.8" cy="108.5" r="1.6" fill="#1d3c78" pointer-events="none"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 1 MiB" data-time="≈136 ms" data-prov="100 MHz M33 model: (17,407 + 497)×757.1 + 15.3k cyc" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 1 MiB ≈136 ms">
+    <circle cx="98.2" cy="108.5" r="11" fill="transparent"/>
+    <circle class="dot" cx="98.2" cy="108.5" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="98.2" cy="108.5" r="1.6" fill="#1d3c78" pointer-events="none"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 1 MiB" data-time="≈304 ms" data-prov="100 MHz M33 model: 8,193×3,600 BLAKE2b + 860k cyc (Thumb-2)" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Verify 1 MiB ≈304 ms">
     <circle cx="114.1" cy="97.3" r="11" fill="transparent"/>
@@ -1324,12 +1324,12 @@
   <line x1="214.8" y1="24" x2="214.8" y2="199" stroke="#eeebe3"/>
   <text x="214.8" y="212" text-anchor="middle" font-size="9" fill="#565d6a" font-family="ui-monospace,Menlo,monospace">16k</text>
   <text x="141.0" y="228" text-anchor="middle" font-size="9.5" fill="#565d6a">Signature size (bytes)</text>
-  <rect class="dom-wash" x="100.8" y="24" width="163.2" height="53.4" fill="#1d3c78" fill-opacity="0.032"/>
-  <line x1="100.8" y1="24" x2="100.8" y2="77.4" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
-  <line x1="100.8" y1="77.4" x2="264" y2="77.4" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <rect class="dom-wash" x="98.2" y="24" width="165.8" height="54.0" fill="#1d3c78" fill-opacity="0.032"/>
+  <line x1="98.2" y1="24" x2="98.2" y2="78.0" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
+  <line x1="98.2" y1="78.0" x2="264" y2="78.0" stroke="#1d3c78" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.28"/>
   <text x="23" y="195" font-size="8.0" fill="#828a97" paint-order="stroke" stroke="#faf9f6" stroke-width="3">↙ smaller &amp; faster</text>
-  <text class="pt-lbl" data-scheme="blincs" x="109.8" y="92.4" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
-  <text class="pt-lbl" data-scheme="blincs" x="109.8" y="102.9" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈1.28 s</text>
+  <text class="pt-lbl" data-scheme="blincs" x="107.2" y="93.0" text-anchor="start" font-size="9.2" font-weight="700" fill="#1d3c78" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">BLINCS</text>
+  <text class="pt-lbl" data-scheme="blincs" x="107.2" y="103.5" text-anchor="start" font-size="8.2" fill="#4b5563" font-family="ui-monospace,Menlo,monospace" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">≈1.23 s</text>
   <text class="pt-lbl" data-scheme="bonsai" x="123.1" y="65.7" text-anchor="start" font-size="8.7" font-weight="500" fill="#15803d" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">Bonsai</text>
   <text class="pt-lbl" data-scheme="leansphincs" x="81.5" y="42.0" text-anchor="end" font-size="8.7" font-weight="500" fill="#6d28d9" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">leanSPHINCS</text>
   <text class="pt-lbl" data-scheme="slh128s" x="123.6" y="43.8" text-anchor="start" font-size="8.7" font-weight="500" fill="#0f766e" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">SLH-128s</text>
@@ -1337,9 +1337,9 @@
   <text class="pt-lbl" data-scheme="faest" x="53.6" y="60.3" text-anchor="end" font-size="8.7" font-weight="500" fill="#a16207" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FAEST</text>
   <text class="pt-lbl" data-scheme="fndsa" x="32.2" y="92.5" text-anchor="start" font-size="8.7" font-weight="500" fill="#c2410c" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">FN-DSA</text>
   <text class="pt-lbl" data-scheme="mldsa" x="55.8" y="129.7" text-anchor="start" font-size="8.7" font-weight="500" fill="#475569" paint-order="stroke" stroke="#faf9f6" stroke-width="3.2" stroke-linejoin="round" pointer-events="none">ML-DSA</text>
-  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,728 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Sign 64 B" data-time="≈1.28 s" data-prov="100 MHz M33 p99 model (4 KiB Flash cache, 169.3k×757.1 cyc)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,728 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Sign 64 B ≈1.28 s">
-    <circle cx="100.8" cy="77.4" r="11" fill="transparent"/>
-    <circle class="dot" cx="100.8" cy="77.4" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="100.8" cy="77.4" r="1.6" fill="#1d3c78" pointer-events="none"/>
+  <g class="pt" tabindex="0" data-scheme="blincs" data-name="BLINCS" data-assumption="Hash (BLAKE3), 128-bit" data-pk="32 B" data-sig="6,520 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Sign 64 B" data-time="≈1.23 s" data-prov="100 MHz M33 p99 model (16 KiB Flash cache, 161.9k×757.1 cyc)" aria-label="BLINCS: Hash (BLAKE3), 128-bit, pk 32 B, sig 6,520 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Sign 64 B ≈1.23 s">
+    <circle cx="98.2" cy="78.0" r="11" fill="transparent"/>
+    <circle class="dot" cx="98.2" cy="78.0" r="5.4" fill="#1d3c78" fill-opacity="0.22" stroke="#1d3c78" stroke-width="1.8"/><circle cx="98.2" cy="78.0" r="1.6" fill="#1d3c78" pointer-events="none"/>
   </g>
   <g class="pt" tabindex="0" data-scheme="bonsai" data-name="Bonsai" data-assumption="Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust)" data-pk="40 B" data-sig="7,812 B" data-metric="Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Sign 64 B" data-time="≈2.08 s" data-prov="100 MHz M33 BLAKE2s+2b Regular model (10 KiB cache)" aria-label="Bonsai: Hash (BLAKE2), 160-bit* (q ≤ 2²¹ Reg / 2²⁸ Cust), pk 40 B, sig 7,812 B, Tiny embedded security chips (Arm Cortex-M33 @ 100 MHz) · Sign 64 B ≈2.08 s">
     <circle cx="114.1" cy="70.7" r="11" fill="transparent"/>
@@ -1413,16 +1413,16 @@
                 <td class="scheme-col">BLINCS</td>
                 <td class="assump-col">Hash (BLAKE3, 128-bit)</td>
                 <td class="num">32 B</td>
-                <td class="num">6,728 B</td>
-                <td class="num">7.05 µs</td>
+                <td class="num">6,520 B</td>
+                <td class="num">6.87 µs</td>
                 <td class="num">145 µs</td>
-                <td class="num">1.06 ms</td>
-                <td class="num">≈0.86 ms</td>
+                <td class="num">933 µs</td>
+                <td class="num">≈0.84 ms</td>
                 <td class="num">≈29.6 ms</td>
-                <td class="num">≈279 ms</td>
-                <td class="num">≈4.02 ms</td>
+                <td class="num">≈267 ms</td>
+                <td class="num">≈3.92 ms</td>
                 <td class="num">≈136 ms</td>
-                <td class="num">≈1.28 s</td>
+                <td class="num">≈1.23 s</td>
               </tr>
               <tr data-scheme="bonsai">
                 <td class="scheme-col">Bonsai</td>
@@ -1533,7 +1533,7 @@
             </table>
           </div>
           <p class="table-note" style="margin-top:0.75rem">
-            Apple&nbsp;M6 points are single-core native measurements from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (empirical single-call p99 Sign for BLINCS; <code>leanSPHINCS</code> uses the <a href="https://sphincs.art/144-multi-trees-5e1aa7913dcd583b/"><code>144-multi-trees</code></a> candidate scaled from <code>bench-sigs</code>&rsquo;s measured Keccak rate). Next-generation Cortex-M55 (400&nbsp;MHz, Helium SIMD) and tiny embedded security chip (Cortex-M33 @ 100&nbsp;MHz) rows combine the cycle models in Section&nbsp;5.2 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> with published <code>pqm4</code> STM32F4 hardware measurements scaled to 100&nbsp;MHz. Full per-host provenance, exact cycle counts, and signing-budget comparisons appear in the comparison paper. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS targets 10<sup>9</sup>.
+            Apple&nbsp;M6 points are single-core native batch medians from <a href="https://devonjonte.github.io/bench-sigs/"><code>devonjonte/bench-sigs</code></a> (<code>4654fb7</code>; BLINCS Verify is exact fixed-work and cached Sign has an analytical single-call p99 +3.5% above its mean; <code>leanSPHINCS</code> uses the <a href="https://sphincs.art/144-multi-trees-5e1aa7913dcd583b/"><code>144-multi-trees</code></a> candidate scaled from <code>bench-sigs</code>&rsquo;s measured Keccak rate). Next-generation Cortex-M55 (400&nbsp;MHz, Helium SIMD) and tiny embedded security chip (Cortex-M33 @ 100&nbsp;MHz) rows combine the cycle models in Section&nbsp;2.2 of the <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_COMPARISON.pdf">comparison paper</a> with published <code>pqm4</code> STM32F4 hardware measurements scaled to 100&nbsp;MHz. Full per-host provenance, exact cycle counts, and signing-budget comparisons appear in the comparison paper. *Bonsai targets 2<sup>21</sup> (Regular) / 2<sup>28</sup> (Custody) signing budgets; BLINCS targets 10<sup>9</sup>.
           </p>
         </details>
 
@@ -1580,8 +1580,8 @@
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.pdf"><strong>BLINCS Specification</strong></a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.tex">LaTeX</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_0x62_kat.json">KATs</a>
-                <span class="doc-meta">Normative BLINCS spec (32&nbsp;B key / 6,728&nbsp;B signature).</span>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/blincs_0x63_kat.json">KATs</a>
+                <span class="doc-meta">Normative BLINCS spec (32&nbsp;B key / 6,520&nbsp;B signature).</span>
               </li>
               <li>
                 <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.pdf"><strong>BLINCS Security Proofs (PDF)</strong></a>
@@ -1609,8 +1609,8 @@
               </li>
               <li>
                 <strong>Exact-rational verifiers:</strong>
-                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/verify_blincs128_0x62_math.py">Math &amp; bounds</a>
-                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_qrom_ledger_0x62.py">QROM ledger</a>
+                <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/verify_blincs128_0x63_math.py">Math &amp; bounds</a>
+                &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_qrom_ledger_0x63.py">QROM ledger</a>
                 &middot; <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/check_comparison_counts.py">Comparison counts</a>
                 <span class="doc-meta">Zero-dependency Python scripts that independently check the published bounds, KATs, and comparison tables.</span>
               </li>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Independent pure-Python conformance verifier for BLINCS-128 (PID = 0x62):
-BLINCS-BLAKE3-q1e9-128-w4c72-f16a11-t4-7-7-14.
+"""Independent pure-Python conformance verifier for BLINCS-128 (PID = 0x63):
+BLINCS-BLAKE3-q1e9-128-w4c72-f16a10-t4-7-8-16.
 
 Zero external packages required (uses an embedded pure-Python implementation of
 standard unmodified BLAKE3 keyed hash, 32/64 B keyed XOF at byte seek 64*t for
@@ -10,7 +10,7 @@ Verifies:
   1. All 13 structured 58-bit BLAKE3 counter-tweak domains (0x1..0xD): zero bit
      overlap and strict t < 2^58 standard XOF range.
   2. Standard BLAKE3 32 B and 64 B XOF outputs cross-checked against `b3sum`.
-  3. Exact blincs_0x62_kat.json SHA-256 and all 3 end-to-end 6,728-byte vectors
+  3. Exact blincs_0x63_kat.json SHA-256 and all 3 end-to-end 6,520-byte vectors
      (msg_len = 0, 27, 1025):
        - Master-seed key derivation -> (S, pk_seed (24 B), P),
        - Normative smallest valid ctr_f and ctr_w[0..2] (< 2^21),
@@ -18,10 +18,10 @@ Verifies:
        - Full off-path FORS + L0 + L1 subtree rebuild from S on Vector 0
          (or all 3 vectors with --full-sign),
        - Instrumented pure-Python Verify asserting exact compression counts
-         (511, 511, 528 = 510 + c_M),
-       - 78 negative rejection checks (26 per vector).
+         (498, 498, 515 = 497 + c_M),
+       - 93 negative rejection checks (31 per vector).
 
-Run with `python3 -B verify_blincs128_0x62_math.py` (never `-O`).
+Run with `python3 -B verify_blincs128_0x63_math.py` (never `-O`).
 """
 
 import hashlib
@@ -152,16 +152,16 @@ def b3_xof(kw, data, t, out_len):
 
 
 # ---------------------------------------------------------------------------
-# BLINCS-128 (PID = 0x62) Parameters & Tweaks
+# BLINCS-128 (PID = 0x63) Parameters & Tweaks
 # ---------------------------------------------------------------------------
-SUITE = "BLINCS-BLAKE3-q1e9-128-w4c72-f16a11-t4-7-7-14"
-PID = 0x62
+SUITE = "BLINCS-BLAKE3-q1e9-128-w4c72-f16a10-t4-7-8-16"
+PID = 0x63
 PK_SEED_LEN = 24
 VK_LEN = 32
-SIG_LEN = 6728
-FORS_K, FORS_A, FORS_T = 16, 11, 2048
-HEIGHTS = (7, 7, 14)
-H_TOTAL = 28
+SIG_LEN = 6520
+FORS_K, FORS_A, FORS_T = 16, 10, 1024
+HEIGHTS = (7, 8, 16)
+H_TOTAL = 31
 WOTS_LEN, WOTS_QUADS, WOTS_STEPS, WOTS_SIGMA = 64, 16, 3, 72
 CTR_W_LIMIT = 1 << 21
 
@@ -177,15 +177,15 @@ def expand_pub_key(pk_seed):
 def t_k_v(): return (0x1 << 54) | (PID << 46)
 def t_k_1(): return (0x2 << 54) | (PID << 46)
 def t_h_subset(cf): return (0x3 << 54) | (PID << 46) | cf
-def t_fors_prf(j, quad): return (0x4 << 54) | (PID << 46) | (j << 13) | quad
-def t_fors_leaf(j, g): return (0x5 << 54) | (j << 15) | g
-def t_fors_node(j, h, u): return (0x6 << 54) | (j << 18) | (h << 14) | u
+def t_fors_prf(j, quad): return (0x4 << 54) | (PID << 46) | (j << 12) | quad
+def t_fors_leaf(j, g): return (0x5 << 54) | (j << 14) | g
+def t_fors_node(j, h, u): return (0x6 << 54) | (j << 17) | (h << 13) | u
 def t_h_commit(j, lvl, q): return (0x7 << 54) | (j << 4) | (lvl << 2) | q
-def t_wots_prf(l, gi, quad): return (0x8 << 54) | (PID << 46) | (l << 32) | (gi << 4) | quad
-def t_wots_chain(l, gi, c, s): return (0x9 << 54) | (l << 36) | (gi << 8) | (c << 2) | s
-def t_wots_otk(l, gi, lvl, q): return (0xA << 54) | (l << 34) | (gi << 6) | (lvl << 4) | q
-def t_ht_node(l, tr, h, u): return (0xB << 54) | (l << 38) | (tr << 17) | (h << 13) | u
-def t_h_wots(l, gi, cw): return (0xC << 54) | (l << 49) | (gi << 21) | cw
+def t_wots_prf(l, gi, quad): return (0x8 << 54) | (PID << 46) | (l << 35) | (gi << 4) | quad
+def t_wots_chain(l, gi, c, s): return (0x9 << 54) | (l << 39) | (gi << 8) | (c << 2) | s
+def t_wots_otk(l, gi, lvl, q): return (0xA << 54) | (l << 37) | (gi << 6) | (lvl << 4) | q
+def t_ht_node(l, tr, h, u): return (0xB << 54) | (l << 44) | (tr << 20) | (h << 15) | u
+def t_h_wots(l, gi, cw): return (0xC << 54) | (l << 52) | (gi << 21) | cw
 def t_kdf_salt(): return (0xD << 54) | (PID << 46)
 
 
@@ -199,13 +199,13 @@ def decode_wots_digits(h16):
 def parse_subset(x0):
     if x0[4] != 0:
         return None
-    j = struct.unpack_from("<I", x0, 0)[0] & 0x0FFFFFFF
+    j = struct.unpack_from("<I", x0, 0)[0] & 0x7FFFFFFF
     idxs = []
     for m in range(FORS_K):
-        bit = 11 * m
-        byte = 10 + (bit >> 3)
+        bit = 10 * m
+        byte = 12 + (bit >> 3)
         sh = bit & 7
-        val = (int.from_bytes(x0[byte : byte + 3], "little") >> sh) & 0x7FF
+        val = (int.from_bytes(x0[byte : byte + 3], "little") >> sh) & 0x3FF
         idxs.append(val)
     return j, idxs
 
@@ -255,9 +255,9 @@ def verify(vk, msg, sig):
         return False
     j, fors_idx = parsed
 
-    gi = (j, j >> 7, j >> 14)
-    tree = (gi[0] >> 7, gi[1] >> 7, 0)
-    leaf = (gi[0] & 0x7F, gi[1] & 0x7F, gi[2] & 0x3FFF)
+    gi = (j, j >> 7, j >> 15)
+    tree = (gi[0] >> 7, gi[1] >> 8, 0)
+    leaf = (gi[0] & 0x7F, gi[1] & 0xFF, gi[2] & 0xFFFF)
 
     cur_fors = [
         b3_xof(pub_w, sig[136 + 16 * m : 152 + 16 * m], t_fors_leaf(j, m * FORS_T + fors_idx[m]), 16)
@@ -293,21 +293,21 @@ def verify(vk, msg, sig):
             bit = (leaf[0] >> w) & 1
             pair = (sib + c_l0) if bit else (c_l0 + sib)
             c_l0 = b3_xof(pub_w, pair, t_ht_node(0, tree[0], h, leaf[0] >> h), 16)
-        if w < 7:
+        if w < 8:
             sib = sig[pos : pos + 16]; pos += 16
             bit = (leaf[1] >> w) & 1
             pair = (sib + c_l1) if bit else (c_l1 + sib)
             c_l1 = b3_xof(pub_w, pair, t_ht_node(1, tree[1], h, leaf[1] >> h), 16)
-        if w < 7:
+        if w < 8:
             sib = sig[pos : pos + 16]; pos += 16
             bit = (leaf[2] >> w) & 1
             pair = (sib + c_l2lo) if bit else (c_l2lo + sib)
             c_l2lo = b3_xof(pub_w, pair, t_ht_node(2, 0, h, leaf[2] >> h), 16)
-        if w < 7:
+        if w < 8:
             sib = sig[pos : pos + 16]; pos += 16
-            bit = (leaf[2] >> (7 + w)) & 1
+            bit = (leaf[2] >> (8 + w)) & 1
             pair = (sib + c_l2hi) if bit else (c_l2hi + sib)
-            c_l2hi = b3_xof(pub_w, pair, t_ht_node(2, 0, 8 + w, leaf[2] >> (8 + w)), 16)
+            c_l2hi = b3_xof(pub_w, pair, t_ht_node(2, 0, 9 + w, leaf[2] >> (9 + w)), 16)
     assert pos == SIG_LEN
 
     val0 = fold_h_commit(pub_w, j, cur_fors)
@@ -348,15 +348,16 @@ def rebuild_fors_and_lower(sk_w, pub_w, j, fors_idx, sig):
     assert b"".join(fors_leaves) == sig[136:392], "FORS raw leaves mismatch"
     assert fold_h_commit(pub_w, j, fors_roots) == sig[72:88], "FORS ckpt[0] mismatch"
 
-    gi = (j, j >> 7, j >> 14)
-    tree = (gi[0] >> 7, gi[1] >> 7, 0)
-    leaf = (gi[0] & 0x7F, gi[1] & 0x7F, gi[2] & 0x3FFF)
+    gi = (j, j >> 7, j >> 15)
+    tree = (gi[0] >> 7, gi[1] >> 8, 0)
+    leaf = (gi[0] & 0x7F, gi[1] & 0xFF, gi[2] & 0xFFFF)
 
     ht_sibs = []
     for l in range(2):
-        lvl = [wots_pk_leaf(sk_w, pub_w, l, (tree[l] << 7) + k) for k in range(128)]
+        hl = HEIGHTS[l]
+        lvl = [wots_pk_leaf(sk_w, pub_w, l, (tree[l] << hl) + k) for k in range(1 << hl)]
         sibs = []
-        for w in range(7):
+        for w in range(hl):
             sibs.append(lvl[(leaf[l] >> w) ^ 1])
             lvl = [
                 b3_xof(pub_w, lvl[2 * u] + lvl[2 * u + 1], t_ht_node(l, tree[l], w + 1, u), 16)
@@ -374,6 +375,7 @@ def rebuild_fors_and_lower(sk_w, pub_w, j, fors_idx, sig):
         if w < 7:
             assert sig[pos : pos + 16] == ht_sibs[0][w], f"L0 sib mismatch w={w}"
             pos += 16
+        if w < 8:
             assert sig[pos : pos + 16] == ht_sibs[1][w], f"L1 sib mismatch w={w}"
             pos += 16
             pos += 32  # skip L2_lo and L2_hi siblings
@@ -400,15 +402,15 @@ def main():
         ).decode().strip()
         assert (b3_xof(kw, b"", 0, 64) + b3_xof(kw, b"", 1, 64)).hex() == want_xof
 
-    # 2. Load and pin blincs_0x62_kat.json
-    kat_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blincs_0x62_kat.json")
+    # 2. Load and pin blincs_0x63_kat.json
+    kat_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blincs_0x63_kat.json")
     raw_bytes = open(kat_path, "rb").read()
     sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
     b3_hex = b3_hash(raw_bytes).hex()
-    assert sha256_hex == "3ee967c8585d049ffa0cc8ce94b8a21f0cfb7713bf1b1b88cfc305b378c1606f", sha256_hex
-    assert b3_hex == "431e251dcedb9db813d0b2675b1356540c02c633b50f181312deff5779ff1687", b3_hex
+    assert sha256_hex == "7f155069d19f0be57db545e6ff30df30401f26f9434b65ffaf41010d835b0295", sha256_hex
+    assert b3_hex == "35bd7794043fbed687de89f34075d6f596288c3d44bee535821af924e45c5694", b3_hex
     kat = json.loads(raw_bytes)
-    assert kat["suite"] == SUITE and kat["pid"] == "0x62" and kat["imprint_len"] == SIG_LEN
+    assert kat["suite"] == SUITE and kat["pid"] == "0x63" and kat["imprint_len"] == SIG_LEN
 
     counts = []
     neg_count = 0
@@ -442,7 +444,7 @@ def main():
         parsed = parse_subset(b3_xof(kv_w, mu, t_h_subset(ctr_f), 32))
         assert parsed is not None
         j, fors_idx = parsed
-        gi = (j, j >> 7, j >> 14)
+        gi = (j, j >> 7, j >> 15)
 
         # Normative smallest ctr_w[0..2] & WOTS sig regeneration from sk_w
         ctr_w = struct.unpack_from("<3I", sig, 60)
@@ -475,7 +477,7 @@ def main():
         assert ok, f"Vec {idx}: verify failed!"
         counts.append(_COMP_COUNT)
 
-        # 26 negative checks per vector = 78 total
+        # 31 negative checks per vector = 93 total
         mut_offsets = [
             0, 15, 31,                  # R
             32, 44, 55,                 # pk_seed
@@ -484,64 +486,112 @@ def main():
             72, 88, 104, 120,           # ckpts[0..3]
             136, 391,                   # FORS leaves
             392, 1416, 2440,            # WOTS L0, L1, L2
-            3464, 5000, 6727,           # wave-major siblings
+            3464, 5000, 6519,           # wave-major siblings
         ]
         for off in mut_offsets:
             bad = bytearray(sig)
             bad[off] ^= 0x01
             assert not verify(vk, msg, bytes(bad)), f"Vec {idx}: accepted bitflip at {off}"
             neg_count += 1
+        # Length checks: |vk| in {31, 33}, |sig| in {6519, 6521}
+        assert not verify(vk[:-1], msg, sig); neg_count += 1
+        assert not verify(vk + b"\x00", msg, sig); neg_count += 1
+        assert not verify(vk, msg, sig[:-1]); neg_count += 1
+        assert not verify(vk, msg, sig + b"\x00"); neg_count += 1
         # ctr_w >= 2^21 rejection
         bad_cw = bytearray(sig)
         struct.pack_into("<I", bad_cw, 60, CTR_W_LIMIT)
-        assert not verify(vk, msg, bytes(bad_cw))
-        neg_count += 1
-        # Wrong vk, wrong msg, truncated sig
+        assert not verify(vk, msg, bytes(bad_cw)); neg_count += 1
+        # Explicit ctr_w < 2^21 with digit sum != 72
+        cw0_orig = struct.unpack_from("<I", sig, 60)[0]
+        bad_cw_inrange = bytearray(sig)
+        struct.pack_into("<I", bad_cw_inrange, 60, 0 if cw0_orig != 0 else 1)
+        assert not verify(vk, msg, bytes(bad_cw_inrange)); neg_count += 1
+        # Explicit ctr_f with g_f != 0 (guaranteed since ctr_f = smallest valid -> ctr_f - 1 has g_f != 0)
+        cf_orig = struct.unpack_from("<I", sig, 56)[0]
+        bad_cf = bytearray(sig)
+        struct.pack_into("<I", bad_cf, 56, cf_orig - 1 if cf_orig > 0 else 1)
+        assert not verify(vk, msg, bytes(bad_cf)); neg_count += 1
+        # Wrong vk (single-bit flip) and modified M (bit-flip if non-empty, else 1-byte append)
         bad_vk = bytearray(vk); bad_vk[0] ^= 1
         assert not verify(bytes(bad_vk), msg, sig); neg_count += 1
-        assert not verify(vk, msg + b"\x00", sig); neg_count += 1
-        assert not verify(vk, msg, sig[:-1]); neg_count += 1
+        if len(msg) > 0:
+            bad_m = bytearray(msg); bad_m[0] ^= 1
+            assert not verify(vk, bytes(bad_m), sig); neg_count += 1
+        else:
+            assert not verify(vk, b"\x00", sig); neg_count += 1
 
-    assert counts == [511, 511, 528], f"Unexpected Verify counts: {counts}"
-    assert neg_count == 78
+    assert counts == [498, 498, 515], f"Unexpected Verify counts: {counts}"
+    assert neg_count == 93
 
     # 3. Verify all 15 domain KATs, 5 chunk KATs, and E2E KAT tokens printed in BLINCS_SPEC.tex
-    spec_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "BLINCS_SPEC.tex")
-    tex = open(spec_path).read().replace("\\allowbreak ", "").replace("\\allowbreak", "")
     k_dom = bytes(range(0x00, 0x20))
     k_msg = bytes(range(0x80, 0xA0))
     kw_dom = key_words(k_dom)
     b16, b32, b64, m3 = bytes(range(0x10, 0x20)), bytes(range(0x20, 0x40)), bytes(range(0x40, 0x80)), bytes([0x00, 0x80, 0xFF])
+    dom_specs = [
+        ("0x1 K_V", t_k_v(), b16, 32), ("0x2 K_1", t_k_1(), b32, 32), ("0x3 H_SUBSET", t_h_subset(0x00012345), b32, 32),
+        ("0x4 PRF_FORS", t_fors_prf(0x01234567, 0x05A3), b"", 64), ("0x5 FORS_LEAF", t_fors_leaf(0x01234567, 0x2ABC), b16, 16),
+        ("0x6 FORS_NODE", t_fors_node(0x01234567, 5, 0x1123), b32, 16), ("0x7 H_COMMIT", t_h_commit(0x01234567, 1, 0), b64, 16),
+        ("0x8 PRF_WOTS", t_wots_prf(2, 0x00001234, 11), b"", 64), ("0x9 WOTS_CHAIN", t_wots_chain(1, 0x00123456, 42, 2), b16, 16),
+        ("0xA WOTS_OTK", t_wots_otk(0, 0x01234567, 2, 0), b64, 16), ("0xB HT_NODE", t_ht_node(2, 0, 16, 0), b32, 16),
+        ("0xC H_WOTS", t_h_wots(1, 0x00123456, 0x123456), b16, 16), ("0xD KDF_SALT", t_kdf_salt(), b64, 32),
+    ]
     tokens = [sha256_hex]
-    for t, inp, olen in [
-        (t_k_v(), b16, 32), (t_k_1(), b32, 32), (t_h_subset(0x00012345), b32, 32),
-        (t_fors_prf(0x01234567, 0x15A3), b"", 64), (t_fors_leaf(0x01234567, 0x5ABC), b16, 16),
-        (t_fors_node(0x01234567, 5, 0x2123), b32, 16), (t_h_commit(0x01234567, 1, 0), b64, 16),
-        (t_wots_prf(2, 0x00001234, 11), b"", 64), (t_wots_chain(1, 0x00123456, 42, 2), b16, 16),
-        (t_wots_otk(0, 0x01234567, 2, 0), b64, 16), (t_ht_node(2, 0, 14, 0), b32, 16),
-        (t_h_wots(1, 0x00123456, 0x123456), b16, 16), (t_kdf_salt(), b64, 32),
-    ]:
+    for name, t, inp, olen in dom_specs:
+        out_hex = b3_xof(kw_dom, inp, t, olen).hex()
         tokens.append(f"0x{t:015x}")
-        tokens.append(b3_xof(kw_dom, inp, t, olen).hex())
-    tokens.append(b3_keyed_hash(k_dom, m3).hex())
-    tokens.append(b3_keyed_hash(k_msg, m3).hex())
+        tokens.append(out_hex)
+        if "--print-tex-kats" in sys.argv:
+            print(f"DOM {name:14} t=0x{t:015x} out={out_hex}")
+    h_salt_hex = b3_keyed_hash(k_dom, m3).hex()
+    h_msg_hex = b3_keyed_hash(k_msg, m3).hex()
+    tokens += [h_salt_hex, h_msg_hex]
+    if "--print-tex-kats" in sys.argv:
+        print(f"DOM H_SALT         out={h_salt_hex}")
+        print(f"DOM H_MSG          out={h_msg_hex}")
     for L in (0, 64, 65, 1024, 1025):
         ml = bytes(i % 251 for i in range(L))
-        tokens.append(b3_keyed_hash(k_dom, ml).hex())
+        ch_hex = b3_keyed_hash(k_dom, ml).hex()
+        tokens.append(ch_hex)
+        if "--print-tex-kats" in sys.argv:
+            print(f"CHUNK L={L:4}       out={ch_hex}")
     v0 = kat["vectors"][0]
     seed0 = bytes.fromhex(v0["seed"])
     sk0 = b3_derive_key(CTX_S, seed0)
     pk0 = b3_derive_key(CTX_P, seed0)[:PK_SEED_LEN]
     tokens += [seed0.hex(), sk0.hex(), pk0.hex(), v0["vk"]]
     sk0_w, pub0_w = key_words(sk0), key_words(expand_pub_key(pk0))
-    tokens += [wots_pk_leaf(sk0_w, pub0_w, 2, 0).hex(), wots_pk_leaf(sk0_w, pub0_w, 2, 1).hex()]
-    for vec in kat["vectors"]:
+    l2_0, l2_1 = wots_pk_leaf(sk0_w, pub0_w, 2, 0).hex(), wots_pk_leaf(sk0_w, pub0_w, 2, 1).hex()
+    tokens += [l2_0, l2_1]
+    if "--print-tex-kats" in sys.argv:
+        print(f"E2E seed0={seed0.hex()}")
+        print(f"E2E sk0={sk0.hex()}")
+        print(f"E2E pk0={pk0.hex()}")
+        print(f"E2E vk={v0['vk']}")
+        print(f"E2E l2_leaf0={l2_0}")
+        print(f"E2E l2_leaf1={l2_1}")
+    for vi, vec in enumerate(kat["vectors"]):
         sig_b = bytes.fromhex(vec["sig"])
-        tokens += [vec["opt_rand"], sig_b[0:32].hex(), b3_hash(sig_b).hex(), hashlib.sha256(sig_b).hexdigest()]
-    for tok in tokens:
-        assert tok in tex, f"Missing KAT token in BLINCS_SPEC.tex: {tok}"
+        r_hex = sig_b[0:32].hex()
+        cf = struct.unpack_from("<I", sig_b, 56)[0]
+        cw = struct.unpack_from("<3I", sig_b, 60)
+        sb3 = b3_hash(sig_b).hex()
+        ssha = hashlib.sha256(sig_b).hexdigest()
+        tokens += [vec["opt_rand"], r_hex, sb3, ssha]
+        if "--print-tex-kats" in sys.argv:
+            k_1 = b3_xof(key_words(bytes.fromhex(vec["vk"])), sig_b[0:32], t_k_1(), 32)
+            mu = b3_keyed_hash(k_1, bytes.fromhex(vec["message"]))
+            x0 = b3_xof(key_words(bytes.fromhex(vec["vk"])), mu, t_h_subset(cf), 32)
+            j_v, f_v = parse_subset(x0)
+            print(f"VEC {vi}: opt={vec['opt_rand']} R={r_hex} cf={cf} cw={list(cw)} j={j_v} (0x{j_v:08x}) fors={f_v[:4]}... sig_b3={sb3} sig_sha={ssha}")
+    if "--print-tex-kats" not in sys.argv:
+        spec_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "BLINCS_SPEC.tex")
+        tex = open(spec_path).read().replace("\\allowbreak ", "").replace("\\allowbreak", "")
+        for tok in tokens:
+            assert tok in tex, f"Missing KAT token in BLINCS_SPEC.tex: {tok}"
     print(
-        f"PASS: BLINCS-128 (PID = 0x62) conformance verified: 15 domain KATs + 5 chunk KATs + 3 end-to-end 6,728 B vectors "
+        f"PASS: BLINCS-128 (PID = 0x63) conformance verified: 15 domain KATs + 5 chunk KATs + 3 end-to-end 6,520 B vectors "
         f"(Verify = {counts} comps, full FORS+L0+L1+L2_sib0 rebuild on Vec 0) + {neg_count} negative checks + {len(tokens)} TeX KAT tokens."
     )
 
