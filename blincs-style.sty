@@ -42,6 +42,7 @@
 \RequirePackage{titlesec}
 \RequirePackage{caption}
 \RequirePackage{float}
+\RequirePackage{placeins}
 \RequirePackage{needspace}
 \RequirePackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
@@ -89,6 +90,11 @@
 \clubpenalty=10000
 \widowpenalty=10000
 \raggedbottom
+\setlength{\@fptop}{0pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.80}
 
 % --- Links & PDF Metadata ---
 \hypersetup{
@@ -102,9 +108,9 @@
 \urlstyle{same}
 
 % --- Headings (Unified serif + Shielded Labs navy numbering) ---
-\titleformat{\section}{\large\bfseries\color{ink}}{\color{accent}\thesection}{0.6em}{}
-\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\color{accent}\thesubsection}{0.55em}{}
-\titleformat{\subsubsection}{\small\bfseries\color{ink}}{\color{accent}\thesubsubsection}{0.5em}{}
+\titleformat{\section}{\large\bfseries\raggedright\color{ink}}{\color{accent}\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\raggedright\color{ink}}{\color{accent}\thesubsection}{0.55em}{}
+\titleformat{\subsubsection}{\small\bfseries\raggedright\color{ink}}{\color{accent}\thesubsubsection}{0.5em}{}
 \titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{5pt plus 1pt}
 \titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 1pt}{3.5pt plus 1pt}
 \titlespacing*{\subsubsection}{0pt}{7pt plus 1.5pt minus 1pt}{2.5pt plus 0.5pt}
@@ -119,6 +125,8 @@
   labelfont={sf,bf,color=accent},
   textfont={color=ink},
   labelsep=period,
+  singlelinecheck=false,
+  justification=raggedright,
   skip=5pt
 }
 
@@ -131,7 +139,7 @@
 \renewcommand{\sectionmark}[1]{\markright{\thesection\enspace #1}}
 \renewcommand{\subsectionmark}[1]{}
 \fancyhead[L]{\sffamily\footnotesize\color{muted}\blincs@shorttitle}
-\fancyhead[R]{\sffamily\footnotesize\color{muted}\nouppercase{\rightmark}}
+\fancyhead[R]{\sffamily\footnotesize\color{muted}\parbox[b]{0.54\textwidth}{\raggedleft\nouppercase{\rightmark}}}
 \fancyfoot[C]{\sffamily\footnotesize\color{muted}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulecol}\leaders\hrule height \headrulewidth\hfill}}
@@ -151,13 +159,13 @@
   \noindent{\color{accent}\rule{\textwidth}{2pt}}\par
   \vspace{8pt}%
   \noindent
-  \begin{minipage}[b]{0.71\textwidth}
+  \begin{minipage}[b]{0.73\textwidth}
     \raggedright
     {\fontsize{18}{21}\selectfont\bfseries\color{ink}#1\par}%
     \vspace{3pt}%
     {\sffamily\small\color{accent}#2\par}%
   \end{minipage}\hfill
-  \begin{minipage}[b]{0.27\textwidth}
+  \begin{minipage}[b]{0.25\textwidth}
     \raggedleft
     \raisebox{1pt}{\includegraphics[height=6.6mm]{shielded-labs-logo.png}}%
   \end{minipage}\par
@@ -192,7 +200,7 @@
   arc=1.5pt,
   left=7pt,right=7pt,top=5pt,bottom=5pt,
   before skip=7pt,after skip=8pt,
-  fontupper=\footnotesize,
+  fontupper=\footnotesize\raggedright,
   title={\sffamily\bfseries\small\color{accent}#1},
   title after break={\sffamily\bfseries\footnotesize\color{muted}#1~(continued)},
   colbacktitle=warmtint,
@@ -258,7 +266,7 @@
 \newcommand{\hex}[1]{\texttt{#1}}
 \newcommand{\hx}[1]{{\fontsize{7.2}{8.6}\selectfont\texttt{#1}}}
 \newcommand{\BY}{\mathbb{B}}
-\newcommand{\SuiteID}{\texttt{BLINCS-\allowbreak BLAKE3-\allowbreak q1e9-\allowbreak 128-\allowbreak w4c72-\allowbreak f16a10-\allowbreak t4-\allowbreak 7-8-16}}
+\newcommand{\SuiteID}{\texttt{SLINCS-128[BLAKE3]}}
 \newcommand{\PID}{\mbox{\texttt{PID\,=\,0x63}}}
 \newcommand{\InSec}[1]{\mathrm{InSec}^{\mathrm{#1}}}
 \newcommand{\notion}[1]{\mathrm{#1}}
