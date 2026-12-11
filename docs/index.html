@@ -679,11 +679,11 @@
           <h2>Why BLINCS</h2>
           <ul>
             <li><strong>Hash-only security:</strong> BLINCS rests on one primitive: a cryptographic hash compression function. No lattice assumptions. No number-theory trapdoors.</li>
-            <li><strong>Built on the part of hashing with the best record:</strong> BLINCS relies on keyed, single-block compression calls, not long unkeyed hashes where older designs have historically failed. See <a href="margins.html">headroom of unstructured primitives</a>.</li>
+            <li><strong>Built on the part of hashing with the best record:</strong> BLINCS relies on the one-wayness of keyed, single-block compression function calls&mdash;the most solid property in fifty years of cryptography. See <a href="https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SECURITY_REDUCTION.pdf">the SLINCS security reductions paper</a>.</li>
             <li><strong>A direct proof:</strong> a forgery would mean breaking that underlying compression function itself, and the published reductions cover quantum attackers.</li>
-            <li><strong>Fast where verification matters:</strong> a 48&nbsp;B verifying key, fixed 6,656&nbsp;B signature, fast signing, and very fast verification.</li>
-            <li><strong>Built for real failures:</strong> BLINCS handles bad randomness, rollback, glitching, and long-lived keys. Each key supports up to 2<sup>30</sup> signatures without state.</li>
-            <li><strong>Implementation available now:</strong> the <a href="https://github.com/servil-software-factory/blincs">BLINCS Rust library</a>, built on <a href="https://github.com/servil-software-factory/BLAKE3">BLAKE3-Servil</a>, keeps the core small, avoids third-party dependencies in the signer, uses memory-safe Rust throughout the signature engine, and cross-checks outputs across multiple languages and targets.</li>
+            <li><strong>Efficient and practical:</strong> a 48&nbsp;B verifying key, fixed 6,656&nbsp;B signature, fast signing, and very fast verification.</li>
+            <li><strong>Hardened against real failures:</strong> BLINCS protects against bad randomness, rollback, glitch attacks, software defects, hardware faults, and long-lived keys.</li>
+            <li><strong>Implementation:</strong> the <a href="https://github.com/servil-software-factory/blincs">BLINCS Rust library</a> keeps the core small, eliminates third-party dependencies, uses memory-safe Rust throughout the signature engine, and comes with formal verification of its assembly kernels.</li>
           </ul>
         </div>
       </section>

@@ -4,7 +4,7 @@
 
 \blincsshorttitle{SLINCS Design and Motivation}
 \hypersetup{
-  pdftitle={SLINCS and BLINCS: Design Rationale, Trade-Offs, and Scope Boundaries},
+  pdftitle={SLINCS and BLINCS: Design Rationale, Security Engineering, and Scope Boundaries},
   pdfauthor={AI agents working for Zooko Wilcox (Shielded Labs)}
 }
 
@@ -14,57 +14,74 @@
 \begin{document}
 
 \blincstitle{SLINCS and BLINCS: Design Rationale and Scope}%
-  {Architectural Motivation, Priority Hierarchy, and Explicit Non-Goals}%
+  {Architectural Motivation, Security Engineering, Priority Hierarchy, and Non-Goals}%
   {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 11 December 2026\footnotemark}
-\footnotetext{Aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4})~\cite{blincs_spec}, \emph{SLINCS Security Reductions} (\tg{v2.3}, formal pin \tg{5826fdc})~\cite{blincs_sec}, \emph{BLINCS White-Box Cryptanalysis} (\tg{v2.2}, Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}, and \emph{BLINCS in Context} (\tg{v2.4}, \tg{bench-sigs} \tg{260838c4})~\cite{blincs_comp}.}
+\footnotetext{Aligned with \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4})~\cite{blincs_spec}, \emph{SLINCS-$N$: Falsifiable Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.3}, formal pin \tg{5826fdc})~\cite{blincs_sec}, \emph{BLINCS White-Box Cryptanalysis} (\tg{v2.2}, Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}, and \emph{BLINCS in Context} (\tg{v2.4}, \tg{bench-sigs} \tg{260838c4})~\cite{blincs_comp}.}
 
 \begin{blincsabstract}[Abstract]
-\textbf{SLINCS} is a stateless hash-based signature framework engineered around one explicit trade: capping each signing key at $q_s = 10^9$ signatures across replicas (instead of $2^{64}$) while preserving graceful degradation through $10^{11}$ signatures ($100\times$ overuse; classical idealized-\tgu{H_msg} FORS occupancy $> 64$\,bits) across $U = 10^{15}$ concurrent users. Its concrete instantiation \textbf{BLINCS} ($\SuiteID$) builds exclusively on unmodified keyed BLAKE3 reading only its standard 32-byte folded output, pairing a three-layer $[8,8,14]$ hypertree with table-free fixed-type multinomial \WOTSMT{} ($w{=}5, L{=}64, S{=}89$), single-block 4-ary \tg{QuadFold} endpoints, 256-bit public seeds in 48-byte verifying keys, and a falsifiable straight-line standard-model \tg{MU-SUF-CMA} reduction whose pointwise core, concrete execution, codecs, and exact finite Binomial FORS floors are machine-checked across Lean~4 (111 substantive headline theorems) and HOL~Light~3.2.0 (104 substantive headline theorems), while the worst-user Multinomial NA bound and distributional game-hop equivalence are proved in prose~\cite{blincs_sec}.
+\textbf{SLINCS} is a post-quantum stateless hash-based signature framework---normatively instantiated as \textbf{BLINCS} (\emph{BLAKE3 SPHINCS}, $\SuiteID$)---originating from three linked motivations: (i)~building on unmodified keyed BLAKE3, whose ARX lineage matches SHA-3's conservative posture while avoiding SHA-2's Merkle--Damg\aa rd baggage and running far faster than either; (ii)~incorporating post-SPHINCS$^+$ hash-based signature research (tight \tg{SM-DSPR}-free proof techniques, multi-block internal tree cryptanalysis, fixed-sum Winternitz encodings, and fault-injection analysis); and (iii)~co-designing the protocol end-to-end through security engineering rather than treating the hash as an opaque black box.
 
 \medskip
-Every engineering decision in SLINCS reflects a deliberate priority hierarchy balancing multi-user security, reduction clarity, dual-prover mechanizability, operational signing safety, embedded microcontroller limits, binary-field R1CS verification cost, and wire size. Because meeting those genuine constraints leaves no room for unrelated machinery, this companion document explains \emph{why} each structural choice was made, records an explicit catalog of architectural non-goals, and maps the responsibilities of the five-document suite.
+Every internal call in BLINCS executes a single $\le 64$-byte keyed compression reading strictly within BLAKE3's standard 32-byte folded output---a restriction introduced directly from companion white-box cryptanalysis~\cite{blincs_whitebox}. Across both signature lifetime ($q_s = 10^9$ keys across $U = 10^{15}$ users) and internal node width (128-bit nodes paired with 256-bit public seeds), SLINCS follows one unifying principle: \textbf{eliminate useless (and potentially harmful) excess margin}---such as $2^{64}$ signatures/key or $>128$-bit symmetric bit-widths---and reinvest the savings in stronger real-world security and practicality: generous $10\times$ and $100\times$ over-budget headroom, hedged-only production signing against real-world PRNG failures, Z3-verified BLAKE3 assembly kernels, and a falsifiable straight-line standard-model \tg{MU-SUF-CMA} reduction whose pointwise core, concrete execution, codecs, and exact Binomial FORS floors are dual-verified in Lean~4 (111 headline theorems) and HOL~Light~3.2.0 (104 headline theorems; Multinomial NA and distributional game-hop equivalence are proved in prose)~\cite{blincs_sec}. This document explains \emph{why} each structural choice was made, records twelve locked non-goals, and maps the five-document suite.
 \end{blincsabstract}
 
-\begin{blincscallout}
-\noindent\textbf{\sffamily\color{ink}Scope Note: Generic Architecture Paired with Low-Level Co-Design.}
-This document explains the generic SLINCS architectural rationale without diving into quarter-round ARX differentials or assembly scheduling. Even so, several structural choices---notably fixed-type \WOTSMT{}, 64-byte single-block folding, 32-byte folded output extraction, and zero lookup tables---were co-designed around unmodified BLAKE3, packed binary-field ($\mathbb{F}_2$) R1CS circuits, and 100\,MHz ARM Cortex-M33 microcontrollers; Section~\ref{sec:suite} maps the companion specification, proof, white-box, and comparison documents~\cite{blincs_spec,blincs_sec,blincs_whitebox,blincs_comp}.
-\end{blincscallout}
+\section{Origin and Three Motivating Pillars}
+\label{sec:origins}
+
+SLINCS did not begin as an exercise in trading away security margin for speed. It began from three concrete engineering and scientific hypotheses:
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=3pt,topsep=3pt]
+  \item \textbf{Starting from BLAKE3:} BLAKE3~\cite{blake3spec} descends from a twenty-year ARX lineage (Salsa20 $\to$ ChaCha20 $\to$ BLAKE $\to$ BLAKE2 $\to$ BLAKE3) with no length-extension vulnerability, native 256-bit keying, clean single-block counter-tweak domain separation, and far higher throughput than SHA-2 or SHA-3 across desktop SIMD, ARM Cortex-M microcontrollers, and binary-field ($\mathbb{F}_2$) R1CS circuits. Designing around BLAKE3's exact security, structure, and performance shaped every layer of the scheme---hence the name \textbf{BLINCS} (\emph{BLAKE3 SPHINCS}).
+  \item \textbf{Post-SPHINCS$^+$ hash-based signature science (2019--2026):} Four post-2019 research threads directly informed SLINCS even where SLINCS pushes further:
+  \begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=1.5pt]
+    \item \emph{Tight proof engineering:} Kudinov, Kiktenko, and Fedorov~\cite{KKF21}, H\"ulsing and Kudinov~\cite{HK22}, and Barbosa et~al.~\cite{BDHMS24} removed unfalsifiable \tg{SM-DSPR} from WOTS chains via ordered \tg{SM-UD} hybrids and machine-checked reductions---guiding SLINCS's 3-hop $w{=}5$ ladder and its extension removing \tg{SM-DSPR} from FORS via \tg{SM-oPRE}~\cite{blincs_sec}.
+    \item \emph{Multi-block internal tree cryptanalysis:} Perlner, Kelsey, and Cooper~\cite{PKC22} exploited multi-block internal $T_{\mathrm{len}}$ calls to break round-3 Category~5 SPHINCS$^+$-SHA-256---reinforcing our rule that every internal tree, chain, and endpoint call fit strictly inside one $\le 64$-byte compression block.
+    \item \emph{Constant-sum Winternitz encodings:} \tg{SPHINCS+C} / \tg{WOTS+C}~\cite{kudinov2022wotsplusc} and \emph{At the Top of the Hypercube}~\cite{khovratovich2025hypercube} demonstrated checksum-free fixed-sum WOTS encodings while revealing the latency tails and counter-skip fault hazards of counter grinding---motivating deterministic, table-free fixed-type \WOTSMT{}.
+    \item \emph{Physical fault analysis and modern formal tooling:} Tree-grafting fault analyses~\cite{castelnovi2018grafting,li2025srcc} shaped \WOTSMT{}'s reuse profile and pre-release \tg{VerifyCore}, while modern Lean~4, HOL~Light, Z3, and \tg{zk.golf} tooling made dual-kernel protocol proofs and Z3-verified assembly kernels practical.
+  \end{itemize}
+  \item \textbf{End-to-end security engineering:} Rather than bolting BLAKE3 onto an existing SPHINCS$^+$ template, we modified \emph{SLINCS itself} in four mutually reinforcing directions: (i)~confining every internal call to a single 64-byte compression block; (ii)~feeding companion white-box cryptanalysis directly back into the normative specification (restricting every call to the standard 32-byte folded output); (iii)~co-designing the protocol for simpler, falsifiable standard-model reductions; and (iv)~hardening systematically against real-world failure modes---broken PRNGs and VM resets, implementation/assembly bugs, physical faults, and signature-budget overruns.
+\end{enumerate}
 
 \section{Design Priority Hierarchy}
 \label{sec:priorities}
 
-When security, proof simplicity, embedded footprint, circuit size, and wire bandwidth pull in different directions, SLINCS resolves conflicts strictly in the following six-tier order:
+When security, proof simplicity, operational hardening, embedded limits, circuit size, and wire bandwidth pull in different directions, SLINCS resolves conflicts strictly in the following six-tier order:
 
-\begin{enumerate}[leftmargin=1.8em,itemsep=3pt,topsep=3pt]
-  \item \textbf{Multi-user strong unforgeability (\tg{MU-SUF-CMA}):} Target 128-bit classical security up to $q_s = 10^9$ signatures per key across $U = 10^{15}$ concurrent users (classical idealized-\tgu{H_msg} FORS occupancy: $143.45$\,bits single-user, $133.21$\,bits worst-user) and retain $> 64$\,bits classical FORS occupancy after a $100\times$ signing overrun ($q_s = 10^{11}$: $70.25$\,bits single-user, kernel-certified $> 69.64$\,bits; $69.65$\,bits worst-user across $U = 10^{15}$ keys; heuristic Grover ITSR margins are $\approx 71.7/66.6$\,bits at cap and $\approx 35.1$\,bits at $100\times$ overuse~\cite{blincs_sec}), with strong unforgeability preventing signature malleability.
-  \item \textbf{Falsifiable, standard-model reduction quality:} Eliminate unfalsifiable decisional second-preimage resistance (\tg{SM-DSPR}), collision-resistance assumptions on $\Pi_{\mathrm{msg}}$, and random-oracle programming from the main security reduction; instantiate every internal tree, chain, and PRF call as a single 64-byte keyed compression so white-box cryptanalysis applies directly to the reduced primitive.
-  \item \textbf{Reduction simplicity and dual-kernel verification:} Minimize game hops (3 \tg{SM-UD} hops instead of 14) and assumption count so the pointwise core, concrete $[8,8,14]$ execution, non-interference wrappers, canonical wire codecs, and exact finite Binomial FORS floors can be independently machine-checked in both Lean~4 and HOL~Light~3.2.0~\cite{blincs_sec}.
-  \item \textbf{Operational signing safety:} Keep signing stateless across backups and replicas, require hedged-only production signing from an indivisible 64-byte keypair seed $(\tgu{sk_seed} \parallel P)$ with fail-closed RBG error handling, eliminate counter-grinding retry loops and counter-skip fault surfaces, enforce constant-time execution on all secret-dependent paths, and support low-overhead pre-release self-verification ($+0.23\%$).
+\begin{enumerate}[leftmargin=1.8em,itemsep=2.5pt,topsep=2.5pt]
+  \item \textbf{Multi-user strong unforgeability (\tg{MU-SUF-CMA}) with real-world overrun headroom:} Target 128-bit classical security up to $q_s = 10^9$ signatures per key across $U = 10^{15}$ concurrent users (classical idealized-\tgu{H_msg} FORS occupancy: $143.45$\,bits single-user, $133.21$\,bits worst-user) and retain $> 64$\,bits classical FORS occupancy even after a $100\times$ signing overrun ($q_s = 10^{11}$: $70.25$\,bits single-user, kernel-certified $> 69.64$\,bits; $69.65$\,bits worst-user across $U = 10^{15}$ keys; heuristic Grover ITSR margins are $\approx 71.7/66.6$\,bits at cap and $\approx 35.1$\,bits at $100\times$ overuse~\cite{blincs_sec}), with strong unforgeability preventing signature malleability.
+  \item \textbf{Falsifiable, single-block standard-model reduction + white-box feedback:} Eliminate unfalsifiable \tg{SM-DSPR}, collision-resistance assumptions on $\Pi_{\mathrm{msg}}$, and random-oracle programming from the main reduction; confine every internal call to one 64-byte keyed compression within standard 32-byte folded output so white-box cryptanalysis applies directly to the reduced primitive.
+  \item \textbf{Reduction simplicity and dual-kernel verification:} Minimize game hops (3 \tg{SM-UD} hops instead of 14) and assumption count so the pointwise core, concrete $[8,8,14]$ execution, non-interference wrappers, canonical wire codecs, and exact finite Binomial FORS floors are independently machine-checked in Lean~4 and HOL~Light~3.2.0~\cite{blincs_sec}.
+  \item \textbf{Real-world operational hardening:} Keep signing stateless across backups and replicas; mandate hedged-only production signing (\reqkw{MUST NOT} sign deterministically in production) with fail-closed RBG error abort; eliminate counter-grinding retries and counter-skip fault surfaces; enforce constant-time execution and zero lookup tables; verify flagship BLAKE3 assembly kernels formally with Z3; and support $+0.23\%$ pre-release self-verification.
   \item \textbf{Target embedded cutoffs (100\,MHz ARM Cortex-M33):} Target one-time on-device KeyGen under $60$\,s and cached Sign under $10$\,s on a compact embedded Flash cache (16\,KiB or 4\,KiB), with zero lookup tables and single-pass forward-streaming verification using $\approx 1$\,KiB of algorithmic working state and no heap~\cite{blincs_spec,blincs_comp}.
   \item \textbf{Efficiency weights (in descending order):}
-  \begin{enumerate}[label=(\alph*),leftmargin=1.5em,itemsep=1.5pt,topsep=1.5pt]
+  \begin{enumerate}[label=(\alph*),leftmargin=1.5em,itemsep=1.2pt,topsep=1.2pt]
     \item \emph{Binary-field ($\mathbb{F}_2$) R1CS circuit cost:} Minimize short-message verification calls and variable per-chain step budgets for packed binary-field R1CS verifiers.
-    \item \emph{Desktop warm-cache signing speed:} Achieve fast, flat signing on desktop/server CPUs (64\,B warm-sign medians $0.677$--$2.80$\,ms on x86-64, sub-millisecond on Zen~5; $1.73$--$2.00$\,ms on Apple Silicon, including default pre-release \tg{VerifyCore}~\cite{blincs_comp}) with exact fixed primitive work (zero data-dependent grinding retries).
+    \item \emph{Desktop warm-cache signing speed:} Achieve fast, flat signing on desktop/server CPUs (64\,B warm-sign medians $0.677$--$2.80$\,ms on x86-64, sub-millisecond on Zen~5; $1.73$--$2.00$\,ms on Apple Silicon, including default pre-release \tg{VerifyCore}~\cite{blincs_comp}) with exact fixed primitive work.
     \item \emph{Wire signature size:} Keep signatures compact once circuit and signing goals are satisfied ($6{,}656$\,B, $15.3\%$ smaller than FIPS~205 SLH-DSA-128s).
     \item \emph{Desktop CPU verification:} Already fast (measured 64\,B Verify medians $5.40$--$29.9$\,\textmu s across seven hosts~\cite{blincs_comp}); do not sacrifice security margins, simplicity, or circuit size for microsecond CPU-verify gains.
   \end{enumerate}
 \end{enumerate}
 
-\section[Hypertree Geometry and the \texorpdfstring{$10^9$}{10\textasciicircum 9} Cap]{The Core Trade: Capping Keys at \texorpdfstring{$10^9$}{10\textasciicircum 9} and Hypertree Geometry}
+\section[Eliminating Useless Excess Margin]{Eliminating Useless Excess Margin: Signature Budget, Symmetric Bit-Width, and Hypertree Geometry}
 \label{sec:hypertree}
 
-Stateless hash-based signatures from the SPHINCS$^+$ family~\cite{BHKNRS19,fips205} select a bottom-layer few-time FORS tree from $2^H$ virtual slots and authenticate its root up a $d$-layer Merkle hypertree of total height $H$. Every major cost of the scheme flows from the choice of per-key signing cap $q_s$, because $q_s$ strongly constrains $H$ (for example, FIPS~205 budgets $q_s = 2^{64}$ with $H = 63$ for SLH-DSA-128s and $H = 66$ for SLH-DSA-128f):
+A single unifying principle governs both BLINCS's $q_s = 10^9$ signature cap and its 128-bit internal node width: \textbf{eliminate useless---or even harmful---excess margin, and reinvest it in real-world security and practicality.}
 
+\paragraph{1.\enspace Why BLINCS \emph{paid} for $10^9$ (and $10\times/100\times$ overrun) headroom rather than ``trading away'' security.}
+FIPS~205 SLH-DSA-128s budgets $q_s = 2^{64} \approx 1.8 \times 10^{19}$ signatures per key, requiring $H = 63$ ($2^{63}$ slots) across $d = 7$ layers of height~9 (and $H = 66$ for SLH-DSA-128f). No realistic single signing key needs $1.8 \times 10^{19}$ signatures before rotation (even $10$ signatures/second continuously for three years is $< 10^9$). Eliminating that astronomical excess lets SLINCS use $H = 30$ ($2^{30}$ slots) and $d = 3$ layers. Crucially, BLINCS did \emph{not} strip the FORS forest to the bare minimum for $10^9$: we deliberately \emph{paid} signature size and signing work to provision $16$ trees of $2^{11} = 2{,}048$ leaves per slot ($\lambda \approx 0.931$ signatures/slot at $10^9$), buying $143.45$\,bits single-user / $133.21$\,bits worst-user classical FORS occupancy at the documented, \reqkw{MUST}-enforced $10^9$ budget \emph{and} maintaining $112.37$\,bits at $10\times$ overuse ($10^{10}$) and $69.65$\,bits at $100\times$ overuse ($10^{11}$) across $U = 10^{15}$ keys---avoiding the single-reuse cliff of stateful schemes.
+
+\paragraph{2.\enspace Why eliminating $>128$-bit symmetric excess improves security as well as practicality.}
+Fifty years of open cryptographic history (1977--2026~\cite{blincs_comp}) show a sharp divide between structured asymmetric cryptography and unstructured symmetric primitives. In asymmetric schemes such as RSA, prime-field DH, pairings (\tg{BN254} $\to$ \tg{BLS12-381}), and algebraic lattices, unforeseen mathematical breakthroughs repeatedly shave 20--80+ bits along a continuous escalator, so over-provisioning extra security bits genuinely saves users. In unstructured symmetric cryptography, attacks typically fall into catastrophic structural collapse cutting straight through 256-bit widths (\tg{HAVAL-256-3}, \tg{Panama}, \tg{Snefru-2}, \tg{RC4-2048}) or modest nibbles where a sound 128-bit floor stayed practically unbroken (rare intermediate theoretical reductions such as MD2/MD4/GOST never turned a 128-bit single-block target into a practical break), while side channels recover keys linearly ($\approx 1.5$--$2\times$). Worse, targeting higher symmetric security-level numbers can actively \emph{weaken} a primitive through unnecessary key-schedule complexity---demonstrated famously by \textbf{AES-256 being weaker than AES-128 in the related-key model} ($2^{99.5}$ with four related keys due to AES-256's weaker key schedule, whereas single-key biclique costs remain $2^{254.4}$ vs.\ $2^{126.1}$~\cite{biryukov2009aes256}). By pairing 128-bit internal nodes with 256-bit public seeds $P$ (explicitly budgeting known generic $U = 10^{15}$ multi-user losses) and concentrating rigorous black-box, white-box, and dual-kernel verification on one clean 128-bit profile, BLINCS strengthens real-world security while staying fast and compact.
+
+\paragraph{3.\enspace Hypertree geometry ($[8, 8, 14]$) and cascading benefits of $d = 3$.}
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Why $q_s = 10^9$ shrinks $H$ from $63$ to $30$:} FIPS~205 SLH-DSA-128s budgets $q_s = 2^{64}$ signatures per key, requiring $H = 63$ ($2^{63}$ slots) split across $d = 7$ hypertree layers of height $9$. Real-world signing keys rarely need $1.8 \times 10^{19}$ signatures before rotation (even $10$ signatures/second sustained continuously for three years is $< 10^9$). Budgeting $q_s = 10^9$ lets SLINCS use $H = 30$ ($2^{30}$ slots, mean FORS load $\lambda \approx 0.931$ signatures per slot across $16$ trees of $2^{11} = 2{,}048$ leaves per slot), collapsing the hypertree from $d = 7$ layers to $d = 3$ layers.
-  \item \textbf{Cascading gains from $d = 3$:} Cutting $7$ hypertree layers to $3$ removes four SLH-DSA-128s \tg{WOTS+} signatures ($560$\,B each; $7{\times}560 - 3{\times}1{,}024 = 848$\,B net WOTS reduction despite wider 64-chain \WOTSMT{} signatures) and $33$ authentication path nodes ($528$\,B), netting $1{,}200$\,B smaller signatures ($848 + 528 - 160$\,B larger FORS $- 16$\,B larger 32\,B salt $= 1{,}200$\,B). It also reduces short-message verification calls to an exact $560$ compressions (of which only $267 = 3 \times 89$ are WOTS chain steps, vs.\ $2{,}055$ p99 across $7$ layers in SLH-DSA-SHA2-128s~\cite{blincs_comp}), and shrinks full-tree multi-user simulation setup from $U{\cdot}C_{\mathrm{all}} \approx 2^{130.23} > 2^{128}$ to $2^{96.16}$ at $U = 10^{15}$ (Table~\ref{tab:geometry}). As emphasized in~\cite{blincs_sec,blincs_comp}, full-tree setup is virtual-tree simulation proof slack rather than a cryptanalytic attack on either scheme: it yields a conservative proven classical $t/\varepsilon$ floor of $\approx 28$--$29$\,bits at $U = 10^{15}$ ($2^{-28.26}$ for $t < 2^{96.16}$; $2^{-29.26}$ for $t \ll 2^{96.16}$) and $\approx 79$\,bits at $U = 1$ ($2^{-78.09}$), while the meaningful classical idealized-\tgu{H_msg} FORS occupancy margin remains $133.21$\,bits.
-  \item \textbf{Why $[8, 8, 14]$ specifically:} Splitting $H = 30$ as $(h_0, h_1, h_2) = (8, 8, 14)$ places the largest subtree at layer~2, which is fixed per keypair and built once at KeyGen ($2^{14} = 16{,}384$ leaves, $5{,}079{,}039$ compressions: $13.7$--$57.4$\,ms across six bare-metal desktop/server hosts, $155$\,ms on the AmpereOne cloud VM, and $\approx 38.5$\,s modeled on 100\,MHz Cortex-M33). Because the M33 model carries an unmeasured $\pm 2.8\times$ real-silicon calibration uncertainty~\cite{blincs_comp}, nominal modeled KeyGen ($38.5$\,s) sits below the $60$\,s target while worst-case silicon variance ($\approx 108$\,s) could exceed it until measured on hardware. During signing, only two height-8 lower subtrees ($256$ leaves, $79{,}359$ compressions each) and the $16{\times}2^{11}$-leaf FORS forest ($81{,}909$ compressions) are rebuilt on the fly, yielding an exact $240{,}832$ compressions on a 512\,KiB host cache before the mandatory cached-sign C3 path check (\S\ref{sec:ops_reduction}; $+14$ calls standalone, or $+557$ calls via optional \tg{VerifyCore}); on a 16\,KiB embedded Flash cache, Sign costs $250{,}552$ compressions ($\approx 1.90$\,s modeled; $\approx 5.3$\,s even at $+2.8\times$, under the $10$\,s target), and $280{,}312$ on a 4\,KiB Flash cache. A shallower top layer (such as $[10, 10, 10]$) raises each lower subtree to $1{,}024$ leaves ($317{,}439$ compressions, $\approx 4\times$), whereas a deeper top layer (such as $[7, 7, 16]$) raises KeyGen to $20{,}316{,}159$ compressions ($\approx 4\times$, modeling at $\approx 154$\,s on M33 and breaking the $60$\,s target even at nominal calibration).
-  \item \textbf{Graceful degradation instead of a cliff:} Because a stateless signer cannot maintain an internal signature counter, $10^9$ must be enforced by operational key-rotation policy (for instance, bounding signing rate $\times$ lifetime). Sizing each slot's FORS forest at $16$ trees of $2^{11}$ leaves ($2^{30}$ slots) deliberately buys headroom: even at $100\times$ overuse ($10^{11}$ signatures), classical idealized-\tgu{H_msg} FORS occupancy stays well above $64$\,bits (\S\ref{sec:priorities})---avoiding the catastrophic single-reuse failure of stateful hash-based schemes.
+  \item \textbf{Layer reduction ($7 \to 3$):} Removing four SLH-DSA-128s \tg{WOTS+} layers ($560$\,B each; $7{\times}560 - 3{\times}1{,}024 = 848$\,B net WOTS reduction despite wider 64-chain \WOTSMT{} signatures) and $33$ authentication path nodes ($528$\,B) nets $1{,}200$\,B smaller signatures ($848 + 528 - 160$\,B larger FORS $- 16$\,B larger 32\,B salt $= 1{,}200$\,B). Short-message verification drops to an exact $560$ compressions ($267 = 3 \times 89$ WOTS chain steps vs.\ $2{,}055$ p99 in SLH-DSA-SHA2-128s~\cite{blincs_comp}), and full-tree multi-user simulation setup shrinks from $U{\cdot}C_{\mathrm{all}} \approx 2^{130.23} > 2^{128}$ to $2^{96.16}$ at $U = 10^{15}$ (Table~\ref{tab:geometry}). Full-tree setup is virtual-tree simulation proof slack rather than an attack on either scheme: it yields a conservative proven classical $t/\varepsilon$ floor of $\approx 28$--$29$\,bits at $U = 10^{15}$ ($2^{-28.26}$ for $t < 2^{96.16}$; $2^{-29.26}$ for $t \ll 2^{96.16}$) and $\approx 79$\,bits at $U = 1$ ($2^{-78.09}$), while the meaningful classical idealized-\tgu{H_msg} FORS occupancy margin remains $133.21$\,bits~\cite{blincs_sec,blincs_comp}.
+  \item \textbf{Why $[8, 8, 14]$ specifically:} Placing the largest subtree at layer~2 builds $2^{14} = 16{,}384$ leaves once at KeyGen ($5{,}079{,}039$ compressions: $13.7$--$57.4$\,ms across six bare-metal hosts, $155$\,ms on the AmpereOne cloud VM, $\approx 38.5$\,s modeled on 100\,MHz Cortex-M33, and $\approx 8.25$\,s modeled on 400\,MHz Cortex-M55+Helium MVE). Because the M33 model carries an unmeasured $\pm 2.8\times$ real-silicon calibration uncertainty~\cite{blincs_comp}, nominal modeled KeyGen ($38.5$\,s) sits below the $60$\,s target while worst-case silicon variance ($\approx 108$\,s) could exceed it until measured on hardware. Signing rebuilds only two height-8 lower subtrees ($256$ leaves, $79{,}359$ compressions each) and the $16{\times}2^{11}$-leaf FORS forest ($81{,}909$ compressions), giving an exact $240{,}832$ compressions on a 512\,KiB host cache before the mandatory cached-sign C3 path check (\S\ref{sec:ops_reduction}; $+14$ calls standalone, or $+557$ calls via optional \tg{VerifyCore}); on a 16\,KiB embedded Flash cache, Sign costs $250{,}552$ compressions ($\approx 1.90$\,s M33 modeled; $\approx 5.3$\,s even at $+2.8\times$, under $10$\,s; $\approx 0.41$\,s on M55+Helium), and $280{,}312$ on a 4\,KiB Flash cache ($\approx 0.46$\,s on M55+Helium). Shallower $[10,10,10]$ raises each lower subtree to $1{,}024$ leaves ($317{,}439$ calls, $\approx 4\times$), while deeper $[7,7,16]$ raises KeyGen to $20{,}316{,}159$ calls ($\approx 4\times$, $\approx 154$\,s nominal on M33).
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{How the $q_s = 10^9$ cap and $[8,8,14]$ hypertree shape BLINCS relative to FIPS~205 SLH-DSA-128s (exact fixed-work BLINCS counts for $|M|\le 64$\,B; pre-C3 cached Sign; all FORS values classical under idealized \tgu{H_msg})~\cite{blincs_spec,blincs_sec,blincs_comp}.}
+\caption{How BLINCS ($q_s = 10^9$, $[8,8,14]$) compares structurally to FIPS~205 SLH-DSA-128s (exact fixed-work BLINCS counts for $|M|\le 64$\,B; pre-C3 cached Sign; all FORS values classical under idealized \tgu{H_msg})~\cite{blincs_spec,blincs_sec,blincs_comp}.}
 \label{tab:geometry}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -73,17 +90,17 @@ Stateless hash-based signatures from the SPHINCS$^+$ family~\cite{BHKNRS19,fips2
 \bfseries\sffamily Architectural Dimension & \bfseries\sffamily BLINCS ($q_s{=}10^9$) & \bfseries\sffamily FIPS~205 SLH-DSA-128s ($q_s{=}2^{64}$) \\
 \midrule
 Hypertree ($H$, layers $d$) & $H{=}30$, $d{=}3$ ($[8,8,14]$) & $H{=}63$, $d{=}7$ ($[9]^7$) \\
-\addlinespace[2.5pt]
+\addlinespace[2.2pt]
 FORS forest (per slot) & $16 \times 2^{11}$ leaves ($143.45$\,b $U{=}1$ / $133.21$\,b $U{=}10^{15}$) & $14 \times 2^{12}$ leaves ($133.75$\,b $U{=}1$ / $133.73$\,b $U{=}10^{15}$) \\
-\addlinespace[2.5pt]
+\addlinespace[2.2pt]
 WOTS encoding \& \tg{SM-UD} hops & \WOTSMT{} ($w{=}5, L{=}64, S{=}89$); \textbf{3} \tg{SM-UD} hops & Checksum \tg{WOTS+} ($w{=}16, L{=}35$); 14 \tg{SM-UD} hops \\
-\addlinespace[2.5pt]
+\addlinespace[2.2pt]
 Verify / Sign / KeyGen (64\,B)$^\dagger$ & $560$ / $240{,}832$ (512\,KiB) or $250{,}552$ (16\,KiB) / $5{,}079{,}039$ (BLAKE3) & $2{,}378$ p99 / $2.22\text{M}$ uncached or $1.93\text{M}$ (16\,KiB top cache) / $292.4\text{k}$ (SHA-256) \\
-\addlinespace[2.5pt]
+\addlinespace[2.2pt]
 Wire sizes (VK / Sig) & $48$\,B / $6{,}656$\,B ($-15.3\%$ Sig) & $32$\,B / $7{,}856$\,B \\
-\addlinespace[2.5pt]
+\addlinespace[2.2pt]
 Full-tree setup ($U{=}1 / 10^{15}$)* & $2^{46.33}$ ($t/\varepsilon{\approx}79$\,b) / $2^{96.16}$ ($t/\varepsilon{\approx}28$--$29$\,b) & $2^{80.40}$ ($t/\varepsilon{\approx}44$\,b) / $2^{130.23} > 2^{128}$ \\
-\addlinespace[2.5pt]
+\addlinespace[2.2pt]
 Explicit cost accepted & $10^9$ cap, $48$\,B VK, $5.08\text{M}$ KeyGen, $5{,}319{,}672$-call uncached Sign (cache dependence), non-NIST 7-round BLAKE3 & Deeper tree, larger Sig, slower Sign \& Verify \\
 \bottomrule
 \end{tabularx}
@@ -97,7 +114,7 @@ Explicit cost accepted & $10^9$ cap, $48$\,B VK, $5.08\text{M}$ KeyGen, $5{,}319
 Hypertree one-time signatures require an antichain encoding: given a signature on a 16-byte target $\delta$, an attacker must be unable to derive a valid signature on any $\delta' \neq \delta$ by advancing revealed chain elements forward. Prior designs primarily use two approaches, each carrying costs that conflict with Section~\ref{sec:priorities}:
 
 \begin{itemize}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
-  \item \textbf{Checksum \tg{WOTS+} (FIPS~205) and segmented \tg{WOTS+CS}~\cite{blincs_comp}:} Appends base-$w$ checksum digits (or segmented checksums in \tg{WOTS+CS}). At $w = 16$ ($L = 35$), FIPS~205 verification executes up to $510$ steps/layer (variable work, forcing static R1CS circuits to provision near-worst-case steps), requires $w - 2 = 14$ \tg{SM-UD} reduction hops~\cite{HK22}, and exposes an $18.4$-bit mean 2-signature random-target reuse diagnostic under tree-grafting faults ($27.6$\,bits at $w = 4, L = 68$)~\cite{blincs_comp}.
+  \item \textbf{Checksum \tg{WOTS+} (FIPS~205) and segmented \tg{WOTS+CS}~\cite{blincs_comp,li2025srcc}:} Appends base-$w$ checksum digits (or segmented checksums in \tg{WOTS+CS}). At $w = 16$ ($L = 35$), FIPS~205 verification executes up to $510$ steps/layer (variable work, forcing static R1CS circuits to provision near-worst-case steps), requires $w - 2 = 14$ \tg{SM-UD} reduction hops~\cite{HK22}, and exposes an $18.4$-bit mean 2-signature random-target reuse diagnostic under tree-grafting faults ($27.6$\,bits at $w = 4, L = 68$)~\cite{blincs_comp}.
   \item \textbf{Counter-grinding \tg{WOTS+C}~\cite{kudinov2022wotsplusc}:} Searches a 32-bit counter $c$ until the hash of $(\delta, c)$ has a fixed digit sum. Grinding eliminates the checksum and fixes verification steps, but introduces three hazards: (i)~grinding work across three hypertree layers follows an approximate light-tailed Erlang-3 distribution with variable latency ($\mathrm{p99} > \text{mean}$); (ii)~every WOTS layer adds a counter-hash primitive call and a \textbf{counter-skip fault class} (a glitch skipping the first valid counter $c_0$ to a later $c_1$ yields a valid second signature on the same message, breaking deterministic \tg{SUF-CMA}); and (iii)~standard-model proofs must absorb the counter-hash assumption and worst-case grinding cap~\cite[Thm.~A.5]{blincs_comp}.
 \end{itemize}
 
@@ -122,10 +139,10 @@ This single encoding satisfies five priorities at once:
   \item \textbf{Tree-grafting fault diagnostic:} Across 20,000 uniform pairs in the full multinomial type ($|\mathcal{T}| \approx 2^{128.40}$, of which the 4-slice CNS image covers $75.6\%$), 2-signature random-target reuse shows a $47.4$-bit mean ($51.0$-bit median)---higher than checksum \tg{WOTS+} at $w = 16$ ($18.4$\,bits) or $w = 4$ ($27.6$\,bits) without any grinding loop (comparative diagnostics only, not security guarantees, since fault-induced pairs need not be uniform~\cite{blincs_comp}).
 \end{enumerate}
 
-\section{Single-Block Design: \tg{QuadFold}, Dual PRF, and 3-Call \tgu{H_MSG}}
+\section{Single-Block Design: \tg{QuadFold}, White-Box Feedback, and 3-Call \tgu{H_MSG}}
 \label{sec:singleblock}
 
-A core goal of SLINCS is reducing every internal tree, chain, endpoint, and secret-derivation assumption directly to a \emph{single} 64-byte compression call on unmodified keyed BLAKE3 (\tg{BLAKE3f}, flags \tg{0x1B}, distinct 58-bit block counter $2^{54} \le t < 2^{58}$). Four linked choices achieve this without weakening white-box margins:
+A central security-engineering pillar of SLINCS is reducing every internal tree, chain, endpoint, and secret-derivation assumption directly to a \emph{single} $\le 64$-byte compression call on unmodified keyed BLAKE3 (\tg{BLAKE3f}, flags \tg{0x1B}, distinct 58-bit block counter $2^{54} \le t < 2^{58}$). Multi-block message freedom enabled major real-world hash breaks (including Wang's MD5, SHA-0, SHAttered/SHAmbles SHA-1, and Perlner--Kelsey--Cooper's Category-5 SPHINCS$^+$-SHA-256 attack~\cite{PKC22}) and dramatically lowers attack cost even where single-block collisions exist (e.g., single-block MD5 collisions cost $\sim 2^{41}$ vs.\ multi-block $2^{18}$); confining all twelve internal domains to one block eliminates multi-block chaining inside trees entirely.
 
 \paragraph{1.\enspace Wide 4-ary leaf folding (\tg{QuadFold}) paired with binary Merkle paths.}
 SLINCS separates internal hashing into two roles with opposite wire-cost profiles:
@@ -134,8 +151,8 @@ SLINCS separates internal hashing into two roles with opposite wire-cost profile
   \item \textbf{Merkle authentication paths (\tgu{0x6 FORS_NODE}, \tgu{0xB HT_NODE}):} Raising Merkle arity multiplies sibling nodes stored in every signature. Keeping authentication paths binary ($2 \times 16 = 32$\,B per call) minimizes signature size ($6{,}656$\,B) and keeps verifier streaming logic simple.
 \end{itemize}
 
-\paragraph{2.\enspace Strictly 32-byte folded output (never upper XOF bytes $32..63$) + Dual PRF.}
-Standard BLAKE3 compression outputs 64 bytes of XOF stream per block: the lower 32 bytes $h[0{:}32) = s[0{:}8) \oplus s[8{:}16)$ XOR the two 8-word state halves, while the upper 32 bytes $s[8{:}16) \oplus \mathrm{cv}[0{:}8)$ apply the chaining-value feed-forward and expose the high-index half $s[8{:}16)$ directly whenever $\mathrm{cv}$ is public (domains \tg{0x1}, \tg{0x2}, \tg{0x5}--\tg{0x7}, \tg{0x9}--\tg{0xB}; on \tg{0x3}, \tg{0x4}, \tg{0x8}, and \tg{0xC}, $\mathrm{cv}$ is secret). Companion white-box cryptanalysis (\tg{v2.2}, Study~V9~\cite{blincs_whitebox}) showed that reading upper XOF bytes $32..63$ opened a 6-half-round reduced-round probabilistic-neutral-bit (PNB) key-recovery surface; restricting every BLINCS call strictly to the standard 32-byte folded output $h[0{:}32)$ collapses backward PNB and splice-and-cut meet-in-the-middle reach to \textbf{zero half-rounds} across all twelve domains. Full-7-round \tg{drat-trim} SAT single-trail bounds (not hull proofs) certify squared linear correlation $\le 2^{-154}$ (non-empty input block, $b > 0$) and $\le 2^{-138}$ with zero-output collision differential $\ge 128$\,bits on \tg{0x4}/\tg{0x8} (where inputs are fixed domain-separated counters rather than attacker-chosen blocks), alongside an arbitrary nonzero-output differential bound of $\ge 118$\,bits~\cite{blincs_whitebox,blincs_comp}.
+\paragraph{2.\enspace White-box feedback into SLINCS itself: strictly 32-byte folded output + Dual PRF.}
+Standard BLAKE3 compression outputs 64 bytes of XOF stream per block: the lower 32 bytes $h[0{:}32) = s[0{:}8) \oplus s[8{:}16)$ XOR the two 8-word state halves, while the upper 32 bytes $s[8{:}16) \oplus \mathrm{cv}[0{:}8)$ apply the chaining-value feed-forward and expose the high-index half $s[8{:}16)$ directly whenever $\mathrm{cv}$ is public (domains \tg{0x1}, \tg{0x2}, \tg{0x5}--\tg{0x7}, \tg{0x9}--\tg{0xB}; on \tg{0x3}, \tg{0x4}, \tg{0x8}, and \tg{0xC}, $\mathrm{cv}$ is secret). Companion white-box cryptanalysis (\tg{v2.2}, Study~V9~\cite{blincs_whitebox}) showed that reading upper XOF bytes $32..63$ opened a 6-half-round reduced-round probabilistic-neutral-bit (PNB) key-recovery surface; we therefore \textbf{changed SLINCS itself} to restrict every call strictly to the standard 32-byte folded output $h[0{:}32)$, collapsing backward PNB and splice-and-cut meet-in-the-middle reach to \textbf{zero half-rounds} across all twelve domains. Full-7-round \tg{drat-trim} SAT single-trail bounds (not hull proofs) certify squared linear correlation $\le 2^{-154}$ (non-empty input block, $b > 0$) and $\le 2^{-138}$ with zero-output collision differential $\ge 128$\,bits on \tg{0x4}/\tg{0x8} (where inputs are fixed domain-separated counters rather than attacker-chosen blocks), alongside an arbitrary nonzero-output differential bound of $\ge 118$\,bits~\cite{blincs_whitebox,blincs_comp}.
 
 Within those safe 32 folded bytes, each secret-derivation call (\tgu{0x4 FORS_PRF} and \tgu{0x8 WOTS_PRF}, keying $\tgu{sk_seed}$ on empty input $\varepsilon$ with the domain tag and per-leaf address carried in the 58-bit block counter $t$) yields two 16-byte secrets at once---cutting secret-generation calls in half ($32$ calls per WOTS keypair, $1{,}024$ per FORS tree) with zero exposure of upper XOF words.
 
@@ -145,24 +162,27 @@ Placing a 4-bit domain tag $\mathrm{dom} \in \{\mathtt{0x1}, \ldots, \mathtt{0xC
 \paragraph{4.\enspace Three-call CR-free \tgu{H_MSG} and 1-stage \tg{ITSR}.}
 Verification computes $K_{\mathrm{msg}} = F_{32}(P, R, \mathtt{0x1} \ll 54)$, $D_{\mathrm{msg}} = H(K_{\mathrm{msg}}, M)$, and $X = F_{32}(P, D_{\mathrm{msg}}, \mathtt{0x2} \ll 54)$, parsing $(x_{0..15}, J) = \operatorname{Parse}(X)$ without hashing \tg{root}:
 \begin{itemize}[leftmargin=1.6em,itemsep=1.5pt,topsep=1.5pt]
-  \item \textbf{Pure single-block short-message core:} Whenever $|M| \le 64$\,B (for example, signing a 32-byte transaction sighash inside an R1CS prover), $H(K_{\mathrm{msg}}, M)$ executes one single-block \tg{BLAKE3f} call, giving $560$ total verification compressions ($559 + c_M$ for general $M$) and a purely single-block security theorem.
+  \item \textbf{Pure single-block short-message core:} Whenever $|M| \le 64$\,B (such as signing a 32-byte transaction sighash inside an R1CS prover), $H(K_{\mathrm{msg}}, M)$ executes one single-block \tg{BLAKE3f} call, giving $560$ total verification compressions ($559 + c_M$ for general $M$) and a purely single-block security theorem.
   \item \textbf{Output isolation and CR-free streaming:} For arbitrary $|M| < 2^{64}$\,B, randomizing $K_{\mathrm{msg}}$ via $(P, R)$ avoids any collision-resistance assumption on $\Pi_{\mathrm{msg}}$, while \tgu{0x2 H_MSG_FIN} isolates the streaming digest $D_{\mathrm{msg}}$ from the parsed index bits $X$ at the cost of one compression.
-  \item \textbf{1-stage \tg{ITSR}:} Omitting \tg{root} from \tgu{H_MSG} allows the \tg{ITSR} game to depend solely on the public seeds $(P_1, \ldots, P_U)$ without committing to hypertree roots upfront, simplifying the multi-user reduction~\cite{blincs_sec}.
+  \item \textbf{1-stage \tg{ITSR}:} Omitting \tg{root} from \tgu{H_MSG} lets the \tg{ITSR} game depend solely on the public seeds $(P_1, \ldots, P_U)$ without committing to hypertree roots upfront, simplifying the multi-user reduction~\cite{blincs_sec}.
 \end{itemize}
 
-\section[48-Byte Verifying Keys and Operational Safety]{48-Byte Verifying Keys, Operational Safety, and Reduction Strategy}
+\section[Real-World Failure Modes and Reduction Co-Design]{Hardening Against Real-World Failure Modes and Reduction Co-Design}
 \label{sec:ops_reduction}
 
-\paragraph{48-byte verifying keys ($P \parallel \tg{root}$).}
-At internet scale ($U = 10^{15} \approx 2^{49.83}$ users), a 128-bit public seed collides pairwise with probability $\approx 2^{-29.34}$ (costing $\sim 1$\,bit under $\omega$-multiplicity accounting, with triple collisions at $2^{-109.10}$) and leaves a heuristic cross-key precomputation scale $S{\cdot}T \sim 2^{128 - 49.83} = 2^{78.17} \approx 2^{78.2}$~\cite{blincs_comp}. Carrying a fresh 256-bit uniform random key $P$ directly in the 48-byte verifying key pays $+16$\,B over a 32-byte key to eliminate an extra key-expansion call on every verification and R1CS proof, hold pairwise seed collisions below $2^{-157.34}$, and push the heuristic cross-key precomputation scale to $2^{206.2}$.
-
-\paragraph{Operational signing safety and cache integrity.}
-Production signing is hedged from an indivisible 64-byte keypair seed $(\tgu{sk_seed} \parallel P)$:
+\paragraph{Broken PRNGs, VM snapshot rollbacks, and mandatory hedged signing.}
+Real-world cryptographic deployments repeatedly fail not from theoretical cipher breaks, but from weak, uninitialized, biased, backdoored, or snapshot-replayed PRNGs---documented across virtual-machine resets~\cite{ristenpart2010vm}, internet-wide embedded TLS/SSH keys~\cite{heninger2012psqs,lenstra2012ron}, compromised DRBG standards~\cite{checkoway2014dualec}, and biased Bitcoin ECDSA nonces~\cite{breitner2019biased}. Accordingly, BLINCS mandates \textbf{hedged-only production signing} (deterministic production signing is \reqkw{MUST NOT}; internal deterministic entry points exist solely for KAT conformance) from an indivisible 64-byte keypair seed $(\tgu{sk_seed} \parallel P)$:
 \[
   \tgu{sk_prf} = F_{32}(\tgu{sk_seed}, P, \mathtt{0xC}{\ll}54), \qquad
   K_{\mathrm{salt}} = F_{32}(\tgu{sk_prf}, \tgu{opt_rand}, \mathtt{0x3}{\ll}54),
 \]
-and $R = H(K_{\mathrm{salt}}, M)$. This derivation hides message equality across repeated signatures when the RNG is healthy while preserving unforgeability even under silent RNG repetition or VM snapshot rollback, and production implementations must abort ($\bot$) on any reported RNG failure~\cite{blincs_spec}. Optional non-secret layer-2 binary-heap caches ($512/256/16/4$\,KiB) are protected by normative validation rules C1--C3 (root binding, subtree check, and path check before release). Optional pre-release \tg{VerifyCore} ($+557$ compressions $= +0.23\%$, reusing pass-2 digest $X$ with no extra message pass) satisfies C3 automatically and catches cache or memory corruptions that break root reconstruction, whereas detecting an internally consistent single-event tree-grafting fault onto a different target requires independent double execution plus verification~\cite{blincs_spec,blincs_comp}.
+and $R = H(K_{\mathrm{salt}}, M)$. When the host RNG is healthy, fresh \tgu{opt_rand} hides message equality and blocks identical-trace physical side-channel repetition; if the RNG silently repeats or a VM rolls back to a prior snapshot, the secret-keyed PRF over $M$ preserves unforgeability across distinct messages without risking catastrophic OTS index reuse; and if the host RBG reports any error, production signers \reqkw{MUST} abort ($\bot$)~\cite{blincs_spec}.
+
+\paragraph{Implementation bugs, Z3-verified assembly kernels, and cache/fault checks.}
+Beyond dual-kernel protocol proofs in Lean~4 and HOL~Light~\cite{blincs_sec}, our flagship BLINCS implementation formally verifies the correctness of its optimized \textbf{BLAKE3 SIMD (AVX-512, AVX2, NEON, SME2) and ARM Thumb-2 assembly kernels via Z3 symbolic equivalence proofs} against BLAKE3's Lean specification (\tg{blake3-servil-core}~\cite{blincs_comp}). Optional non-secret layer-2 binary-heap caches ($512/256/16/4$\,KiB) are protected by normative validation rules C1--C3 (root binding, subtree check, and mandatory path check before release). Optional pre-release \tg{VerifyCore} ($+557$ compressions $= +0.23\%$, reusing pass-2 digest $X$ with no extra message pass) satisfies C3 automatically and catches cache or memory corruptions that break root reconstruction, whereas detecting an internally consistent single-event tree-grafting fault onto a different target requires independent double execution plus verification~\cite{blincs_spec,blincs_comp}.
+
+\paragraph{48-byte verifying keys ($P \parallel \tg{root}$).}
+At internet scale ($U = 10^{15} \approx 2^{49.83}$ users), a 128-bit public seed collides pairwise with probability $\approx 2^{-29.34}$ (costing $\sim 1$\,bit under $\omega$-multiplicity accounting, with triple collisions at $2^{-109.10}$) and leaves a heuristic cross-key precomputation scale $S{\cdot}T \sim 2^{128 - 49.83} = 2^{78.17} \approx 2^{78.2}$~\cite{blincs_comp}. Carrying a fresh 256-bit uniform random key $P$ directly in the 48-byte verifying key pays $+16$\,B over a 32-byte key to eliminate an extra key-expansion call on every verification and R1CS proof, hold pairwise seed collisions below $2^{-157.34}$, and push the heuristic cross-key precomputation scale to $2^{206.2}$.
 
 \paragraph{Pure standard-model \tg{SM-oPRE} + white-box CRQC cost.}
 Standard-model SPHINCS$^+$ proofs~\cite{BH19,BHKNRS19,HK22,BDHMS24} rely on decisional second-preimage resistance (\tg{SM-DSPR}) for FORS leaves, which measures advantage against a function-dependent constant $\Pr[\mathrm{SP}(x)]$ infeasible to evaluate from black-box queries and introduces a factor-$3$ bridge~\cite[App.~A]{blincs_sec}. SLINCS replaces \tg{SM-DSPR} with falsifiable adaptive-opening preimage resistance (\tg{SM-oPRE}) on FORS leaves and plain \tg{SM-PRE} on WOTS chains. Because the resulting multi-user \tg{MU-SUF-CMA} reduction is straight-line (zero random-oracle programming or rewinding), its inequality carries over qualitatively to quantum adversaries attacking the single-block primitive games directly~\cite{blincs_sec}. All concrete FORS and $t/\varepsilon$ figures cited in this document are classical under idealized \tgu{H_msg}: heuristic Grover ITSR margins sit near $71.7/66.6$\,bits at cap and $35.1$\,bits at $100\times$ overuse, conservative time-indexed quantum evaluation at full-tree setup time is vacuous at $U = 10^{15}$ (whereas query-model classical setup accounting is a heuristic), and a tight quantum \tg{ITSR} proof remains an open problem~\cite{blincs_sec,blincs_comp}. Rather than bolting on heavy compressed-oracle tree machinery over the full hypertree, the BLINCS suite pairs this clean standard-model reduction with gate-level white-box reversible-circuit CRQC inversion modeling in~\cite{blincs_whitebox} ($\approx 2^{113.0}$--$2^{114.2}$ logical $T$-gates for a single 16-byte preimage under $\mathrm{MAXDEPTH} = 2^{40}$).
@@ -170,7 +190,7 @@ Standard-model SPHINCS$^+$ proofs~\cite{BH19,BHKNRS19,HK22,BDHMS24} rely on deci
 \section{Higher-Width Siblings Without Penalizing SLINCS-128}
 \label{sec:siblings}
 
-Deployments wanting wider internal nodes can instantiate the informative siblings $\SLINCS[144]$ ($18$\,B nodes) and $\SLINCS[160]$ ($20$\,B nodes) using 3-ary single-block folding (\tg{TriFold}: $3{\times}18 = 54$\,B and $3{\times}20 = 60$\,B $\le 64$\,B), 32-byte folded PRF (1 secret/call), and the same $[8,8,14]$ hypertree (Table~\ref{tab:siblings}). In all cases, $\SLINCS[128]$ is never slowed down, enlarged, or complicated to unify parameters, bit-widths, or folding arities with $\SLINCS[144/160]$ or alternative hash functions.
+Deployments that require wider internal nodes for external policy reasons can instantiate the informative siblings $\SLINCS[144]$ ($18$\,B nodes) and $\SLINCS[160]$ ($20$\,B nodes) using 3-ary single-block folding (\tg{TriFold}: $3{\times}18 = 54$\,B and $3{\times}20 = 60$\,B $\le 64$\,B), 32-byte folded PRF (1 secret/call), and the same $[8,8,14]$ hypertree (Table~\ref{tab:siblings}). In all cases, $\SLINCS[128]$ / BLINCS is never slowed down, enlarged, or complicated to unify parameters, bit-widths, or folding arities with $\SLINCS[144/160]$ or alternative hash functions.
 
 \begin{table}[htbp]
 \centering
@@ -203,7 +223,7 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 \caption{Locked catalog of non-goals and scope boundaries for SLINCS and BLINCS.}
 \label{tab:nongoals}
 \scriptsize
-\renewcommand{\arraystretch}{0.90}
+\renewcommand{\arraystretch}{0.92}
 \setlength{\tabcolsep}{3.2pt}
 \begin{tabularx}{\textwidth}{@{}c L{3.85cm} Y@{}}
 \toprule
@@ -217,7 +237,7 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 \addlinespace[1.2pt]
 4 & In-band context strings in core wire format & Avoids framing rules, length-prefix edge cases, and wrapper blocks; multi-protocol callers prepend an explicit application tag to $M$ outside the core~\cite{blincs_spec}. \\
 \addlinespace[1.2pt]
-5 & Deterministic production signing or compiler-level zeroization mandates & Production signing is hedged-only with fail-closed RBG abort (internal deterministic entry points are test-only); avoid unverifiable compiler zeroization mandates. \\
+5 & Deterministic production signing or compiler-level zeroization mandates & Production signing is hedged-only (\reqkw{MUST NOT} sign deterministically in production) with fail-closed RBG abort; avoid unverifiable compiler zeroization mandates. \\
 \addlinespace[1.2pt]
 6 & Adaptive-corruption reduction machinery & Out of scope for the current reduction; a generic adaptive-corruption reduction across $U$ independent keypairs incurs a factor-$U$ ($\approx 2^{49.8}$) guessing loss, so static multi-user security is stated plainly without heavier machinery. \\
 \addlinespace[1.2pt]
@@ -229,7 +249,7 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 \addlinespace[1.2pt]
 10 & Prime-field SNARK or microsecond CPU-verify trade-offs & Prioritize binary-field ($\mathbb{F}_2$) R1CS verification and flat signing over prime-field algebraic hashes or CPU-verify tweaks that hurt size or simplicity. \\
 \addlinespace[1.2pt]
-11 & $2^{64}$ per-key signing lifetime & Target $10^9$ signatures per key with $> 64$\,bits classical idealized-\tgu{H_msg} FORS occupancy remaining at $10^{11}$ ($100\times$ overuse); deployments needing $> 10^9$ signatures/key without rotation should use FIPS~205 SLH-DSA. \\
+11 & $2^{64}$ per-key signing lifetime & Eliminate useless $2^{64}$ excess while paying for generous $10\times/100\times$ overrun headroom past the \reqkw{MUST}-enforced $10^9$ cap ($> 64$\,bits classical idealized-\tgu{H_msg} FORS occupancy at $10^{11}$); deployments needing $> 10^9$ signatures/key without rotation should use FIPS~205 SLH-DSA. \\
 \addlinespace[1.2pt]
 12 & Lookup tables, counter-grinding retries, or persistent OTS state & On-the-fly CNS arithmetic keeps verifiers table-free and constant-work; keep signing stateless across crashes and replicas with no persistent OTS state or teardown protocol (benchmarks run single-threaded for reproducibility, without a normative threading mandate). \\
 \bottomrule
@@ -240,12 +260,12 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 \section{Document Suite Map}
 \label{sec:suite}
 
-\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=1pt]\small
-  \item \textbf{Normative Specification (\tg{BLINCS\_SPEC.pdf}, commit \tg{ed2a9a4})~\cite{blincs_spec}:} Parameters, 12 counter-tweak domains, wire layout, Algorithms~1--4, \reqkw{MUST}/\reqkw{SHOULD} rules, C11/Python references, and conformance KATs.
-  \item \textbf{Design Rationale and Scope (this document):} Priority hierarchy, architectural motivations, and locked non-goals.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1.2pt,topsep=1.5pt]\small
+  \item \textbf{Normative Specification (\tg{BLINCS\_SPEC.pdf}, commit \tg{ed2a9a4})~\cite{blincs_spec}:} Parameters, 12 counter-tweak domains, wire layout, Algorithms~1--4, \reqkw{MUST}/\reqkw{SHOULD} rules, C11/Python references, conformance KATs, and inline Lean~4 / HOL~Light links.
+  \item \textbf{Design Rationale and Scope (this document):} Motivating pillars, security engineering rationale, priority hierarchy, and twelve locked non-goals.
   \item \textbf{Security Reductions and Dual Verification (\tg{BLINCS\_SECURITY\_\allowbreak REDUCTION.pdf}, \tg{v2.3}; formal sources @ \tg{5826fdc})~\cite{blincs_sec}:} Standard-model \tg{MU-SUF-CMA} reduction, Binomial/Multinomial NA FORS bounds, and 24 dual-verified headline results (\tg{M1}--\tg{M24}, spanning 111 Lean~4 and 104 HOL~Light~3.2.0 audited theorems).
   \item \textbf{White-Box Cryptanalysis and CRQC Cost (\tg{BLINCS\_WHITEBOX.pdf}, \tg{v2.2} Study~V9, commit \tg{e51e378})~\cite{blincs_whitebox}:} Full-round \tg{BLAKE3f} PNB/MITM/SAT (\tg{drat-trim}) bounds and gate-level CRQC inversion costs.
-  \item \textbf{Post-Quantum Comparison (\tg{BLINCS\_COMPARISON.pdf}, \tg{v2.4}; \tg{bench-sigs} dataset @ \tg{260838c4})~\cite{blincs_comp}:} Security, embedded, $\mathbb{F}_2$-R1CS, and 7-host silicon comparison against SLH-DSA, SP~800-230, Bonsai, leanSPHINCS, HSS/LMS, FAEST~v3, ML-DSA-44, and FN-DSA-512.
+  \item \textbf{Post-Quantum Comparison (\tg{BLINCS\_COMPARISON.pdf}, \tg{v2.4}; \tg{bench-sigs} dataset @ \tg{260838c4})~\cite{blincs_comp}:} Security, embedded (Cortex-M33 \& M55+Helium), $\mathbb{F}_2$-R1CS, and 7-host silicon comparison against SLH-DSA, SP~800-230, Bonsai, leanSPHINCS, HSS/LMS, FAEST~v3, ML-DSA-44, and FN-DSA-512.
 \end{enumerate}
 
 \paragraph{Acknowledgments.}
@@ -253,18 +273,21 @@ Keeping specification, formal proofs, cryptanalysis, and implementations lean re
 
 \FloatBarrier
 {\raggedright\footnotesize
-\begin{thebibliography}{99}\setlength{\itemsep}{0.3pt}\setlength{\parskip}{0pt}\scriptsize
+\begin{thebibliography}{99}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}\scriptsize
 \bibitem{blincs_spec}
 AI agents working for Zooko Wilcox (Shielded Labs), \emph{BLINCS Specification} (\tg{rev 2026-12-10-r2}, doc rev \tg{2026-12-11-r2}, commit \tg{ed2a9a4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper/blob/ed2a9a4/BLINCS_SPEC.pdf}.
 
 \bibitem{blincs_sec}
-AI agents working for Zooko Wilcox (Shielded Labs), \emph{The SLINCS Framework: Falsifiable Multi-User Security Reductions and Dual-Verified Proofs} (\tg{v2.3}; 24 dual-verified results: 111 Lean~4 and 104 HOL~Light~3.2.0 theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
+AI agents working for Zooko Wilcox (Shielded Labs), \emph{SLINCS-$N$: Falsifiable Standard-Model Security Reductions and Dual Formal Verification} (\tg{v2.3}; 24 dual-verified results: 111 Lean~4 and 104 HOL~Light~3.2.0 theorems pinned at \tg{5826fdc}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_SECURITY\_REDUCTION.pdf}).
 
 \bibitem{blincs_whitebox}
 D.~Jonte et al., \emph{White-Box Cryptanalysis and Gate-Level Quantum Inversion Cost of Next-Generation BLINCS (\tg{v2.2}, Study~V9)}, Dec.\ 2026, \url{https://github.com/devonjonte/blincs-paper/blob/e51e378/BLINCS_WHITEBOX.pdf} (BLAKE3: \tg{94e58415ea6c9ce8f02fa1d77fc38efe1cb280cc6b1b93c9a0e5e722c03b4d44}).
 
 \bibitem{blincs_comp}
 AI agents working for Zooko Wilcox (Shielded Labs), \emph{BLINCS in Context: Post-Quantum Signature Trade-Offs} (\tg{v2.4}, 7-host \tg{bench-sigs} dataset \tg{2026-12-10-blincs-128} @ \tg{260838c4}), Dec.\ 2026, \url{https://github.com/servil-software-factory/blincs-paper} (\tg{BLINCS\_COMPARISON.pdf}).
+
+\bibitem{blake3spec}
+J.~O'Connor, J.-P.~Aumasson, S.~Neves, and Z.~Wilcox-O'Hearn, \emph{BLAKE3: One Function, Fast Everywhere}, 2020, \url{https://github.com/BLAKE3-team/BLAKE3-specs}.
 
 \bibitem{fips205}
 National Institute of Standards and Technology (NIST), \emph{Stateless Hash-Based Digital Signature Standard (SLH-DSA)}, FIPS~PUB~205, Aug.\ 2024.
@@ -275,14 +298,47 @@ D.~J.~Bernstein and A.~H\"ulsing, ``Decisional Second-Preimage Resistance: When 
 \bibitem{BHKNRS19}
 D.~J.~Bernstein, A.~H\"ulsing, S.~K\"olbl, R.~Niederhagen, J.~Rijneveld, and P.~Schwabe, ``The SPHINCS$^+$ Signature Framework,'' \emph{ACM CCS 2019}, pp.~2129--2146, 2019.
 
+\bibitem{KKF21}
+M.~Kudinov, E.~Kiktenko, and A.~Fedorov, ``Security Analysis of the W-OTS$^+$ Signature Scheme: Updating Security Bounds,'' \emph{Matematicheskie Voprosy Kriptografii}, 12(2):129--145, 2021.
+
 \bibitem{HK22}
 A.~H\"ulsing and M.~Kudinov, ``Recovering the Tight Security Proof of SPHINCS$^+$,'' \emph{ASIACRYPT 2022}, LNCS 13794, pp.~3--33, 2022.
+
+\bibitem{PKC22}
+R.~Perlner, J.~Kelsey, and D.~Cooper, ``Breaking Category Five SPHINCS$^+$ with SHA-256,'' \emph{PQCrypto 2022}, LNCS 13512, 2022.
 
 \bibitem{BDHMS24}
 M.~Barbosa, F.~Dupressoir, A.~H\"ulsing, M.~Meijers, and P.-Y.~Strub, ``A Tight Security Proof for SPHINCS$^+$, Formally Verified,'' \emph{ASIACRYPT 2024}, LNCS 15487, pp.~35--67, 2024.
 
 \bibitem{kudinov2022wotsplusc}
 A.~H\"ulsing, M.~Kudinov, E.~Ronen, and E.~Yogev, ``SPHINCS+C: Compressing SPHINCS+ With (Almost) No Cost,'' \emph{IEEE S\&P 2023}, pp.~1435--1453, 2023.
+
+\bibitem{khovratovich2025hypercube}
+D.~Khovratovich, M.~Kudinov, and B.~Wagner, ``At the Top of the Hypercube --- Better Size-Time Tradeoffs for Hash-Based Signatures,'' \emph{CRYPTO 2025}, LNCS 16005, pp.~93--123, 2025.
+
+\bibitem{castelnovi2018grafting}
+L.~Castelnovi, A.~Martinelli, and T.~Prest, ``Grafting Trees: A Fault Attack against the SPHINCS Framework,'' \emph{PQCrypto 2018}, LNCS 10786, pp.~165--184, 2018.
+
+\bibitem{li2025srcc}
+Y.~Li et al., ``Fault Attack Countermeasures for SPHINCS+: WOTS+ with Checksum Segmentation and Subtree Root Children Caching,'' \emph{IACR TCHES}, 2026.
+
+\bibitem{biryukov2009aes256}
+A.~Biryukov, D.~Khovratovich, and I.~Nikoli\'c, ``Distinguisher and Related-Key Attack on the Full AES-256,'' \emph{CRYPTO 2009}, LNCS 5677, pp.~231--249, and A.~Biryukov and D.~Khovratovich, ``Related-Key Cryptanalysis of the Full AES-192 and AES-256,'' \emph{ASIACRYPT 2009}, LNCS 5912, pp.~1--18, 2009.
+
+\bibitem{ristenpart2010vm}
+T.~Ristenpart and S.~Yilek, ``When Good Randomness Goes Bad: Virtual Machine Reset Vulnerabilities and Hedging Deployed Cryptography,'' \emph{NDSS 2010}, 2010.
+
+\bibitem{heninger2012psqs}
+N.~Heninger, Z.~Durumeric, E.~Wustrow, and J.~A.~Halderman, ``Mining Your Ps and Qs: Detection of Widespread Weak Keys in Network Devices,'' \emph{USENIX Security 2012}, pp.~205--220, 2012.
+
+\bibitem{lenstra2012ron}
+A.~K.~Lenstra et al., ``Public Keys,'' \emph{CRYPTO 2012}, LNCS 7417, pp.~626--642, 2012.
+
+\bibitem{checkoway2014dualec}
+S.~Checkoway et al., ``On the Practical Exploitability of Dual EC in TLS Implementations,'' \emph{USENIX Security 2014}, pp.~319--335, 2014.
+
+\bibitem{breitner2019biased}
+J.~Breitner and N.~Heninger, ``Biased Nonce Sense: Lattice Attacks Against Weak ECDSA Signatures in Cryptocurrencies,'' \emph{Financial Cryptography 2019}, LNCS 11598, pp.~3--20, 2019.
 \end{thebibliography}
 }
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Verification & modeling script for BLINCS_COMPARISON.tex (v2.3, rev 2026-12-10-r2; run with `python3 -B`, NOT `-O`).
+"""Verification & modeling script for BLINCS_COMPARISON.tex (v2.4, rev 2026-12-10-r2; run with `python3 -B`, NOT `-O`).
 
 Explicitly separates five categories of verified quantities (external benchmark TSVs,
 hardware-wallet timings, and zk.golf records are transcribed constants, not ingested raw):
-  1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS-128 r2, SLH-DSA-128s/f, Bonsai 0.4.0-rc.2,
+  1. EXACT IDENTITIES: wire/key/cache sizes (BLINCS r2, SLH-DSA-128s/f, Bonsai 0.4.0-rc.2,
      ethereum/lean-sphincs @ 28e21de4, HSS/LMS), 64 B / 36 B compression & permutation counts,
      pooled-R1CS worst-case hash calls, WOTS-MT multiset capacity, and Appendix A virtual-tree
      target counts.
@@ -12,12 +12,12 @@ hardware-wallet timings, and zk.golf records are transcribed constants, not inge
      chi-gate count (38,400), and modeled BLAKE2s/BLAKE2b/SHA-512 counts multiplied by
      verification calls.
   3. EXACT BINOMIAL & MULTI-USER NA FORS BOUNDS: exact finite Binomial single-user FORS
-     occupancy for BLINCS-128 (r2), Poisson average-slot estimates for alternatives, and
+     occupancy for BLINCS (r2), Poisson average-slot estimates for alternatives, and
      uniform Multinomial Negative Association worst-user bounds at U = 10^15 keys plus
      PK.seed collision / preprocessing floors.
   4. EXACT-IMAGE MONTE CARLO POST-REUSE DIAGNOSTICS: WOTS-MT (full multinomial type, 20,000 pairs),
      WOTS+ w=4 (20,000 pairs), Bonsai WOTS+C, leanSPHINCS WOTS+C, classic WOTS+ w=16, and WOTS+CS (5,000 pairs each).
-  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 cycle models for BLINCS-128 (r2), SLH-DSA,
+  5. BENCHMARK & MCU MODELS: tab:m33 Cortex-M33 cycle models for BLINCS (r2), SLH-DSA,
      and Bonsai (0.4.0-rc.2), plus tab:bench7 Panels A and B (bench-sigs @ 260838c4,
      dataset 2026-12-10-blincs-128 paired with locked baselines @ 4654fb7) structurally parsed
      directly from BLINCS_COMPARISON.tex with 5 negative parser regression tests.
@@ -295,7 +295,7 @@ def main():
     test_exact_image_dp_exhaustive()
 
     print("=" * 78)
-    print("1. EXACT IDENTITIES: BLINCS-128 (rev 2026-12-10-r2, WOTS-MT w=5 L=64 S=89, FORS 16x2^11, [8,8,14])")
+    print("1. EXACT IDENTITIES: BLINCS (rev 2026-12-10-r2, WOTS-MT w=5 L=64 S=89, FORS 16x2^11, [8,8,14])")
     print("=" * 78)
     # WOTS-MT multiset size: 64! / (23! 14! 12! 9! 6!) > 2^128 (deterministic fixed-weight)
     wots_mt_tot = math.factorial(64) // (
@@ -339,13 +339,13 @@ def main():
     assert (sign_r2_512k, sign_r2_256k, sign_r2_16k, sign_r2_4k, sign_r2_unc) == (240832, 241252, 250552, 280312, 5319672)
     assert round((ver_r2 - 3) / sign_r2_512k * 100, 2) == 0.23
     assert round(kg_r2 / sign_r2_512k, 1) == 21.1
-    # Verify "where the calls go" breakdown (tab:call_breakdown) for BLINCS-128 r2
+    # Verify "where the calls go" breakdown (tab:call_breakdown) for BLINCS r2
     assert (2 + c_m64, 16 * (1 + 11), 3 * 89, 8 + 8 + 14, 5 + 3 * 21) == (3, 192, 267, 30, 68)
     assert 3 + 192 + 267 + 30 + 68 == ver_r2
-    # Per-chain unpooled R1CS call count for BLINCS-128 r2 (3*(64*4+21) + 197 + 30 + 3 = 1,061)
+    # Per-chain unpooled R1CS call count for BLINCS r2 (3*(64*4+21) + 197 + 30 + 3 = 1,061)
     ver_r2_per_chain = 3 * (64 * 4 + 21) + (16 * (1 + 11) + 5) + (8 + 8 + 14) + (2 + c_m64)
     assert ver_r2_per_chain == 1061
-    print(f"BLINCS-128 r2: VK={vk_r2} Sig={sig_r2} KG={kg_r2:,} Sign512K={sign_r2_512k:,} Sign16K={sign_r2_16k:,} Sign4K={sign_r2_4k:,} Ver={ver_r2} (per-chain={ver_r2_per_chain})")
+    print(f"BLINCS r2: VK={vk_r2} Sig={sig_r2} KG={kg_r2:,} Sign512K={sign_r2_512k:,} Sign16K={sign_r2_16k:,} Sign4K={sign_r2_4k:,} Ver={ver_r2} (per-chain={ver_r2_per_chain})")
 
     # Guard check on exact_floor_neg_log2_x100 for frac > 1
     try:
@@ -571,7 +571,7 @@ def main():
     print("3. PROOF TARGET COUNTS, EXACT BINOMIAL & MULTI-USER NA FORS BOUNDS (rev 2026-12-10-r2)")
     print("=" * 78)
     for label, h, heights, a, k, w, L, exp in [
-        ("BLINCS-128 r2",   30, [8, 8, 14],   11, 16,  5, 64, (30.01, 45.00, 36.01, 38.01)),
+        ("BLINCS r2",   30, [8, 8, 14],   11, 16,  5, 64, (30.01, 45.00, 36.01, 38.01)),
         ("SLH-128s",        63, [9] * 7,      12, 14, 16, 35, (63.00, 78.81, 68.13, 72.04)),
         ("SLH-128f",        66, [3] * 22,      6, 33, 16, 35, (66.19, 77.04, 71.32, 75.23)),
         ("Bonsai Cust",     32, [8, 8, 16],   10, 18,  8, 53, (32.01, 46.17, 37.73, 40.54)),
@@ -587,7 +587,7 @@ def main():
             assert abs(g - e) < 0.01, f"{label}: {g} != {e}"
 
     Q_CAP = 10 ** 9
-    # Exact finite Binomial single-user FORS occupancy for BLINCS-128 r2 (H=30, k=16, a=11)
+    # Exact finite Binomial single-user FORS occupancy for BLINCS r2 (H=30, k=16, a=11)
     # Uses 120-digit Decimal Stirling log-factorials to avoid float64 lgamma cancellation at q=10^12
     def fors_binom_bits(q_s: int, H: int, k: int, a: int) -> float:
         with decimal.localcontext() as ctx:
@@ -688,7 +688,7 @@ def main():
     # Triple seed collision (omega=2) for 128-bit PK.seed at U=10^15: binom(U,3)/2^256
     assert abs(-(3 * math.log2(U_15) - math.log2(6) - 256) - 109.10) < 0.01
 
-    # Full-tree virtual setup accounting bounds (BLINCS-128 r2 vs SLH-DSA-128s, U=1 and U=10^15)
+    # Full-tree virtual setup accounting bounds (BLINCS r2 vs SLH-DSA-128s, U=1 and U=10^15)
     # Includes +1 for 0xC SK_PRF derivation per user (exact C_all = 88,283,280,130,048)
     C_all_r2 = (1 + (1 << 30) * (16 * 3072 + 16 * 2047 + 5)
                 + ((1 << 30) + (1 << 22) + (1 << 14)) * (32 + 64 * 4 + 21)
@@ -854,7 +854,7 @@ def main():
         assert got == exp_triple, f"{label}: got {got} != {exp_triple}"
         print(f"  {label:18s}: -log2(mean P_s) = {b_mid:.2f} b (1-SE: [{b_lo:.2f}, {b_hi:.2f}])")
 
-    # BLINCS-128 WOTS-MT (r2: w=5, L=64, S=89, buckets (23,14,12,9,6)): 20,000 uniform pairs
+    # BLINCS WOTS-MT (r2: w=5, L=64, S=89, buckets (23,14,12,9,6)): 20,000 uniform pairs
     mt_base = [0] * 23 + [1] * 14 + [2] * 12 + [3] * 9 + [4] * 6
     rng_mt = random.Random(20261210)
     ps_mt = []
@@ -945,7 +945,7 @@ def main():
     report_mc("WOTS+CS 2x64b (36)", ps_cs, (25.2, 25.1, 25.4))
 
     print("\n" + "=" * 78)
-    print("5. CORTEX-M33 & UNIFIED 7-HOST BENCHMARK CHECKS (bench-sigs @ 4654fb7)")
+    print("5. CORTEX-M33 / M55+HELIUM & 7-HOST BENCHMARKS (bench-sigs @ 260838c4 + baselines @ 4654fb7)")
     print("=" * 78)
     assert (bon_v256_mid * 1150 + bon_v512_mid * 3600 + 30000) == 1426350
     assert (bon_v256_raw * 1150 + bon_v512_raw * 3600 + 30000) == 2704200
@@ -962,13 +962,30 @@ def main():
     assert round((ver_r2 * 660 + 7050) / 400e3, 2) == 0.94
     assert (round(sign_r2_16k * 757.1 / 1e8, 2), round(sign_r2_4k * 757.1 / 1e8, 2),
             round(sign_r2_512k * 757.1 / 1e8, 2), round(kg_r2 * 757.1 / 1e8, 1)) == (1.90, 2.12, 1.82, 38.5)
-    # Cortex-M55 + Helium MVE (400 MHz, bench-sigs @ 260838c4)
+    # Cortex-M55 + Helium MVE (400 MHz, bench-sigs @ 260838c4: pinned 378,000 Ver cyc vs 560*660+7050=376,650, both 0.94 ms)
     assert (round(378000 / 400e3, 2), round(sign_r2_16k * 650 / 400e6, 2),
             round(182249600 / 400e6, 2), round(3301375350 / 400e6, 2)) == (0.94, 0.41, 0.46, 8.25)
     assert (round(3113248 / 400e3, 2), round(2774477597 / 400e6, 2)) == (7.78, 6.94)
     assert (round(750000 / 400e3, 2), round(2100000 / 400e3, 2)) == (1.88, 5.25)
     assert (round(240000 / 400e3, 2), round(6500000 / 400e3, 2)) == (0.60, 16.25)
     assert (round(120000000 / 400e3), round(135000000 / 400e3)) == (300, 338)
+    # Figure 2 (16 MiB Sign medians, us, Ryzen 9700X & Apple M6, bench-sigs @ 260838c4) + log-scale coords
+    fig2_16m = {
+        "BLINCS":        (2620.77,   6201.38,  2.781, 3.211),
+        "ML-DSA-44 VG":  (21596.88, 13406.48,  3.835, 3.596),
+        "ML-DSA-44 nat": (23496.37, 20135.77,  3.877, 3.800),
+        "FN-DSA-512":    (28232.68, 34886.28,  3.968, 4.074),
+        "FAEST-EM-128s": (24418.98, 13964.69,  3.896, 3.617),
+        "SLH-DSA-128f":  (55195.81, 62323.88,  4.303, 4.364),
+        "leanSPHINCS":   (35469.63, 21594.27,  4.082, 3.834),
+        "Bonsai Cust":   (34337.48, 36672.36,  4.066, 4.099),
+        "SLH-DSA-128s":  (128225.31, 296855.67, 4.724, 5.143),
+    }
+    for _name, (u97, um6, x97, xm6) in fig2_16m.items():
+        assert round(1.15 * math.log10((u97 / 1000.0) / 0.01), 3) == x97
+        assert round(1.15 * math.log10((um6 / 1000.0) / 0.01), 3) == xm6
+    # Verify exact ML-DSA-44 VG 64 B Sign x-coord on Ryzen 9700X (21.9437 us -> 0.393)
+    assert round(1.15 * math.log10((21.9437 / 1000.0) / 0.01), 3) == 0.393
 
     s2_ver_m33_ms = (float(ver_s2_mean) * 1150 + 30000) / 1e5
     s2_sign_m33_s = float(cac_s2_full) * 1150 / 1e8
@@ -1073,7 +1090,7 @@ def main():
     assert abs(math.log2(math.e * (16 * Q_CAP + 1)) - 35.34) < 0.01
     assert abs(math.log2(math.e * (14 * (1 << 64) + 1)) - 69.25) < 0.01
 
-    # Dataset arrays: BLINCS-128 r2 (5b6e809b), Bonsai 0.4.0-rc.2 (8b4c6d70), leanSPHINCS 0.1.0 (46689453)
+    # Dataset arrays: BLINCS r2 (5b6e809b), Bonsai 0.4.0-rc.2 (8b4c6d70), leanSPHINCS 0.1.0 (46689453)
     # from bench-sigs @ 260838c4 (dataset 2026-12-10-blincs-128) paired with locked 7-host baselines @ 4654fb7.
     panelA_expected = [
         # (BLINCS s64, BonR s64, BonC s64, leanS s64, SLHf s64, SLHs s64, FN s64, MLn s64, MLvg s64, FAEST s64,
