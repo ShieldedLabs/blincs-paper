@@ -692,7 +692,7 @@
       <section id="security-case">
         <h2>The Security Case</h2>
         <p>
-          Firmware, packages, records, and identities signed today may need to verify for decades. Over that span, the safest footing is the least new mathematics, tied as closely as possible to the most-studied behavior in symmetric cryptography. BLINCS is built on that footing.
+          Firmware, packages, records, and transactions signed today may need to verify for decades. Over that span, the safest footing is the least new mathematics, tied as closely as possible to the most-studied behavior in symmetric cryptography. BLINCS is built on that footing.
         </p>
 
         <h3>1. Hash-only: the conservative end of post-quantum design</h3>
@@ -708,7 +708,7 @@
           Hash properties do not age equally well. Older failures have often come from collision attacks on larger, more flexible inputs. BLINCS does not lean on that. It leans on keyed and targeted single-block behavior, where the public record is much stronger. The history is summarized in the <a href="https://servil-software-factory.github.io/symmetric-cryptography-survey/">Symmetric Cryptography Survey</a> and discussed for BLINCS in <a href="https://github.com/servil-software-factory/blincs-paper/issues/12">Issue&nbsp;#12</a>.
         </p>
         <p>
-          Every signature mixes the message hash with a fresh random salt, so forgery does not reduce to finding an unkeyed hash collision. The design keeps routing security back to small, scoped, keyed or targeted single-block compression calls.
+          Every signature mixes the message hash with a fresh random salt, so a hash collision cannot produce a forgery. The design routes security to small, scoped, keyed or targeted single-block compression calls.
         </p>
 
         <h3>3. A direct, tight proof, without the random-oracle shortcut</h3>
