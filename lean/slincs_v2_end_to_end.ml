@@ -1,23 +1,25 @@
 (* ============================================================================
-   slincs_v2_end_to_end.ml — Complete End-to-End Interactive Multi-User SUF-CMA
-   Reduction for SLINCS-128[Pi_short, Pi_msg] (rev 2026-12-10-r2) in HOL Light 3.2.0
+   slincs_v2_end_to_end.ml — Machine-Checked Pointwise Multi-User SUF-CMA
+   Reduction Core for SLINCS-128[Pi_short, Pi_msg] (rev 2026-12-10-r2) in HOL Light 3.2.0
 
    Mirrors SlincsV2EndToEnd.lean inside HOL Light's ~400-line LCF kernel
    (hyp=0, 3 standard axioms only: ETA_AX, SELECT_AX, INFINITY_AX; ZERO mk_thm):
      1. Honest-target position-exact QuadFold (16/64), TriFold (18/72/81), and
         constructive Merkle (MERKLE_BUILD, MERKLE_AUTH, MERKLE_EVAL_MERKLE_AUTH).
      2. WOTS-MT (w=5, S=89 verifier steps, d_c = 4 - v_c) constant-sum antichain,
-        chain-suffix collision (s >= d_c ONLY), and all 3 SM-UD hybrid-cut chain
-        identities (closing KKF21).
-     3. Concrete 3-layer [8,8,14] executable model: non-trivial KEYGEN_TOP_G0_EQ_FULL,
-        non-trivial SIGN_LAZY_G0_EQ_FULL, SIGN_HYBRID_VERIFY_TRUE (t in {0..3}),
+        chain-suffix collision (s >= d_c only), and all 3 SM-UD hybrid-cut chain
+        identities (addressing KKF21).
+     3. Concrete 3-layer [8,8,14] executable model: KEYGEN_TOP_G0_EQ_FULL,
+        SIGN_LAZY_G0_EQ_FULL, SIGN_HYBRID_VERIFY_TRUE (t in {0..3}),
         HYBRID_TREE_HOP1/2/3_REAL, BAD_COL_HOP1/2/3_REAL, CONCRETE_G3_POINTWISE_EXHAUSTION,
-        and 3 UNCONDITIONAL non-vacuity regressions (ZERO injectivity hypothesis!).
-     4. Interactive adaptive multi-user RUN_ORACLE, all 9 constructive wrappers
-        (B_PRFS, B_PRFMSG, B_TCR, B_UD1..3, B_ITSR, B_OPRE, B_PRE) with exact
-        query/opening budgets (q, 16*q), real-valued PROB_EVENT end-to-end
+        and 4 unconditional non-vacuity regressions (zero injectivity hypothesis).
+     4. Interactive adaptive multi-user RUN_ORACLE, all 9 wrappers (B_PRFS,
+        B_PRFMSG with cached random function on (u, opt, m), blind 2-phase B_TCR,
+        B_UD1..3, B_ITSR, B_OPRE, preimage-oblivious B_PRE) with exact query/opening
+        budgets (q, 16*q), unconditional real-valued PROB_EVENT
         SLINCS128_END_TO_END_MU_SUF_CMA, and canonical byte-level
-        SLINCS128_BYTE_LEVEL_MU_SUF_CMA!
+        SLINCS128_BYTE_LEVEL_MU_SUF_CMA.
+   Distributional game-hop equivalence is proved in prose in BLINCS_SECURITY_REDUCTION.tex.
    ============================================================================ *)
 
 (* ----------------------------------------------------------------------------
@@ -1322,17 +1324,31 @@ let BAD_COL_FOR_USER = new_definition
           (HYBRID_WOTS_CUT wotsVer wotsStep P wz t l tr lf mHon c)
           (CHAIN_ITER (wotsStep P l tr lf c) df (dc - df) (wsig l c))))`;;
 
+let SIG_WSIG = new_definition
+ `SIG_WSIG (rand:R, fsk:num->A, fauth:num->A list, wsig:num->num->A, hauth:num->A list) = wsig`;;
+
+let FORGED_WOTS_PRE = new_definition
+ `FORGED_WOTS_PRE wotsVer wotsStep (P:S) l tr lf (mF:A) (mHon:A)
+    (sig:R#(num->A)#(num->A list)#(num->num->A)#(num->A list)) c =
+    let df = CUT_POINT_OF wotsVer mF c in
+    let dc = CUT_POINT_OF wotsVer mHon c in
+    CHAIN_ITER (wotsStep P l tr lf c) df (dc - 1 - df) (SIG_WSIG sig l c)`;;
+
 let CONCRETE_PRE_WIN = new_definition
  `CONCRETE_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:S)
     forsSk wz (msg:M) sig <=>
     let flv = FORS_LEAF_HASHES forsLeaf P forsSk in
     let J = FST (hMsg P (FST sig) msg) in
-    ?l c rho. l < 3 /\ c < 64 /\
+    let fidx = SND (hMsg P (FST sig) msg) in
+    ?l c. l < 3 /\ c < 64 /\
       let tr = HT_TREE J l in let lf = HT_LEAF J l in
       let mHon = HONEST_TARGET_MSG wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv wz 3 J l in
+      let mF = FORGED_LAYER_MSG wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P J fidx sig l in
       let dc = CUT_POINT_OF wotsVer mHon c in
-      1 <= dc /\
-      wotsStep P l tr lf c (dc - 1) rho = HYBRID_WOTS_CUT wotsVer wotsStep P wz 3 l tr lf mHon c`;;
+      let df = CUT_POINT_OF wotsVer mF c in
+      df < dc /\
+      wotsStep P l tr lf c (dc - 1) (FORGED_WOTS_PRE wotsVer wotsStep P l tr lf mF mHon sig c) =
+      HYBRID_WOTS_CUT wotsVer wotsStep P wz 3 l tr lf mHon c`;;
 
 let CONCRETE_OPRE_WIN = new_definition
  `CONCRETE_OPRE_WIN hMsg forsLeaf (P:S) (forsSk:num->num->num->A) Q (msg:M)
@@ -1663,9 +1679,8 @@ let HT_LAYER_EXTRACT_G3 = prove
                            ASSUME `CUT_POINT_OF wotsVer (mHon:A) c = dc`;
                            ASSUME `CUT_POINT_OF wotsVer (mF:A) c = df`; h_col]
           else failwith "no"))); ALL_TAC] THEN
-   REWRITE_TAC[CONCRETE_PRE_WIN; LET_DEF; LET_END_DEF] THEN
-   MAP_EVERY EXISTS_TAC [`l:num`; `c:num`;
-     `CHAIN_ITER (wotsStep (P:S) l (HT_TREE J l) (HT_LEAF J l) c) df (dc - 1 - df) ((wsig:num->num->A) l c)`] THEN
+   REWRITE_TAC[CONCRETE_PRE_WIN; FORGED_WOTS_PRE; SIG_WSIG; LET_DEF; LET_END_DEF] THEN
+   MAP_EVERY EXISTS_TAC [`l:num`; `c:num`] THEN
    ASM_REWRITE_TAC[] THEN
    SUBGOAL_THEN `dc - df = (dc - 1 - df) + 1 /\ df + (dc - 1 - df) = dc - 1` STRIP_ASSUME_TAC THENL
    [ASM_ARITH_TAC; ALL_TAC] THEN
@@ -2048,6 +2063,118 @@ let HONEST_SIG_NOT_OPRE_WIN = prove
   EXISTS_TAC `(msg:M, SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:S) (forsSk:num->num->num->A) wz 3 (rand:R) msg)` THEN
   ASM_REWRITE_TAC[SIGN_HYBRID; LET_DEF; LET_END_DEF]);;
 
+let HONEST_FORGED_LAYER_MSG_EQ = prove
+ (`!(hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:S)
+     (forsSk:num->num->num->A) (w0:num->num->num->num->A) (z1:num->num->num->num->A)
+     (z2:num->num->num->num->A) (z3:num->num->num->num->A) t (rand:R) (msg:M) l.
+     HMSG_VALID hMsg /\ WOTS_VALID wotsVer /\ l < 3 ==>
+     FORGED_LAYER_MSG wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P
+       (FST (hMsg P rand msg)) (SND (hMsg P rand msg))
+       (SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (w0,z1,z2,z3) t rand msg) l =
+     HONEST_TARGET_MSG wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P
+       (FORS_LEAF_HASHES forsLeaf P forsSk) (w0,z1,z2,z3) t (FST (hMsg P rand msg)) l`,
+  REPEAT STRIP_TAC THEN
+  ABBREV_TAC `(flv:num->num->num->A) = FORS_LEAF_HASHES (forsLeaf:S->num->num->num->A->A) (P:S) (forsSk:num->num->num->A)` THEN
+  ABBREV_TAC `(J:num) = FST ((hMsg:S->R->M->num#(num->num)) (P:S) (rand:R) (msg:M))` THEN
+  ABBREV_TAC `(fidx:num->num) = SND ((hMsg:S->R->M->num#(num->num)) (P:S) (rand:R) (msg:M))` THEN
+  SUBGOAL_THEN `J < 2 EXP 30 /\ (!i. i < 16 ==> fidx i < 2 EXP 11)` STRIP_ASSUME_TAC THENL
+  [EXPAND_TAC "J" THEN EXPAND_TAC "fidx" THEN
+   UNDISCH_TAC `HMSG_VALID (hMsg:S->R->M->num#(num->num))` THEN
+   REWRITE_TAC[HMSG_VALID] THEN
+   DISCH_THEN (CONJUNCTS_THEN2
+     (fun h1 -> ASSUME_TAC (SPECL [`P:S`; `rand:R`; `msg:M`] h1))
+     (fun h2 -> ASSUME_TAC (SPECL [`P:S`; `rand:R`; `msg:M`] h2))) THEN
+   ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!i. i < 16 ==>
+      MERKLE_EVAL ((forsNode:S->num->num->num->num->A->A->A) (P:S) (J:num) i) 0 (fidx i)
+        ((forsLeaf:S->num->num->num->A->A) P J i (fidx i) ((forsSk:num->num->num->A) J i (fidx i)))
+        (BUILD_FORS_AUTH forsNode P flv J i (fidx i)) = BUILD_FORS_ROOT forsNode P flv J i` ASSUME_TAC THENL
+  [REPEAT STRIP_TAC THEN REWRITE_TAC[BUILD_FORS_AUTH; BUILD_FORS_ROOT] THEN
+   SUBGOAL_THEN `(forsLeaf:S->num->num->num->A->A) (P:S) J i (fidx i) ((forsSk:num->num->num->A) J i (fidx i)) = flv J i (fidx i)` SUBST1_TAC THENL
+   [EXPAND_TAC "flv" THEN REWRITE_TAC[FORS_LEAF_HASHES];
+    MP_TAC (ISPECL [`(forsNode:S->num->num->num->num->A->A->A) (P:S) (J:num) (i:num)`; `(flv:num->num->num->A) J i`; `11`; `(fidx:num->num) i`]
+      MERKLE_EVAL_MERKLE_AUTH) THEN ANTS_TAC THENL
+    [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; DISCH_THEN ACCEPT_TAC]]; ALL_TAC] THEN
+  SUBGOAL_THEN `!(ll:num) (m:A). VERIFY_WOTS_PK wotsVer wotsStep wotsQuad (def:A) (P:S) ll (HT_TREE J ll) (HT_LEAF J ll) m
+                        (\c. HYBRID_WOTS_CUT wotsVer wotsStep P (w0,z1,z2,z3) t ll (HT_TREE J ll) (HT_LEAF J ll) m c) =
+                      HYBRID_WOTS_PK wotsVer wotsStep wotsQuad def P (w0,z1,z2,z3) t ll (HT_TREE J ll) (HT_LEAF J ll) m`
+   ASSUME_TAC THENL
+  [REPEAT GEN_TAC THEN REWRITE_TAC[VERIFY_WOTS_PK; HYBRID_WOTS_PK; HYBRID_WOTS_CUT; HYBRID_WOTS_END; LET_DEF; LET_END_DEF] THEN
+   AP_TERM_TAC THEN MATCH_MP_TAC LIST_TAB_EXT THEN REPEAT STRIP_TAC THEN BETA_TAC THEN
+   SUBGOAL_THEN `VER_STEP_OF wotsVer (m:A) i = 4 - CUT_POINT_OF wotsVer m i /\ CUT_POINT_OF wotsVer m i <= 4` STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[CUT_POINT_OF; VER_STEP_OF] THEN
+    SUBGOAL_THEN `EL i (wotsVer (m:A)) < 5` ASSUME_TAC THENL
+    [UNDISCH_TAC `WOTS_VALID (wotsVer:A->num list)` THEN
+     REWRITE_TAC[WOTS_VALID] THEN STRIP_TAC THEN
+     FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+     ASM_ARITH_TAC]; ALL_TAC] THEN
+   ASM_SIMP_TAC[HYBRID_CHAIN_COMPLETE_EQ_PK]; ALL_TAC] THEN
+  SUBGOAL_THEN `HT_TREE J 0 * 256 + HT_LEAF J 0 = J /\ HT_LEAF J 0 < 2 EXP 8 /\
+                HT_TREE J 1 * 256 + HT_LEAF J 1 = HT_TREE J 0 /\ HT_LEAF J 1 < 2 EXP 8` STRIP_ASSUME_TAC THENL
+  [MP_TAC (SPEC `J:num` HT_INDEX_ARITH) THEN ASM_REWRITE_TAC[] THEN SIMP_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `VERIFY_FORS_PK forsLeaf forsNode forsQuad (def:A) (P:S) J fidx
+     (SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (w0,z1,z2,z3) t (rand:R) (msg:M)) =
+    BUILD_FORS_PK forsNode forsQuad def P flv J` ASSUME_TAC THENL
+  [REWRITE_TAC[VERIFY_FORS_PK; BUILD_FORS_PK; SIGN_HYBRID; LET_DEF; LET_END_DEF] THEN
+   ASM_REWRITE_TAC[] THEN AP_TERM_TAC THEN MATCH_MP_TAC LIST_TAB_EXT THEN REPEAT STRIP_TAC THEN BETA_TAC THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `VERIFY_HT_LAYER wotsVer wotsStep wotsQuad htNode (def:A) (P:S) J 0 (BUILD_FORS_PK forsNode forsQuad def P flv J)
+     (SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (w0,z1,z2,z3) t (rand:R) (msg:M)) =
+    BUILD_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv (w0,z1,z2,z3) t (HT_TREE J 0)` ASSUME_TAC THENL
+  [REWRITE_TAC[VERIFY_HT_LAYER; SIGN_HYBRID; HONEST_TARGET_MSG; BUILD_HT_AUTH; BUILD_HT_ROOT0; LET_DEF; LET_END_DEF] THEN
+   ASM_REWRITE_TAC[] THEN
+   MP_TAC (ISPECL [`htNode (P:S) 0 (HT_TREE J 0) : num->num->A->A->A`;
+     `(\lf. HYBRID_WOTS_PK wotsVer wotsStep wotsQuad (def:A) (P:S) (w0,z1,z2,z3) t 0 (HT_TREE J 0) lf
+              (BUILD_FORS_PK forsNode forsQuad def P flv (HT_TREE J 0 * 256 + lf)))`;
+     `8`; `HT_LEAF J 0`] MERKLE_EVAL_MERKLE_AUTH) THEN
+   ASM_SIMP_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `VERIFY_HT_LAYER wotsVer wotsStep wotsQuad htNode (def:A) (P:S) J 1
+     (BUILD_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv (w0,z1,z2,z3) t (HT_TREE J 0))
+     (SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (w0,z1,z2,z3) t (rand:R) (msg:M)) =
+    BUILD_HT_ROOT1 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv (w0,z1,z2,z3) t (HT_TREE J 1)` ASSUME_TAC THENL
+  [REWRITE_TAC[VERIFY_HT_LAYER; SIGN_HYBRID; HONEST_TARGET_MSG; BUILD_HT_AUTH; BUILD_HT_ROOT1; LET_DEF; LET_END_DEF;
+               ARITH_RULE `~(1 = 0)`] THEN
+   ASM_REWRITE_TAC[] THEN
+   MP_TAC (ISPECL [`htNode (P:S) 1 (HT_TREE J 1) : num->num->A->A->A`;
+     `(\lf. HYBRID_WOTS_PK wotsVer wotsStep wotsQuad (def:A) (P:S) (w0,z1,z2,z3) t 1 (HT_TREE J 1) lf
+              (BUILD_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv (w0,z1,z2,z3) t (HT_TREE J 1 * 256 + lf)))`;
+     `8`; `HT_LEAF J 1`] MERKLE_EVAL_MERKLE_AUTH) THEN
+   ASM_SIMP_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `l = 0 \/ l = 1 \/ l = 2` STRIP_ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC; ALL_TAC; ALL_TAC] THEN
+  ASM_REWRITE_TAC[FORGED_LAYER_MSG; HONEST_TARGET_MSG; LET_DEF; LET_END_DEF; ARITH_RULE `~(1 = 0) /\ ~(2 = 0) /\ ~(2 = 1)`]);;
+
+let HONEST_SIG_NOT_PRE_WIN = prove
+ (`!(hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:S)
+     (forsSk:num->num->num->A) (w0:num->num->num->num->A) (z1:num->num->num->num->A)
+     (z2:num->num->num->num->A) (z3:num->num->num->num->A) (rand:R) (msg:M).
+     HMSG_VALID hMsg /\ WOTS_VALID wotsVer ==>
+     ~(CONCRETE_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (w0,z1,z2,z3) msg
+         (SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (w0,z1,z2,z3) 3 rand msg))`,
+  REPEAT STRIP_TAC THEN
+  POP_ASSUM (MP_TAC o REWRITE_RULE[CONCRETE_PRE_WIN; LET_DEF; LET_END_DEF]) THEN
+  SUBGOAL_THEN `FST (SIGN_HYBRID (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:S)
+                  (forsSk:num->num->num->A) (w0,z1,z2,z3) 3 (rand:R) (msg:M)) = rand` SUBST1_TAC THENL
+  [REWRITE_TAC[SIGN_HYBRID; LET_DEF; LET_END_DEF]; ALL_TAC] THEN
+  STRIP_TAC THEN
+  MP_TAC (ISPECL [`hMsg:S->R->M->num#(num->num)`; `wotsVer:A->num list`; `forsLeaf:S->num->num->num->A->A`;
+    `forsNode:S->num->num->num->num->A->A->A`; `forsQuad:S->num->num->num->A->A->A->A->A`;
+    `wotsStep:S->num->num->num->num->num->A->A`; `wotsQuad:S->num->num->num->num->num->A->A->A->A->A`;
+    `htNode:S->num->num->num->num->A->A->A`; `def:A`; `P:S`; `forsSk:num->num->num->A`;
+    `w0:num->num->num->num->A`; `z1:num->num->num->num->A`; `z2:num->num->num->num->A`; `z3:num->num->num->num->A`;
+    `3`; `rand:R`; `msg:M`; `l:num`] HONEST_FORGED_LAYER_MSG_EQ) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN (fun th -> UNDISCH_TAC
+    `CUT_POINT_OF wotsVer
+       (FORGED_LAYER_MSG wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:S)
+          (FST ((hMsg:S->R->M->num#(num->num)) P (rand:R) (msg:M))) (SND (hMsg P rand msg))
+          (SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P (forsSk:num->num->num->A) (w0,z1,z2,z3) 3 rand msg) l) c <
+     CUT_POINT_OF wotsVer
+       (HONEST_TARGET_MSG wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P
+          (FORS_LEAF_HASHES forsLeaf P forsSk) (w0,z1,z2,z3) 3 (FST (hMsg P rand msg)) l) c` THEN
+    REWRITE_TAC[th; LT_REFL]));;
+
 let HONEST_SIG_NOT_ITSR_WIN = prove
  (`!hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:S) (forsSk:num->num->num->A) wz Q (rand:R) (msg:M).
      MEM (msg, SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz 3 rand msg) Q
@@ -2188,10 +2315,10 @@ let EXEC_G1 = new_definition
 
 let EXEC_G2T = new_definition
  `EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    (P:num->S) forsSk wz (randR:num->R) t initA nextQ update q =
+    (P:num->S) forsSk wz (randR:num->num#M->R) t initA nextQ update q =
     let vk = VK_HYBRID wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz t in
     let oracle = (\s req. SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
-                   (P (FST req)) (forsSk (FST req)) (wz (FST req)) t (randR s) (SND req)) in
+                   (P (FST req)) (forsSk (FST req)) (wz (FST req)) t (randR s req) (SND req)) in
     RUN_ORACLE oracle nextQ update q (0, [], initA vk)`;;
 
 let MU_BAD_COL_AT = new_definition
@@ -2277,26 +2404,137 @@ let B_PRFMSG_REAL_IFF_G1 = prove
 
 let B_PRFMSG_IDEAL_IFF_G2 = prove
  (`!hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-     (P:num->S) forsSk wz (randR:num->R) initA nextQ update forge q.
+     (P:num->S) forsSk wz (randR:num->num#M->R) initA nextQ update forge q.
      B_PRFMSG hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz initA nextQ update forge q
-       (\s req. randR s) <=>
+       randR <=>
      MU_SUF_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
        (VK_HYBRID wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz 0) forge
        (EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz randR 0 initA nextQ update q)`,
-  REWRITE_TAC[B_PRFMSG; B_PRFMSG_EXEC; EXEC_G2T; LET_DEF; LET_END_DEF]);;
+  REWRITE_TAC[B_PRFMSG; B_PRFMSG_EXEC; EXEC_G2T; LET_DEF; LET_END_DEF; ETA_AX]);;
 
-(* #3: Standalone SM-TCR win (charged in G_2 BEFORE SM-UD!) *)
+(* #3: 2-Phase Blind SM-TCR Wrapper B_TCR (Phase 1 builds ALL honest targets & roots strictly via
+       O_target without P; Phase 2 receives P and signs strictly from the Phase-1 tables!) *)
+let B_TCR_PHASE1 = new_definition
+ `B_TCR_PHASE1 wotsVer
+    (oForsLeaf:num->num->num->num->A->A)
+    (oForsNode:num->num->num->num->num->A->A->A)
+    (oForsQuad:num->num->num->num->A->A->A->A->A)
+    (oWotsStep:num->num->num->num->num->num->A->A)
+    (oWotsQuad:num->num->num->num->num->num->A->A->A->A->A)
+    (oHtNode:num->num->num->num->num->A->A->A) (def:A)
+    (forsSk:num->num->num->num->A) (w0:num->num->num->num->num->A) =
+    let flv = (\u J i g. oForsLeaf u J i g (forsSk u J i g)) in
+    let forsTreeRoot = (\u J i. MERKLE_BUILD (oForsNode u J i) (\g. flv u J i g) 11 0) in
+    let forsPk = (\u J. QUAD_FOLD16 (oForsQuad u J) def (LIST_TAB 16 (\i. forsTreeRoot u J i))) in
+    let wpk = (\u l tr lf. QUAD_FOLD64 (oWotsQuad u l tr lf) def
+                 (LIST_TAB 64 (\c. CHAIN_ITER (oWotsStep u l tr lf c) 0 4 (w0 u l tr lf c)))) in
+    let htRoot0 = (\u tr. MERKLE_BUILD (oHtNode u 0 tr) (\lf. wpk u 0 tr lf) 8 0) in
+    let htRoot1 = (\u tr. MERKLE_BUILD (oHtNode u 1 tr) (\lf. wpk u 1 tr lf) 8 0) in
+    let htRoot2 = (\u. MERKLE_BUILD (oHtNode u 2 0) (\lf. wpk u 2 0 lf) 14 0) in
+    let targetMsg = (\u J l. if l = 0 then forsPk u J
+                             else if l = 1 then htRoot0 u (HT_TREE J 0)
+                             else htRoot1 u (HT_TREE J 1)) in
+    let forsAuth = (\u J i g. MERKLE_AUTH (oForsNode u J i) (\lf. flv u J i lf) 11 g) in
+    let wotsCut = (\u J l c. CHAIN_ITER (oWotsStep u l (HT_TREE J l) (HT_LEAF J l) c) 0
+                               (CUT_POINT_OF wotsVer (targetMsg u J l) c)
+                               (w0 u l (HT_TREE J l) (HT_LEAF J l) c)) in
+    let htAuth = (\u J l. if l = 0 then MERKLE_AUTH (oHtNode u 0 (HT_TREE J 0)) (\lf. wpk u 0 (HT_TREE J 0) lf) 8 (HT_LEAF J 0)
+                          else if l = 1 then MERKLE_AUTH (oHtNode u 1 (HT_TREE J 1)) (\lf. wpk u 1 (HT_TREE J 1) lf) 8 (HT_LEAF J 1)
+                          else MERKLE_AUTH (oHtNode u 2 0) (\lf. wpk u 2 0 lf) 14 (HT_LEAF J 2)) in
+    (htRoot2, forsAuth, wotsCut, htAuth)`;;
+
+let B_TCR_PHASE1_ROOT_EQ = prove
+ (`!wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+     (P:num->S) forsSk w0 z1 z2 z3 u.
+     FST (B_TCR_PHASE1 wotsVer (\u. forsLeaf (P u)) (\u. forsNode (P u)) (\u. forsQuad (P u))
+            (\u. wotsStep (P u)) (\u. wotsQuad (P u)) (\u. htNode (P u)) def forsSk w0) u =
+     SND (VK_HYBRID wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk
+            (\u. (w0 u, z1 u, z2 u, z3 u)) 0 u)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[B_TCR_PHASE1; VK_HYBRID; BUILD_HT_ROOT2; HYBRID_WOTS_PK; HYBRID_WOTS_END;
+              HYBRID_CHAIN_VAL; LET_DEF; LET_END_DEF; ARITH_RULE `~(1 <= 0) /\ ~(2 <= 0) /\ ~(3 <= 0)`]);;
+
+let B_TCR_PHASE2_EXEC = new_definition
+ `B_TCR_PHASE2_EXEC (hMsg:S->R->M->num#(num->num))
+    (P:num->S) (p1:(num->A)#(num->num->num->num->A list)#(num->num->num->num->A)#(num->num->num->A list))
+    (forsSk:num->num->num->num->A) (randR:num->num#M->R)
+    (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+    (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q =
+    let roots = FST p1 in
+    let forsAuth = FST (SND p1) in
+    let wotsCut = FST (SND (SND p1)) in
+    let htAuth = SND (SND (SND p1)) in
+    let signFromP1 = (\s req.
+      let u = FST req in let m = SND req in let r = randR s req in
+      let J = FST (hMsg (P u) r m) in let fidx = SND (hMsg (P u) r m) in
+      (r, (\i. forsSk u J i (fidx i)), (\i. forsAuth u J i (fidx i)), (\l c. wotsCut u J l c), (\l. htAuth u J l))) in
+    RUN_ORACLE signFromP1 nextQ update q (0, [], initA (\u. (P u, roots u)))`;;
+
+let FORS_LEAF_HASHES_ETA = prove
+ (`!(forsLeaf:S->num->num->num->A->A) (P:S) forsSk J i.
+     (\lf. forsLeaf P J i lf (forsSk J i lf)) = FORS_LEAF_HASHES forsLeaf P forsSk J i`,
+  REWRITE_TAC[FUN_EQ_THM; FORS_LEAF_HASHES]);;
+
+let B_TCR_PHASE2_EQ_G2 = prove
+ (`!(hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+     (P:num->S) (forsSk:num->num->num->num->A) w0 z1 z2 z3 (randR:num->num#M->R)
+     (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+     (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q.
+     B_TCR_PHASE2_EXEC hMsg P
+       (B_TCR_PHASE1 wotsVer (\u. forsLeaf (P u)) (\u. forsNode (P u)) (\u. forsQuad (P u))
+          (\u. wotsStep (P u)) (\u. wotsQuad (P u)) (\u. htNode (P u)) def forsSk w0)
+       forsSk randR initA nextQ update q =
+     EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+       P forsSk (\u. (w0 u, z1 u, z2 u, z3 u)) randR 0 initA nextQ update q`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[B_TCR_PHASE2_EXEC; B_TCR_PHASE1; EXEC_G2T; LET_DEF; LET_END_DEF; FST; SND] THEN
+  BETA_TAC THEN
+  MATCH_MP_TAC RUN_ORACLE_CONGR2 THEN CONJ_TAC THENL
+  [REPEAT GEN_TAC THEN
+   REWRITE_TAC[SIGN_HYBRID; BUILD_FORS_AUTH; BUILD_FORS_PK; BUILD_FORS_ROOT;
+               HONEST_TARGET_MSG; BUILD_HT_ROOT0; BUILD_HT_ROOT1; BUILD_HT_AUTH; LET_DEF; LET_END_DEF; FST; SND] THEN
+   BETA_TAC THEN
+   REWRITE_TAC[FORS_LEAF_HASHES_ETA; HYBRID_WOTS_CUT; HYBRID_WOTS_PK; HYBRID_WOTS_END; HYBRID_CHAIN_VAL;
+               LET_DEF; LET_END_DEF; FST; SND; ARITH_RULE `~(1 <= 0) /\ ~(2 <= 0) /\ ~(3 <= 0)`] THEN
+   REWRITE_TAC[PAIR_EQ; FUN_EQ_THM] THEN REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN
+   REPEAT (COND_CASES_TAC THEN REWRITE_TAC[]);
+   REWRITE_TAC[] THEN AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM; VK_HYBRID; BUILD_HT_ROOT2; LET_DEF; LET_END_DEF; FST; SND; PAIR_EQ] THEN
+   GEN_TAC THEN BETA_TAC THEN
+   REWRITE_TAC[HYBRID_WOTS_PK; HYBRID_WOTS_END; HYBRID_CHAIN_VAL; LET_DEF; LET_END_DEF; FST; SND;
+               ARITH_RULE `~(1 <= 0) /\ ~(2 <= 0) /\ ~(3 <= 0)`]]);;
+
 let GAME_SM_TCR_WIN = new_definition
- `GAME_SM_TCR_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    BadSeed (P:num->S) forsSk wz (randR:num->R) initA nextQ update forge q <=>
+ `GAME_SM_TCR_WIN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A)
+    forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+    BadSeed (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->num#M->R)
+    (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+    (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
+    (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q <=>
+    let p1 = B_TCR_PHASE1 wotsVer (\u. forsLeaf (P u)) (\u. forsNode (P u)) (\u. forsQuad (P u))
+               (\u. wotsStep (P u)) (\u. wotsQuad (P u)) (\u. htNode (P u)) def forsSk (\u. FST (wz u)) in
+    let ex = B_TCR_PHASE2_EXEC hMsg P p1 forsSk randR initA nextQ update q in
     ~(BadSeed P) /\
-    MU_BAD_COL_AT hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz 0 forge
-      (EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz randR 0 initA nextQ update q)`;;
+    MU_BAD_COL_AT hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz 0 forge ex`;;
 
-(* #4, #5, #6: Constructive SM-UD Wrappers B_UD1, B_UD2, B_UD3 (closing KKF21!) *)
+let B_TCR_SOUND = prove
+ (`!(hMsg:S->R->M->num#(num->num)) wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+     BadSeed (P:num->S) (forsSk:num->num->num->num->A) w0 z1 z2 z3 (randR:num->num#M->R)
+     (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+     (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
+     (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q.
+     ~(BadSeed P) /\
+     MU_BAD_COL_AT hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk
+       (\u. (w0 u, z1 u, z2 u, z3 u)) 0 forge
+       (EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+          P forsSk (\u. (w0 u, z1 u, z2 u, z3 u)) randR 0 initA nextQ update q)
+     ==> GAME_SM_TCR_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+           BadSeed P forsSk (\u. (w0 u, z1 u, z2 u, z3 u)) randR initA nextQ update forge q`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[GAME_SM_TCR_WIN; LET_DEF; LET_END_DEF; FST; ETA_AX; B_TCR_PHASE2_EQ_G2] THEN SIMP_TAC[]);;
+
+(* #4, #5, #6: SM-UD Wrappers B_UD1, B_UD2, B_UD3 (addressing KKF21) *)
 let B_UD1 = new_definition
  `B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    BadSeed (P:num->S) forsSk w0 z2 z3 (randR:num->R) initA nextQ update forge q y1 <=>
+    BadSeed (P:num->S) forsSk w0 z2 z3 (randR:num->num#M->R) initA nextQ update forge q y1 <=>
     let wzY = (\u. (w0 u, y1 u, z2 u, z3 u)) in
     let ex = EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wzY randR 1 initA nextQ update q in
     ~(BadSeed P) /\
@@ -2306,7 +2544,7 @@ let B_UD1 = new_definition
 
 let B_UD2 = new_definition
  `B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    BadSeed (P:num->S) forsSk w0 z1 z3 (randR:num->R) initA nextQ update forge q y2 <=>
+    BadSeed (P:num->S) forsSk w0 z1 z3 (randR:num->num#M->R) initA nextQ update forge q y2 <=>
     let wzY = (\u. (w0 u, z1 u, y2 u, z3 u)) in
     let ex = EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wzY randR 2 initA nextQ update q in
     ~(BadSeed P) /\
@@ -2316,7 +2554,7 @@ let B_UD2 = new_definition
 
 let B_UD3 = new_definition
  `B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    BadSeed (P:num->S) forsSk w0 z1 z2 (randR:num->R) initA nextQ update forge q y3 <=>
+    BadSeed (P:num->S) forsSk w0 z1 z2 (randR:num->num#M->R) initA nextQ update forge q y3 <=>
     let wzY = (\u. (w0 u, z1 u, z2 u, y3 u)) in
     let ex = EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wzY randR 3 initA nextQ update q in
     ~(BadSeed P) /\
@@ -2329,7 +2567,7 @@ let B_UD1_REAL_IFF_G20 = prove
      BadSeed (P:num->S) (forsSk:num->num->num->num->A)
      (w0:num->num->num->num->num->A) (z1:num->num->num->num->num->A)
      (z2:num->num->num->num->num->A) (z3:num->num->num->num->num->A)
-     (randR:num->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+     (randR:num->num#M->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
      (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q.
      B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed P forsSk w0 z2 z3 randR initA nextQ update forge q
@@ -2354,7 +2592,7 @@ let B_UD1_REAL_IFF_G20 = prove
   [REWRITE_TAC[FUN_EQ_THM; VK_HYBRID; PAIR_EQ] THEN GEN_TAC THEN EXPAND_TAC "wz1" THEN
    REWRITE_TAC[hop1]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `EXEC_G2T (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:num->S) (forsSk:num->num->num->num->A) wz1 (randR:num->R) 1 (initA:(num->S#A)->ASt) nextQ update q =
+   `EXEC_G2T (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:num->S) (forsSk:num->num->num->num->A) wz1 (randR:num->num#M->R) 1 (initA:(num->S#A)->ASt) nextQ update q =
     EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (\u. (w0 u, z1 u, z2 u, z3 u)) randR 0 initA nextQ update q`
    ASSUME_TAC THENL
   [REWRITE_TAC[EXEC_G2T; LET_DEF; LET_END_DEF] THEN ASM_REWRITE_TAC[] THEN
@@ -2368,7 +2606,7 @@ let B_UD2_REAL_IFF_G21 = prove
      BadSeed (P:num->S) (forsSk:num->num->num->num->A)
      (w0:num->num->num->num->num->A) (z1:num->num->num->num->num->A)
      (z2:num->num->num->num->num->A) (z3:num->num->num->num->num->A)
-     (randR:num->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+     (randR:num->num#M->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
      (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q.
      B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed P forsSk w0 z1 z3 randR initA nextQ update forge q
@@ -2393,7 +2631,7 @@ let B_UD2_REAL_IFF_G21 = prove
   [REWRITE_TAC[FUN_EQ_THM; VK_HYBRID; PAIR_EQ] THEN GEN_TAC THEN EXPAND_TAC "wz2" THEN
    REWRITE_TAC[hop2]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `EXEC_G2T (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:num->S) (forsSk:num->num->num->num->A) wz2 (randR:num->R) 2 (initA:(num->S#A)->ASt) nextQ update q =
+   `EXEC_G2T (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:num->S) (forsSk:num->num->num->num->A) wz2 (randR:num->num#M->R) 2 (initA:(num->S#A)->ASt) nextQ update q =
     EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (\u. (w0 u, z1 u, z2 u, z3 u)) randR 1 initA nextQ update q`
    ASSUME_TAC THENL
   [REWRITE_TAC[EXEC_G2T; LET_DEF; LET_END_DEF] THEN ASM_REWRITE_TAC[] THEN
@@ -2407,7 +2645,7 @@ let B_UD3_REAL_IFF_G22 = prove
      BadSeed (P:num->S) (forsSk:num->num->num->num->A)
      (w0:num->num->num->num->num->A) (z1:num->num->num->num->num->A)
      (z2:num->num->num->num->num->A) (z3:num->num->num->num->num->A)
-     (randR:num->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+     (randR:num->num#M->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
      (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q.
      B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed P forsSk w0 z1 z2 randR initA nextQ update forge q
@@ -2432,7 +2670,7 @@ let B_UD3_REAL_IFF_G22 = prove
   [REWRITE_TAC[FUN_EQ_THM; VK_HYBRID; PAIR_EQ] THEN GEN_TAC THEN EXPAND_TAC "wz3" THEN
    REWRITE_TAC[hop3]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `EXEC_G2T (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:num->S) (forsSk:num->num->num->num->A) wz3 (randR:num->R) 3 (initA:(num->S#A)->ASt) nextQ update q =
+   `EXEC_G2T (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:num->S) (forsSk:num->num->num->num->A) wz3 (randR:num->num#M->R) 3 (initA:(num->S#A)->ASt) nextQ update q =
     EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk (\u. (w0 u, z1 u, z2 u, z3 u)) randR 2 initA nextQ update q`
    ASSUME_TAC THENL
   [REWRITE_TAC[EXEC_G2T; LET_DEF; LET_END_DEF] THEN ASM_REWRITE_TAC[] THEN
@@ -2451,10 +2689,10 @@ let B_ITSR_LOOP = define
 
 let B_ITSR_RUN = new_definition
  `B_ITSR_RUN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    (P:num->S) forsSk wz (randR:num->R) initA nextQ update q =
+    (P:num->S) forsSk wz (randR:num->num#M->R) initA nextQ update q =
     let vk = VK_HYBRID wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz 3 in
     let oracle = (\s req. SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
-                   (P (FST req)) (forsSk (FST req)) (wz (FST req)) 3 (randR s) (SND req)) in
+                   (P (FST req)) (forsSk (FST req)) (wz (FST req)) 3 (randR s req) (SND req)) in
     B_ITSR_LOOP oracle nextQ update q (0, [], initA vk)`;;
 
 let GAME_ITSR_1STAGE_WIN = new_definition
@@ -2480,14 +2718,14 @@ let B_ITSR_LOOP_REL = prove
 
 let B_ITSR_QUERIES_EQ = prove
  (`!(hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-     (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->R)
+     (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->num#M->R)
      (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q.
      LENGTH (FST (SND (B_ITSR_RUN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
        P forsSk wz randR initA nextQ update q))) = q`,
   REPEAT GEN_TAC THEN REWRITE_TAC[B_ITSR_RUN; LET_DEF; LET_END_DEF] THEN
   MP_TAC (ISPECL [`(\s (req:num#M). SIGN_HYBRID hMsg wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    ((P:num->S) (FST req)) ((forsSk:num->num->num->num->A) (FST req)) (wz (FST req)) 3 ((randR:num->R) s) (SND req))`;
+    ((P:num->S) (FST req)) ((forsSk:num->num->num->num->A) (FST req)) (wz (FST req)) 3 ((randR:num->num#M->R) s req) (SND req))`;
     `nextQ:ASt->num#M`; `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
     `q:num`; `0`; `[]:((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) list`;
     `[]:(num#R#M) list`; `(initA:(num->S#A)->ASt) (VK_HYBRID wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:num->S) (forsSk:num->num->num->num->A) wz 3)`]
@@ -2497,7 +2735,7 @@ let B_ITSR_QUERIES_EQ = prove
 
 let B_ITSR_SOUND = prove
  (`!(hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-     (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->R)
+     (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->num#M->R)
      (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
      (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q.
@@ -2509,7 +2747,7 @@ let B_ITSR_SOUND = prove
      GAME_ITSR_1STAGE_WIN hMsg P (FST (SND res)) (FST outR) (FST (SND (SND outR))) (FST (SND outR))`,
   REPEAT GEN_TAC THEN REWRITE_TAC[EXEC_G2T; B_ITSR_RUN; LET_DEF; LET_END_DEF] THEN
   MP_TAC (ISPECL [`(\s (req:num#M). SIGN_HYBRID hMsg wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    ((P:num->S) (FST req)) ((forsSk:num->num->num->num->A) (FST req)) (wz (FST req)) 3 ((randR:num->R) s) (SND req))`;
+    ((P:num->S) (FST req)) ((forsSk:num->num->num->num->A) (FST req)) (wz (FST req)) 3 ((randR:num->num#M->R) s req) (SND req))`;
     `nextQ:ASt->num#M`; `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
     `q:num`; `0`; `[]:((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) list`;
     `[]:(num#R#M) list`; `(initA:(num->S#A)->ASt) (VK_HYBRID wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P:num->S) (forsSk:num->num->num->num->A) wz 3)`]
@@ -2574,10 +2812,10 @@ let B_OPRE_LOOP = define
 
 let B_OPRE_RUN = new_definition
  `B_OPRE_RUN hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-    (P:num->S) yFors wz openOrb (randR:num->R) initA nextQ update q =
+    (P:num->S) yFors wz openOrb (randR:num->num#M->R) initA nextQ update q =
     let vk = (\u. (P u, BUILD_HT_ROOT2 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u) (yFors u) (wz u) 3)) in
     let signOp = (\s req. SIGN_VIA_OPRE_ORACLE hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def
-                   P yFors wz openOrb (FST req) (randR s) (SND req)) in
+                   P yFors wz openOrb (FST req) (randR s req) (SND req)) in
     B_OPRE_LOOP signOp nextQ update q (0, [], initA vk)`;;
 
 let GAME_SM_OPRE_WIN = new_definition
@@ -2596,7 +2834,7 @@ let B_OPRE_LOOP_REL = prove
      (htNode:S->num->num->num->num->A->A->A) (def:A)
      (P:num->S) (forsSk:num->num->num->num->A)
      (wz:num->(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A))
-     (randR:num->R) (nextQ:ASt->num#M)
+     (randR:num->num#M->R) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
      q s tr olog ast.
      LENGTH olog = 16 * LENGTH tr /\
@@ -2607,9 +2845,9 @@ let B_OPRE_LOOP_REL = prove
      ==>
      let yF = (\u. FORS_LEAF_HASHES forsLeaf (P u) (forsSk u)) in
      let r1 = B_OPRE_LOOP (\k req. SIGN_VIA_OPRE_ORACLE hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def
-                 P yF wz forsSk (FST req) (randR k) (SND req)) nextQ update q (s, olog, ast) in
+                 P yF wz forsSk (FST req) (randR k req) (SND req)) nextQ update q (s, olog, ast) in
      let r2 = RUN_ORACLE (\k req. SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
-                 (P (FST req)) (forsSk (FST req)) (wz (FST req)) 3 (randR k) (SND req)) nextQ update q (s, tr, ast) in
+                 (P (FST req)) (forsSk (FST req)) (wz (FST req)) 3 (randR k req) (SND req)) nextQ update q (s, tr, ast) in
      SND (SND r1) = SND (SND r2) /\
      LENGTH (FST (SND r1)) = 16 * LENGTH (FST (SND r2)) /\
      (!u J i idx. MEM (u, J, i, idx) (FST (SND r1)) <=>
@@ -2627,22 +2865,22 @@ let B_OPRE_LOOP_REL = prove
   SUBGOAL_THEN
    `SND (SIGN_VIA_OPRE_ORACLE hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A)
       (P:num->S) (\u. FORS_LEAF_HASHES forsLeaf (P u) ((forsSk:num->num->num->num->A) u)) wz forsSk
-      (FST ((nextQ:ASt->num#M) ast)) ((randR:num->R) s) (SND (nextQ ast))) =
+      (FST ((nextQ:ASt->num#M) ast)) ((randR:num->num#M->R) s (nextQ ast)) (SND (nextQ ast))) =
     SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
-      (P (FST (nextQ ast))) (forsSk (FST (nextQ ast))) (wz (FST (nextQ ast))) 3 (randR s) (SND (nextQ ast))`
+      (P (FST (nextQ ast))) (forsSk (FST (nextQ ast))) (wz (FST (nextQ ast))) 3 (randR s (nextQ ast)) (SND (nextQ ast))`
    SUBST1_TAC THENL
   [REWRITE_TAC[SIGN_VIA_OPRE_ORACLE; SIGN_HYBRID; LET_DEF; LET_END_DEF]; ALL_TAC] THEN
   SUBGOAL_THEN
    `LENGTH (APPEND (FST (SIGN_VIA_OPRE_ORACLE hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A)
       (P:num->S) (\u. FORS_LEAF_HASHES forsLeaf (P u) ((forsSk:num->num->num->num->A) u)) wz forsSk
-      (FST (nextQ (ast:ASt))) ((randR:num->R) s) (SND (nextQ ast)))) olog) =
+      (FST (nextQ (ast:ASt))) ((randR:num->num#M->R) s (nextQ ast)) (SND (nextQ ast)))) olog) =
     16 * LENGTH (CONS (nextQ ast, SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
-      (P (FST (nextQ ast))) (forsSk (FST (nextQ ast))) (wz (FST (nextQ ast))) 3 (randR s) (SND (nextQ ast)))
+      (P (FST (nextQ ast))) (forsSk (FST (nextQ ast))) (wz (FST (nextQ ast))) 3 (randR s (nextQ ast)) (SND (nextQ ast)))
       (tr:((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))list)) /\
     (!u J i idx. MEM (u, J, i, idx) (APPEND (FST (SIGN_VIA_OPRE_ORACLE hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def
-      P (\u. FORS_LEAF_HASHES forsLeaf (P u) (forsSk u)) wz forsSk (FST (nextQ ast)) (randR s) (SND (nextQ ast)))) olog) <=>
+      P (\u. FORS_LEAF_HASHES forsLeaf (P u) (forsSk u)) wz forsSk (FST (nextQ ast)) (randR s (nextQ ast)) (SND (nextQ ast)))) olog) <=>
       i < 16 /\ ?p. MEM p (CONS (nextQ ast, SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
-        (P (FST (nextQ ast))) (forsSk (FST (nextQ ast))) (wz (FST (nextQ ast))) 3 (randR s) (SND (nextQ ast)))
+        (P (FST (nextQ ast))) (forsSk (FST (nextQ ast))) (wz (FST (nextQ ast))) 3 (randR s (nextQ ast)) (SND (nextQ ast)))
         (tr:((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))list)) /\
         FST (FST p) = u /\
         FST (hMsg (P u) (FST (SND p)) (SND (FST p))) = J /\
@@ -2657,7 +2895,7 @@ let B_OPRE_LOOP_REL = prove
    [DISCH_THEN (DISJ_CASES_THEN2 (X_CHOOSE_THEN `i':num` STRIP_ASSUME_TAC) STRIP_ASSUME_TAC) THENL
     [CONJ_TAC THENL [UNDISCH_TAC `i' < 16` THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
      EXISTS_TAC `((nextQ:ASt->num#M) ast, SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-       ((P:num->S) (FST (nextQ ast))) ((forsSk:num->num->num->num->A) (FST (nextQ ast))) (wz (FST (nextQ ast))) 3 ((randR:num->R) s) (SND (nextQ ast)))` THEN
+       ((P:num->S) (FST (nextQ ast))) ((forsSk:num->num->num->num->A) (FST (nextQ ast))) (wz (FST (nextQ ast))) 3 ((randR:num->num#M->R) s (nextQ ast)) (SND (nextQ ast)))` THEN
      ASM_REWRITE_TAC[SIGN_HYBRID; LET_DEF; LET_END_DEF] THEN
      POP_ASSUM (fun h7 -> POP_ASSUM (fun h6 -> POP_ASSUM (fun h5 -> POP_ASSUM (fun h4 ->
        REWRITE_TAC[GSYM h4; GSYM h6; h5; h7]))));
@@ -2682,7 +2920,7 @@ let B_OPRE_LOOP_REL = prove
 
 let B_OPRE_OPENINGS_EQ = prove
  (`!(hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-     (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->R)
+     (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->num#M->R)
      (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q.
      LENGTH (FST (SND (B_OPRE_RUN hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def
@@ -2693,7 +2931,7 @@ let B_OPRE_OPENINGS_EQ = prove
     `wotsStep:S->num->num->num->num->num->A->A`; `wotsQuad:S->num->num->num->num->num->A->A->A->A->A`;
     `htNode:S->num->num->num->num->A->A->A`; `def:A`; `P:num->S`; `forsSk:num->num->num->num->A`;
     `wz:num->(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)`;
-    `randR:num->R`; `nextQ:ASt->num#M`;
+    `randR:num->num#M->R`; `nextQ:ASt->num#M`;
     `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
     `q:num`; `0`; `[]:((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) list`;
     `[]:(num#num#num#num) list`;
@@ -2705,7 +2943,7 @@ let B_OPRE_OPENINGS_EQ = prove
 
 let B_OPRE_SOUND = prove
  (`!(hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-     BadSeed (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->R)
+     BadSeed (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->num#M->R)
      (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
      (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q.
@@ -2727,7 +2965,7 @@ let B_OPRE_SOUND = prove
     `wotsStep:S->num->num->num->num->num->A->A`; `wotsQuad:S->num->num->num->num->num->A->A->A->A->A`;
     `htNode:S->num->num->num->num->A->A->A`; `def:A`; `P:num->S`; `forsSk:num->num->num->num->A`;
     `wz:num->(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)`;
-    `randR:num->R`; `nextQ:ASt->num#M`;
+    `randR:num->num#M->R`; `nextQ:ASt->num#M`;
     `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
     `q:num`; `0`; `[]:((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) list`;
     `[]:(num#num#num#num) list`;
@@ -2769,21 +3007,259 @@ let B_OPRE_SOUND = prove
    DISCH_THEN (MP_TAC o SPEC `(SND (FST (p:(num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))), SND p)`) THEN
    ASM_REWRITE_TAC[]]);;
 
-(* #9: B_PRE (Standalone SM-PRE Win & Soundness) *)
+(* #9: Preimage-Oblivious Wrapper B_PRE_EXEC & Forgery-Derived SM-PRE Win
+   w0Zero : ... -> A option is statically masked to NONE on EVERY chain whose
+   honest G_3 cut-point satisfies dc >= 1 (including dc = 1!). Thus NO hidden
+   dc >= 1 preimage coin (w0 at dc=1, z1 at dc=2, z2 at dc=3, z3 at dc=4) is
+   ever passed into B_PRE_EXEC. *)
+let REAL_SM_PRE_CHAL = new_definition
+ `REAL_SM_PRE_CHAL (wotsStep:S->num->num->num->num->num->A->A) (P:num->S) w0 z1 z2 z3 u l tr lf c s =
+    let uPre = (if s = 0 then w0 u l tr lf c
+                else if s = 1 then z1 u l tr lf c
+                else if s = 2 then z2 u l tr lf c
+                else z3 u l tr lf c) in
+    wotsStep (P u) l tr lf c s uPre`;;
+
+let HONEST_LAYER_MSG_G3 = new_definition
+ `HONEST_LAYER_MSG_G3 wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+    (P:S) forsSkU wz l tr lf =
+    let flv = FORS_LEAF_HASHES forsLeaf P forsSkU in
+    if l = 0 then BUILD_FORS_PK forsNode forsQuad def P flv (tr * 256 + lf)
+    else if l = 1 then BUILD_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv wz 3 (tr * 256 + lf)
+    else BUILD_HT_ROOT1 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv wz 3 lf`;;
+
+let REAL_SM_PRE_W0_ZERO = new_definition
+ `REAL_SM_PRE_W0_ZERO wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+    (P:num->S) forsSk w0 z1 z2 z3 u l tr lf c =
+    if CUT_POINT_OF wotsVer
+         (HONEST_LAYER_MSG_G3 wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+            (P u) (forsSk u) (w0 u, z1 u, z2 u, z3 u) l tr lf) c = 0
+    then SOME (w0 u l tr lf c)
+    else NONE`;;
+
+let PRE_CUT_VAL = new_definition
+ `PRE_CUT_VAL wotsVer (def:A) (yPreU:num->num->num->num->num->A) (w0ZeroU:num->num->num->num->A option) l tr lf msg c =
+    let dc = CUT_POINT_OF wotsVer msg c in
+    if dc = 0 then (match w0ZeroU l tr lf c with NONE -> def | SOME v -> v)
+    else yPreU l tr lf c (dc - 1)`;;
+
+let PRE_WOTS_PK = new_definition
+ `PRE_WOTS_PK wotsVer (wotsStep:S->num->num->num->num->num->A->A) wotsQuad (def:A) P yPreU w0ZeroU l tr lf msg =
+    QUAD_FOLD64 (wotsQuad P l tr lf) def
+      (LIST_TAB 64 (\c. let dc = CUT_POINT_OF wotsVer msg c in
+        CHAIN_ITER (wotsStep P l tr lf c) dc (4 - dc) (PRE_CUT_VAL wotsVer def yPreU w0ZeroU l tr lf msg c)))`;;
+
+let PRE_HT_ROOT0 = new_definition
+ `PRE_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A) P flv yPreU w0ZeroU tr0 =
+    MERKLE_BUILD (htNode P 0 tr0)
+      (\lf. PRE_WOTS_PK wotsVer wotsStep wotsQuad def P yPreU w0ZeroU 0 tr0 lf
+              (BUILD_FORS_PK forsNode forsQuad def P flv (tr0 * 256 + lf))) 8 0`;;
+
+let PRE_HT_ROOT1 = new_definition
+ `PRE_HT_ROOT1 wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A) P flv yPreU w0ZeroU tr1 =
+    MERKLE_BUILD (htNode P 1 tr1)
+      (\lf. PRE_WOTS_PK wotsVer wotsStep wotsQuad def P yPreU w0ZeroU 1 tr1 lf
+              (PRE_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv yPreU w0ZeroU (tr1 * 256 + lf))) 8 0`;;
+
+let PRE_HT_ROOT2 = new_definition
+ `PRE_HT_ROOT2 wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A) P flv yPreU w0ZeroU =
+    MERKLE_BUILD (htNode P 2 0)
+      (\lf. PRE_WOTS_PK wotsVer wotsStep wotsQuad def P yPreU w0ZeroU 2 0 lf
+              (PRE_HT_ROOT1 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def P flv yPreU w0ZeroU lf)) 14 0`;;
+
+let B_PRE_EXEC = new_definition
+ `B_PRE_EXEC (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A)
+    forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+    (P:num->S) (forsSk:num->num->num->num->A)
+    (yPre:num->num->num->num->num->num->A) (w0Zero:num->num->num->num->num->A option)
+    (randR:num->num#M->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+    (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q =
+    let flv = (\u. FORS_LEAF_HASHES forsLeaf (P u) (forsSk u)) in
+    let vk = (\u. (P u, PRE_HT_ROOT2 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u) (flv u) (yPre u) (w0Zero u))) in
+    let targetMsg = (\u J l.
+      if l = 0 then BUILD_FORS_PK forsNode forsQuad def (P u) (flv u) J
+      else if l = 1 then PRE_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u) (flv u) (yPre u) (w0Zero u) (HT_TREE J 0)
+      else PRE_HT_ROOT1 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u) (flv u) (yPre u) (w0Zero u) (HT_TREE J 1)) in
+    let signPre = (\s req.
+      let u = FST req in let m = SND req in let r = randR s req in
+      let J = FST (hMsg (P u) r m) in let fidx = SND (hMsg (P u) r m) in
+      (r,
+       (\i. forsSk u J i (fidx i)),
+       (\i. BUILD_FORS_AUTH forsNode (P u) (flv u) J i (fidx i)),
+       (\l c. PRE_CUT_VAL wotsVer def (yPre u) (w0Zero u) l (HT_TREE J l) (HT_LEAF J l) (targetMsg u J l) c),
+       (\l. if l = 0 then MERKLE_AUTH (htNode (P u) 0 (HT_TREE J 0))
+              (\lf. PRE_WOTS_PK wotsVer wotsStep wotsQuad def (P u) (yPre u) (w0Zero u) 0 (HT_TREE J 0) lf
+                      (BUILD_FORS_PK forsNode forsQuad def (P u) (flv u) (HT_TREE J 0 * 256 + lf))) 8 (HT_LEAF J 0)
+            else if l = 1 then MERKLE_AUTH (htNode (P u) 1 (HT_TREE J 1))
+              (\lf. PRE_WOTS_PK wotsVer wotsStep wotsQuad def (P u) (yPre u) (w0Zero u) 1 (HT_TREE J 1) lf
+                      (PRE_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u) (flv u) (yPre u) (w0Zero u) (HT_TREE J 1 * 256 + lf))) 8 (HT_LEAF J 1)
+            else MERKLE_AUTH (htNode (P u) 2 0)
+              (\lf. PRE_WOTS_PK wotsVer wotsStep wotsQuad def (P u) (yPre u) (w0Zero u) 2 0 lf
+                      (PRE_HT_ROOT1 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u) (flv u) (yPre u) (w0Zero u) lf)) 14 (HT_LEAF J 2)))) in
+    RUN_ORACLE signPre nextQ update q (0, [], initA vk)`;;
+
+let B_PRE_EXEC_EQ_G3 = prove
+ (`!(hMsg:S->R->M->num#(num->num)) (wotsVer:A->num list) (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+     (P:num->S) (forsSk:num->num->num->num->A)
+     (w0:num->num->num->num->num->A) (z1:num->num->num->num->num->A)
+     (z2:num->num->num->num->num->A) (z3:num->num->num->num->num->A)
+     (randR:num->num#M->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+     (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q.
+     B_PRE_EXEC hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+       P forsSk (REAL_SM_PRE_CHAL wotsStep P w0 z1 z2 z3)
+       (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk w0 z1 z2 z3)
+       randR initA nextQ update q =
+     EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+       P forsSk (\u. (w0 u, z1 u, z2 u, z3 u)) randR 3 initA nextQ update q`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN
+   `!u l tr lf c.
+      PRE_CUT_VAL (wotsVer:A->num list) (def:A)
+        (REAL_SM_PRE_CHAL (wotsStep:S->num->num->num->num->num->A->A) (P:num->S) w0 z1 z2 z3 u)
+        (REAL_SM_PRE_W0_ZERO wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode def P forsSk w0 z1 z2 z3 u)
+        l tr lf (HONEST_LAYER_MSG_G3 wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P u) (forsSk u) (w0 u, z1 u, z2 u, z3 u) l tr lf) c =
+      HYBRID_WOTS_CUT wotsVer wotsStep (P u) (w0 u, z1 u, z2 u, z3 u) 3 l tr lf
+        (HONEST_LAYER_MSG_G3 wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P u) (forsSk u) (w0 u, z1 u, z2 u, z3 u) l tr lf) c`
+   (LABEL_TAC "hcut") THENL
+  [REPEAT GEN_TAC THEN REWRITE_TAC[PRE_CUT_VAL; REAL_SM_PRE_CHAL; REAL_SM_PRE_W0_ZERO; HYBRID_WOTS_CUT; LET_DEF; LET_END_DEF] THEN
+   ABBREV_TAC `msg:A = HONEST_LAYER_MSG_G3 (wotsVer:A->num list) (forsLeaf:S->num->num->num->A->A) forsNode forsQuad
+                         (wotsStep:S->num->num->num->num->num->A->A) wotsQuad htNode (def:A)
+                         ((P:num->S) u) (forsSk u) (w0 u, z1 u, z2 u, z3 u) l tr lf` THEN
+   SUBGOAL_THEN `CUT_POINT_OF (wotsVer:A->num list) (msg:A) c <= 4` ASSUME_TAC THENL [REWRITE_TAC[CUT_POINT_OF] THEN ARITH_TAC; ALL_TAC] THEN
+   ASM_CASES_TAC `CUT_POINT_OF (wotsVer:A->num list) (msg:A) c = 0` THENL
+   [ASM_REWRITE_TAC[HYBRID_CHAIN_VAL; CHAIN_ITER; ARITH_RULE `~(3 < 0) /\ ~(2 < 0) /\ ~(1 < 0)`]; ALL_TAC] THEN
+   ASM_REWRITE_TAC[] THEN
+   SUBGOAL_THEN `CUT_POINT_OF (wotsVer:A->num list) (msg:A) c = 1 \/ CUT_POINT_OF (wotsVer:A->num list) (msg:A) c = 2 \/
+                 CUT_POINT_OF (wotsVer:A->num list) (msg:A) c = 3 \/ CUT_POINT_OF (wotsVer:A->num list) (msg:A) c = 4`
+     MP_TAC THENL
+   [ ASM_ARITH_TAC;
+     DISCH_THEN (REPEAT_TCL DISJ_CASES_THEN (fun th ->
+       REWRITE_TAC[th; HYBRID_CHAIN_VAL;
+         ARITH_RULE `1 - 1 = 0 /\ 2 - 1 = 1 /\ 3 - 1 = 2 /\ 4 - 1 = 3 /\
+                     3 < 4 /\ 2 < 3 /\ 1 < 2 /\ ~(3 < 3) /\ ~(3 < 2) /\ ~(3 < 1) /\
+                     ~(2 < 2) /\ ~(2 < 1) /\ ~(1 < 1) /\
+                     ~(1 = 0) /\ ~(2 = 0) /\ ~(3 = 0) /\ ~(4 = 0) /\ ~(2 = 1) /\ ~(3 = 1) /\ ~(3 = 2) /\
+                     3 <= 3 /\ 2 <= 3 /\ 1 <= 3 /\ 4 - 3 = 1 /\ 3 - 2 = 1 /\ 2 - 1 = 1 /\ 1 - 0 = 1`] THEN
+       REWRITE_TAC[ONE; CHAIN_ITER])) ]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!u l tr lf.
+      PRE_WOTS_PK (wotsVer:A->num list) (wotsStep:S->num->num->num->num->num->A->A) wotsQuad (def:A) ((P:num->S) u)
+        (REAL_SM_PRE_CHAL wotsStep P w0 z1 z2 z3 u)
+        (REAL_SM_PRE_W0_ZERO wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode def P forsSk w0 z1 z2 z3 u)
+        l tr lf (HONEST_LAYER_MSG_G3 wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P u) (forsSk u) (w0 u, z1 u, z2 u, z3 u) l tr lf) =
+      HYBRID_WOTS_PK wotsVer wotsStep wotsQuad def (P u) (w0 u, z1 u, z2 u, z3 u) 3 l tr lf
+        (HONEST_LAYER_MSG_G3 wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P u) (forsSk u) (w0 u, z1 u, z2 u, z3 u) l tr lf)`
+   (LABEL_TAC "hwpk") THENL
+  [REPEAT GEN_TAC THEN REWRITE_TAC[PRE_WOTS_PK; HYBRID_WOTS_PK; HYBRID_WOTS_END; LET_DEF; LET_END_DEF] THEN
+   AP_TERM_TAC THEN MATCH_MP_TAC LIST_TAB_EXT THEN REPEAT STRIP_TAC THEN BETA_TAC THEN
+   ASM_REWRITE_TAC[HYBRID_WOTS_CUT; LET_DEF; LET_END_DEF] THEN
+   MATCH_MP_TAC HYBRID_CHAIN_COMPLETE_EQ_PK THEN REWRITE_TAC[CUT_POINT_OF] THEN ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!u tr0.
+      PRE_HT_ROOT0 wotsVer forsNode forsQuad (wotsStep:S->num->num->num->num->num->A->A) wotsQuad htNode (def:A)
+        ((P:num->S) u) (FORS_LEAF_HASHES (forsLeaf:S->num->num->num->A->A) (P u) (forsSk u))
+        (REAL_SM_PRE_CHAL wotsStep P w0 z1 z2 z3 u)
+        (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk w0 z1 z2 z3 u) tr0 =
+      BUILD_HT_ROOT0 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u)
+        (FORS_LEAF_HASHES forsLeaf (P u) (forsSk u)) (w0 u, z1 u, z2 u, z3 u) 3 tr0`
+   (LABEL_TAC "hr0") THENL
+  [REPEAT GEN_TAC THEN REWRITE_TAC[PRE_HT_ROOT0; BUILD_HT_ROOT0] THEN
+   AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN GEN_TAC THEN
+   USE_THEN "hwpk" (MP_TAC o SPECL [`u:num`; `0`; `tr0:num`; `x:num`]) THEN
+   REWRITE_TAC[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!u tr1.
+      PRE_HT_ROOT1 wotsVer forsNode forsQuad (wotsStep:S->num->num->num->num->num->A->A) wotsQuad htNode (def:A)
+        ((P:num->S) u) (FORS_LEAF_HASHES (forsLeaf:S->num->num->num->A->A) (P u) (forsSk u))
+        (REAL_SM_PRE_CHAL wotsStep P w0 z1 z2 z3 u)
+        (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk w0 z1 z2 z3 u) tr1 =
+      BUILD_HT_ROOT1 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u)
+        (FORS_LEAF_HASHES forsLeaf (P u) (forsSk u)) (w0 u, z1 u, z2 u, z3 u) 3 tr1`
+   (LABEL_TAC "hr1") THENL
+  [REPEAT GEN_TAC THEN REWRITE_TAC[PRE_HT_ROOT1; BUILD_HT_ROOT1] THEN ASM_REWRITE_TAC[] THEN
+   AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN GEN_TAC THEN
+   USE_THEN "hwpk" (MP_TAC o SPECL [`u:num`; `1`; `tr1:num`; `x:num`]) THEN
+   REWRITE_TAC[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF; ARITH_RULE `~(1 = 0)`]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!u.
+      PRE_HT_ROOT2 wotsVer forsNode forsQuad (wotsStep:S->num->num->num->num->num->A->A) wotsQuad htNode (def:A)
+        ((P:num->S) u) (FORS_LEAF_HASHES (forsLeaf:S->num->num->num->A->A) (P u) (forsSk u))
+        (REAL_SM_PRE_CHAL wotsStep P w0 z1 z2 z3 u)
+        (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk w0 z1 z2 z3 u) =
+      BUILD_HT_ROOT2 wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P u)
+        (FORS_LEAF_HASHES forsLeaf (P u) (forsSk u)) (w0 u, z1 u, z2 u, z3 u) 3`
+   (LABEL_TAC "hr2") THENL
+  [GEN_TAC THEN REWRITE_TAC[PRE_HT_ROOT2; BUILD_HT_ROOT2] THEN ASM_REWRITE_TAC[] THEN
+   AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN GEN_TAC THEN
+   USE_THEN "hwpk" (MP_TAC o SPECL [`u:num`; `2`; `0`; `x:num`]) THEN
+   REWRITE_TAC[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF; ARITH_RULE `~(2 = 0) /\ ~(2 = 1)`]; ALL_TAC] THEN
+  SUBGOAL_THEN `!J. HT_TREE J 0 * 256 + HT_LEAF J 0 = J` ASSUME_TAC THENL
+  [GEN_TAC THEN REWRITE_TAC[HT_TREE; HT_LEAF] THEN
+   MP_TAC (SPECL [`J:num`; `256`] DIVISION) THEN REWRITE_TAC[ARITH_RULE `~(256 = 0)`] THEN ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `!J. HT_TREE J 1 * 256 + HT_LEAF J 1 = HT_TREE J 0` ASSUME_TAC THENL
+  [GEN_TAC THEN REWRITE_TAC[HT_TREE; HT_LEAF; ARITH_RULE `~(1 = 0) /\ 65536 = 256 * 256`; GSYM DIV_DIV] THEN
+   MP_TAC (SPECL [`J DIV 256`; `256`] DIVISION) THEN REWRITE_TAC[ARITH_RULE `~(256 = 0)`] THEN ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `!J. HT_LEAF J 2 = HT_TREE J 1` ASSUME_TAC THENL
+  [GEN_TAC THEN REWRITE_TAC[HT_TREE; HT_LEAF; ARITH_RULE `~(2 = 0) /\ ~(2 = 1) /\ ~(1 = 0)`]; ALL_TAC] THEN
+  REWRITE_TAC[B_PRE_EXEC; EXEC_G2T; LET_DEF; LET_END_DEF] THEN BETA_TAC THEN
+  MATCH_MP_TAC RUN_ORACLE_CONGR2 THEN CONJ_TAC THENL
+  [X_GEN_TAC `s:num` THEN X_GEN_TAC `req:num#M` THEN
+   REWRITE_TAC[SIGN_HYBRID; HONEST_TARGET_MSG; BUILD_HT_AUTH; LET_DEF; LET_END_DEF; PAIR_EQ] THEN
+   ASM_REWRITE_TAC[] THEN
+   ABBREV_TAC `J = FST ((hMsg:S->R->M->num#(num->num)) ((P:num->S) (FST (req:num#M))) ((randR:num->num#M->R) s req) (SND req))` THEN
+   CONJ_TAC THENL
+   [REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `l:num` THEN X_GEN_TAC `c:num` THEN BETA_TAC THEN
+    ASM_CASES_TAC `l = 0` THENL
+    [ASM_REWRITE_TAC[] THEN
+     USE_THEN "hcut" (MP_TAC o REWRITE_RULE[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF] o
+                      SPECL [`FST (req:num#M)`; `0`; `HT_TREE J 0`; `HT_LEAF J 0`; `c:num`]) THEN
+     ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    ASM_CASES_TAC `l = 1` THENL
+    [ASM_REWRITE_TAC[] THEN
+     USE_THEN "hcut" (MP_TAC o REWRITE_RULE[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF; ARITH_RULE `~(1 = 0)`] o
+                      SPECL [`FST (req:num#M)`; `1`; `HT_TREE J 1`; `HT_LEAF J 1`; `c:num`]) THEN
+     ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    SUBGOAL_THEN `HT_LEAF J l = HT_TREE J 1` ASSUME_TAC THENL
+    [REWRITE_TAC[HT_LEAF; HT_TREE] THEN ASM_REWRITE_TAC[ARITH_RULE `~(1 = 0)`]; ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN
+    USE_THEN "hcut" (MP_TAC o REWRITE_RULE[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF] o
+                     SPECL [`FST (req:num#M)`; `l:num`; `HT_TREE J l`; `HT_LEAF J l`; `c:num`]) THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `l:num` THEN BETA_TAC THEN
+    ASM_CASES_TAC `l = 0` THENL
+    [ASM_REWRITE_TAC[] THEN
+     AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `x:num` THEN BETA_TAC THEN
+     USE_THEN "hwpk" (MP_TAC o SPECL [`FST (req:num#M)`; `0`; `HT_TREE J 0`; `x:num`]) THEN
+     REWRITE_TAC[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF]; ALL_TAC] THEN
+    ASM_CASES_TAC `l = 1` THENL
+    [ASM_REWRITE_TAC[] THEN
+     AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `x:num` THEN BETA_TAC THEN
+     USE_THEN "hwpk" (MP_TAC o SPECL [`FST (req:num#M)`; `1`; `HT_TREE J 1`; `x:num`]) THEN
+     REWRITE_TAC[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF; ARITH_RULE `~(1 = 0)`]; ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN
+    AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `x:num` THEN BETA_TAC THEN
+    USE_THEN "hwpk" (MP_TAC o SPECL [`FST (req:num#M)`; `2`; `0`; `x:num`]) THEN
+    REWRITE_TAC[HONEST_LAYER_MSG_G3; LET_DEF; LET_END_DEF; ARITH_RULE `~(2 = 0) /\ ~(2 = 1)`]];
+   REWRITE_TAC[] THEN AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM; VK_HYBRID; PAIR_EQ] THEN BETA_TAC THEN ASM_REWRITE_TAC[]]);;
+
 let GAME_SM_PRE_WIN = new_definition
  `GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
     BadSeed (P:num->S) forsSk w0 z1 z2 z3 uStar (mStar:M) sigStar <=>
     let flv = FORS_LEAF_HASHES forsLeaf (P uStar) (forsSk uStar) in
     let J = FST (hMsg (P uStar) (FST sigStar) mStar) in
+    let fidx = SND (hMsg (P uStar) (FST sigStar) mStar) in
     ~(BadSeed P) /\
-    ?l c rho. l < 3 /\ c < 64 /\
+    ?l c. l < 3 /\ c < 64 /\
       let tr = HT_TREE J l in let lf = HT_LEAF J l in
       let mHon = HONEST_TARGET_MSG wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P uStar) flv
                    (w0 uStar, z1 uStar, z2 uStar, z3 uStar) 3 J l in
+      let mF = FORGED_LAYER_MSG wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P uStar) J fidx sigStar l in
       let dc = CUT_POINT_OF wotsVer mHon c in
+      let df = CUT_POINT_OF wotsVer mF c in
       let uPre = G3_PRE_COIN dc (w0 uStar l tr lf c) (z1 uStar l tr lf c) (z2 uStar l tr lf c) (z3 uStar l tr lf c) in
-      1 <= dc /\
-      wotsStep (P uStar) l tr lf c (dc - 1) rho = wotsStep (P uStar) l tr lf c (dc - 1) uPre`;;
+      df < dc /\
+      wotsStep (P uStar) l tr lf c (dc - 1) (FORGED_WOTS_PRE wotsVer wotsStep (P uStar) l tr lf mF mHon sigStar c) =
+      wotsStep (P uStar) l tr lf c (dc - 1) uPre`;;
 
 let B_PRE_SOUND = prove
  (`!(hMsg:S->R->M->num#(num->num)) wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
@@ -2796,12 +3272,47 @@ let B_PRE_SOUND = prove
            BadSeed P forsSk w0 z1 z2 z3 uStar mStar sigStar`,
   REWRITE_TAC[CONCRETE_PRE_WIN; GAME_SM_PRE_WIN; HYBRID_WOTS_CUT; LET_DEF; LET_END_DEF] THEN
   REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  MAP_EVERY EXISTS_TAC [`l:num`; `c:num`; `rho:A`] THEN ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN `CUT_POINT_OF wotsVer (HONEST_TARGET_MSG wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+  MAP_EVERY EXISTS_TAC [`l:num`; `c:num`] THEN ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `1 <= CUT_POINT_OF wotsVer (HONEST_TARGET_MSG wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A)
     ((P:num->S) uStar) (FORS_LEAF_HASHES (forsLeaf:S->num->num->num->A->A) (P uStar) ((forsSk:num->num->num->num->A) uStar))
-    (w0 uStar, z1 uStar, z2 uStar, z3 uStar) 3 (FST ((hMsg:S->R->M->num#(num->num)) (P uStar) (FST (sigStar:R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) (mStar:M))) l) c <= 4` ASSUME_TAC THENL
-  [REWRITE_TAC[CUT_POINT_OF] THEN ARITH_TAC; ALL_TAC] THEN
+    (w0 uStar, z1 uStar, z2 uStar, z3 uStar) 3 (FST ((hMsg:S->R->M->num#(num->num)) (P uStar) (FST (sigStar:R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) (mStar:M))) l) c /\
+    CUT_POINT_OF wotsVer (HONEST_TARGET_MSG wotsVer forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+    ((P:num->S) uStar) (FORS_LEAF_HASHES (forsLeaf:S->num->num->num->A->A) (P uStar) ((forsSk:num->num->num->num->A) uStar))
+    (w0 uStar, z1 uStar, z2 uStar, z3 uStar) 3 (FST ((hMsg:S->R->M->num#(num->num)) (P uStar) (FST (sigStar:R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) (mStar:M))) l) c <= 4`
+   STRIP_ASSUME_TAC THENL
+  [CONJ_TAC THENL [ASM_ARITH_TAC; REWRITE_TAC[CUT_POINT_OF] THEN ARITH_TAC]; ALL_TAC] THEN
   MATCH_MP_TAC HYBRID_CHAIN_G3_CUT_IS_PRE_TARGET THEN ASM_REWRITE_TAC[]);;
+
+let GAME_SM_PRE_WIN_HONEST_FALSE = prove
+ (`!(hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+     BadSeed (P:num->S) (forsSk:num->num->num->num->A) w0 z1 z2 z3 uStar (rand:R) (mStar:M).
+     HMSG_VALID hMsg /\ WOTS_VALID wotsVer ==>
+     ~(GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+         BadSeed P forsSk w0 z1 z2 z3 uStar mStar
+         (SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+            (P uStar) (forsSk uStar) (w0 uStar, z1 uStar, z2 uStar, z3 uStar) 3 rand mStar))`,
+  REPEAT STRIP_TAC THEN
+  POP_ASSUM (MP_TAC o REWRITE_RULE[GAME_SM_PRE_WIN; LET_DEF; LET_END_DEF]) THEN
+  SUBGOAL_THEN `FST (SIGN_HYBRID (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+                  ((P:num->S) uStar) ((forsSk:num->num->num->num->A) uStar) (w0 uStar, z1 uStar, z2 uStar, z3 uStar) 3 (rand:R) (mStar:M)) = rand` SUBST1_TAC THENL
+  [REWRITE_TAC[SIGN_HYBRID; LET_DEF; LET_END_DEF]; ALL_TAC] THEN
+  STRIP_TAC THEN
+  MP_TAC (ISPECL [`hMsg:S->R->M->num#(num->num)`; `wotsVer:A->num list`; `forsLeaf:S->num->num->num->A->A`;
+    `forsNode:S->num->num->num->num->A->A->A`; `forsQuad:S->num->num->num->A->A->A->A->A`;
+    `wotsStep:S->num->num->num->num->num->A->A`; `wotsQuad:S->num->num->num->num->num->A->A->A->A->A`;
+    `htNode:S->num->num->num->num->A->A->A`; `def:A`; `(P:num->S) uStar`; `(forsSk:num->num->num->num->A) uStar`;
+    `(w0:num->num->num->num->num->A) uStar`; `(z1:num->num->num->num->num->A) uStar`;
+    `(z2:num->num->num->num->num->A) uStar`; `(z3:num->num->num->num->num->A) uStar`;
+    `3`; `rand:R`; `mStar:M`; `l:num`] HONEST_FORGED_LAYER_MSG_EQ) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN (fun th -> UNDISCH_TAC
+    `CUT_POINT_OF wotsVer
+       (FORGED_LAYER_MSG wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A) ((P:num->S) uStar)
+          (FST ((hMsg:S->R->M->num#(num->num)) (P uStar) (rand:R) (mStar:M))) (SND (hMsg (P uStar) rand mStar))
+          (SIGN_HYBRID hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P uStar) ((forsSk:num->num->num->num->A) uStar) (w0 uStar, z1 uStar, z2 uStar, z3 uStar) 3 rand mStar) l) c <
+     CUT_POINT_OF wotsVer
+       (HONEST_TARGET_MSG wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P uStar)
+          (FORS_LEAF_HASHES forsLeaf (P uStar) (forsSk uStar)) (w0 uStar, z1 uStar, z2 uStar, z3 uStar) 3 (FST (hMsg (P uStar) rand mStar)) l) c` THEN
+    REWRITE_TAC[th; LT_REFL]));;
 
 (* ----------------------------------------------------------------------------
    Section 5: Real-Valued Finite Probability Space & End-to-End MU-SUF-CMA
@@ -2860,7 +3371,7 @@ let MU_G3_POINTWISE_EXHAUSTION = prove
      BadSeed (P:num->S) (forsSk:num->num->num->num->A)
      (w0:num->num->num->num->num->A) (z1:num->num->num->num->num->A)
      (z2:num->num->num->num->num->A) (z3:num->num->num->num->num->A)
-     (randR:num->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+     (randR:num->num#M->R) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
      (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
      (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q.
      let wz = (\u. (w0 u, z1 u, z2 u, z3 u)) in
@@ -2871,8 +3382,11 @@ let MU_G3_POINTWISE_EXHAUSTION = prove
      MU_SUF_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def vk forge ex /\
      ~(MU_BAD_COL_AT hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz 3 forge ex)
      ==>
-     let out = forge (SND (SND ex)) in
-     let uStar = FST out in let mStar = FST (SND out) in let sigStar = SND (SND out) in
+     let resP = B_PRE_EXEC hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk
+                  (REAL_SM_PRE_CHAL wotsStep P w0 z1 z2 z3)
+                  (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk w0 z1 z2 z3)
+                  randR initA nextQ update q in
+     let outP = forge (SND (SND resP)) in
      let resI = B_ITSR_RUN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def P forsSk wz randR initA nextQ update q in
      let outI = forge (SND (SND resI)) in
      let yF = (\u. FORS_LEAF_HASHES forsLeaf (P u) (forsSk u)) in
@@ -2880,13 +3394,14 @@ let MU_G3_POINTWISE_EXHAUSTION = prove
      let outO = forge (SND (SND resO)) in
      GAME_ITSR_1STAGE_WIN hMsg P (FST (SND resI)) (FST outI) (FST (SND (SND outI))) (FST (SND outI)) \/
      GAME_SM_OPRE_WIN hMsg forsLeaf BadSeed P yF (FST (SND resO)) (FST outO) (FST (SND outO)) (SND (SND outO)) \/
-     GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed P forsSk w0 z1 z2 z3 uStar mStar sigStar`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[LET_DEF; LET_END_DEF] THEN STRIP_TAC THEN
+     GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed P forsSk w0 z1 z2 z3
+       (FST outP) (FST (SND outP)) (SND (SND outP))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[LET_DEF; LET_END_DEF; B_PRE_EXEC_EQ_G3] THEN STRIP_TAC THEN
   ABBREV_TAC `wz = (\u:num. ((w0:num->num->num->num->num->A) u, (z1:num->num->num->num->num->A) u,
                              (z2:num->num->num->num->num->A) u, (z3:num->num->num->num->num->A) u))` THEN
   ABBREV_TAC `ex:num#(((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))list)#ASt =
     EXEC_G2T (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
-      (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->R) 3 (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
+      (P:num->S) (forsSk:num->num->num->num->A) wz (randR:num->num#M->R) 3 (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
       (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q` THEN
   ABBREV_TAC `out:num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)) =
     (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))
@@ -2905,7 +3420,7 @@ let MU_G3_POINTWISE_EXHAUSTION = prove
     [`(\s (req:num#M). SIGN_HYBRID hMsg wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
         ((P:num->S) (FST req)) ((forsSk:num->num->num->num->A) (FST req))
         ((wz:num->(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)) (FST req))
-        3 ((randR:num->R) s) (SND req))`;
+        3 ((randR:num->num#M->R) s req) (SND req))`;
      `nextQ:ASt->num#M`;
      `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
      `q:num`; `0`; `[]:((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) list`;
@@ -2921,7 +3436,8 @@ let MU_G3_POINTWISE_EXHAUSTION = prove
       then MP_TAC th else failwith "no") THEN
     EXPAND_TAC "ex" THEN SIMP_TAC[EXEC_G2T; LET_DEF; LET_END_DEF]; ALL_TAC] THEN
    STRIP_TAC THEN RULE_ASSUM_TAC (REWRITE_RULE[]) THEN
-   SUBGOAL_THEN `FST (p2:R#(num->A)#(num->A list)#(num->num->A)#(num->A list)) = (randR:num->R) i` SUBST1_TAC THENL
+   SUBGOAL_THEN `FST (p2:R#(num->A)#(num->A list)#(num->num->A)#(num->A list)) =
+     (randR:num->num#M->R) i (FST (out:num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))), p1:M)` SUBST1_TAC THENL
    [ASM_REWRITE_TAC[SIGN_HYBRID; LET_DEF; LET_END_DEF]; ASM_REWRITE_TAC[]]; ALL_TAC] THEN
   MP_TAC (ISPECL
    [`hMsg:S->R->M->num#(num->num)`; `wotsVer:A->num list`; `forsLeaf:S->num->num->num->A->A`;
@@ -2998,7 +3514,7 @@ let MU_G3_POINTWISE_EXHAUSTION = prove
      `htNode:S->num->num->num->num->A->A->A`; `def:A`; `BadSeed:(num->S)->bool`; `P:num->S`;
      `forsSk:num->num->num->num->A`;
      `wz:num->(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)`;
-     `randR:num->R`; `initA:(num->S#A)->ASt`; `nextQ:ASt->num#M`;
+     `randR:num->num#M->R`; `initA:(num->S#A)->ASt`; `nextQ:ASt->num#M`;
      `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
      `forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))`; `q:num`]
      B_OPRE_SOUND) THEN
@@ -3010,7 +3526,7 @@ let MU_G3_POINTWISE_EXHAUSTION = prove
      `wotsStep:S->num->num->num->num->num->A->A`; `wotsQuad:S->num->num->num->num->num->A->A->A->A->A`;
      `htNode:S->num->num->num->num->A->A->A`; `def:A`; `P:num->S`; `forsSk:num->num->num->num->A`;
      `wz:num->(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)#(num->num->num->num->A)`;
-     `randR:num->R`; `initA:(num->S#A)->ASt`; `nextQ:ASt->num#M`;
+     `randR:num->num#M->R`; `initA:(num->S#A)->ASt`; `nextQ:ASt->num#M`;
      `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
      `forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))`; `q:num`]
      B_ITSR_SOUND) THEN
@@ -3018,10 +3534,13 @@ let MU_G3_POINTWISE_EXHAUSTION = prove
    ASM_REWRITE_TAC[PAIR]]);;
 
 (* ============================================================================
-   MASTER THEOREM 1: SLINCS128_END_TO_END_MU_SUF_CMA
-   Over ANY finite sample space (xs, w) with non-negative weights w >= 0:
+   MASTER THEOREM 1: UNCONDITIONAL SLINCS128_END_TO_END_MU_SUF_CMA
+   Over ANY finite sample space (xs, w) with non-negative weights w >= 0
+   (with ideal PRF_msg random function randRF keyed on (u, opt, m), blind
+   2-phase B_TCR, preimage-oblivious B_PRE_EXEC, and ZERO unproved PROB_EVENT
+   antecedents):
    Pr[MU-SUF-CMA in G_0^lazy]
-     <= Adv(B_PRFS) + Adv(B_PRFMSG) + Pr[BadSeed] + Pr[SM-TCR in G_2]
+     <= Adv(B_PRFS) + Adv(B_PRFMSG) + Pr[BadSeed] + Pr[SM-TCR (B_TCR)]
       + Adv(B_UD1) + Adv(B_UD2) + Adv(B_UD3)
       + Pr[ITSR (B_ITSR)] + Pr[SM-oPRE (B_OPRE)] + Pr[SM-PRE (B_PRE)]
    ============================================================================ *)
@@ -3036,14 +3555,11 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
      (skPrfU:X->num->S) (forsSkU:X->num->num->num->num->A)
      (w0U:X->num->num->num->num->num->A) (z1U:X->num->num->num->num->num->A)
      (z2U:X->num->num->num->num->num->A) (z3U:X->num->num->num->num->num->A)
-     (randR:X->num->R).
+     (randRF:X->num->O->M->R).
      HMSG_VALID hMsg /\ WOTS_VALID wotsVer /\
-     (!x. MEM x xs ==> &0 <= w x) /\
-     PROB_EVENT w (\x. B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (randR x) initA nextQ update forge q (z1U x)) xs =
-     PROB_EVENT w (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (randR x) initA nextQ update forge q (\u l tr lf c. wotsStep (P x u) l tr lf c 1 (z1U x u l tr lf c))) xs /\
-     PROB_EVENT w (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (randR x) initA nextQ update forge q (z2U x)) xs =
-     PROB_EVENT w (\x. B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (randR x) initA nextQ update forge q (\u l tr lf c. wotsStep (P x u) l tr lf c 2 (z2U x u l tr lf c))) xs
+     (!x. MEM x xs ==> &0 <= w x)
      ==>
+     let idealR = (\x s req. randRF x (FST req) (opt x s) (SND req)) in
      PROB_EVENT w (\x. MU_SUF_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
        (\u. (P x u, KEYGEN_TOP_G0 wotsStep wotsQuad htNode def (P x u) (prfWots (skSeed x u)))) forge
        (EXEC_G0_LAZY prfSkPrf prfFors prfWots prfMsg hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
@@ -3058,33 +3574,71 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
        (\x. B_PRFMSG hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) initA nextQ update forge q
               (\s req. prfMsg (skPrfU x (FST req)) (opt x s) (SND req)))
        (\x. B_PRFMSG hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) initA nextQ update forge q
-              (\s req. randR x s))
+              (idealR x))
      + PROB_EVENT w (\x. BadSeed (P x)) xs
-     + PROB_EVENT w (\x. GAME_SM_TCR_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (randR x) initA nextQ update forge q) xs
+     + PROB_EVENT w (\x. GAME_SM_TCR_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (idealR x) initA nextQ update forge q) xs
      + DIST_ADV w xs
-       (\x. B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (randR x) initA nextQ update forge q
+       (\x. B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (idealR x) initA nextQ update forge q
               (\u l tr lf c. wotsStep (P x u) l tr lf c 0 (w0U x u l tr lf c)))
-       (\x. B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (randR x) initA nextQ update forge q (z1U x))
+       (\x. B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (idealR x) initA nextQ update forge q (z1U x))
      + DIST_ADV w xs
-       (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (randR x) initA nextQ update forge q
+       (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (idealR x) initA nextQ update forge q
               (\u l tr lf c. wotsStep (P x u) l tr lf c 1 (z1U x u l tr lf c)))
-       (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (randR x) initA nextQ update forge q (z2U x))
+       (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (idealR x) initA nextQ update forge q (z2U x))
      + DIST_ADV w xs
-       (\x. B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (randR x) initA nextQ update forge q
+       (\x. B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (idealR x) initA nextQ update forge q
               (\u l tr lf c. wotsStep (P x u) l tr lf c 2 (z2U x u l tr lf c)))
-       (\x. B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (randR x) initA nextQ update forge q (z3U x))
-     + PROB_EVENT w (\x. let res = B_ITSR_RUN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (randR x) initA nextQ update q in
+       (\x. B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (idealR x) initA nextQ update forge q (z3U x))
+     + PROB_EVENT w (\x. let res = B_ITSR_RUN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (idealR x) initA nextQ update q in
                          let out = forge (SND (SND res)) in
                          GAME_ITSR_1STAGE_WIN hMsg (P x) (FST (SND res)) (FST out) (FST (SND (SND out))) (FST (SND out))) xs
      + PROB_EVENT w (\x. let yF = (\u. FORS_LEAF_HASHES forsLeaf (P x u) (forsSkU x u)) in
-                         let res = B_OPRE_RUN hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P x) yF (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (forsSkU x) (randR x) initA nextQ update q in
+                         let res = B_OPRE_RUN hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P x) yF (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (forsSkU x) (idealR x) initA nextQ update q in
                          let out = forge (SND (SND res)) in
                          GAME_SM_OPRE_WIN hMsg forsLeaf BadSeed (P x) yF (FST (SND res)) (FST out) (FST (SND out)) (SND (SND out))) xs
-     + PROB_EVENT w (\x. let ex = EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (randR x) 3 initA nextQ update q in
-                         let out = forge (SND (SND ex)) in
+     + PROB_EVENT w (\x. let res = B_PRE_EXEC hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x)
+                                     (REAL_SM_PRE_CHAL wotsStep (P x) (w0U x) (z1U x) (z2U x) (z3U x))
+                                     (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x))
+                                     (idealR x) initA nextQ update q in
+                         let out = forge (SND (SND res)) in
                          GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x) (FST out) (FST (SND out)) (SND (SND out))) xs`,
   REPEAT STRIP_TAC THEN
-  REWRITE_TAC[DIST_ADV] THEN
+  REWRITE_TAC[LET_DEF; LET_END_DEF; DIST_ADV] THEN
+  ABBREV_TAC `randR = (\x:X s:num req:num#M. (randRF:X->num->O->M->R) x (FST req) ((opt:X->num->O) x s) (SND req))` THEN
+  SUBGOAL_THEN
+   `PROB_EVENT (w:X->real) (\x. B_UD1 (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) BadSeed ((P:X->num->S) x) (forsSkU x) (w0U x) (z2U x) (z3U x) ((randR:X->num->num#M->R) x) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M) (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q (z1U x)) (xs:X list) =
+    PROB_EVENT w (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (randR x) initA nextQ update forge q (\u l tr lf c. wotsStep (P x u) l tr lf c 1 (z1U x u l tr lf c))) xs`
+   ASSUME_TAC THENL
+  [MATCH_MP_TAC PROB_EVENT_CONGR THEN REPEAT STRIP_TAC THEN BETA_TAC THEN
+   MP_TAC (ISPECL [`hMsg:S->R->M->num#(num->num)`; `wotsVer:A->num list`; `forsLeaf:S->num->num->num->A->A`;
+     `forsNode:S->num->num->num->num->A->A->A`; `forsQuad:S->num->num->num->A->A->A->A->A`;
+     `wotsStep:S->num->num->num->num->num->A->A`; `wotsQuad:S->num->num->num->num->num->A->A->A->A->A`;
+     `htNode:S->num->num->num->num->A->A->A`; `def:A`; `BadSeed:(num->S)->bool`;
+     `(P:X->num->S) x`; `(forsSkU:X->num->num->num->num->A) x`;
+     `(w0U:X->num->num->num->num->num->A) x`; `(z1U:X->num->num->num->num->num->A) x`;
+     `(z2U:X->num->num->num->num->num->A) x`; `(z3U:X->num->num->num->num->num->A) x`;
+     `(randR:X->num->num#M->R) x`; `initA:(num->S#A)->ASt`; `nextQ:ASt->num#M`;
+     `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
+     `forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))`; `q:num`]
+     B_UD2_REAL_IFF_G21) THEN
+   REWRITE_TAC[B_UD1; LET_DEF; LET_END_DEF] THEN DISCH_THEN (fun th -> REWRITE_TAC[th]); ALL_TAC] THEN
+  SUBGOAL_THEN
+   `PROB_EVENT (w:X->real) (\x. B_UD2 (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) BadSeed ((P:X->num->S) x) (forsSkU x) (w0U x) (z1U x) (z3U x) ((randR:X->num->num#M->R) x) (initA:(num->S#A)->ASt) (nextQ:ASt->num#M) (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q (z2U x)) (xs:X list) =
+    PROB_EVENT w (\x. B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (randR x) initA nextQ update forge q (\u l tr lf c. wotsStep (P x u) l tr lf c 2 (z2U x u l tr lf c))) xs`
+   ASSUME_TAC THENL
+  [MATCH_MP_TAC PROB_EVENT_CONGR THEN REPEAT STRIP_TAC THEN BETA_TAC THEN
+   MP_TAC (ISPECL [`hMsg:S->R->M->num#(num->num)`; `wotsVer:A->num list`; `forsLeaf:S->num->num->num->A->A`;
+     `forsNode:S->num->num->num->num->A->A->A`; `forsQuad:S->num->num->num->A->A->A->A->A`;
+     `wotsStep:S->num->num->num->num->num->A->A`; `wotsQuad:S->num->num->num->num->num->A->A->A->A->A`;
+     `htNode:S->num->num->num->num->A->A->A`; `def:A`; `BadSeed:(num->S)->bool`;
+     `(P:X->num->S) x`; `(forsSkU:X->num->num->num->num->A) x`;
+     `(w0U:X->num->num->num->num->num->A) x`; `(z1U:X->num->num->num->num->num->A) x`;
+     `(z2U:X->num->num->num->num->num->A) x`; `(z3U:X->num->num->num->num->num->A) x`;
+     `(randR:X->num->num#M->R) x`; `initA:(num->S#A)->ASt`; `nextQ:ASt->num#M`;
+     `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
+     `forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))`; `q:num`]
+     B_UD3_REAL_IFF_G22) THEN
+   REWRITE_TAC[B_UD2; LET_DEF; LET_END_DEF] THEN DISCH_THEN (fun th -> REWRITE_TAC[th]); ALL_TAC] THEN
   SUBGOAL_THEN
    `PROB_EVENT (w:X->real) (\x. MU_SUF_WIN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
        (\u. (P x u : S, KEYGEN_TOP_G0 wotsStep wotsQuad htNode def (P x u) (prfWots (skSeed x u))))
@@ -3116,7 +3670,7 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
    `PROB_EVENT (w:X->real) (\x. B_PRFMSG (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P x : num->S) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u))
        (initA:(num->S#A)->ASt) (nextQ:ASt->num#M) (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
        (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q
-       (\s req. (randR:X->num->R) x s)) (xs:X list) <=
+       ((randR:X->num->num#M->R) x)) (xs:X list) <=
     PROB_EVENT w (\x. BadSeed (P x)) xs +
     PROB_EVENT w (\x. GAME_SM_TCR_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (randR x) initA nextQ update forge q) xs +
     PROB_EVENT w (\x. B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (randR x) initA nextQ update forge q
@@ -3124,23 +3678,23 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
    ASSUME_TAC THENL
   [MATCH_MP_TAC REAL_LE_TRANS THEN
    EXISTS_TAC `PROB_EVENT (w:X->real) (\x. BadSeed (P x : num->S) \/
-     GAME_SM_TCR_WIN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) BadSeed (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->R) x)
+     GAME_SM_TCR_WIN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) BadSeed (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->num#M->R) x)
        (initA:(num->S#A)->ASt) (nextQ:ASt->num#M) (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
        (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q \/
      B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (randR x) initA nextQ update forge q
        (\u l tr lf c. wotsStep (P x u) l tr lf c 0 (w0U x u l tr lf c))) (xs:X list)` THEN CONJ_TAC THENL
    [MATCH_MP_TAC PROB_EVENT_MONO THEN ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN BETA_TAC THEN
     POP_ASSUM (MP_TAC o REWRITE_RULE[B_PRFMSG; B_PRFMSG_EXEC; LET_DEF; LET_END_DEF] o BETA_RULE) THEN
-    REWRITE_TAC[GAME_SM_TCR_WIN; EXEC_G2T; LET_DEF; LET_END_DEF] THEN DISCH_TAC THEN
+    REWRITE_TAC[LET_DEF; LET_END_DEF] THEN DISCH_TAC THEN
     ASM_CASES_TAC `BadSeed ((P:X->num->S) x) : bool` THEN ASM_REWRITE_TAC[] THEN
     ASM_CASES_TAC `MU_BAD_COL_AT (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
       (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) 0
       (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))
       (EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x)
-        (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->R) x) 0
+        (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->num#M->R) x) 0
         (initA:(num->S#A)->ASt) (nextQ:ASt->num#M)
         (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q)` THENL
-    [RULE_ASSUM_TAC (REWRITE_RULE[EXEC_G2T; LET_DEF; LET_END_DEF]) THEN ASM_REWRITE_TAC[];
+    [DISJ1_TAC THEN MATCH_MP_TAC B_TCR_SOUND THEN ASM_REWRITE_TAC[];
      RULE_ASSUM_TAC (REWRITE_RULE[EXEC_G2T; LET_DEF; LET_END_DEF]) THEN
      DISJ2_TAC THEN
      MP_TAC (ISPECL [`hMsg:S->R->M->num#(num->num)`; `wotsVer:A->num list`; `forsLeaf:S->num->num->num->A->A`;
@@ -3150,7 +3704,7 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
        `(P:X->num->S) x`; `(forsSkU:X->num->num->num->num->A) x`;
        `(w0U:X->num->num->num->num->num->A) x`; `(z1U:X->num->num->num->num->num->A) x`;
        `(z2U:X->num->num->num->num->num->A) x`; `(z3U:X->num->num->num->num->num->A) x`;
-       `(randR:X->num->R) x`; `initA:(num->S#A)->ASt`; `nextQ:ASt->num#M`;
+       `(randR:X->num->num#M->R) x`; `initA:(num->S#A)->ASt`; `nextQ:ASt->num#M`;
        `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
        `forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))`; `q:num`]
        B_UD1_REAL_IFF_G20) THEN
@@ -3158,7 +3712,7 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
      ASM_REWRITE_TAC[]];
     MATCH_MP_TAC REAL_LE_TRANS THEN
     EXISTS_TAC `PROB_EVENT (w:X->real) (\x. BadSeed (P x : num->S)) (xs:X list) +
-      PROB_EVENT w (\x. GAME_SM_TCR_WIN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) BadSeed (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->R) x)
+      PROB_EVENT w (\x. GAME_SM_TCR_WIN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) BadSeed (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->num#M->R) x)
                           (initA:(num->S#A)->ASt) (nextQ:ASt->num#M) (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
                           (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q \/
                         B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (randR x) initA nextQ update forge q
@@ -3167,7 +3721,7 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
      REWRITE_TAC[GSYM REAL_ADD_ASSOC] THEN MATCH_MP_TAC REAL_LE_ADD2 THEN REWRITE_TAC[REAL_LE_REFL] THEN
      MATCH_MP_TAC PROB_EVENT_UNION_LE THEN ASM_REWRITE_TAC[]]]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `PROB_EVENT (w:X->real) (\x. B_UD3 (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) BadSeed (P x : num->S) (forsSkU x) (w0U x) (z1U x) (z2U x) ((randR:X->num->R) x)
+   `PROB_EVENT (w:X->real) (\x. B_UD3 (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) BadSeed (P x : num->S) (forsSkU x) (w0U x) (z1U x) (z2U x) ((randR:X->num->num#M->R) x)
        (initA:(num->S#A)->ASt) (nextQ:ASt->num#M) (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt)
        (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) q (z3U x)) (xs:X list) <=
     PROB_EVENT w (\x. let res = B_ITSR_RUN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (randR x) initA nextQ update q in
@@ -3177,13 +3731,16 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
                       let res = B_OPRE_RUN hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P x) yF (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (forsSkU x) (randR x) initA nextQ update q in
                       let out = forge (SND (SND res)) in
                       GAME_SM_OPRE_WIN hMsg forsLeaf BadSeed (P x) yF (FST (SND res)) (FST out) (FST (SND out)) (SND (SND out))) xs +
-    PROB_EVENT w (\x. let ex = EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (randR x) 3 initA nextQ update q in
-                      let out = forge (SND (SND ex)) in
+    PROB_EVENT w (\x. let res = B_PRE_EXEC hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x)
+                                  (REAL_SM_PRE_CHAL wotsStep (P x) (w0U x) (z1U x) (z2U x) (z3U x))
+                                  (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x))
+                                  (randR x) initA nextQ update q in
+                      let out = forge (SND (SND res)) in
                       GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x) (FST out) (FST (SND out)) (SND (SND out))) xs`
    ASSUME_TAC THENL
   [MATCH_MP_TAC REAL_LE_TRANS THEN
    EXISTS_TAC `PROB_EVENT (w:X->real) (\x.
-     (let res = B_ITSR_RUN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P x : num->S) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->R) x)
+     (let res = B_ITSR_RUN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P x : num->S) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->num#M->R) x)
         (initA:(num->S#A)->ASt) (nextQ:ASt->num#M) (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q in
       let out = (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) (SND (SND res)) in
       GAME_ITSR_1STAGE_WIN hMsg (P x) (FST (SND res)) (FST out) (FST (SND (SND out))) (FST (SND out))) \/
@@ -3191,8 +3748,11 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
       let res = B_OPRE_RUN hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P x) yF (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (forsSkU x) (randR x) initA nextQ update q in
       let out = forge (SND (SND res)) in
       GAME_SM_OPRE_WIN hMsg forsLeaf BadSeed (P x) yF (FST (SND res)) (FST out) (FST (SND out)) (SND (SND out))) \/
-     (let ex = EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (randR x) 3 initA nextQ update q in
-      let out = forge (SND (SND ex)) in
+     (let res = B_PRE_EXEC hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x)
+                  (REAL_SM_PRE_CHAL wotsStep (P x) (w0U x) (z1U x) (z2U x) (z3U x))
+                  (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x))
+                  (randR x) initA nextQ update q in
+      let out = forge (SND (SND res)) in
       GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x) (FST out) (FST (SND out)) (SND (SND out)))) (xs:X list)` THEN
    CONJ_TAC THENL
    [MATCH_MP_TAC PROB_EVENT_MONO THEN ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN BETA_TAC THEN
@@ -3201,7 +3761,7 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
     DISCH_THEN MATCH_MP_TAC THEN
     ASM_REWRITE_TAC[];
     MATCH_MP_TAC REAL_LE_TRANS THEN
-    EXISTS_TAC `PROB_EVENT (w:X->real) (\x. let res = B_ITSR_RUN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P x : num->S) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->R) x)
+    EXISTS_TAC `PROB_EVENT (w:X->real) (\x. let res = B_ITSR_RUN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A) (P x : num->S) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) ((randR:X->num->num#M->R) x)
                                               (initA:(num->S#A)->ASt) (nextQ:ASt->num#M) (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q in
                                   let out = (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) (SND (SND res)) in
                                   GAME_ITSR_1STAGE_WIN hMsg (P x) (FST (SND res)) (FST out) (FST (SND (SND out))) (FST (SND out))) (xs:X list) +
@@ -3209,24 +3769,32 @@ let SLINCS128_END_TO_END_MU_SUF_CMA = prove
                          let res = B_OPRE_RUN hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P x) yF (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (forsSkU x) (randR x) initA nextQ update q in
                          let out = forge (SND (SND res)) in
                          GAME_SM_OPRE_WIN hMsg forsLeaf BadSeed (P x) yF (FST (SND res)) (FST out) (FST (SND out)) (SND (SND out))) \/
-                        (let ex = EXEC_G2T hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (randR x) 3 initA nextQ update q in
-                         let out = forge (SND (SND ex)) in
+                        (let res = B_PRE_EXEC hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x)
+                                     (REAL_SM_PRE_CHAL wotsStep (P x) (w0U x) (z1U x) (z2U x) (z3U x))
+                                     (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x))
+                                     (randR x) initA nextQ update q in
+                         let out = forge (SND (SND res)) in
                          GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x) (FST out) (FST (SND out)) (SND (SND out)))) xs` THEN
     CONJ_TAC THENL
     [MATCH_MP_TAC PROB_EVENT_UNION_LE THEN ASM_REWRITE_TAC[];
      REWRITE_TAC[GSYM REAL_ADD_ASSOC] THEN MATCH_MP_TAC REAL_LE_ADD2 THEN REWRITE_TAC[REAL_LE_REFL] THEN
      MATCH_MP_TAC PROB_EVENT_UNION_LE THEN ASM_REWRITE_TAC[]]]; ALL_TAC] THEN
-  FIRST_X_ASSUM (fun h_g3 -> FIRST_X_ASSUM (fun h_g2 -> FIRST_X_ASSUM (fun h_g1 -> FIRST_X_ASSUM (fun h_g0 ->
-    POP_ASSUM_LIST (fun ths ->
-      let real_ths = filter (fun th ->
-        (is_eq (concl th) && type_of (lhs (concl th)) = mk_type ("real", [])) ||
-        (is_comb (concl th) && can (fst o dest_const o fst o strip_comb) (concl th) &&
-         mem (fst (dest_const (fst (strip_comb (concl th))))) ["real_le"; "real_lt"; "real_ge"; "real_gt"])) ths in
-      MAP_EVERY MP_TAC (h_g0 :: h_g1 :: h_g2 :: h_g3 :: real_ths) THEN REAL_ARITH_TAC))))));;
+  FIRST_ASSUM (fun th ->
+    if is_eq (concl th) && rhs (concl th) = `randR:X->num->num#M->R`
+    then RULE_ASSUM_TAC (REWRITE_RULE[GSYM th]) THEN REWRITE_TAC[GSYM th]
+    else failwith "not randR") THEN
+  RULE_ASSUM_TAC (REWRITE_RULE[LET_DEF; LET_END_DEF]) THEN
+  RULE_ASSUM_TAC BETA_RULE THEN BETA_TAC THEN
+  POP_ASSUM_LIST (fun ths ->
+    let real_ths = filter (fun th ->
+      (is_eq (concl th) && type_of (lhs (concl th)) = mk_type ("real", [])) ||
+      (is_comb (concl th) && can (fst o dest_const o fst o strip_comb) (concl th) &&
+       mem (fst (dest_const (fst (strip_comb (concl th))))) ["real_le"; "real_lt"; "real_ge"; "real_gt"])) ths in
+    MAP_EVERY MP_TAC real_ths THEN REAL_ARITH_TAC));;
 
 (* ============================================================================
    MASTER THEOREM 2: CANONICAL BYTE-LEVEL BRIDGE DIRECTLY TO SLINCS_VERIFY
-   (Closes Opus M6: NO arbitrary `specVerify` — wired directly to `SLINCS_VERIFY`!)
+   Wired directly to `SLINCS_VERIFY` (canonical 48 B VK / 6,656 B Sig codec).
    ============================================================================ *)
 let VERIFY_BYTES = new_definition
  `VERIFY_BYTES hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
@@ -3273,8 +3841,220 @@ let BYTE_FORGERY_IMPLIES_SPEC_FORGERY = prove
    FIRST_X_ASSUM (MP_TAC o SPEC `q:M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))`) THEN
    ASM_REWRITE_TAC[]]);;
 
+let EXEC_G0_BYTES = new_definition
+ `EXEC_G0_BYTES prfSkPrf prfFors prfWots prfMsg (hMsg:S->R->M->num#(num->num)) wotsVer
+    (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+    (encVk:(S#A)->B) (encSig:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->B)
+    (skSeed:num->S) (P:num->S) (opt:num->O)
+    (initAB:(num->B)->ASt) (nextQB:ASt->num#M) (updateB:ASt->num#M->B->ASt) q =
+    let vkB = (\u. encVk (P u, KEYGEN_TOP_G0 wotsStep wotsQuad htNode def (P u) (prfWots (skSeed u)))) in
+    let respB = (\s req.
+      let u = FST req in let m = SND req in
+      let r = prfMsg (prfSkPrf (skSeed u) (P u)) (opt s) m in
+      encSig (SIGN_LAZY_G0 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+                (P u) (prfFors (skSeed u)) (prfWots (skSeed u)) r m)) in
+    RUN_ORACLE respB nextQB updateB q (0, [], initAB vkB)`;;
+
+let RUN_ORACLE_LIFT_BYTE = prove
+ (`!(resp:num->Q->R) (encSig:R->B) (nextQ:ASt->Q) (updateB:ASt->Q->B->ASt) q (s:num) (tr:(Q#R)list) (st:ASt).
+     let rb = RUN_ORACLE (\i x. encSig (resp i x)) nextQ updateB q (s, MAP (\p. (FST p, encSig (SND p))) tr, st) in
+     let rs = RUN_ORACLE resp nextQ (\st' x sig. updateB st' x (encSig sig)) q (s, tr, st) in
+     FST rb = FST rs /\
+     FST (SND rb) = MAP (\p. (FST p, encSig (SND p))) (FST (SND rs)) /\
+     SND (SND rb) = SND (SND rs)`,
+  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THENL
+  [ REWRITE_TAC[RUN_ORACLE; LET_DEF; LET_END_DEF; FST; SND];
+    REPEAT GEN_TAC THEN REWRITE_TAC[RUN_ORACLE; LET_DEF; LET_END_DEF] THEN BETA_TAC THEN
+    FIRST_X_ASSUM (MP_TAC o SPECL
+      [`SUC (s:num)`; `CONS ((nextQ:ASt->Q) (st:ASt), (resp:num->Q->R) (s:num) (nextQ st)) (tr:(Q#R)list)`;
+       `(updateB:ASt->Q->B->ASt) (st:ASt) (nextQ st) ((encSig:R->B) ((resp:num->Q->R) (s:num) (nextQ st)))`]) THEN
+    REWRITE_TAC[MAP; LET_DEF; LET_END_DEF; FST; SND] THEN BETA_TAC THEN SIMP_TAC[FST; SND] ]);;
+
+let VERIFY_BYTES_SOME_SIG = prove
+ (`!hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+     (decVk:B->(S#A)option) (decSig:B->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))option) vkB (m:M) sigB.
+     VERIFY_BYTES hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def decVk decSig vkB m sigB ==>
+     ?sigStar. decSig sigB = SOME sigStar`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[VERIFY_BYTES] THEN
+  STRUCT_CASES_TAC (ISPEC `(decVk:B->(S#A)option) vkB`
+    (prove (`!(ov:(S#A)option). ov = NONE \/ ?v. ov = SOME v`, MATCH_MP_TAC option_INDUCT THEN MESON_TAC[]))) THEN
+  REWRITE_TAC[] THEN
+  STRUCT_CASES_TAC (ISPEC `(decSig:B->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))option) sigB`
+    (prove (`!(ov:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))option). ov = NONE \/ ?s. ov = SOME s`,
+            MATCH_MP_TAC option_INDUCT THEN MESON_TAC[]))) THEN
+  REWRITE_TAC[] THEN DISCH_TAC THEN EXISTS_TAC `s:R#(num->A)#(num->A list)#(num->num->A)#(num->A list)` THEN REFL_TAC);;
+
+let SLINCS128_BYTE_LEVEL_MU_SUF_CMA = prove
+ (`!prfSkPrf prfFors prfWots prfMsg (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A)
+     forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+     (encVk:(S#A)->B) (decVk:B->(S#A)option)
+     (encSig:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->B)
+     (decSig:B->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))option)
+     (defSig:R#(num->A)#(num->A list)#(num->num->A)#(num->A list))
+     BadSeed (initAB:(num->B)->ASt) (nextQB:ASt->num#M)
+     (updateB:ASt->num#M->B->ASt) (forgeB:ASt->num#M#B) q
+     (xs:X list) (w:X->real)
+     (skSeed:X->num->S) (P:X->num->S) (opt:X->num->O)
+     (skPrfU:X->num->S) (forsSkU:X->num->num->num->num->A)
+     (w0U:X->num->num->num->num->num->A) (z1U:X->num->num->num->num->num->A)
+     (z2U:X->num->num->num->num->num->A) (z3U:X->num->num->num->num->num->A)
+     (randRF:X->num->O->M->R).
+     HMSG_VALID hMsg /\ WOTS_VALID wotsVer /\
+     (!x. MEM x xs ==> &0 <= w x) /\
+     (!v. decVk (encVk v) = SOME v) /\
+     (!s1 s2. SIG_COORD_EQ s1 s2 ==> encSig s1 = encSig s2) /\
+     (!b s. decSig b = SOME s ==> encSig s = b)
+     ==>
+     let initA = (\vk. initAB (\u. encVk (vk u))) in
+     let update = (\st req sig. updateB st req (encSig sig)) in
+     let forge = (\st. let outB = forgeB st in
+                       (FST outB, FST (SND outB),
+                        match decSig (SND (SND outB)) with NONE -> defSig | SOME s -> s)) in
+     let idealR = (\x s req. randRF x (FST req) (opt x s) (SND req)) in
+     PROB_EVENT w (\x.
+       let exB = EXEC_G0_BYTES prfSkPrf prfFors prfWots prfMsg hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+                   encVk encSig (skSeed x) (P x) (opt x) initAB nextQB updateB q in
+       let outB = forgeB (SND (SND exB)) in
+       let uStar = FST outB in let mStar = FST (SND outB) in let sigStarB = SND (SND outB) in
+       let vkB = (\u. encVk (P x u, KEYGEN_TOP_G0 wotsStep wotsQuad htNode def (P x u) (prfWots (skSeed x u)))) in
+       VERIFY_BYTES hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def decVk decSig (vkB uStar) mStar sigStarB /\
+       (!p. MEM p (USER_HISTORY uStar (FST (SND exB))) ==> ~(FST p = mStar /\ SND p = sigStarB))) xs
+     <=
+     DIST_ADV w xs
+       (\x. B_PRFS prfMsg hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (z1U x) (z2U x) (z3U x) (opt x) initA nextQB update forge q
+              ((\u. prfSkPrf (skSeed x u) (P x u)), (\u. prfFors (skSeed x u)), (\u. prfWots (skSeed x u))))
+       (\x. B_PRFS prfMsg hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (z1U x) (z2U x) (z3U x) (opt x) initA nextQB update forge q
+              (skPrfU x, forsSkU x, w0U x))
+     + DIST_ADV w xs
+       (\x. B_PRFMSG hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) initA nextQB update forge q
+              (\s req. prfMsg (skPrfU x (FST req)) (opt x s) (SND req)))
+       (\x. B_PRFMSG hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) initA nextQB update forge q
+              (idealR x))
+     + PROB_EVENT w (\x. BadSeed (P x)) xs
+     + PROB_EVENT w (\x. GAME_SM_TCR_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (idealR x) initA nextQB update forge q) xs
+     + DIST_ADV w xs
+       (\x. B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (idealR x) initA nextQB update forge q
+              (\u l tr lf c. wotsStep (P x u) l tr lf c 0 (w0U x u l tr lf c)))
+       (\x. B_UD1 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z2U x) (z3U x) (idealR x) initA nextQB update forge q (z1U x))
+     + DIST_ADV w xs
+       (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (idealR x) initA nextQB update forge q
+              (\u l tr lf c. wotsStep (P x u) l tr lf c 1 (z1U x u l tr lf c)))
+       (\x. B_UD2 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z3U x) (idealR x) initA nextQB update forge q (z2U x))
+     + DIST_ADV w xs
+       (\x. B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (idealR x) initA nextQB update forge q
+              (\u l tr lf c. wotsStep (P x u) l tr lf c 2 (z2U x u l tr lf c)))
+       (\x. B_UD3 hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (idealR x) initA nextQB update forge q (z3U x))
+     + PROB_EVENT w (\x. let res = B_ITSR_RUN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (idealR x) initA nextQB update q in
+                         let out = forge (SND (SND res)) in
+                         GAME_ITSR_1STAGE_WIN hMsg (P x) (FST (SND res)) (FST out) (FST (SND (SND out))) (FST (SND out))) xs
+     + PROB_EVENT w (\x. let yF = (\u. FORS_LEAF_HASHES forsLeaf (P x u) (forsSkU x u)) in
+                         let res = B_OPRE_RUN hMsg wotsVer forsNode forsQuad wotsStep wotsQuad htNode def (P x) yF (\u. (w0U x u, z1U x u, z2U x u, z3U x u)) (forsSkU x) (idealR x) initA nextQB update q in
+                         let out = forge (SND (SND res)) in
+                         GAME_SM_OPRE_WIN hMsg forsLeaf BadSeed (P x) yF (FST (SND res)) (FST out) (FST (SND out)) (SND (SND out))) xs
+     + PROB_EVENT w (\x. let res = B_PRE_EXEC hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x)
+                                     (REAL_SM_PRE_CHAL wotsStep (P x) (w0U x) (z1U x) (z2U x) (z3U x))
+                                     (REAL_SM_PRE_W0_ZERO wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x))
+                                     (idealR x) initA nextQB update q in
+                         let out = forge (SND (SND res)) in
+                         GAME_SM_PRE_WIN hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def BadSeed (P x) (forsSkU x) (w0U x) (z1U x) (z2U x) (z3U x) (FST out) (FST (SND out)) (SND (SND out))) xs`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[LET_DEF; LET_END_DEF] THEN
+  ABBREV_TAC `initA = (\vk:num->S#A. (initAB:(num->B)->ASt) (\u. (encVk:(S#A)->B) (vk u)))` THEN
+  ABBREV_TAC `update = (\st:ASt req:num#M sig:R#(num->A)#(num->A list)#(num->num->A)#(num->A list).
+                         (updateB:ASt->num#M->B->ASt) st req ((encSig:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->B) sig))` THEN
+  ABBREV_TAC `forge = (\st:ASt.
+                        (FST ((forgeB:ASt->num#M#B) st), FST (SND (forgeB st)),
+                         match (decSig:B->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))option) (SND (SND (forgeB st))) with
+                           NONE -> (defSig:R#(num->A)#(num->A list)#(num->num->A)#(num->A list))
+                         | SOME s -> s))` THEN
+  MATCH_MP_TAC REAL_LE_TRANS THEN
+  EXISTS_TAC `PROB_EVENT (w:X->real) (\x. MU_SUF_WIN (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+    (\u. (P x u : S, KEYGEN_TOP_G0 wotsStep wotsQuad htNode def (P x u) (prfWots (skSeed x u))))
+    (forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))
+    (EXEC_G0_LAZY (prfSkPrf:S->S->S) prfFors prfWots (prfMsg:S->O->M->R) hMsg wotsVer forsLeaf forsNode forsQuad wotsStep wotsQuad htNode def
+       (skSeed x) (P x) ((opt:X->num->O) x) (initA:(num->S#A)->ASt) (nextQB:ASt->num#M)
+       (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q)) (xs:X list)` THEN
+  CONJ_TAC THENL
+  [ MATCH_MP_TAC PROB_EVENT_MONO THEN ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+    POP_ASSUM (MP_TAC o BETA_RULE) THEN BETA_TAC THEN REWRITE_TAC[LET_DEF; LET_END_DEF] THEN STRIP_TAC THEN
+    MP_TAC (ISPECL
+      [`(\s req. SIGN_LAZY_G0 (hMsg:S->R->M->num#(num->num)) wotsVer (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+          ((P:X->num->S) x (FST req)) ((prfFors:S->num->num->num->A) ((skSeed:X->num->S) x (FST req)))
+          ((prfWots:S->num->num->num->num->A) (skSeed x (FST req)))
+          ((prfMsg:S->O->M->R) ((prfSkPrf:S->S->S) (skSeed x (FST req)) (P x (FST req))) ((opt:X->num->O) x s) (SND req)) (SND req))`;
+       `encSig:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->B`;
+       `nextQB:ASt->num#M`; `updateB:ASt->num#M->B->ASt`; `q:num`; `0`;
+       `[]:((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))) list`;
+       `(initAB:(num->B)->ASt) (\u. (encVk:(S#A)->B) ((P:X->num->S) x u, KEYGEN_TOP_G0 wotsStep wotsQuad htNode (def:A) (P x u) ((prfWots:S->num->num->num->num->A) ((skSeed:X->num->S) x u))))`]
+      RUN_ORACLE_LIFT_BYTE) THEN
+    REWRITE_TAC[MAP; LET_DEF; LET_END_DEF] THEN STRIP_TAC THEN
+    ABBREV_TAC `exB = EXEC_G0_BYTES (prfSkPrf:S->S->S) prfFors prfWots (prfMsg:S->O->M->R) (hMsg:S->R->M->num#(num->num)) wotsVer
+                  (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+                  (encVk:(S#A)->B) (encSig:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->B)
+                  ((skSeed:X->num->S) x) ((P:X->num->S) x) ((opt:X->num->O) x) (initAB:(num->B)->ASt) (nextQB:ASt->num#M) (updateB:ASt->num#M->B->ASt) q` THEN
+    ABBREV_TAC `exS = EXEC_G0_LAZY (prfSkPrf:S->S->S) prfFors prfWots (prfMsg:S->O->M->R) (hMsg:S->R->M->num#(num->num)) wotsVer
+                  (forsLeaf:S->num->num->num->A->A) forsNode forsQuad wotsStep wotsQuad htNode (def:A)
+                  ((skSeed:X->num->S) x) ((P:X->num->S) x) ((opt:X->num->O) x) (initA:(num->S#A)->ASt) (nextQB:ASt->num#M)
+                  (update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt) q` THEN
+    SUBGOAL_THEN `FST (SND (exB:num#(((num#M)#B)list)#ASt)) =
+                    MAP (\p. (FST p, (encSig:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->B) (SND p)))
+                      (FST (SND (exS:num#(((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))list)#ASt))) /\
+                  SND (SND (exB:num#(((num#M)#B)list)#ASt)) =
+                    SND (SND (exS:num#(((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))list)#ASt))` STRIP_ASSUME_TAC THENL
+    [ EXPAND_TAC "exB" THEN EXPAND_TAC "exS" THEN EXPAND_TAC "initA" THEN EXPAND_TAC "update" THEN
+      REWRITE_TAC[EXEC_G0_BYTES; EXEC_G0_LAZY; LET_DEF; LET_END_DEF] THEN BETA_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC ] THEN
+    FIRST_ASSUM (fun th ->
+      if can (find_term (fun t -> is_const t && fst (dest_const t) = "VERIFY_BYTES")) (concl th)
+      then CHOOSE_THEN (fun h -> MP_TAC h THEN ASM_REWRITE_TAC[] THEN DISCH_TAC) (MATCH_MP VERIFY_BYTES_SOME_SIG th)
+      else failwith "skip") THEN
+    REWRITE_TAC[MU_SUF_WIN; LET_DEF; LET_END_DEF] THEN
+    EXPAND_TAC "forge" THEN RULE_ASSUM_TAC BETA_RULE THEN BETA_TAC THEN ASM_REWRITE_TAC[LET_DEF; LET_END_DEF; FST; SND] THEN
+    MATCH_MP_TAC BYTE_FORGERY_IMPLIES_SPEC_FORGERY THEN
+    EXISTS_TAC `encVk:(S#A)->B` THEN EXISTS_TAC `decVk:B->(S#A)option` THEN
+    EXISTS_TAC `encSig:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->B` THEN
+    EXISTS_TAC `decSig:B->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))option` THEN
+    EXISTS_TAC `SND (SND ((forgeB:ASt->num#M#B) (SND (SND (exS:num#(((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))list)#ASt)))))` THEN
+    ASM_REWRITE_TAC[] THEN
+    FIRST_X_ASSUM (fun th ->
+      if can (find_term (fun t -> is_const t && fst (dest_const t) = "VERIFY_BYTES")) (concl th)
+      then MP_TAC th else failwith "skip") THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+    FIRST_ASSUM (fun th ->
+      if is_forall (concl th) && can (find_term (fun t -> is_const t && fst (dest_const t) = "USER_HISTORY")) (concl th)
+      then MP_TAC (SPEC `(FST (q':M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))),
+        (encSig:(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->B) (SND q'))` th)
+      else failwith "skip") THEN
+    ANTS_TAC THENL
+    [ REWRITE_TAC[MEM_USER_HISTORY_IFF; FST; SND] THEN
+      ASM_REWRITE_TAC[MEM_MAP] THEN
+      EXISTS_TAC `((FST ((forgeB:ASt->num#M#B) (SND (SND (exS:num#(((num#M)#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))list)#ASt)))), FST (q':M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list)))), SND q')` THEN
+      REWRITE_TAC[FST; SND] THEN
+      FIRST_ASSUM (fun th ->
+        if not (is_forall (concl th)) && can (find_term (fun t -> is_const t && fst (dest_const t) = "USER_HISTORY")) (concl th)
+        then MP_TAC th else failwith "skip") THEN
+      DISCH_THEN (MP_TAC o ONCE_REWRITE_RULE[GSYM PAIR]) THEN
+      ASM_SIMP_TAC[MEM_USER_HISTORY_IFF; PAIR_EQ];
+      ASM_SIMP_TAC[FST; SND] ];
+    MP_TAC (ISPECL
+      [`prfSkPrf:S->S->S`; `prfFors:S->num->num->num->A`; `prfWots:S->num->num->num->num->A`;
+       `prfMsg:S->O->M->R`; `hMsg:S->R->M->num#(num->num)`; `wotsVer:A->num list`;
+       `forsLeaf:S->num->num->num->A->A`; `forsNode:S->num->num->num->num->A->A->A`;
+       `forsQuad:S->num->num->num->A->A->A->A->A`; `wotsStep:S->num->num->num->num->num->A->A`;
+       `wotsQuad:S->num->num->num->num->num->A->A->A->A->A`; `htNode:S->num->num->num->num->A->A->A`;
+       `def:A`; `BadSeed:(num->S)->bool`;
+       `initA:(num->S#A)->ASt`; `nextQB:ASt->num#M`;
+       `update:ASt->num#M->(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))->ASt`;
+       `forge:ASt->num#M#(R#(num->A)#(num->A list)#(num->num->A)#(num->A list))`;
+       `q:num`; `xs:X list`; `w:X->real`; `skSeed:X->num->S`; `P:X->num->S`; `opt:X->num->O`;
+       `skPrfU:X->num->S`; `forsSkU:X->num->num->num->num->A`;
+       `w0U:X->num->num->num->num->num->A`; `z1U:X->num->num->num->num->num->A`;
+       `z2U:X->num->num->num->num->num->A`; `z3U:X->num->num->num->num->num->A`;
+       `randRF:X->num->O->M->R`] SLINCS128_END_TO_END_MU_SUF_CMA) THEN
+    MAP_EVERY EXPAND_TAC ["initA"; "update"; "forge"] THEN
+    REWRITE_TAC[LET_DEF; LET_END_DEF; FST; SND] THEN BETA_TAC THEN ASM_SIMP_TAC[FST; SND] ]);;
+
 (* ----------------------------------------------------------------------------
    Kernel Audit Banner (hyp = 0, axioms = 3 ONLY: ETA_AX, SELECT_AX, INFINITY_AX)
+   Only substantive proved theorems are audited (definitional unfoldings excluded).
    ---------------------------------------------------------------------------- *)
 let () =
   let audited = [
@@ -3303,13 +4083,14 @@ let () =
     ("CONCRETE_G3_POINTWISE_EXHAUSTION", CONCRETE_G3_POINTWISE_EXHAUSTION);
     ("HONEST_SIG_NOT_BAD_COL", HONEST_SIG_NOT_BAD_COL);
     ("HONEST_SIG_NOT_OPRE_WIN", HONEST_SIG_NOT_OPRE_WIN);
+    ("HONEST_SIG_NOT_PRE_WIN", HONEST_SIG_NOT_PRE_WIN);
     ("HONEST_SIG_NOT_ITSR_WIN", HONEST_SIG_NOT_ITSR_WIN);
     ("RUN_ORACLE_G0_LAZY_EQ_FULL", RUN_ORACLE_G0_LAZY_EQ_FULL);
     ("B_PRFS_REAL_IFF_G0", B_PRFS_REAL_IFF_G0);
-    ("B_PRFS_IDEAL_IFF_G1", B_PRFS_IDEAL_IFF_G1);
     ("B_PRFMSG_QUERIES_EQ", B_PRFMSG_QUERIES_EQ);
-    ("B_PRFMSG_REAL_IFF_G1", B_PRFMSG_REAL_IFF_G1);
-    ("B_PRFMSG_IDEAL_IFF_G2", B_PRFMSG_IDEAL_IFF_G2);
+    ("B_TCR_PHASE1_ROOT_EQ", B_TCR_PHASE1_ROOT_EQ);
+    ("B_TCR_PHASE2_EQ_G2", B_TCR_PHASE2_EQ_G2);
+    ("B_TCR_SOUND", B_TCR_SOUND);
     ("B_UD1_REAL_IFF_G20", B_UD1_REAL_IFF_G20);
     ("B_UD2_REAL_IFF_G21", B_UD2_REAL_IFF_G21);
     ("B_UD3_REAL_IFF_G22", B_UD3_REAL_IFF_G22);
@@ -3317,16 +4098,20 @@ let () =
     ("B_ITSR_SOUND", B_ITSR_SOUND);
     ("B_OPRE_OPENINGS_EQ", B_OPRE_OPENINGS_EQ);
     ("B_OPRE_SOUND", B_OPRE_SOUND);
+    ("B_PRE_EXEC_EQ_G3", B_PRE_EXEC_EQ_G3);
     ("B_PRE_SOUND", B_PRE_SOUND);
+    ("GAME_SM_PRE_WIN_HONEST_FALSE", GAME_SM_PRE_WIN_HONEST_FALSE);
     ("MU_G3_POINTWISE_EXHAUSTION", MU_G3_POINTWISE_EXHAUSTION);
     ("SLINCS128_END_TO_END_MU_SUF_CMA", SLINCS128_END_TO_END_MU_SUF_CMA);
-    ("BYTE_FORGERY_IMPLIES_SPEC_FORGERY", BYTE_FORGERY_IMPLIES_SPEC_FORGERY)
+    ("BYTE_FORGERY_IMPLIES_SPEC_FORGERY", BYTE_FORGERY_IMPLIES_SPEC_FORGERY);
+    ("SLINCS128_BYTE_LEVEL_MU_SUF_CMA", SLINCS128_BYTE_LEVEL_MU_SUF_CMA)
   ] in
   List.iter (fun (n, th) ->
     let h = List.length (hyp th) in
     if h <> 0 then failwith ("NON-EMPTY HYPOTHESES in " ^ n);
     Printf.printf "[HOL-PASS] %s (hyp=%d)\n" n h) audited;
   let ax = axioms () in
+  if List.length ax <> 3 then failwith "UNEXPECTED AXIOM COUNT";
   Printf.printf "=== HOL_END_TO_END_AUDIT: %d theorems verified, hyp=0, axioms=%d ===\n"
     (List.length audited) (List.length ax);
   flush stdout;;

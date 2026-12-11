@@ -194,9 +194,201 @@ theorem cnsRankDesc_injective :
       have hxs : xs = ys := cnsRankDesc_injective hdx hdy hlen' htail
       rw [hxs]
 
--- =========================================================================
--- 3. Exact 128-Bit Capacity & Bucket-Sum Certificates for S1 & Byte-Aligned
--- =========================================================================
+/-- Greedy descending CNS digit search (Algorithm 1): largest `x ≤ top` with `choose x m ≤ r`. -/
+def cnsFindDigit : Nat → Nat → Nat → Nat
+  | 0, _, _ => 0
+  | x + 1, m, r => if choose (x + 1) m ≤ r then x + 1 else cnsFindDigit x m r
+
+theorem cnsFindDigit_spec :
+    ∀ (top j r : Nat), r < choose (top + 1) (j + 1) →
+      cnsFindDigit top (j + 1) r ≤ top ∧
+      choose (cnsFindDigit top (j + 1) r) (j + 1) ≤ r ∧
+      r < choose (cnsFindDigit top (j + 1) r + 1) (j + 1)
+  | 0, j, r, hr => by
+      simp [cnsFindDigit, choose] at hr ⊢
+      exact hr
+  | x + 1, j, r, hr => by
+      simp only [cnsFindDigit]
+      split
+      · rename_i hle
+        exact ⟨Nat.le_refl _, hle, hr⟩
+      · rename_i hgt
+        have hr' : r < choose (x + 1) (j + 1) := Nat.lt_of_not_ge hgt
+        obtain ⟨h1, h2, h3⟩ := cnsFindDigit_spec x j r hr'
+        exact ⟨Nat.le_trans h1 (Nat.le_succ x), h2, h3⟩
+
+/-- Table-free CNS unranking `UnrankComb(n, k, r)` producing the strictly descending `k`-subset of `[0, n)`. -/
+def cnsUnrankDesc : Nat → Nat → Nat → List Nat
+  | _, 0, _ => []
+  | 0, _ + 1, _ => []
+  | top + 1, j + 1, r =>
+      let d := cnsFindDigit top (j + 1) r
+      d :: cnsUnrankDesc d j (r - choose d (j + 1))
+
+theorem cnsUnrankDesc_spec :
+    ∀ (k n r : Nat), r < choose n k →
+      StrictDesc n (cnsUnrankDesc n k r) ∧
+      (cnsUnrankDesc n k r).length = k ∧
+      cnsRankDesc (cnsUnrankDesc n k r) = r
+  | 0, n, r, hr => by
+      simp [choose] at hr
+      simp [cnsUnrankDesc, cnsRankDesc, hr]
+      exact StrictDesc.nil
+  | j + 1, 0, r, hr => by
+      simp [choose] at hr
+  | j + 1, top + 1, r, hr => by
+      obtain ⟨hle, hlo, hhi⟩ := cnsFindDigit_spec top j r hr
+      have hstep : choose (cnsFindDigit top (j + 1) r + 1) (j + 1) =
+          choose (cnsFindDigit top (j + 1) r) j + choose (cnsFindDigit top (j + 1) r) (j + 1) := rfl
+      have hrem : r - choose (cnsFindDigit top (j + 1) r) (j + 1) < choose (cnsFindDigit top (j + 1) r) j := by omega
+      obtain ⟨hsd, hlen, hrk⟩ := cnsUnrankDesc_spec j (cnsFindDigit top (j + 1) r)
+        (r - choose (cnsFindDigit top (j + 1) r) (j + 1)) hrem
+      refine ⟨?_, ?_, ?_⟩
+      · exact StrictDesc.cons (by omega) hsd
+      · simp [cnsUnrankDesc, hlen]
+      · simp [cnsUnrankDesc, cnsRankDesc, hlen, hrk]
+        omega
+
+/-- Strict injectivity of CNS unranking on `[0, choose n k)`. -/
+theorem cnsUnrankDesc_injective (n k r1 r2 : Nat)
+    (h1 : r1 < choose n k) (h2 : r2 < choose n k)
+    (heq : cnsUnrankDesc n k r1 = cnsUnrankDesc n k r2) : r1 = r2 := by
+  have hr1 := (cnsUnrankDesc_spec k n r1 h1).2.2
+  have hr2 := (cnsUnrankDesc_spec k n r2 h2).2.2
+  rw [← hr1, heq, hr2]
+
+/-- Strictly ascending membership predicate on sorted position lists. -/
+inductive StrictAsc : Nat → List Nat → Prop where
+  | nil {lo} : StrictAsc lo []
+  | cons {lo x xs} : lo ≤ x → StrictAsc (x + 1) xs → StrictAsc lo (x :: xs)
+
+private theorem strictAsc_mono : ∀ {a b : Nat} {ys : List Nat}, a ≤ b → StrictAsc b ys → StrictAsc a ys
+  | _, _, _, _, .nil => .nil
+  | _, _, _, hab, .cons h1 h2 => .cons (Nat.le_trans hab h1) h2
+
+private theorem strictDesc_reverse_aux :
+    ∀ {xs acc : List Nat} {b : Nat},
+      StrictDesc b xs → StrictAsc b acc →
+      StrictAsc 0 (xs.reverseAux acc)
+  | [], _, _, .nil, ha => strictAsc_mono (Nat.zero_le _) ha
+  | x :: xs, acc, _, .cons hxb hsd, ha =>
+      strictDesc_reverse_aux (xs := xs) (acc := x :: acc) hsd
+        (.cons (Nat.le_refl x) (strictAsc_mono (by omega) ha))
+
+theorem strictDesc_reverse {b : Nat} {xs : List Nat} (h : StrictDesc b xs) :
+    StrictAsc 0 xs.reverse :=
+  strictDesc_reverse_aux h .nil
+
+/-- Merge bucket value `val` at strictly ascending indices `ps` into remaining values `rem`,
+indexed from `idx` up to `idx + len - 1` (exact functional equivalent of Algorithm 1). -/
+def mergeBucketAt (val : Nat) : Nat → Nat → List Nat → List Nat → List Nat
+  | _, 0, _, _ => []
+  | idx, len + 1, p :: ps, rem =>
+      if p = idx then val :: mergeBucketAt val (idx + 1) len ps rem
+      else match rem with
+           | [] => val :: mergeBucketAt val (idx + 1) len (p :: ps) []
+           | r :: rs => r :: mergeBucketAt val (idx + 1) len (p :: ps) rs
+  | idx, len + 1, [], rem =>
+      match rem with
+      | [] => []
+      | r :: rs => r :: mergeBucketAt val (idx + 1) len [] rs
+
+/-- Extract `(indices of val starting at idx, non-val elements)` — exact left inverse of `mergeBucketAt`! -/
+def unmergeBucketAt (val : Nat) : Nat → List Nat → List Nat × List Nat
+  | _, [] => ([], [])
+  | idx, x :: xs =>
+      let (ps, rem) := unmergeBucketAt val (idx + 1) xs
+      if x = val then (idx :: ps, rem) else (ps, x :: rem)
+
+theorem mergeBucketAt_props (val : Nat) :
+    ∀ (len idx : Nat) (ps rem : List Nat),
+      StrictAsc idx ps →
+      (∀ p ∈ ps, p < idx + len) →
+      ps.length + rem.length = len →
+      (∀ r ∈ rem, val < r) →
+      let out := mergeBucketAt val idx len ps rem
+      out.length = len ∧
+      out.sum = ps.length * val + rem.sum ∧
+      (∀ x ∈ out, val ≤ x ∧ (x = val ∨ x ∈ rem)) ∧
+      out.count val = ps.length ∧
+      unmergeBucketAt val idx out = (ps, rem)
+  | 0, idx, ps, rem, _, _, hlen, _ => by
+      have hps : ps = [] := by cases ps <;> simp_all
+      have hrem : rem = [] := by cases rem <;> simp_all
+      subst hps; subst hrem
+      simp [mergeBucketAt, unmergeBucketAt]
+  | len + 1, idx, [], rem, _, _, hlen, hgt => by
+      cases rem with
+      | nil => simp at hlen
+      | cons r rs =>
+          have hrgt : val < r := hgt r (by simp)
+          have hne : r ≠ val := by omega
+          have ih := mergeBucketAt_props val len (idx + 1) [] rs .nil
+            (by intro _ hm; cases hm) (by simp only [List.length_nil, List.length_cons] at hlen ⊢; omega)
+            (fun x hx => hgt x (by simp [hx]))
+          rcases ih with ⟨iLen, iSum, iMem, iCnt, iUnm⟩
+          refine ⟨by simp [mergeBucketAt, iLen], by simp [mergeBucketAt, iSum], ?_, ?_, ?_⟩
+          · intro x hx
+            simp [mergeBucketAt] at hx
+            rcases hx with rfl | hx'
+            · exact ⟨by omega, Or.inr (by simp)⟩
+            · obtain ⟨h1, h2⟩ := iMem x hx'
+              exact ⟨h1, h2.imp_right (fun hm => by simp [hm])⟩
+          · simp [mergeBucketAt, List.count_cons, beq_eq_false_iff_ne.mpr hne, iCnt]
+          · simp [mergeBucketAt, unmergeBucketAt, iUnm, hne]
+  | len + 1, idx, p :: ps, rem, .cons hlo hasc, hlt, hlen, hgt => by
+      by_cases hpeq : p = idx
+      · subst hpeq
+        have ih := mergeBucketAt_props val len (p + 1) ps rem hasc
+          (fun q hq => by have := hlt q (by simp [hq]); omega)
+          (by simp at hlen; omega) hgt
+        rcases ih with ⟨iLen, iSum, iMem, iCnt, iUnm⟩
+        refine ⟨by simp [mergeBucketAt, iLen], by simp [mergeBucketAt, iSum, Nat.succ_mul]; omega, ?_, ?_, ?_⟩
+        · intro x hx
+          simp [mergeBucketAt] at hx
+          rcases hx with rfl | hx'
+          · exact ⟨Nat.le_refl _, Or.inl rfl⟩
+          · exact iMem x hx'
+        · simp [mergeBucketAt, iCnt]
+        · simp [mergeBucketAt, unmergeBucketAt, iUnm]
+      · have hp_gt : idx + 1 ≤ p := by omega
+        have hasc' : StrictAsc (idx + 1) (p :: ps) := .cons hp_gt hasc
+        cases rem with
+        | nil =>
+            -- impossible: every element of (p :: ps) is in [idx+1, idx+len], at most len elements,
+            -- yet (p :: ps).length = len + 1!
+            exfalso
+            have hcard : ∀ (a : Nat) (ys : List Nat), StrictAsc a ys →
+                ∀ m, (∀ y ∈ ys, y < a + m) → ys.length ≤ m := by
+              intro a ys ha
+              induction ha with
+              | nil => intro m _; exact Nat.zero_le _
+              | @cons lo x xs h1 h2 ih =>
+                  intro m hm
+                  have hx : x < lo + m := hm x (by simp)
+                  have hsub := ih (lo + m - (x + 1)) (fun y hy => by
+                    have := hm y (by simp [hy]); omega)
+                  simp only [List.length_cons]; omega
+            have hc := hcard (idx + 1) (p :: ps) hasc' len (fun q hq => by
+              have := hlt q hq; omega)
+            simp only [List.length_nil, Nat.add_zero] at hlen; omega
+        | cons r rs =>
+            have hrgt : val < r := hgt r (by simp)
+            have hne : r ≠ val := by omega
+            have ih := mergeBucketAt_props val len (idx + 1) (p :: ps) rs hasc'
+              (fun q hq => by have := hlt q hq; omega)
+              (by simp only [List.length_cons] at hlen ⊢; omega)
+              (fun x hx => hgt x (by simp [hx]))
+            rcases ih with ⟨iLen, iSum, iMem, iCnt, iUnm⟩
+            refine ⟨by simp [mergeBucketAt, hpeq, iLen], by simp [mergeBucketAt, hpeq, iSum]; omega, ?_, ?_, ?_⟩
+            · intro x hx
+              simp [mergeBucketAt, hpeq] at hx
+              rcases hx with rfl | hx'
+              · exact ⟨by omega, Or.inr (by simp)⟩
+              · obtain ⟨h1, h2⟩ := iMem x hx'
+                exact ⟨h1, h2.imp_right (fun hm => by simp [hm])⟩
+            · simp [mergeBucketAt, hpeq, List.count_cons, beq_eq_false_iff_ne.mpr hne, iCnt]
+            · simp [mergeBucketAt, hpeq, unmergeBucketAt, iUnm, hne]
 
 theorem s1_slice_capacities :
     (2^57 < choose 64 23) ∧ (2^35 < choose 41 14) ∧
@@ -205,6 +397,186 @@ theorem s1_slice_capacities :
     (23 + 14 + 12 + 9 + 6 = 64) ∧
     (0 * 23 + 1 * 14 + 2 * 12 + 3 * 9 + 4 * 6 = 89) := by
   decide
+
+/-- Exact 4-slice `WOTS_MT_Unrank(d)` (Algorithm 1 of BLINCS-128 Specification):
+maps any 128-bit integer `d < 2^128` via slices `(57, 35, 24, 12)` and CNS unranking to a
+64-element digit vector in `{0..4}^64` with exact bucket counts `(23, 14, 12, 9, 6)` and sum `89`. -/
+def wotsMtUnrank (d : Nat) : List Nat :=
+  let r0 := d % 2^57
+  let r1 := (d / 2^57) % 2^35
+  let r2 := (d / 2^92) % 2^24
+  let r3 := (d / 2^116) % 2^12
+  let p3 := (cnsUnrankDesc 15 9 r3).reverse
+  let p2 := (cnsUnrankDesc 27 12 r2).reverse
+  let p1 := (cnsUnrankDesc 41 14 r1).reverse
+  let p0 := (cnsUnrankDesc 64 23 r0).reverse
+  let v4 := List.replicate 6 4
+  let v3 := mergeBucketAt 3 0 15 p3 v4
+  let v2 := mergeBucketAt 2 0 27 p2 v3
+  let v1 := mergeBucketAt 1 0 41 p1 v2
+  mergeBucketAt 0 0 64 p0 v1
+
+private theorem strictDesc_mem_lt : ∀ {b : Nat} {xs : List Nat}, StrictDesc b xs → ∀ x ∈ xs, x < b
+  | _, [], .nil, _, hm => by cases hm
+  | _, y :: ys, .cons hyb hsd, x, hm => by
+      simp at hm
+      rcases hm with rfl | hx
+      · exact hyb
+      · exact Nat.lt_trans (strictDesc_mem_lt hsd x hx) hyb
+
+theorem wotsMtUnrank_props (d : Nat) :
+    let v := wotsMtUnrank d
+    v.length = 64 ∧
+    (∀ x ∈ v, x ≤ 4) ∧
+    v.sum = 89 ∧
+    v.count 0 = 23 ∧ v.count 1 = 14 ∧ v.count 2 = 12 ∧ v.count 3 = 9 ∧ v.count 4 = 6 := by
+  have hcap := s1_slice_capacities
+  have hr0 : d % 2^57 < choose 64 23 := Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.1
+  have hr1 : (d / 2^57) % 2^35 < choose 41 14 := Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.1
+  have hr2 : (d / 2^92) % 2^24 < choose 27 12 := Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.2.1
+  have hr3 : (d / 2^116) % 2^12 < choose 15 9 := Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.2.2.1
+  obtain ⟨sd3, len3, _⟩ := cnsUnrankDesc_spec 9 15 _ hr3
+  obtain ⟨sd2, len2, _⟩ := cnsUnrankDesc_spec 12 27 _ hr2
+  obtain ⟨sd1, len1, _⟩ := cnsUnrankDesc_spec 14 41 _ hr1
+  obtain ⟨sd0, len0, _⟩ := cnsUnrankDesc_spec 23 64 _ hr0
+  let v4 := List.replicate 6 4
+  let v3 := mergeBucketAt 3 0 15 (cnsUnrankDesc 15 9 ((d / 2^116) % 2^12)).reverse v4
+  let v2 := mergeBucketAt 2 0 27 (cnsUnrankDesc 27 12 ((d / 2^92) % 2^24)).reverse v3
+  let v1 := mergeBucketAt 1 0 41 (cnsUnrankDesc 41 14 ((d / 2^57) % 2^35)).reverse v2
+  have hv4_mem : ∀ x ∈ v4, 3 < x ∧ x ≤ 4 := by
+    intro x hx; rw [List.mem_replicate] at hx; omega
+  have hv4_sum : v4.sum = 24 := by decide
+  have hv4_cnt4 : v4.count 4 = 6 := by decide
+  have hm3 := mergeBucketAt_props 3 15 0 (cnsUnrankDesc 15 9 _).reverse v4
+    (strictDesc_reverse sd3) (fun p hp => by rw [List.mem_reverse] at hp; simpa using strictDesc_mem_lt sd3 p hp)
+    (by simp [len3, v4]) (fun x hx => (hv4_mem x hx).1)
+  have hm2 := mergeBucketAt_props 2 27 0 (cnsUnrankDesc 27 12 _).reverse v3
+    (strictDesc_reverse sd2) (fun p hp => by rw [List.mem_reverse] at hp; simpa using strictDesc_mem_lt sd2 p hp)
+    (by simp [len2, v3, hm3.1]) (fun x hx => by have := (hm3.2.2.1 x hx).1; omega)
+  have hm1 := mergeBucketAt_props 1 41 0 (cnsUnrankDesc 41 14 _).reverse v2
+    (strictDesc_reverse sd1) (fun p hp => by rw [List.mem_reverse] at hp; simpa using strictDesc_mem_lt sd1 p hp)
+    (by simp [len1, v2, hm2.1]) (fun x hx => by have := (hm2.2.2.1 x hx).1; omega)
+  have hm0 := mergeBucketAt_props 0 64 0 (cnsUnrankDesc 64 23 _).reverse v1
+    (strictDesc_reverse sd0) (fun p hp => by rw [List.mem_reverse] at hp; simpa using strictDesc_mem_lt sd0 p hp)
+    (by simp [len0, v1, hm1.1]) (fun x hx => by have := (hm1.2.2.1 x hx).1; omega)
+  have hcount_unm : ∀ (a b : Nat) (xs : List Nat), a ≠ b →
+      xs.count b = (unmergeBucketAt a 0 xs).2.count b := by
+    intro a b xs hab
+    have gen : ∀ (idx : Nat) (ys : List Nat), ys.count b = (unmergeBucketAt a idx ys).2.count b := by
+      intro idx ys; induction ys generalizing idx with
+      | nil => rfl
+      | cons y ys ih =>
+          simp only [unmergeBucketAt]
+          split
+          · rename_i hya; subst hya
+            simp [List.count_cons, beq_eq_false_iff_ne.mpr hab, ih (idx + 1)]
+          · simp [List.count_cons, ih (idx + 1)]
+    exact gen 0 xs
+  dsimp only [wotsMtUnrank]
+  refine ⟨hm0.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x hx
+    rcases (hm0.2.2.1 x hx).2 with rfl | hx1
+    · omega
+    · rcases (hm1.2.2.1 x hx1).2 with rfl | hx2
+      · omega
+      · rcases (hm2.2.2.1 x hx2).2 with rfl | hx3
+        · omega
+        · rcases (hm3.2.2.1 x hx3).2 with rfl | hx4
+          · omega
+          · exact (hv4_mem x hx4).2
+  · rw [hm0.2.1, hm1.2.1, hm2.2.1, hm3.2.1, hv4_sum]; simp [len0, len1, len2, len3]
+  · simpa [len0, v1, v2, v3, v4] using hm0.2.2.2.1
+  · rw [hcount_unm 0 1 _ (by decide), hm0.2.2.2.2]; simpa [len1] using hm1.2.2.2.1
+  · rw [hcount_unm 0 2 _ (by decide), hm0.2.2.2.2, hcount_unm 1 2 _ (by decide), hm1.2.2.2.2]
+    simpa [len2] using hm2.2.2.2.1
+  · rw [hcount_unm 0 3 _ (by decide), hm0.2.2.2.2, hcount_unm 1 3 _ (by decide), hm1.2.2.2.2,
+        hcount_unm 2 3 _ (by decide), hm2.2.2.2.2]
+    simpa [len3] using hm3.2.2.2.1
+  · rw [hcount_unm 0 4 _ (by decide), hm0.2.2.2.2, hcount_unm 1 4 _ (by decide), hm1.2.2.2.2,
+        hcount_unm 2 4 _ (by decide), hm2.2.2.2.2, hcount_unm 3 4 _ (by decide), hm3.2.2.2.2]
+    exact hv4_cnt4
+
+/-- Strict injectivity of the full 4-slice CNS `WOTS_MT_Unrank` map on `[0, 2^128)`. -/
+theorem wotsMtUnrank_injective (d1 d2 : Nat) (hd1 : d1 < 2^128) (hd2 : d2 < 2^128)
+    (heq : wotsMtUnrank d1 = wotsMtUnrank d2) : d1 = d2 := by
+  have hcap := s1_slice_capacities
+  have unpack : ∀ d : Nat,
+      let v0 := wotsMtUnrank d
+      let (p0, v1) := unmergeBucketAt 0 0 v0
+      let (p1, v2) := unmergeBucketAt 1 0 v1
+      let (p2, v3) := unmergeBucketAt 2 0 v2
+      let (p3, _)  := unmergeBucketAt 3 0 v3
+      p0 = (cnsUnrankDesc 64 23 (d % 2^57)).reverse ∧
+      p1 = (cnsUnrankDesc 41 14 ((d / 2^57) % 2^35)).reverse ∧
+      p2 = (cnsUnrankDesc 27 12 ((d / 2^92) % 2^24)).reverse ∧
+      p3 = (cnsUnrankDesc 15 9 ((d / 2^116) % 2^12)).reverse := by
+    intro d
+    have hr0 : d % 2^57 < choose 64 23 := Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.1
+    have hr1 : (d / 2^57) % 2^35 < choose 41 14 := Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.1
+    have hr2 : (d / 2^92) % 2^24 < choose 27 12 := Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.2.1
+    have hr3 : (d / 2^116) % 2^12 < choose 15 9 := Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.2.2.1
+    obtain ⟨sd3, len3, _⟩ := cnsUnrankDesc_spec 9 15 _ hr3
+    obtain ⟨sd2, len2, _⟩ := cnsUnrankDesc_spec 12 27 _ hr2
+    obtain ⟨sd1, len1, _⟩ := cnsUnrankDesc_spec 14 41 _ hr1
+    obtain ⟨sd0, len0, _⟩ := cnsUnrankDesc_spec 23 64 _ hr0
+    let v4 := List.replicate 6 4
+    let v3 := mergeBucketAt 3 0 15 (cnsUnrankDesc 15 9 ((d / 2^116) % 2^12)).reverse v4
+    let v2 := mergeBucketAt 2 0 27 (cnsUnrankDesc 27 12 ((d / 2^92) % 2^24)).reverse v3
+    let v1 := mergeBucketAt 1 0 41 (cnsUnrankDesc 41 14 ((d / 2^57) % 2^35)).reverse v2
+    have hm3 := mergeBucketAt_props 3 15 0 (cnsUnrankDesc 15 9 _).reverse v4
+      (strictDesc_reverse sd3) (fun p hp => by rw [List.mem_reverse] at hp; simpa using strictDesc_mem_lt sd3 p hp)
+      (by simp [len3, v4]) (fun x hx => by rw [List.mem_replicate] at hx; omega)
+    have hm2 := mergeBucketAt_props 2 27 0 (cnsUnrankDesc 27 12 _).reverse v3
+      (strictDesc_reverse sd2) (fun p hp => by rw [List.mem_reverse] at hp; simpa using strictDesc_mem_lt sd2 p hp)
+      (by simp [len2, v3, hm3.1]) (fun x hx => by have := (hm3.2.2.1 x hx).1; omega)
+    have hm1 := mergeBucketAt_props 1 41 0 (cnsUnrankDesc 41 14 _).reverse v2
+      (strictDesc_reverse sd1) (fun p hp => by rw [List.mem_reverse] at hp; simpa using strictDesc_mem_lt sd1 p hp)
+      (by simp [len1, v2, hm2.1]) (fun x hx => by have := (hm2.2.2.1 x hx).1; omega)
+    have hm0 := mergeBucketAt_props 0 64 0 (cnsUnrankDesc 64 23 _).reverse v1
+      (strictDesc_reverse sd0) (fun p hp => by rw [List.mem_reverse] at hp; simpa using strictDesc_mem_lt sd0 p hp)
+      (by simp [len0, v1, hm1.1]) (fun x hx => by have := (hm1.2.2.1 x hx).1; omega)
+    dsimp only [wotsMtUnrank]
+    rw [hm0.2.2.2.2, hm1.2.2.2.2, hm2.2.2.2.2, hm3.2.2.2.2]
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  have u1 := unpack d1
+  have u2 := unpack d2
+  rw [heq] at u1
+  have eq0 : cnsUnrankDesc 64 23 (d1 % 2^57) = cnsUnrankDesc 64 23 (d2 % 2^57) :=
+    List.reverse_inj.mp (u1.1.symm.trans u2.1)
+  have eq1 : cnsUnrankDesc 41 14 ((d1 / 2^57) % 2^35) = cnsUnrankDesc 41 14 ((d2 / 2^57) % 2^35) :=
+    List.reverse_inj.mp (u1.2.1.symm.trans u2.2.1)
+  have eq2 : cnsUnrankDesc 27 12 ((d1 / 2^92) % 2^24) = cnsUnrankDesc 27 12 ((d2 / 2^92) % 2^24) :=
+    List.reverse_inj.mp (u1.2.2.1.symm.trans u2.2.2.1)
+  have eq3 : cnsUnrankDesc 15 9 ((d1 / 2^116) % 2^12) = cnsUnrankDesc 15 9 ((d2 / 2^116) % 2^12) :=
+    List.reverse_inj.mp (u1.2.2.2.symm.trans u2.2.2.2)
+  have r0eq := cnsUnrankDesc_injective 64 23 _ _
+    (Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.1)
+    (Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.1) eq0
+  have r1eq := cnsUnrankDesc_injective 41 14 _ _
+    (Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.1)
+    (Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.1) eq1
+  have r2eq := cnsUnrankDesc_injective 27 12 _ _
+    (Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.2.1)
+    (Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.2.1) eq2
+  have r3eq := cnsUnrankDesc_injective 15 9 _ _
+    (Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.2.2.1)
+    (Nat.lt_trans (Nat.mod_lt _ (by decide)) hcap.2.2.2.1) eq3
+  have recon : ∀ d : Nat, d < 2^128 →
+      d = d % 2^57 + 2^57 * ((d / 2^57) % 2^35 + 2^35 * ((d / 2^92) % 2^24 + 2^24 * ((d / 2^116) % 2^12))) := by
+    intro d hd; omega
+  rw [recon d1 hd1, recon d2 hd2, r0eq, r1eq, r2eq, r3eq]
+
+/-- Exact bit-for-bit verification of the normative `BLINCS_SPEC.tex` CNS unranking KAT
+on `d = 00112233445566778899aabbccddeeff` (little-endian 128-bit integer). -/
+theorem wotsMtUnrank_spec_kat :
+    wotsMtUnrank 0xffeeddccbbaa99887766554433221100 =
+    [1,0,0,0,1,0,2,0,3,3,1,3,3,1,1,2, 1,4,4,0,3,0,2,1,0,0,1,3,2,4,1,2,
+     0,0,0,2,1,0,2,4,1,2,0,0,4,0,0,0, 4,3,2,1,0,3,0,0,1,2,0,3,2,2,1,0] := by
+  rfl
+
+-- =========================================================================
+-- 3. Exact 128-Bit Capacity & Bucket-Sum Certificates for Word64 & Byte-Aligned
+-- =========================================================================
 
 theorem word64_slice_capacities :
     (2^52 < choose 64 19) ∧ (2^40 < choose 45 18) ∧
@@ -427,3 +799,34 @@ theorem s1_exact_architecture :
   decide
 
 end SlincsV2S1
+
+-- Kernel axiom hygiene audit on all 29 public theorems (0 sorry, 0 native_decide, 0 custom axioms!)
+#print axioms SlincsV2S1.listSum_lt_of_le_and_lt
+#print axioms SlincsV2S1.list_eq_of_getElem_eq
+#print axioms SlincsV2S1.wots_mt_antichain
+#print axioms SlincsV2S1.choose_mono_left
+#print axioms SlincsV2S1.cnsRankDesc_lt_choose
+#print axioms SlincsV2S1.cnsRankDesc_injective
+#print axioms SlincsV2S1.cnsUnrankDesc_spec
+#print axioms SlincsV2S1.cnsUnrankDesc_injective
+#print axioms SlincsV2S1.wotsMtUnrank_props
+#print axioms SlincsV2S1.wotsMtUnrank_injective
+#print axioms SlincsV2S1.wotsMtUnrank_spec_kat
+#print axioms SlincsV2S1.s1_slice_capacities
+#print axioms SlincsV2S1.word64_slice_capacities
+#print axioms SlincsV2S1.byte_slice_capacities
+#print axioms SlincsV2S1.all_payloads_lt_2_54
+#print axioms SlincsV2S1.all_12_domains_range
+#print axioms SlincsV2S1.tForsPrf_injective
+#print axioms SlincsV2S1.tForsLeaf_injective
+#print axioms SlincsV2S1.tForsNode_injective
+#print axioms SlincsV2S1.tForsQuad_injective
+#print axioms SlincsV2S1.tWotsPrf_injective
+#print axioms SlincsV2S1.tWotsCh_injective
+#print axioms SlincsV2S1.tWotsQuad_injective
+#print axioms SlincsV2S1.tHtNode_injective
+#print axioms SlincsV2S1.addr_disjoint_by_domain
+#print axioms SlincsV2S1.structured_disjoint_from_raw_chunk
+#print axioms SlincsV2S1.topHeapSlot_range
+#print axioms SlincsV2S1.topHeapSlot_injective
+#print axioms SlincsV2S1.s1_exact_architecture

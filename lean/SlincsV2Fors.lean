@@ -915,3 +915,23 @@ theorem pk_seed_mu_separation_and_setup_1e15 :
   decide
 
 end SlincsV2.Fors
+
+-- Kernel axiom hygiene audit on all 18 public theorems (0 sorry, 0 native_decide, 0 custom axioms!)
+#print axioms SlincsV2.Fors.PosFrac.le_lt_trans
+#print axioms SlincsV2.Fors.natChoose_gt_zero
+#print axioms SlincsV2.Fors.natChoose_self
+#print axioms SlincsV2.Fors.natChoose_mul_fact_le_pow
+#print axioms SlincsV2.Fors.sub_one_mul_add_one_pow_le
+#print axioms SlincsV2.Fors.binomPartialSum_eq_pow
+#print axioms SlincsV2.Fors.binomPartialSum_le_pow
+#print axioms SlincsV2.Fors.exactBinom_le_chunked_series_ub
+#print axioms SlincsV2.Fors.bernoulli_pow_sub_le
+#print axioms SlincsV2.Fors.binom_tail_ratio_le
+#print axioms SlincsV2.Fors.forsExactExpectation_le_forsBinomUpperBound
+#print axioms SlincsV2.Fors.fors_slincs_128_binom_1e9_gt_143p45
+#print axioms SlincsV2.Fors.fors_slincs_128_binom_100x_gt_69p65
+#print axioms SlincsV2.Fors.fors_slincs_144_binom_1e9_gt_159p50
+#print axioms SlincsV2.Fors.fors_slincs_144_binom_100x_gt_78p12
+#print axioms SlincsV2.Fors.fors_slincs_160_binom_1e9_gt_177p48
+#print axioms SlincsV2.Fors.fors_slincs_160_binom_100x_gt_96p06
+#print axioms SlincsV2.Fors.pk_seed_mu_separation_and_setup_1e15
