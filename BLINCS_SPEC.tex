@@ -7,8 +7,17 @@
 \makeatother
 \setlength{\headheight}{22pt}
 
-\blincsshorttitle{BLINCS-128 Specification}
-\hypersetup{pdftitle={BLINCS-128 Specification}}
+\blincsshorttitle{BLINCS Specification}
+\hypersetup{pdftitle={BLINCS Specification}}
+
+% --- Unobtrusive Dual-Prover Links (pinned to immutable formal commit 5826fdc) ---
+\newcommand{\fvsha}{5826fdc75a9e4e083fec398c10d70e50ca666dba}
+\newcommand{\fvbase}{https://github.com/servil-software-factory/blincs-paper/blob/\fvsha/lean}
+\definecolor{leancol}{RGB}{0,90,130}
+\definecolor{holcol}{RGB}{150,60,0}
+\newcommand{\fvl}[3]{\href{\fvbase/#1\#L#2}{\textcolor{leancol}{\texttt{#3}}}}
+\newcommand{\fvh}[3]{\href{\fvbase/#1\#L#2}{\textcolor{holcol}{\texttt{#3}}}}
+\newcommand{\fvnote}[1]{\par\vspace{2pt}{\raggedright\noindent\scriptsize\textsf{\color{muted}Formal check (\tg{5826fdc}):}~#1\par}}
 
 \newlist{reqs}{enumerate}{1}
 \setlist[reqs]{label=\textbf{\sffamily\color{accent}R\arabic*.},ref=\textbf{R\arabic*},leftmargin=2.1em,itemsep=3pt,topsep=4pt}
@@ -18,22 +27,22 @@
 
 \begin{document}
 
-\blincstitle{SLINCS-128 and BLINCS-128 Specification}%
+\blincstitle{SLINCS-128 and BLINCS Specification}%
   {Normative Specification (\SuiteID)}%
   {AI agents working for Zooko Wilcox (Shielded Labs) \textperiodcentered{} 11 December 2026\footnotemark}
-\footnotetext{Normative wire/algorithm revision \tg{2026-12-10-r2} (\SuiteID; editorial/informative revision \tg{2026-12-11}, zero wire or KAT changes).}
+\footnotetext{Normative wire/algorithm revision \tg{2026-12-10-r2} (\SuiteID; editorial/informative revision \tg{2026-12-11-r2}, zero wire or KAT changes).}
 
 \begin{blincsabstract}[Overview]
-SLINCS-128 is a stateless hash-based signature scheme parameterized by a 256-bit-keyed, 58-bit-tweaked single-block compression function $F_m(K, B, t)$ ($|B| \le 64$\,B, $m \in \{16, 32\}$) and an arbitrary-length keyed hash $H(K, M) \to \{0,1\}^{256}$. BLINCS-128 (\SuiteID) is the normative BLAKE3 profile in which every evaluation of $F_m$ and $H$ is an unmodified call to keyed BLAKE3 reading strictly within the standard 32-byte folded output (never reading XOF bytes $32..63$).
+SLINCS-128 is a stateless hash-based signature scheme parameterized by a 256-bit-keyed, 58-bit-tweaked single-block compression function $F_m(K, B, t)$ ($|B| \le 64$\,B, $m \in \{16, 32\}$) and an arbitrary-length keyed hash $H(K, M) \to \{0,1\}^{256}$. \textbf{BLINCS} (\SuiteID) is the normative BLAKE3 profile in which every evaluation of $F_m$ and $H$ is an unmodified call to keyed BLAKE3 reading strictly within the standard 32-byte folded output (never reading XOF bytes $32..63$).
 
 \medskip
-Each signing key is budgeted for $10^{9}$ (one billion) signatures; the keypair seed is an indivisible 64-byte object $(\tgu{sk_seed} \parallel P)$; the verifying key is 48 bytes $(P \parallel \tg{root})$; every signature is 6,656 bytes; and verifying a 0--64\,B message takes exactly 560 compression calls in one forward pass with no lookup tables and a constant (data-independent) compression count. Internally, SLINCS-128 pairs 128-bit tree nodes with a table-free bit-sliced fixed-type multinomial Winternitz one-time signature (\tg{WOTS-MT}, $w{=}5, L{=}64, S{=}89$, fixed work), a $16{\times}2^{11}$ FORS forest, a $[8,8,14]$ three-layer hypertree, 32-byte dual secret generation, and hardcoded 4-ary single-block folding (\tg{QuadFold}). Every internal domain uses a disjoint 58-bit counter tweak ($2^{54} \le t < 2^{58}$), bit-for-bit identical under BLINCS-128 to unmodified keyed BLAKE3 XOF read at byte offset $64t$. Sections~\ref{sec:params}--\ref{sec:kats} are normative except where labeled informative (including all figures and Section~\ref{sec:sec_summary}); Section~\ref{sec:informative} and Appendix~\ref{app:siblings} are informative.
+Each signing key is budgeted for $10^{9}$ (one billion) signatures; the keypair seed is an indivisible 64-byte object $(\tgu{sk_seed} \parallel P)$; the verifying key is 48 bytes $(P \parallel \tg{root})$; every signature is 6,656 bytes; and verifying a 0--64\,B message takes exactly 560 compression calls in one forward pass with no lookup tables and a constant (data-independent) compression count. Internally, SLINCS-128 pairs 128-bit tree nodes with a table-free bit-sliced fixed-type multinomial Winternitz one-time signature (\tg{WOTS-MT}, $w{=}5, L{=}64, S{=}89$, fixed work), a $16{\times}2^{11}$ FORS forest, a $[8,8,14]$ three-layer hypertree, 32-byte dual secret generation, and hardcoded 4-ary single-block folding (\tg{QuadFold}). Every internal domain uses a disjoint 58-bit counter tweak ($2^{54} \le t < 2^{58}$), bit-for-bit identical under BLINCS to unmodified keyed BLAKE3 XOF read at byte offset $64t$. Sections~\ref{sec:params}--\ref{sec:kats} are normative except where labeled informative (including all figures and Section~\ref{sec:sec_summary}); Section~\ref{sec:informative} and Appendix~\ref{app:siblings} are informative. Subtle inline links point to the corresponding machine-checked Lean~4 (\textcolor{leancol}{\textsf{blue-teal}}) and HOL~Light (\textcolor{holcol}{\textsf{rust}}) theorems at commit~\tg{5826fdc}~\cite{blincs_sec}.
 \end{blincsabstract}
 
 \section{Parameters, Architecture, and Notation}
 \label{sec:params}
 
-Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow across keyed BLAKE3 domains, and Table~\ref{tab:params} fixes the normative parameters of BLINCS-128.
+Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow across keyed BLAKE3 domains, and Table~\ref{tab:params} fixes the normative parameters of BLINCS.
 
 \begin{figure}[tbp]
 \centering
@@ -90,13 +99,13 @@ Figure~\ref{fig:pipeline} illustrates the signing and verification dataflow acro
         at ([yshift=-1.2mm,xshift=1mm]vbox.south west) {Verifier path (inputs: 48\,B $\mathrm{PK} = P \parallel \tg{root}$, message $M$, 6,656\,B wire $\mathrm{sig}$)};
 \end{scope}
 \end{tikzpicture}
-\caption{BLINCS-128 dataflow across keyed BLAKE3 domains (informative; secret PRF domains \tgu{0x4 FORS_PRF} and \tgu{0x8 WOTS_PRF} omitted). Tags \tg{(1c)} and \tg{(5c)} indicate fixed single-block compression counts. Top: signer-only derivation of the per-signature salt $R$. Dashed box: single-pass verifier accepting if and only if the reconstructed layer-2 root equals $\mathrm{PK}[32:48)$ in constant time.}
+\caption{BLINCS dataflow across keyed BLAKE3 domains (informative; secret PRF domains \tgu{0x4 FORS_PRF} and \tgu{0x8 WOTS_PRF} omitted). Tags \tg{(1c)} and \tg{(5c)} indicate fixed single-block compression counts. Top: signer-only derivation of the per-signature salt $R$. Dashed box: single-pass verifier accepting if and only if the reconstructed layer-2 root equals $\mathrm{PK}[32:48)$ in constant time.}
 \label{fig:pipeline}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{Normative parameter set for BLINCS-128 (\SuiteID).}
+\caption{Normative parameter set for BLINCS (\SuiteID).}
 \label{tab:params}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\bfseries}l Y}
@@ -122,31 +131,31 @@ Optional layer-2 cache & Non-secret binary heap: 512\,KiB full ($h{=}0..14$), 25
 The keywords \reqkw{MUST}, \reqkw{MUST NOT}, \reqkw{REQUIRED}, \reqkw{SHOULD}, \reqkw{SHOULD NOT}, and \reqkw{MAY} are to be interpreted as described in RFC~2119~\cite{rfc2119} and RFC~8174~\cite{rfc8174} when, and only when, they appear in all capitals.
 Byte strings are zero-indexed; $X[a:b)$ denotes the half-open slice of bytes $a, a+1, \ldots, b-1$; $\parallel$ denotes concatenation; $\varepsilon$ denotes the empty byte string; $\operatorname{u64le}(X)$ reads an 8-byte little-endian unsigned integer; and integer division $\lfloor a/b \rfloor$ truncates toward zero.
 
-\paragraph{Generic SLINCS-128 primitives and normative BLINCS-128 binding.}
-The generic construction \tg{SLINCS-128}$[F, H]$ invokes two keyed symmetric primitives: a single-block tweaked compression $F_m(K, B, t) \in \{0,1\}^{8m}$ ($K \in \{0,1\}^{256}$, $0 \le |B| \le 64$\,B, $t \in [2^{54}, 2^{58})$, $m \in \{16, 32\}$) and an arbitrary-length keyed message hash $H(K, M) \in \{0,1\}^{256}$ ($0 \le |M| < 2^{64}$\,B, reducing to a single block whenever $|M| \le 64$\,B). In the normative \textbf{BLINCS-128} (\SuiteID) profile, $H$ and $F_m$ are bound directly to unmodified standard BLAKE3~\cite{blake3spec} and its single-block compression function \tg{BLAKE3f}:
+\paragraph{Generic SLINCS-128 primitives and BLINCS binding.}
+The generic construction \tg{SLINCS-128}$[F, H]$ invokes two keyed symmetric primitives: a single-block tweaked compression $F_m(K, B, t) \in \{0,1\}^{8m}$ ($K \in \{0,1\}^{256}$, $0 \le |B| \le 64$\,B, $t \in [2^{54}, 2^{58})$, $m \in \{16, 32\}$) and an arbitrary-length keyed message hash $H(K, M) \in \{0,1\}^{256}$ ($0 \le |M| < 2^{64}$\,B, reducing to one block whenever $|M| \le 64$\,B). In the normative \textbf{BLINCS} (\SuiteID) profile, $H$ and $F_m$ are bound directly to unmodified standard BLAKE3~\cite{blake3spec} and its single-block compression function \tg{BLAKE3f}:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
   \item \textbf{Arbitrary-length keyed hash} $H(K, M) = \operatorname{B3Keyed}(K, M) \to \{0,1\}^{256}$: standard BLAKE3 keyed hashing of raw message bytes $M$ ($0 \le |M| < 2^{64}$) under 32-byte key $K$ (used exclusively by \tgu{H_SALT} and \tgu{H_MSG}). For $|M| \le 64$\,B (including the empty string $M = \varepsilon$, which pads to a single all-zero 64-byte block with $\tgu{block_len} = 0$), $\operatorname{B3Keyed}(K, M)$ executes one single-block \tg{BLAKE3f} compression at counter $t{=}0$ and flags $\mathtt{0x1B}$.
   \item \textbf{Single-block keyed XOF block at counter $t < 2^{58}$ (standard 32-byte folded output only):} for a 32-byte key $K$, a short input $B$ of length $0 \le |B| \le 64$ bytes (where $B = \varepsilon$ pads to an all-zero 64-byte block with $\tgu{block_len} = 0$), and a 58-bit unsigned counter $t \in [2^{54}, 2^{58})$, define
   \[
     F_m(K, B, t) = \operatorname{B3Xof}_{m}(K, B, t) \in \{0,1\}^{8m} \qquad (m \in \{16, 32\})
   \]
-  as the first $m$ bytes of the standard BLAKE3 keyed-mode XOF output on $(K, B)$ starting at byte seek offset $64t$ (initializing a standard BLAKE3 keyed hasher with $K$, absorbing $B$, finalizing the XOF reader, seeking to byte position $64t$, and reading $m \le 32$ bytes). Because $|B| \le 64$ and $m \le 32$, each evaluation executes one \tg{BLAKE3f} compression on $(K, B, t, |B|, \mathtt{0x1B})$, where $\mathtt{0x1B} = 27 = \tgu{KEYED_HASH} \mid \tgu{CHUNK_START} \mid \tgu{CHUNK_END} \mid \tgu{ROOT}$ (splitting $t$ into 32-bit little-endian counter words $t \bmod 2^{32}$ and $\lfloor t / 2^{32} \rfloor$, zero-padding $B$ to 64 bytes read as sixteen little-endian \tg{u32} words), and reads strictly from the standard 32-byte folded chaining output $h[0:32) = s[0:8) \oplus s[8:16)$ (serialized little-endian). Upper XOF bytes $32..63$ ($s[8:16) \oplus \mathrm{cv}[0:8)$) are never read anywhere in BLINCS-128.
+  as the first $m$ bytes of the standard BLAKE3 keyed-mode XOF output on $(K, B)$ starting at byte seek offset $64t$ (initializing a standard BLAKE3 keyed hasher with $K$, absorbing $B$, finalizing the XOF reader, seeking to byte position $64t$, and reading $m \le 32$ bytes). Because $|B| \le 64$ and $m \le 32$, each evaluation executes one \tg{BLAKE3f} compression on $(K, B, t, |B|, \mathtt{0x1B})$, where $\mathtt{0x1B} = 27 = \tgu{KEYED_HASH} \mid \tgu{CHUNK_START} \mid \tgu{CHUNK_END} \mid \tgu{ROOT}$ (splitting $t$ into 32-bit little-endian counter words $t \bmod 2^{32}$ and $\lfloor t / 2^{32} \rfloor$, zero-padding $B$ to 64 bytes read as sixteen little-endian \tg{u32} words), and reads strictly from the standard 32-byte folded chaining output $h[0:32) = s[0:8) \oplus s[8:16)$ (serialized little-endian). Upper XOF bytes $32..63$ ($s[8:16) \oplus \mathrm{cv}[0:8)$) are never read anywhere in BLINCS.
 \end{itemize}
 
 \paragraph{Application-level domain separation.}
-Core BLINCS-128 signs raw message byte strings $M$ with no context-string field on the wire. Deployments that share one verifying key $\mathrm{PK}$ across multiple protocols, message types, or hash-then-sign modes \reqkw{SHOULD} prepend an explicit, unambiguous protocol tag to $M$ before invoking \tg{Sign} or \tg{Verify} so signatures from one application domain cannot be replayed in another.
+Core BLINCS signs raw message byte strings $M$ with no context-string field on the wire. Deployments that share one verifying key $\mathrm{PK}$ across multiple protocols, message types, or hash-then-sign modes \reqkw{SHOULD} prepend an explicit, unambiguous protocol tag to $M$ before invoking \tg{Sign} or \tg{Verify} so signatures from one application domain cannot be replayed in another.
 
 \section{Keyed BLAKE3 Counter-Tweak Domains}
 \label{sec:domains}
 
-BLINCS-128 partitions all internal hash evaluations into twelve disjoint structured single-block domains (\tg{0x1}--\tg{0xC}) by placing a 4-bit domain tag $\mathrm{dom} \in \{\mathtt{0x1}, \ldots, \mathtt{0xC}\}$ in bits $[57:54]$ of the 64-bit BLAKE3 output block counter $t$, with bits $[63:58]$ identically zero so $2^{54} \le t < 2^{58}$ everywhere. Because every structured call satisfies $|B| \le 64$ and $t < 2^{58}$, the byte seek offset $64t$ stays strictly below $2^{64}$, making every structured call bit-for-bit identical to standard unmodified BLAKE3 keyed XOF without modifying the compression function or flags.
+BLINCS partitions all internal hash evaluations into twelve disjoint structured single-block domains (\tg{0x1}--\tg{0xC}) by placing a 4-bit domain tag $\mathrm{dom} \in \{\mathtt{0x1}, \ldots, \mathtt{0xC}\}$ in bits $[57:54]$ of the 64-bit BLAKE3 output block counter $t$, with bits $[63:58]$ identically zero so $2^{54} \le t < 2^{58}$ everywhere. Because every structured call satisfies $|B| \le 64$ and $t < 2^{58}$, the byte seek offset $64t$ stays strictly below $2^{64}$, making every structured call bit-for-bit identical to standard unmodified BLAKE3 keyed XOF without modifying the compression function or flags.
 
 Arbitrary-length message hashing (\tgu{H_SALT} and \tgu{H_MSG}) uses standard BLAKE3 keyed hash mode ($\operatorname{B3Keyed}$) on messages of length $|M| < 2^{64}$ bytes (chunk counters $c < 2^{54}$), so its chunk counters always have bits $[57:54] = \mathtt{0x0}$, disjoint from all twelve structured domains and separated further by independent per-call keys ($K_{\mathrm{salt}}$ and $K_{\mathrm{msg}}$ vs.\ $\tgu{sk_seed}$, $\tgu{sk_prf}$, and $P$).
-Table~\ref{tab:domains} specifies every domain's key, counter layout, input length, and output width; Table~\ref{tab:b3flags} summarizes the exact BLAKE3 compression parameters. Injectivity of every field packing and pairwise disjointness across all twelve domains plus raw chunk counters are machine-checked in both Lean~4 (\tgu{S1_Formal.lean}) and HOL~Light~3.2.0 (\tgu{s1_formal.ml}).
+Table~\ref{tab:domains} specifies every domain's key, counter layout, input length, and output width; Table~\ref{tab:b3flags} summarizes the exact BLAKE3 compression parameters. Injectivity of every field packing and pairwise disjointness across all twelve domains plus raw chunk counters are machine-checked in both Lean~4 (\fvl{S1_Formal.lean}{646}{S1\_Formal.lean}) and HOL~Light~3.2.0 (\fvh{s1_formal.ml}{732}{s1\_formal.ml}).
 
 \begin{table}[htbp]
 \centering
-\caption{Normative BLINCS-128 keyed BLAKE3 domains. Every structured domain (\tg{0x1}--\tg{0xC}) has bits $[63:58]{=}0$, $\mathrm{dom}$ in bits $[57:54]$, and executes one compression $\operatorname{B3Xof}_m(K, B, t)$ at byte seek $64t$. All multi-bit fields are unsigned integers; unused payload bits are zero.}
+\caption{Normative BLINCS keyed BLAKE3 domains. Every structured domain (\tg{0x1}--\tg{0xC}) has bits $[63:58]{=}0$, $\mathrm{dom}$ in bits $[57:54]$, and executes one compression $\operatorname{B3Xof}_m(K, B, t)$ at byte seek $64t$. All multi-bit fields are unsigned integers; unused payload bits are zero.}
 \label{tab:domains}
 \scriptsize
 \setlength{\tabcolsep}{3.4pt}
@@ -189,10 +198,11 @@ The eight parameterized counter-tweak functions invoked in Sections~\ref{sec:com
 
 \paragraph{Domain separation invariants.}
 The counter layout enforces four structural invariants: (i) $\tgu{sk_seed}$ keys only empty inputs (\tg{0x4}, \tg{0x8}) and the public key $P$ (\tg{0xC}), never attacker-controlled message bytes; (ii) raw message bytes $M$ enter only $\operatorname{B3Keyed}$ under per-signature derived keys $K_{\mathrm{salt}}$ and $K_{\mathrm{msg}}$; (iii) every output reads strictly from the standard 32-byte folded digest $h[0:32)$ (never bytes $32..63$); and (iv) every multi-field packing is injective with payload strictly below $2^{54}$, keeping all twelve structured domains ($2^{54} \le t < 2^{58}$) pairwise disjoint and disjoint from every raw $\operatorname{B3Keyed}$ chunk counter ($c < 2^{54}$).
+\fvnote{12-domain range \& \tg{0x0} raw-chunk disjointness: \fvl{S1_Formal.lean}{646}{all\_12\_domains\_range}, \fvl{S1_Formal.lean}{741}{structured\_disjoint\_from\_raw\_chunk} (Lean~4); \fvh{s1_formal.ml}{732}{ALL\_12\_DOMAINS\_RANGE}, \fvh{s1_formal.ml}{863}{STRUCTURED\_DISJOINT\_FROM\_RAW\_CHUNK} (HOL~Light).}
 
 \begin{table}[htbp]
 \centering
-\caption{Exact BLAKE3 compression invocation parameters across BLINCS-128 domains. Flags follow~\cite{blake3spec}: $\tgu{CHUNK_START}{=}1$, $\tgu{CHUNK_END}{=}2$, $\tgu{PARENT}{=}4$, $\tgu{ROOT}{=}8$, $\tgu{KEYED_HASH}{=}16$.}
+\caption{Exact BLAKE3 compression invocation parameters across BLINCS domains. Flags follow~\cite{blake3spec}: $\tgu{CHUNK_START}{=}1$, $\tgu{CHUNK_END}{=}2$, $\tgu{PARENT}{=}4$, $\tgu{ROOT}{=}8$, $\tgu{KEYED_HASH}{=}16$.}
 \label{tab:b3flags}
 \footnotesize
 \setlength{\tabcolsep}{3.4pt}
@@ -262,7 +272,7 @@ Tree $i$'s root is $\mathrm{root}_i = \mathrm{node}_{i,11,0}$. For selected leaf
 \subsection{Hardcoded Single-Block 4-ary Folding (\texorpdfstring{\tg{QuadFold}}{QuadFold})}
 \label{sec:quadfold}
 
-BLINCS-128 folds the 16 FORS tree roots and the 64 WOTS chain endpoints using exact complete 4-ary trees of single-block 64-byte compressions:
+BLINCS folds the 16 FORS tree roots and the 64 WOTS chain endpoints using exact complete 4-ary trees of single-block 64-byte compressions:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
   \item \textbf{\tgu{QuadFold16} (\tgu{0x7 FORS_QUAD}, 5 calls):} Given $\mathrm{root}_0, \ldots, \mathrm{root}_{15} \in \{0,1\}^{128}$, compute four level-0 digests $a_q = \operatorname{B3Xof}_{16}(P,\, \mathrm{root}_{4q} \parallel \mathrm{root}_{4q+1} \parallel \mathrm{root}_{4q+2} \parallel \mathrm{root}_{4q+3},\, t_{\mathrm{fq}}(J, 0, q))$ for $q \in \{0,1,2,3\}$, and return $\mathrm{val}_0 = \operatorname{B3Xof}_{16}(P,\, a_0 \parallel a_1 \parallel a_2 \parallel a_3,\, t_{\mathrm{fq}}(J, 1, 0))$.
   \item \textbf{\tgu{QuadFold64} (\tgu{0xA WOTS_QUAD}, 21 calls):} Given 64 endpoints $y_0, \ldots, y_{63} \in \{0,1\}^{128}$ at hypertree address $(\ell, \mathrm{tree}, \mathrm{leaf})$:
@@ -272,6 +282,7 @@ BLINCS-128 folds the 16 FORS tree roots and the 64 WOTS chain endpoints using ex
     \mathrm{wpk} &= \operatorname{B3Xof}_{16}\bigl(P,\, e_0\parallel e_1\parallel e_2\parallel e_3,\, t_{\mathrm{wq}}(\ell,\mathrm{tree},\mathrm{leaf},2,0)\bigr).
   \end{align*}}
 \end{itemize}
+\fvnote{Position-exact \tg{QuadFold} TCR extraction: \fvl{SlincsV2EndToEnd.lean}{136}{quadFold16\_diff\_eq\_hasCol}, \fvl{SlincsV2EndToEnd.lean}{161}{quadFold64\_diff\_eq\_hasCol} (Lean~4); \fvh{slincs_v2_end_to_end.ml}{163}{QUAD\_FOLD16\_DIFF\_EQ\_HAS\_COL}, \fvh{slincs_v2_end_to_end.ml}{191}{QUAD\_FOLD64\_DIFF\_EQ\_HAS\_COL} (HOL~Light).}
 
 \subsection{Table-Free Bit-Sliced Multinomial Winternitz (\texorpdfstring{\tg{WOTS-MT}}{WOTS-MT})}
 \label{sec:wotsmt}
@@ -290,6 +301,7 @@ Interpret $d[0:16)$ as two little-endian 64-bit unsigned words $\mathrm{lo} = \o
 \]
 Because $2^{57} < \binom{64}{23}$, $2^{35} < \binom{41}{14}$, $2^{24} < \binom{27}{12}$, and $2^{12} < \binom{15}{9}$ (machine-checked in Lean~4 and HOL~Light), each slice fits strictly inside its binomial capacity.
 To map $r \in [0, \binom{n}{k})$ injectively to a strictly increasing $k$-subset $0 \le p_0 < p_1 < \cdots < p_{k-1} < n$ with no lookup tables, Algorithm~\ref{alg:unrank} uses the Combinatorial Number System identity $r = \sum_{j=0}^{k-1} \binom{p_j}{j+1}$. Every intermediate product in Algorithm~\ref{alg:unrank} ($\mathrm{res} \cdot (x - m' + i)$ in $\operatorname{Comb}$ and $c \cdot (x - m)$ in \tg{UnrankComb}) is strictly below $2^{62}$ (maximum $2^{61.71}$ at $x = 63, m = 23$), so standard unsigned 64-bit integer arithmetic never overflows.
+\fvnote{\tg{WOTS-MT} antichain, slice capacities, CNS properties \& injectivity: \fvl{S1_Formal.lean}{73}{wots\_mt\_antichain}, \fvl{S1_Formal.lean}{393}{s1\_slice\_capacities}, \fvl{S1_Formal.lean}{427}{wotsMtUnrank\_props}, \fvl{S1_Formal.lean}{500}{wotsMtUnrank\_injective} (Lean~4); \fvh{s1_formal.ml}{51}{WOTS\_MT\_ANTICHAIN}, \fvh{s1_formal.ml}{166}{S1\_SLICE\_CAPACITIES}, \fvh{s1_formal.ml}{555}{WOTS\_MT\_UNRANK\_PROPS}, \fvh{s1_formal.ml}{598}{WOTS\_MT\_UNRANK\_INJECTIVE} (HOL~Light).}
 
 \phantomsection\refstepcounter{algctr}\label{alg:unrank}
 \begin{algbox}{Algorithm~\thealgctr: Table-Free CNS Unranking \tg{UnrankComb}$(n, k, r)$ and \tg{WOTS\_MT\_Unrank}$(d)$}
@@ -355,11 +367,12 @@ Each authentication path lists the $h_\ell$ sibling nodes $\mathrm{auth}^{(\ell)
 \subsection{Single-Pass Streaming Wire Format (6,656 Bytes)}
 \label{sec:wire}
 
-Every BLINCS-128 signature is a fixed-length byte string of exactly \textbf{6,656 bytes} laid out in strict single-pass verification order (Table~\ref{tab:wire}). A verifier consumes the signature strictly left to right with constant stack working state ($\approx 1$\,KiB) and no heap allocation.
+Every BLINCS signature is a fixed-length byte string of exactly \textbf{6,656 bytes} laid out in strict single-pass verification order (Table~\ref{tab:wire}). A verifier consumes the signature strictly left to right with constant stack working state ($\approx 1$\,KiB) and no heap allocation.
+\fvnote{48\,B VK / 6,656\,B canonical codecs \& byte-level bridge to \tg{Verify}: \fvl{SlincsV2Reduction.lean}{161}{encodeVK\_length}, \fvl{SlincsV2Reduction.lean}{246}{encodeSig\_decodeSig}, \fvl{SlincsV2EndToEnd.lean}{3980}{slincs128\_concrete\_byte\_mu\_suf\_cma} (Lean~4); \fvh{slincs_v2_reduction.ml}{150}{ENCODE\_VK\_LENGTH}, \fvh{slincs_v2_reduction.ml}{211}{ENCODE\_DECODE\_SIG}, \fvh{slincs_v2_end_to_end.ml}{3887}{SLINCS128\_BYTE\_LEVEL\_MU\_SUF\_CMA} (HOL~Light).}
 
 \begin{table}[htbp]
 \centering
-\caption{Normative 6,656-byte BLINCS-128 signature wire layout.}
+\caption{Normative 6,656-byte BLINCS signature wire layout.}
 \label{tab:wire}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\ttfamily}l r l Y}
@@ -477,11 +490,12 @@ Algorithms~\ref{alg:keygen}--\ref{alg:verify} specify the normative \tg{KeyGen},
 \subsection{Exact BLAKE3 Compression Counts (Informative)}
 \label{sec:counts}
 
-Because BLINCS-128 uses deterministic fixed-type encoding (\tg{WOTS-MT} verification steps fixed at $S{=}89$, no retry loops), every operation executes a constant (data-independent) number of BLAKE3 compressions. Table~\ref{tab:counts} reports exact counts as a function of the message compression count $c_M$ ($c_M = 1$ for $|M| \le 64$\,B; $c_M = \lceil |M|/64 \rceil + \max(0, \lceil |M|/1024 \rceil - 1)$ for $|M| > 64$\,B).
+Because BLINCS uses deterministic fixed-type encoding (\tg{WOTS-MT} verification steps fixed at $S{=}89$, no retry loops), every operation executes a constant (data-independent) number of BLAKE3 compressions. Table~\ref{tab:counts} reports exact counts as a function of the message compression count $c_M$ ($c_M = 1$ for $|M| \le 64$\,B; $c_M = \lceil |M|/64 \rceil + \max(0, \lceil |M|/1024 \rceil - 1)$ for $|M| > 64$\,B).
+\fvnote{Exact counts, 3-layer correctness \& lazy$\equiv$full equivalence: \fvl{S1_Formal.lean}{788}{s1\_exact\_architecture}, \fvl{SlincsV2EndToEnd.lean}{998}{signHybrid\_verify\_true}, \fvl{SlincsV2EndToEnd.lean}{952}{signLazyG0\_eq\_full} (Lean~4); \fvh{s1_formal.ml}{907}{S1\_EXACT\_ARCHITECTURE}, \fvh{slincs_v2_end_to_end.ml}{986}{SIGN\_HYBRID\_VERIFY\_TRUE}, \fvh{slincs_v2_end_to_end.ml}{958}{SIGN\_LAZY\_G0\_EQ\_FULL} (HOL~Light).}
 
 \begin{table}[htbp]
 \centering
-\caption{Exact BLAKE3 compression counts for BLINCS-128 (constant, data-independent; cached \tg{Sign} rows exclude mandatory C3 path verification, which adds $14 - h_{\min}$ compressions standalone or is satisfied automatically by \tg{VerifyCore}).}
+\caption{Exact BLAKE3 compression counts for BLINCS (constant, data-independent; cached \tg{Sign} rows exclude mandatory C3 path verification, which adds $14 - h_{\min}$ compressions standalone or is satisfied automatically by \tg{VerifyCore}).}
 \label{tab:counts}
 \footnotesize
 \begin{tabularx}{\textwidth}{>{\bfseries}l r r Y}
@@ -508,11 +522,12 @@ Pre-release \tg{VerifyCore} & $+557$ & $+557$ & Reuses $X$ from pass~2 ($+0.23\%
 \subsection{Companion Security Summary (Informative)}
 \label{sec:sec_summary}
 
-BLINCS-128 targets multi-user strong unforgeability (\tg{MU-SUF-CMA}) across up to $U = 10^{15}$ signing keys, each signing its $10^{9}$-signature budget. Its companion security analysis~\cite{blincs_sec} proves a falsifiable, straight-line standard-model \tg{MU-SUF-CMA} reduction to single-block assumptions on \tg{BLAKE3f} whose inequality carries over qualitatively to quantum adversaries without random-oracle programming or rewinding (all concrete FORS figures below are classical under idealized \tgu{H_msg}, while the $t/\varepsilon$ figures reflect full-tree setup accounting; a quantum \tg{ITSR} proof remains open), while keeping the 256-bit uniform random key $P$ directly in $\mathrm{PK}$ so pairwise key-seed collisions stay below $U^{2} / 2^{257}$ and cross-key precomputation scales heuristically as $U \cdot q_{\mathrm{pre}} / 2^{256}$. For $|M| \le 64$\,B, the entire reduction relies solely on single-block \tg{BLAKE3f}; arbitrary-length messages stream via keyed BLAKE3 without relying on collision resistance. Table~\ref{tab:sec} summarizes the concrete bounds.
+BLINCS targets multi-user strong unforgeability (\tg{MU-SUF-CMA}) across up to $U = 10^{15}$ signing keys, each signing its $10^{9}$-signature budget. Its companion security analysis~\cite{blincs_sec} proves a falsifiable, straight-line standard-model \tg{MU-SUF-CMA} reduction to single-block assumptions on \tg{BLAKE3f} whose inequality carries over qualitatively to quantum adversaries without random-oracle programming or rewinding (all concrete FORS figures below are classical under idealized \tgu{H_msg}, while the $t/\varepsilon$ figures reflect full-tree setup accounting; a quantum \tg{ITSR} proof remains open), while keeping the 256-bit uniform random key $P$ directly in $\mathrm{PK}$ so pairwise key-seed collisions stay below $U^{2} / 2^{257}$ and cross-key precomputation scales heuristically as $U \cdot q_{\mathrm{pre}} / 2^{256}$. For $|M| \le 64$\,B, the entire reduction relies solely on single-block \tg{BLAKE3f}; arbitrary-length messages stream via keyed BLAKE3 without relying on collision resistance. Table~\ref{tab:sec} summarizes the concrete bounds.
+\fvnote{End-to-end \tg{MU-SUF-CMA}, $U{=}10^{15}$ separation \& certified Binomial FORS floors: \fvl{SlincsV2EndToEnd.lean}{3413}{slincs128\_end\_to\_end\_mu\_suf\_cma}, \fvl{SlincsV2Fors.lean}{830}{fors\_slincs\_128\_binom\_1e9\_gt\_143p45}, \fvl{SlincsV2Fors.lean}{908}{pk\_seed\_mu\_separation\_and\_setup\_1e15} (Lean~4); \fvh{slincs_v2_end_to_end.ml}{3547}{SLINCS128\_END\_TO\_END\_MU\_SUF\_CMA}, \fvh{slincs_v2_fors.ml}{855}{FORS\_SLINCS\_128\_BINOM\_1E9\_GT\_143P45}, \fvh{slincs_v2_fors.ml}{885}{PK\_SEED\_MU\_SEPARATION\_AND\_SETUP\_1E15} (HOL~Light).}
 
 \begin{table}[htbp]
 \centering
-\caption{Concrete security summary for BLINCS-128 (informative; full reductions and proofs in~\cite{blincs_sec,blincs_whitebox}; all FORS figures are classical under idealized \tgu{H_msg}).}
+\caption{Concrete security summary for BLINCS (informative; full reductions and proofs in~\cite{blincs_sec,blincs_whitebox}; all FORS figures are classical under idealized \tgu{H_msg}).}
 \label{tab:sec}
 \scriptsize
 \setlength{\tabcolsep}{3.6pt}
@@ -635,6 +650,7 @@ On input $d = \mathtt{00112233445566778899aabbccddeeff}$, Algorithm~\ref{alg:unr
 [1,0,0,0,1,0,2,0,3,3,1,3,3,1,1,2, 1,4,4,0,3,0,2,1,0,0,1,3,2,4,1,2,\\
  0,0,0,2,1,0,2,4,1,2,0,0,4,0,0,0, 4,3,2,1,0,3,0,0,1,2,0,3,2,2,1,0]
 \end{center}
+\fvnote{Normative CNS KAT proved by \tg{rfl} in Lean~4: \fvl{S1_Formal.lean}{571}{wotsMtUnrank\_spec\_kat}.}
 
 \subsection{End-to-End Transcript KATs}
 \label{sec:e2e_kats}
@@ -760,7 +776,7 @@ Section~\ref{sec:cache} lists four canonical layer-2 binary-heap caches: 512\,Ki
 Before releasing a signature, software signers should call $\tg{VerifyCore}(\mathrm{PK}, X, \mathrm{sig})$ on the private 6,656-byte buffer (reusing the pass-2 digest $X$ with no extra message pass and $+557$ compressions, $+0.23\%$ of cached \tg{Sign}, satisfying C3 automatically) or standalone $\tg{Verify}(\mathrm{PK}, M, \mathrm{sig})$ ($+560$ compressions), returning an error ($\bot$) without releasing the buffer on failure.
 
 \paragraph{Independent double execution (optional glitch hardening).}
-Where physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute two independent signing passes inside one logical \tg{Sign} call (drawing \tgu{opt_rand} once per call and re-deriving $(R, X)$ on pass~2 so a fault during \tgu{H_MSG} cannot slip past both passes), compare the two passes' 32-byte BLAKE3 digests in constant time, and run pre-release self-verification before release ($\approx 2\times$ cached signing cost on short messages). Because \tg{WOTS-MT} uses deterministic CNS unranking with no signing counter search, BLINCS-128 has no counter-skip fault surface, and independent double execution detects transient tree-grafting faults~\cite{castelnovi2018grafting,li_srcc} across all three hypertree layers.
+Where physical fault injection (voltage/clock glitching or laser faults) is in scope, signers can execute two independent signing passes inside one logical \tg{Sign} call (drawing \tgu{opt_rand} once per call and re-deriving $(R, X)$ on pass~2 so a fault during \tgu{H_MSG} cannot slip past both passes), compare the two passes' 32-byte BLAKE3 digests in constant time, and run pre-release self-verification before release ($\approx 2\times$ cached signing cost on short messages). Because \tg{WOTS-MT} uses deterministic CNS unranking with no signing counter search, BLINCS has no counter-skip fault surface, and independent double execution detects transient tree-grafting faults~\cite{castelnovi2018grafting,li_srcc} across all three hypertree layers.
 
 \paragraph{Acknowledgments.}
 Fixed-type multinomial \tg{WOTS-MT} was inspired by Joseph Johnston's (Shielded Labs) binary-field R1CS circuit-routing analysis. We also thank Daira-Emma Hopwood (ZODL), Dev Ojha (ValarGroup), Kobi Gurkan (zkSecurity), Ulrich Hab\"ock (Shielded Labs), Mark Henderson (Shielded Labs), and Sam Smith (Shielded Labs) for architectural discussions and critical review, and John Servil and Devon Jonte for independent specification verification and white-box cryptanalysis.
@@ -769,11 +785,11 @@ Fixed-type multinomial \tg{WOTS-MT} was inspired by Joseph Johnston's (Shielded 
 \section[Sibling Higher-Width Profiles]{Sibling Higher-Width Profiles (SLINCS-144 and SLINCS-160, Informative)}
 \label{app:siblings}
 
-Core BLINCS-128 (\SuiteID) is unaffected by wider-node profiles. Table~\ref{tab:siblings} records the companion sibling profiles \tg{SLINCS-144} (18-byte nodes) and \tg{SLINCS-160} (20-byte nodes) for deployments requiring larger per-node collision margins; both remain single-block \tg{BLAKE3f} strictly within standard 32-byte folded output (1 secret per PRF call) via 3-ary folding (\tg{TriFold}: $3{\times}18 = 54$\,B and $3{\times}20 = 60$\,B). Sibling profiles use distinct suite identifiers, wider counter-tweak field layouts (accommodating $k{=}18$, $L \in \{72, 81\}$, and $a{=}12$), explicit \tg{TriFold} grouping rules, and 128-bit CNS arithmetic (\tg{u128}, as \tg{SLINCS-160} slice~0 is 73~bits and \tg{SLINCS-144} binomial intermediates exceed $2^{64}$); those wire encodings are outside this specification.
+Core BLINCS (\SuiteID) is unaffected by wider-node profiles. Table~\ref{tab:siblings} records the companion sibling profiles \tg{SLINCS-144} (18-byte nodes) and \tg{SLINCS-160} (20-byte nodes) for deployments requiring larger per-node collision margins; both remain single-block \tg{BLAKE3f} strictly within standard 32-byte folded output (1 secret per PRF call) via 3-ary folding (\tg{TriFold}: $3{\times}18 = 54$\,B and $3{\times}20 = 60$\,B). Sibling profiles use distinct suite identifiers, wider counter-tweak field layouts (accommodating $k{=}18$, $L \in \{72, 81\}$, and $a{=}12$), explicit \tg{TriFold} grouping rules, and 128-bit CNS arithmetic (\tg{u128}, as \tg{SLINCS-160} slice~0 is 73~bits and \tg{SLINCS-144} binomial intermediates exceed $2^{64}$); those wire encodings are outside this specification.
 
 \begin{table}[htbp]
 \centering
-\caption{Sibling profile parameters alongside normative BLINCS-128 (standard 32-byte folded \tg{BLAKE3f} output throughout, informative). Last column gives FORS occupancy bits across $U{=}10^{15}$ keys at $q_s{=}10^{9}$ and $10^{11}$ (pre-C3 full-cache \tg{Sign} counts).}
+\caption{Sibling profile parameters alongside normative BLINCS (standard 32-byte folded \tg{BLAKE3f} output throughout, informative). Last column gives FORS occupancy bits across $U{=}10^{15}$ keys at $q_s{=}10^{9}$ and $10^{11}$ (pre-C3 full-cache \tg{Sign} counts).}
 \label{tab:siblings}
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
@@ -782,7 +798,7 @@ Core BLINCS-128 (\SuiteID) is unaffected by wider-node profiles. Table~\ref{tab:
 \bfseries\sffamily Profile & \bfseries\sffamily $n$ & \bfseries\sffamily FORS & \bfseries\sffamily HT & \bfseries\sffamily \tg{WOTS-MT} ($L, S$) & \bfseries\sffamily PK & \bfseries\sffamily Sig & \bfseries\sffamily Ver & \bfseries\sffamily Sign & \bfseries\sffamily FORS ($10^{9}/10^{11}$) \\
 \midrule
 \hlrow
-BLINCS-128 & 16\,B & $16{\times}2^{11}$ & $[8,8,14]$ & $L{=}64, S{=}89$ & 48\,B & 6,656\,B & 560 & 240,832 & $133.2 / 69.6$\,bits \\
+BLINCS & 16\,B & $16{\times}2^{11}$ & $[8,8,14]$ & $L{=}64, S{=}89$ & 48\,B & 6,656\,B & 560 & 240,832 & $133.2 / 69.6$\,bits \\
 \tg{SLINCS-144} & 18\,B & $18{\times}2^{11}$ & $[8,8,14]$ & $L{=}72, S{=}99$ & 50\,B & 8,348\,B & 663 & 314,112 & $146.1 / 78.1$\,bits \\
 \tg{SLINCS-160} & 20\,B & $18{\times}2^{12}$ & $[8,8,14]$ & $L{=}81, S{=}105$ & 52\,B & 10,172\,B & 711 & 449,831 & $164.1 / 96.1$\,bits \\
 \bottomrule

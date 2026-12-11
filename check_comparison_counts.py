@@ -955,13 +955,20 @@ def main():
     assert round((bon_b2s_raw * b2s_m33 + bon_b2b_raw * 3600 + 30000) / 1e5, 1) == 15.7
     assert round((bon_sign_reg_b2s * b2s_m33 + bon_sign_reg_b2b * 3600) / 1e8, 2) == 2.08
 
-    # BLINCS-128 r2 Cortex-M33 / M55 Thumb-2 & MVE model (560 Ver, 250,552 Sign 16K, 280,312 Sign 4K, 5.08M KG)
+    # BLINCS r2 Cortex-M33 / M55 Thumb-2 & Helium MVE model (560 Ver, 250,552 Sign 16K, 280,312 Sign 4K, 5.08M KG)
     ver_r2_m33_cyc = round(ver_r2 * 757.1 + 15328)
     assert ver_r2_m33_cyc == 439304 and round(ver_r2_m33_cyc / 1e5, 2) == 4.39
     assert round(ver_r2_m33_cyc / 168e3, 2) == 2.61
     assert round((ver_r2 * 660 + 7050) / 400e3, 2) == 0.94
     assert (round(sign_r2_16k * 757.1 / 1e8, 2), round(sign_r2_4k * 757.1 / 1e8, 2),
             round(sign_r2_512k * 757.1 / 1e8, 2), round(kg_r2 * 757.1 / 1e8, 1)) == (1.90, 2.12, 1.82, 38.5)
+    # Cortex-M55 + Helium MVE (400 MHz, bench-sigs @ 260838c4)
+    assert (round(378000 / 400e3, 2), round(sign_r2_16k * 650 / 400e6, 2),
+            round(182249600 / 400e6, 2), round(3301375350 / 400e6, 2)) == (0.94, 0.41, 0.46, 8.25)
+    assert (round(3113248 / 400e3, 2), round(2774477597 / 400e6, 2)) == (7.78, 6.94)
+    assert (round(750000 / 400e3, 2), round(2100000 / 400e3, 2)) == (1.88, 5.25)
+    assert (round(240000 / 400e3, 2), round(6500000 / 400e3, 2)) == (0.60, 16.25)
+    assert (round(120000000 / 400e3), round(135000000 / 400e3)) == (300, 338)
 
     s2_ver_m33_ms = (float(ver_s2_mean) * 1150 + 30000) / 1e5
     s2_sign_m33_s = float(cac_s2_full) * 1150 / 1e8
