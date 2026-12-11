@@ -516,24 +516,6 @@
       white-space: nowrap;
     }
     td.num .dec { font-size: 0.84em; opacity: 0.78; }
-    td.ms-band {
-      background: #f7efe1;
-      color: #6b3410;
-    }
-    tr.hl td.ms-band {
-      background: linear-gradient(90deg, rgba(29, 60, 120, 0.06), rgba(217, 119, 6, 0.13));
-      color: #5c2d0c;
-    }
-    .ms-swatch {
-      display: inline-block;
-      width: 0.85em;
-      height: 0.85em;
-      vertical-align: -0.1em;
-      background: #f7efe1;
-      border: 1px solid #e2cfa9;
-      border-radius: 2px;
-      margin-right: 0.2rem;
-    }
     .sub {
       display: block;
       font-family: var(--sans);
@@ -810,7 +792,7 @@
 
         <h3 style="margin-top:1.75rem;margin-bottom:0.4rem">Sizes &amp; exact Apple M6 figures</h3>
         <p style="margin-top:0;font-size:0.94rem;color:var(--muted)">
-          Signature size, public key size, and exact single-core Apple&nbsp;M6 medians (64&nbsp;B and 1&nbsp;MiB), all in microseconds (&micro;s). <span class="ms-swatch" aria-hidden="true"></span>Shaded cells are &ge;&nbsp;1,000&nbsp;&micro;s (&ge;&nbsp;1&nbsp;ms).
+          Signature size, public key size, and exact single-core Apple&nbsp;M6 medians (64&nbsp;B and 1&nbsp;MiB), all in microseconds (&micro;s).
         </p>
         <div class="table-wrap">
           <table class="tufte-ref-table" id="m6-sizes-table">
@@ -826,14 +808,14 @@
               </tr>
             </thead>
             <tbody>
-            <tr class="hl" data-scheme="blincs"><td class="scheme-col">BLINCS</td><td class="assump-col">Hash (BLAKE3)</td><td class="num">6,656 B</td><td class="num">48 B</td><td class="num ms-band" title="1.63 ms">1,630</td><td class="num">9<span class="dec">.1</span></td><td class="num">148</td></tr>
-            <tr data-scheme="leansphincs"><td class="scheme-col">leanSPHINCS</td><td class="assump-col">Hash (Keccak)</td><td class="num">5,646 B</td><td class="num">36 B</td><td class="num ms-band" title="4.67 ms">4,670</td><td class="num">108</td><td class="num ms-band" title="1.16 ms">1,160</td></tr>
-            <tr data-scheme="bonsai"><td class="scheme-col">Bonsai (Regular)</td><td class="assump-col">Hash (BLAKE2)</td><td class="num">7,812 B</td><td class="num">40 B</td><td class="num ms-band" title="11.0 ms">11,000</td><td class="num">43</td><td class="num">626</td></tr>
-            <tr data-scheme="slh128s"><td class="scheme-col">SLH-DSA-128s</td><td class="assump-col">Hash (SHA-256)</td><td class="num">7,856 B</td><td class="num">32 B</td><td class="num ms-band" title="246 ms">246,000</td><td class="num">247</td><td class="num ms-band" title="1.81 ms">1,810</td></tr>
-            <tr data-scheme="slh128f"><td class="scheme-col">SLH-DSA-128f</td><td class="assump-col">Hash (SHA-256)</td><td class="num">17,088 B</td><td class="num">32 B</td><td class="num ms-band" title="11.9 ms">11,900</td><td class="num">713</td><td class="num ms-band" title="2.29 ms">2,290</td></tr>
-            <tr data-scheme="faest"><td class="scheme-col">FAEST-EM-128s</td><td class="assump-col">AES + VOLE</td><td class="num">3,466 B</td><td class="num">32 B</td><td class="num ms-band" title="1.82 ms">1,820</td><td class="num ms-band" title="1.49 ms">1,490</td><td class="num ms-band" title="2.21 ms">2,210</td></tr>
+            <tr class="hl" data-scheme="blincs"><td class="scheme-col">BLINCS</td><td class="assump-col">Hash (BLAKE3)</td><td class="num">6,656 B</td><td class="num">48 B</td><td class="num" title="1.63 ms">1,630</td><td class="num">9<span class="dec">.1</span></td><td class="num">148</td></tr>
+            <tr data-scheme="leansphincs"><td class="scheme-col">leanSPHINCS</td><td class="assump-col">Hash (Keccak)</td><td class="num">5,646 B</td><td class="num">36 B</td><td class="num" title="4.67 ms">4,670</td><td class="num">108</td><td class="num" title="1.16 ms">1,160</td></tr>
+            <tr data-scheme="bonsai"><td class="scheme-col">Bonsai (Regular)</td><td class="assump-col">Hash (BLAKE2)</td><td class="num">7,812 B</td><td class="num">40 B</td><td class="num" title="11.0 ms">11,000</td><td class="num">43</td><td class="num">626</td></tr>
+            <tr data-scheme="slh128s"><td class="scheme-col">SLH-DSA-128s</td><td class="assump-col">Hash (SHA-256)</td><td class="num">7,856 B</td><td class="num">32 B</td><td class="num" title="246 ms">246,000</td><td class="num">247</td><td class="num" title="1.81 ms">1,810</td></tr>
+            <tr data-scheme="slh128f"><td class="scheme-col">SLH-DSA-128f</td><td class="assump-col">Hash (SHA-256)</td><td class="num">17,088 B</td><td class="num">32 B</td><td class="num" title="11.9 ms">11,900</td><td class="num">713</td><td class="num" title="2.29 ms">2,290</td></tr>
+            <tr data-scheme="faest"><td class="scheme-col">FAEST-EM-128s</td><td class="assump-col">AES + VOLE</td><td class="num">3,466 B</td><td class="num">32 B</td><td class="num" title="1.82 ms">1,820</td><td class="num" title="1.49 ms">1,490</td><td class="num" title="2.21 ms">2,210</td></tr>
             <tr data-scheme="mldsa"><td class="scheme-col">ML-DSA-44</td><td class="assump-col">Lattice (MLWE)</td><td class="num">2,420 B</td><td class="num">1,312 B</td><td class="num">25</td><td class="num">8<span class="dec">.7</span></td><td class="num">845</td></tr>
-            <tr data-scheme="fndsa"><td class="scheme-col">FN-DSA-512</td><td class="assump-col">Lattice (NTRU)</td><td class="num">666 B</td><td class="num">897 B</td><td class="num">81</td><td class="num">11<span class="dec">.8</span></td><td class="num ms-band" title="2.19 ms">2,190</td></tr>
+            <tr data-scheme="fndsa"><td class="scheme-col">FN-DSA-512</td><td class="assump-col">Lattice (NTRU)</td><td class="num">666 B</td><td class="num">897 B</td><td class="num">81</td><td class="num">11<span class="dec">.8</span></td><td class="num" title="2.19 ms">2,190</td></tr>
             </tbody>
           </table>
         </div>
