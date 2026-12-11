@@ -1,97 +1,50 @@
-# Lean 4 Formal Verification of BLINCS-128 (`PID = 0x63`)
+# Dual-Kernel Formal Verification of SLINCS-128 / BLINCS-128 (`rev 2026-12-10-r2`)
 
-Self-contained Lean 4 (`v4.36.0`) formalization of the core structural,
-combinatorial, standard-model reduction, and exact-rational concrete security
-ledger proofs in `BLINCS_SECURITY_REDUCTION.pdf`.
+Self-contained dual-prover formalization of the **24 core results (`M1`–`M24`)** in `BLINCS_SECURITY_REDUCTION.pdf` (`v2.2`), independently verified in two unrelated proof assistants (pinned at commit `5826fdc`):
 
-Zero external dependencies, zero `sorry`, zero `native_decide`, zero custom
-axioms (`#print axioms` verified in `Blincs128/AxiomAudit.lean`).
+- **Lean 4 (`v4.36.0`)** — **111** substantive headline theorems across 4 zero-dependency files (no Mathlib, zero `sorry`, zero `native_decide`, zero `ofReduceBool`, zero custom axioms, zero warnings; every file ends with an explicit `#print axioms` audit block).
+- **HOL Light (`3.2.0` on OCaml 5.2.1)** — **104** substantive headline theorems across 4 parallel `.ml` files (zero `mk_thm`/`new_axiom`, `hyp=0`, and an automated kernel audit calling `failwith` unless active axioms equal exactly the three standard axioms `ETA_AX`, `SELECT_AX`, `INFINITY_AX`).
 
-## Modules
+Definitional `rfl` unfoldings, private helpers, and prose-only results are excluded from both audited counts.
 
-- **`Blincs128/Params.lean`** — Exact `0x63` constants (`HT [7,8,16]`, FORS `16×2^{10}`, `gf = 8`, `σ = 72`, `24 B` `pk_seed`, `32 B` `vk = K_V`), `sigBytes = 6,520`,
-  all 13 structured counter-tweak domains (`0x1`–`0xD`) + raw `H_SALT`/`H_MSG`,
-  `< 2^58` counter bounds, pairwise domain disjointness, and within-domain
-  injectivity (Construction 1 / Proposition 2).
-- **`Blincs128/WotsC.lean`** — Constant-sum Winternitz (`WOTS+C`) antichain
-  theorem (`wotsC_antichain`), forgery inversion corollary
-  (`wotsC_requires_inversion`), and exact kernel-checked slice cardinality
-  `|S_{64,4,72}| = 410,356,077,965,267,834,847,013,187,094,862,224`
-  (`2^118 < card < 2^119`).
-- **`Blincs128/TraceClassification.lean`** — Full tweaked, arbitrary-index
-  deterministic forgery-to-BLAKE3-break reduction (Lemma 1, §3.1):
-  `tweakedMerkle_vs_honestTree` (arbitrary forged leaf index, no `idxF = idxH`
-  restriction, explicit `Params.lean` 58-bit tweaks), `wotsC_exists_pos_digit`
-  (unused-key one-wayness), and the end-to-end structural reduction
-  `blincs0x63_forgery_forces_blake3_break_or_itsr` proving that ANY forged
-  signature `(P*, J*, x*, ...)` passing verification against `vk = K_V(P, root)`
-  forces a concrete BLAKE3 compression violation (`0x1 K_V`, `0xB HT_NODE`,
-  `0xA WOTS_OTK`, `0xC H_WOTS`, `0x9 WOTS_CHAIN` on used or never-used keys,
-  `0x7 H_COMMIT`, `0x6 FORS_NODE`, `0x5 FORS_LEAF`) or full 16-leaf `ITSR`
-  coverage (plus the earlier untweaked helpers `merkle_same_root_imp_eq_or_coll`,
-  `wots_layer_cut`, `fors_forest_cut`, and `hypertree_3layer_cut`).
-- **`Blincs128/StandardModel.lean`** — Abstract probability/advantage algebra,
-  Theorem 1 game-hopping and residual union-bound arithmetic matching SR §3.2's
-  exact 9-term sequence (`GAME.0 → … → GAME.5` with `vkColl`/`tcr(H_vk)`,
-  `(w-2)·sm-ud`, `sm-ow`, and `sm-ow-open`; Claims 1–6 themselves are proved on
-  paper in §3.2), Proposition 1(1) (salt-collection hybrid telescoping), and
-  Proposition 1(3) (`ITSR` decomposition through 256-bit `m-etcr` + `0x3 H_SUBSET`, §3.3).
-- **`Blincs128/SecurityBounds.lean`** — Exact-rational kernel-checked
-  verification of every concrete security ledger in `BLINCS_SECURITY_REDUCTION.pdf`
-  (clean pairwise-distinct 192-bit `pk_seed` everywhere, no bucket-multiplicity machinery):
-  Theorem 2 (`q_c = 2^64` → `< 2^{-62.99}`, `q_c = 2^126` → `< 2^{-0.99}`),
-  Corollary 4 (`U = 2^40, q_c = 2^64` → `< 2^{-62.97}`; quadrillion-key
-  `U = 10^{15}`: `< 2^{-62.83}` at `q_c = 2^64`, `< 2^{-6.89}` at `q_c = 2^{120}`),
-  Theorem 5 QROM sharp bounds (`< 2^{-44.99}` / `< 2^{-4.99}` at `U = 1`,
-  `< 2^{-44.97}` at `U = 2^40`, `< 2^{-44.34}` / `< 2^{-4.89}` at `U = 10^{15}`),
-  Appendix B `EO` full-budget ledger (`< 2^{-48.33}` at `q_c = 0`, `< 2^{-36.51}` at `q_c = 2^40`),
-  Appendix C `Theorem C.1` adaptive corruptions (`< 2^{-44.97}` at `U = 2^40`, `< 2^{-44.34}` at `U = 10^{15}`),
-  and Appendix D `Theorem D.3` `AI-QROM` preprocessing (`< 2^{-43.99}` at both `S_adv = 2^40` and `S_adv = 2^60`).
-- **`Blincs128/Extensions.lean`** — Appendix A (`SUF-CMA` fresh-signature
-  partition & advantage bound), Appendix B (`BUFF`: `MBS` and `DEO` collision
-  cuts under maliciously generated keys), and §4.1 FORS Bernoulli coverage
-  bound (`fors_bernoulli_nat`) + `0x63` load ceilings at `10^9`/`10^{10}`/`10^{11}`.
-- **`Blincs128/ForsOccupancy.lean`** — Kernel-checked exact-rational FORS
-  occupancy upper bounds:
-  - **Exact Binomial proof (zero Poisson approximation gap):** pure-`Nat`
-    domination lemma `exactBinom_le_series_ub`, exact Binomial ceiling
-    `fors_binom_A1_1e9_le_A1_ub` proving `E_{Bin(10^9, 2^{-31})}[p_r] ≤ A1_ub < 2^{-141.77}`,
-    and composed end-to-end `theorem2_qc64_1MiB_binom_closed`;
-  - **Poisson($\lambda$) & multi-user Abel-summation ceilings:**
-    `forsExactPr_le_forsBernPr`, `PosFrac.le_ceilPow2`, `fors_A1_1e9_le_A1_ub`,
-    `fors_AU40_1e9_le_AU40_ub` (`133.07` bits at `U = 2^{40}`),
-    `fors_A1e15_1e9_le_A1e15_ub` (`130.77` bits at `U = 10^{15}`),
-    `theorem2_qc64_1MiB_closed`, `fors_A1_2e9_lt_inv2p135`, and
-    `fors_A1_1e10_lt_inv2p116`.
-- **`Blincs128/VerifyRef.lean` & `VerifyKat.lean`** — Self-contained pure-Lean 4
-  reference implementation of standard BLAKE3 and `BLINCS-128` (`0x63`) `Verify`
-  with universal fail-closed header theorems (`verify0x63_rejects_bad_vk_len`,
-  `verify0x63_rejects_bad_sig_len`, `verify0x63_rejects_noncanonical_ctrW`);
-  `lake exe verify-kat` checks BLAKE3 `"abc"`, all 3 official E2E KATs in
-  `../blincs_0x63_kat.json` including the 1,025 B multi-chunk message, and 36
-  negative bit-flip/wrong-message cases.
-- **`Blincs128/AxiomAudit.lean`** — Automated `#print axioms` audit across all
-  54 headline theorems.
+## Module Pairs (`M1`–`M24`)
 
-## Mechanization Scope
+| Module Pair | Lean 4 | HOL Light | Dual-Verified Scope |
+|---|---:|---:|---|
+| `S1_Formal.lean` / `s1_formal.ml` | 29 | 25 | `WOTS-MT` antichain, CNS ranking & full 4-slice unranking/injectivity on $[0, 2^{128})$ (+ normative CNS KAT by `rfl` in Lean 4), slice capacities, all 12 structured counter-tweak domains (`0x1`–`0xC`) + raw-chunk `0x0` disjointness, binary-heap slot injectivity, and exact wire/call architecture constants. |
+| `SlincsV2Fors.lean` / `slincs_v2_fors.ml` | 18 | 20 | Chunked exact finite Binomial FORS soundness (no Poisson approximation), all 6 exact rational FORS certificates for `SLINCS-128/144/160` at $1\times$ ($10^9$: `>143.45`, `>159.50`, `>177.48` bits) and $100\times$ ($10^{11}$: `>69.64`, `>78.12`, `>96.06` bits), and $U = 10^{15}$ public-seed collision & $C_{\mathrm{all}}$ setup margins. |
+| `SlincsV2Reduction.lean` / `slincs_v2_reduction.ml` | 12 | 12 | Comparative prior-work 4-game `SM-DSPR` exact identity, factor-3 bound, interactive RO lift, and 4-point signed-gap sharpness counterexample (Appendix A of `BLINCS_SECURITY_REDUCTION.pdf`), plus standalone 48 B VK and 6,656 B 5-section canonical wire codec length/round-trip/right-inverse/injectivity proofs. |
+| `SlincsV2EndToEnd.lean` / `slincs_v2_end_to_end.ml` | 52 | 47 | Honest-target `QuadFold` (16/64), `TriFold` (18/72/81), Merkle TCR, and `WOTS-MT` suffix ($s \ge d_c$) extraction; concrete 3-layer `[8, 8, 14]` scheme (`signHybrid_verify_true` for $t \in \{0..3\}$); lazy-vs-full $G_0$ equivalence; 3 `SM-UD` tree/`BadCol` hops; 4 unconditional non-vacuity checks on honest signatures (zero injectivity hypothesis); blind Phase-1 `B_tcr`; statically `none`/`NONE`-masked `B_pre_exec` ($d_c \ge 1$ start coins and $z_1..z_3$ out of scope); cached `PRF_msg` random function on `(u, opt_rand, M)`; exact query/opening budgets (`q`, `16*q`); finite-sample-space `MU-SUF-CMA` telescoping; and canonical byte-level soundness wired to `Verify` (concrete 48/6,656 B codecs discharged directly in Lean 4 `slincs128_concrete_byte_mu_suf_cma`; generic canonical byte lift in HOL Light `SLINCS128_BYTE_LEVEL_MU_SUF_CMA` paired with standalone concrete codecs in `slincs_v2_reduction.ml`). |
+| **Total (8 files, 24 dual results)** | **111** | **104** | **1-for-1 dual verification (standard axioms only).** |
 
-Lean 4 kernel proofs cover: (1) wire size and 13-domain 58-bit tweak
-disjointness/injectivity, (2) `WOTS+C` antichain, unused-key positivity, and
-exact `|S_{64,4,72}|`, (3) the full tweaked, arbitrary-index structural
-forgery-to-BLAKE3-break theorem (`blincs0x63_forgery_forces_blake3_break_or_itsr`),
-(4) exact Binomial FORS occupancy (`exactBinom_le_series_ub`,
-`fors_binom_A1_1e9_le_A1_ub`) and exact-rational evaluation of every closed-form
-Theorem 2 / Corollary 4 / Theorem 5 / Appendix B–D ledger, and (5) pure-Lean
-`VerifyRef` KAT + fail-closed header checks. Probabilistic game-hop proofs
-(Claims 1–6), ideal-compression classical/QROM oracle-indistinguishability
-arguments, and Stage A DMV transfer are proved on paper in
-`BLINCS_SECURITY_REDUCTION.pdf`.
+## Mechanized vs. Prose Boundary
+
+As documented explicitly in Section 5.1 of `BLINCS_SECURITY_REDUCTION.pdf`, the Lean 4 and HOL Light theorems establish a **machine-checked pointwise event decomposition, type-enforced non-interference (`B_tcr`, `B_pre`), wire codecs, exact Binomial FORS floors, and finite-sample-space telescoping bound** over arbitrary finite weighted sample lists. They do **not** formalize a probabilistic relational Hoare logic (pRHL); accordingly, distributional game-hop equivalence under uniform tape sampling, oracle-boundary memory isolation for `B_{4,t}`/`B_6`, wall-clock/memory accounting, Multinomial Negative Association ($U = 10^{15}$ FORS), and sibling extensions of `SlincsV2EndToEnd` to $N \in \{144, 160\}$ are proved in prose in `BLINCS_SECURITY_REDUCTION.pdf`.
 
 ## Build & Verify
 
-```bash
-cd lean
-lake build
-lake env lean Blincs128/AxiomAudit.lean
-lake exe verify-kat
+### Lean 4 (`v4.36.0`, zero external dependencies)
+
+```sh
+lean lean/S1_Formal.lean
+lean lean/SlincsV2Fors.lean
+lean lean/SlincsV2Reduction.lean
+lean lean/SlincsV2EndToEnd.lean
 ```
+
+Each command exits `0` with zero errors, zero warnings, and prints `#print axioms` confirming only standard Lean 4 axioms (`propext`, `Classical.choice`, `Quot.sound` — zero `sorryAx`).
+
+### HOL Light (`3.2.0` on OCaml 5.2.1)
+
+Inside a HOL Light `3.2.0` session (with `Library/floor.ml` loaded where needed):
+
+```ocaml
+#use "lean/s1_formal.ml";;
+#use "lean/slincs_v2_fors.ml";;
+#use "lean/slincs_v2_reduction.ml";;
+#use "lean/slincs_v2_end_to_end.ml";;
+```
+
+Each script runs an end-of-file kernel audit verifying `hyp=0` and `List.length (axioms()) = 3` (`ETA_AX`, `SELECT_AX`, `INFINITY_AX`) across every headline theorem, raising `Failure` on any discrepancy.
+
+*(The `Blincs128/` subdirectory, `lakefile.toml`, and `VerifyKat.lean` remain preserved for archival reference.)*

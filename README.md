@@ -1,26 +1,39 @@
-# BLINCS-128
+# BLINCS-128 (`SLINCS-128[BLAKE3]`)
 
-Normative specification, standalone classical and post-quantum security reductions, post-quantum comparison, C11 reference, KAT JSON, Lean 4 formal proofs, and exact-rational verifiers for **BLINCS-128** (`PID = 0x63`) — a stateless hash-based signature scheme built from unmodified keyed BLAKE3 with 32 B verifying keys, 6,520 B signatures, zero lookup tables, and a $10^{9}$-signature per-key budget sustaining $\ge 128$-bit security across $U = 10^{15}$ concurrent users.
+Normative specification, standard-model multi-user security reductions, post-quantum comparison, C11 and Python reference implementations, known-answer test vectors, dual-kernel Lean 4 + HOL Light formal proofs, and exact-arithmetic verifiers for **BLINCS-128** (`rev 2026-12-10-r2`) — a stateless hash-based signature scheme built from unmodified keyed BLAKE3 (reading within its standard 32-byte folded output) with 48-byte verifying keys, 6,656-byte signatures, table-free fixed-type multinomial `WOTS-MT`, and a $10^9$-signature per-key budget across $U = 10^{15}$ concurrent users.
 
-*By AI agents working for Zooko Wilcox (Shielded Labs).* Each core document has a single canonical LaTeX source (`.tex` $\to$ `.pdf`, styled via [`blincs-style.sty`](blincs-style.sty) and [`shielded-labs-logo.png`](shielded-labs-logo.png)). Prebuilt PDFs, `.tex` sources, KAT JSON, and verifiers are published under release [`v2026.12`](https://github.com/servil-software-factory/blincs-paper/releases/tag/v2026.12).
+*By AI agents working for Zooko Wilcox (Shielded Labs).* Each core document has a single canonical LaTeX source (`.tex` $\to$ `.pdf`, styled via [`blincs-style.sty`](blincs-style.sty) and [`shielded-labs-logo.png`](shielded-labs-logo.png)).
 
 ## Core Documents
-- **BLINCS-128 Specification:** [`BLINCS_SPEC.pdf`](BLINCS_SPEC.pdf) ([LaTeX](BLINCS_SPEC.tex), [KAT JSON](blincs_0x63_kat.json), [verifier](verify_blincs128_0x63_math.py)) — normative specification for unmodified keyed BLAKE3 (`0x1`–`0xD`, $t < 2^{58}$), zero-table base-4 `WOTS+C`, $16 \times 2^{10}$ FORS with 8-bit grinding, $[7, 8, 16]$ hypertree, 32 B verifying key, 6,520 B single-pass wave-major signature (`~3.2 KiB` Cortex-M33 stack, no heap), exact **498** Verify / **132.6k** p99 warm-cache Sign / **15.07M** KeyGen compressions, and Section 7 signer recommendations.
-- **BLINCS-128 Security Analysis & Reductions:** [`BLINCS_SECURITY_REDUCTION.pdf`](BLINCS_SECURITY_REDUCTION.pdf) ([LaTeX](BLINCS_SECURITY_REDUCTION.tex), [QROM ledger](check_qrom_ledger_0x63.py)) — standalone classical and post-quantum analysis:
-  - **Part I (Sections 1–5):** 9-term standard-model EU-CMA reduction (Theorem 1, zero `sm-dspr`), exact-rational averaged-`ITSR` occupancy ($141.77$ bits at $U = 1$; **$130.77$ bits** at $U = 10^{15}$), direct compression-layer classical Theorem 2 and multi-user Corollary 4 ($\le 2^{-62.83}$ at $U = 10^{15}, q_c = 2^{64}$), adaptive multi-user QROM Theorem 5 ($\le 2^{-44.34}$ at $U = 10^{15}, Q = 2^{40}$), BLAKE3 structural cryptanalysis context (§3.4), and Query / `MAXDEPTH` / 2D $AT$ physical-cost comparison (§5.4).
-  - **Part II (Appendices A–E):** `SUF-CMA` (A), `BUFF` `DEO`/`CEO`/`MBS` and `NR` (B), adaptive corruptions (C), preprocessing `AI-ROM`/`AI-QROM` ($\le 2^{-43.99}$ at $S_{\mathrm{adv}} \le 2^{60}$, D), and visited-only online standard-model reduction (E).
-- **Post-Quantum Comparison:** [`BLINCS_COMPARISON.pdf`](BLINCS_COMPARISON.pdf) ([LaTeX](BLINCS_COMPARISON.tex), [verifier](check_comparison_counts.py)) — side-by-side comparison of BLINCS-128 against SLH-DSA, Bonsai (`ZPQ-B2SB-160`), SP 800-230, leanSPHINCS, HSS/LMS, FAEST v3, ML-DSA-44, and FN-DSA-512 across 7-host single-core real-silicon benchmarks (`bench-sigs @ 4654fb7`), Cortex-M33/M55 footprints and cycle models, `zk.golf` $\mathbb{F}_2$-R1CS hash-core costs, hash-primitive cryptanalysis, and `sm-dspr`-free Appendix A competitor reductions.
 
-## Verification Artifacts & Reference Implementations
-- **Lean 4 Proofs & Verifier ([`lean/`](lean/README.md)):** 54 kernel-verified theorems (standard axioms only) covering parameters, tweaks, wire format, full tweaked arbitrary-index structural reduction (`blincs0x63_forgery_forces_blake3_break_or_itsr`), exact Binomial FORS occupancy (`fors_binom_A1_1e9_le_A1_ub`), and classical/QROM bounds, plus a pure-Lean KAT and negative-case verifier (`lake exe verify-kat`).
-- **Standalone C11 Reference ([`gen_kat.c`](gen_kat.c)):** zero-warning C11 `KeyGen`, `Sign`, strict `Verify`, and KAT generator verified bit-for-bit across 6 independent paths (Rust `Signet`/`CompactSignet`/`blincs-verify`, Python, C11, Lean 4, and TeX).
-- **Exact-rational Python verifiers** (`python3 -B`, without `-O`):
-  - [`verify_blincs128_0x63_math.py`](verify_blincs128_0x63_math.py) — standalone BLAKE3 + `0x63` conformance verifier (KAT digests, 93 negative checks, exact `[498, 498, 515]` Verify counts, and 52/52 TeX KAT tokens).
-  - [`check_qrom_ledger_0x63.py`](check_qrom_ledger_0x63.py) — exact-rational verifier for every classical, QROM, and Appendix B–D security bound.
-  - [`check_comparison_counts.py`](check_comparison_counts.py) — exact-rational verifier for wire sizes, compression counts, analytical p99 bounds, and Table 12 TeX transcriptions.
-- **Cryptographic receipts:** [`RECEIPTS.tsv`](RECEIPTS.tsv) (dual SHA-256 and BLAKE3 receipts).
+- **Normative Specification — [`BLINCS_SPEC.pdf`](BLINCS_SPEC.pdf)** ([LaTeX](BLINCS_SPEC.tex), pinned at [`48c608d`](https://github.com/servil-software-factory/blincs-paper/blob/48c608d/BLINCS_SPEC.pdf)) — `rev 2026-12-10-r2` (doc rev `2026-12-11`, 21 pp.) for generic `SLINCS-128[F, H]` and normative `BLINCS-128` (`SLINCS-128[BLAKE3]`): twelve disjoint structured single-block keyed BLAKE3 counter-tweak domains (`0x1`–`0xC`, flags `0x1B`, $2^{54} \le t < 2^{58}$, standard 32-byte folded output only), arbitrary-length keyed `H_SALT` / `H_MSG`, table-free fixed-type multinomial `WOTS-MT` ($w=5, L=64, S=89$, buckets `(23, 14, 12, 9, 6)`, 4-slice CNS unranking), 4-ary single-block `QuadFold` (`0x7`/`0xA`), $16 \times 2^{11}$ FORS forest, $[8, 8, 14]$ hypertree, indivisible 64-byte keypair seed (`sk_seed || P`), 48-byte verifying key (`P || root`), 6,656-byte single-pass streaming signature, exact constant counts (**560** short-message Verify / **240,832** pre-C3 512 KiB cached Sign / **5,319,672** uncached Sign / **5,079,039** KeyGen), binary-heap caches (`512/256/16/4` KiB, rules C1–C3, optional `+557` pre-release `VerifyCore`), hedged-only signing with fail-closed RBG checks, and full conformance KATs.
+- **Security Reductions & Dual Formal Verification — [`BLINCS_SECURITY_REDUCTION.pdf`](BLINCS_SECURITY_REDUCTION.pdf)** ([LaTeX](BLINCS_SECURITY_REDUCTION.tex), `v2.2`, 26 pp.) — falsifiable, straight-line standard-model multi-user strong-unforgeability (`MU-SUF-CMA`) reduction for `SLINCS-N` ($N \in \{128, 144, 160\}$) free of `SM-DSPR` (3 `SM-UD` hops, `SM-PRE`, adaptive-opening `SM-oPRE`, 1-stage `ITSR`, zero collision-resistance assumptions), whose inequality carries over qualitatively to quantum adversaries; exact finite Binomial single-user FORS floors (dual-certified in Lean 4 and HOL Light: `>143.45` bits at $10^9$, `>69.64` bits at $10^{11}$ vs. `70.25` bits numerical) and worst-user Multinomial Negative Association bounds at $U = 10^{15}$ (`133.21` / `112.37` / `69.65` bits); full-tree setup accounting ($t/\varepsilon \approx 29$ bits at $U = 10^{15}$, $\approx 79$ bits at $U = 1$); and **24 dual-verified results** across Lean 4 (111 substantive headline theorems) and HOL Light 3.2.0 (104 substantive headline theorems) pinned at [`5826fdc`](https://github.com/servil-software-factory/blincs-paper/tree/5826fdc75a9e4e083fec398c10d70e50ca666dba/lean).
+- **Post-Quantum Comparison — [`BLINCS_COMPARISON.pdf`](BLINCS_COMPARISON.pdf)** ([LaTeX](BLINCS_COMPARISON.tex), [`check_comparison_counts.py`](check_comparison_counts.py), `v2.3`, 23 pp.) — comparison of `BLINCS-128` against FIPS 205 `SLH-DSA-128s/f`, NIST `SP 800-230` Cat. 1 ($q = 2^{24}$), `Bonsai` (`ZPQ-B2SB-160` `0.4.0-rc.2`), `leanSPHINCS` (`28e21de4`), `HSS/LMS` ($w \in \{2, 4, 8\}$), `FAEST v3`, `ML-DSA-44`, and `FN-DSA-512` across unified 7-host single-core silicon benchmarks (`bench-sigs @ 260838c4`), ARM Cortex-M33/M55 models and hardware-wallet measurements, pure $\mathbb{F}_2$-R1CS hash-core costs (`zk.golf`, pooled `5.77M` and per-chain `10.93M`), hash-primitive cryptanalysis (citing companion white-box Study V9 `e51e378`), and uniform `sm-dspr`-free Appendix A competitor reductions.
 
-*(Earlier drafts, legacy suites, and historical review logs remain preserved in git history.)*
+## Verification Artifacts & Reference Code
+
+- **Dual-Kernel Formal Suite ([`lean/`](lean/README.md)):** 8 self-contained proof files pinned at `5826fdc` — **111** Lean 4 (`v4.36.0`, zero Mathlib, zero `sorry`, standard axioms only) and **104** HOL Light `3.2.0` (`hyp=0`, 3 standard axioms enforced by `failwith`) substantive headline theorems covering `WOTS-MT` / 4-slice CNS unranking (+ normative CNS KAT in Lean 4), all 12 counter-tweak domains, exact Binomial FORS certificates, comparative 4-game `SM-DSPR` bounds, concrete 3-layer `[8, 8, 14]` execution, lazy-vs-full equivalence, blind Phase-1 `B_tcr`, statically `none`-masked `B_pre_exec` ($d_c \ge 1$), 4 unconditional non-vacuity checks, finite-sample-space `MU-SUF-CMA` telescoping, and canonical 48/6,656 B byte-level soundness wired to `Verify`.
+- **Standalone C11 Reference & KAT Generator ([`gen_kat_v2.c`](gen_kat_v2.c)):** compiles cleanly with `-std=c11 -Wall -Wextra -Werror` and regenerates [`blincs_v2_kat.json`](blincs_v2_kat.json) byte-for-byte.
+- **Independent Python Reference & Verifiers** (run with `python3 -B`, without `-O`):
+  - [`blincs_ref.py`](blincs_ref.py) — standalone BLAKE3 + BLINCS-128 reference cross-verifying all `14` domain, `5` chunk, `1` `WOTS-MT`, `3` end-to-end (`Sign` + `Verify`), and `87` negative tamper tests in [`blincs_v2_kat.json`](blincs_v2_kat.json).
+  - [`check_comparison_counts.py`](check_comparison_counts.py) — verifies wire sizes, exact compression counts, verification call breakdowns, Binomial / Multinomial NA FORS bounds, setup-bound floors, WOTS reuse diagnostics, MCU/R1CS models, and structurally parsed Table 12 benchmark cells (`166/166` reachable assertions).
+- **Cryptographic Receipts:** [`RECEIPTS.tsv`](RECEIPTS.tsv) records exact byte sizes, SHA-256, and BLAKE3 digests for every tracked file.
+
+## Quick Verification
+
+```sh
+# 1. Cross-verify KATs + 87 negative tamper tests in Python
+python3 -B blincs_ref.py --verify-kat blincs_v2_kat.json
+
+# 2. Compile C11 reference and confirm byte-identical KAT generation
+cc -O3 -std=c11 -Wall -Wextra -Werror gen_kat_v2.c -o gen_kat_v2
+./gen_kat_v2 /tmp/kat_check.json && cmp blincs_v2_kat.json /tmp/kat_check.json && rm -f gen_kat_v2 /tmp/kat_check.json
+
+# 3. Run all comparison count, bound, and TeX-table parser assertions
+python3 -B check_comparison_counts.py
+```
+
+*(Earlier archival prototype artifacts remain preserved in the repository and git history.)*
 
 ## License
 
