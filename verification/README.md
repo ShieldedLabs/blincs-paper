@@ -55,3 +55,11 @@ These are hand-transcribed functional models. The proof uses a read transcript a
 The differential suite signs each of 19 deterministic messages in Lean and with both Rust backends. For each Rust run it compares in-memory signing with a restored CompactSignet streaming two passes with different chunk schedules. It checks all 255 cache writes, nine cache read positions, 235 frame reads, a retained three-byte suffix and truncation. The fixture size range is zero to 65,537 bytes.
 
 After `tools/compare.sh`, install the Rust target `aarch64-unknown-linux-musl` and set `QEMU_AARCH64` to a QEMU user-mode executable. Run `python3 tools/arm.py` for the Linux AArch64 comparison against x86-64 Linux on all three paper vectors. The [emulated run](evidence/arm-run.txt) tests functional compatibility under QEMU. It cannot establish behavior on physical Arm cores or macOS.
+
+## Cache and randomness contracts
+
+[BlincsCache](src/BlincsCache.lean) checks the one-based binary-heap layout, sibling reads, the compact 7+7 path split and the C1/C2/C3 predicates. Given stable, correct cache contents, both host and compact paths preserve every signature byte. The root checks alone do not establish cache provenance.
+
+[BlincsEntropy](src/BlincsEntropy.lean) models keypair packing, the Linux fill loop, Darwin response, startup conditions and serialized ratchet updates using C2SP keyed BLAKE3. It proves the bytes returned on a successful fill, output sizes, key selection, counter encoding and counter uniqueness across arbitrary successful serialized traces. Startup models a successful file publication with a Boolean and takes the clock encoding as an input. The OS, locking, crash recovery, seed-file permissions and entropy quality remain external. A counter proof cannot justify uniform independent randomness.
+
+After the kernel and native builds, run `python3 tools/entropy.py`. It appends [a unit test](compare/ratchet.rs) to an isolated archive of the pinned Rust module, exercises public test hooks, and compares updated keys, counters and outputs against compiled Lean on deterministic inputs. The stop condition is observed in tests only. See [the traces](evidence/ratchet.txt).

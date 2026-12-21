@@ -25,8 +25,12 @@ BlincsCodegen
 BlincsRust
 BlincsSelector
 BlincsStream
-283 axiom reports checked
+BlincsCache
+BlincsEntropy
+322 axiom reports checked
 replaying BlincsStream with --fresh
+replaying BlincsEntropy
+replaying BlincsCache
 replaying BlincsCodegen
 replaying BlincsRust
 replaying SlincsV2Reduction

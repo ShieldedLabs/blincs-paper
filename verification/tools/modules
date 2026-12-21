@@ -24,3 +24,5 @@ BlincsCodegen 2
 BlincsRust 13
 BlincsSelector 11
 BlincsStream 14
+BlincsCache 17
+BlincsEntropy 22

@@ -1,6 +1,8 @@
 import Lean
 import SlincsV2Reduction
 import BlincsStream
+import BlincsEntropy
+import BlincsCache
 import BlincsRust
 import Sound
 
