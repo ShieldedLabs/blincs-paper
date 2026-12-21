@@ -16,5 +16,5 @@ for f in sorted(Path('.').glob('*.lean')):
             raise RuntimeError(f'{name} depends on {deps}')
     total += expected
 print(f'{total} axiom reports checked')
-if total != 243:
+if total != 258:
     raise RuntimeError('Unexpected suite size')

@@ -31,3 +31,11 @@ bash tools/compare.sh
 ## Assembly evidence
 
 The pinned [Servil core](https://github.com/servil-software-factory/BLAKE3/tree/b11ce5e5f98016088c3c23edce871816207e6ec9) supplies C2SP Blake3.lean and its symbolic bridge. The driver checks these with Lean 4.36.0 and regenerates the exact compression graph read by the assembly checker. Run `bash tools/assembly.sh` with Clang, LLVM objdump, LLD and Python z3-solver installed. The x86 harness quantifies over symbolic data for specified shapes. Trust still includes the Python ISA model, solver, assembler, ABI assumptions, dispatch, memory contracts and integration with Rust. It does not prove the binary of a particular BLINCS build.
+
+## Rust source correspondence and generated code
+
+The driver parses the 12 top-level unsigned `t_*` constructors of the pinned signer and verifier. [The reader](tools/counters.py) accepts their constant, zero-extension, shift and OR subset, checks parameter widths and records original lines. [The generated Lean](generated/BlincsRust.lean) proves equality to the arithmetic functions of S1_Formal over every value of the stated field widths. The widths are explicit preconditions. Showing that *all* Rust callers satisfy them is separate work.
+
+[BlincsCodegen](src/BlincsCodegen.lean) proves that lowering every such expression to stack instructions preserves its value, including arbitrary continuations. [The printer](tools/EmitCounters.lean) emits [standalone Rust](generated/counters.rs). The reader and printer remain trusted. The proof covers expression semantics and lowering, without formal semantics for arbitrary Rust. The object comparison also compiles the original and generated constructors in isolation with matching export attributes and checks complete assembly equality.
+
+The assembly script additionally checks the AArch64 NEON and SME2 models. Install the Rust standard library targets x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu and aarch64-apple-darwin and LLVM tools including llvm-ar and llvm-objcopy. The script looks for an exact match of each standalone packed text section in the corresponding Rust archive object members. Matching is before linking and does not verify the final image or host execution. See [recorded runs](evidence/).

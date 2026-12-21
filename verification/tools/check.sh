@@ -14,15 +14,19 @@ for m in S1_Formal SlincsV2{Fors,Reduction,EndToEnd,Prob,MuNa,Log,Registration,V
 done
 cp cache/core/c2sp/BLAKE3/Blake3.lean cache/core/tools/verify/lean/{Generic,Bridge,Term,Sound}.lean build/
 cp src/*.lean build/
+python3 tools/counters.py
+cmp build/BlincsRust.lean generated/BlincsRust.lean
 cd build
-for m in S1_Formal SlincsV2{Fors,Reduction,EndToEnd,Prob,MuNa,Log,Registration,Views,Sampling,Targets,Capped,Wire} Blake3 Generic Bridge Term Sound BlincsPad BlincsFast BlincsHash Blincs; do
+for m in S1_Formal SlincsV2{Fors,Reduction,EndToEnd,Prob,MuNa,Log,Registration,Views,Sampling,Targets,Capped,Wire} Blake3 Generic Bridge Term Sound BlincsPad BlincsFast BlincsHash Blincs BlincsCodegen BlincsRust; do
  echo "$m"
  lean -DwarningAsError=true -o "$m.olean" "$m.lean" > "../logs/$m.log" || { tail -60 "../logs/$m.log"; exit 1; }
 done
 python3 ../tools/axioms.py
 "$(lean --print-prefix)/bin/leanchecker" --verbose --fresh Blincs
-"$(lean --print-prefix)/bin/leanchecker" --verbose SlincsV2Reduction Sound Bridge Generic Term
+"$(lean --print-prefix)/bin/leanchecker" --verbose BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term
 cd ..
 lean --run cache/core/tools/verify/lean/Emit.lean build/compress.json build/samples.json
 cmp build/compress.json cache/core/tools/verify/lean/compress.json
+lean --run build/Emit.lean
+cmp build/counters.rs generated/counters.rs
 lean tools/Export.lean

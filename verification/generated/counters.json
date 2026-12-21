@@ -1,0 +1,86 @@
+[
+  [
+    "t_kdf_salt",
+    "",
+    "src/params.rs",
+    60,
+    "DOM_KDF_SALT << 54"
+  ],
+  [
+    "t_fors_prf",
+    "j: u32, tree: u8, pair: u16",
+    "src/params.rs",
+    65,
+    "(DOM_FORS_PRF << 54) | ((j as u64) << 14) | ((tree as u64) << 10) | (pair as u64)"
+  ],
+  [
+    "t_wots_prf",
+    "layer: u8, tree: u32, leaf: u16, pair: u8",
+    "src/params.rs",
+    70,
+    "(DOM_WOTS_PRF << 54) | ((layer as u64) << 41) | ((tree as u64) << 19) | ((leaf as u64) << 5) | (pair as u64)"
+  ],
+  [
+    "t_sk_prf",
+    "",
+    "src/params.rs",
+    75,
+    "DOM_SK_PRF << 54"
+  ],
+  [
+    "t_k_msg",
+    "",
+    "crates/blincs-verify/src/lib.rs",
+    69,
+    "DOM_K_MSG << 54"
+  ],
+  [
+    "t_h_msg_fin",
+    "",
+    "crates/blincs-verify/src/lib.rs",
+    73,
+    "DOM_H_MSG_FIN << 54"
+  ],
+  [
+    "t_fors_leaf",
+    "j: u32, tree: u8, leaf: u16",
+    "crates/blincs-verify/src/lib.rs",
+    77,
+    "(DOM_FORS_LEAF << 54) | ((j as u64) << 15) | ((tree as u64) << 11) | (leaf as u64)"
+  ],
+  [
+    "t_fors_node",
+    "j: u32, tree: u8, h: u8, u: u16",
+    "crates/blincs-verify/src/lib.rs",
+    81,
+    "(DOM_FORS_NODE << 54) | ((j as u64) << 19) | ((tree as u64) << 15) | ((h as u64) << 11) | (u as u64)"
+  ],
+  [
+    "t_fors_quad",
+    "j: u32, lvl: u8, q: u8",
+    "crates/blincs-verify/src/lib.rs",
+    85,
+    "(DOM_FORS_QUAD << 54) | ((j as u64) << 4) | ((lvl as u64) << 2) | (q as u64)"
+  ],
+  [
+    "t_wots_chain",
+    "layer: u8, tree: u32, leaf: u16, c: u8, step: u8",
+    "crates/blincs-verify/src/lib.rs",
+    89,
+    "(DOM_WOTS_CHAIN << 54) | ((layer as u64) << 44) | ((tree as u64) << 22) | ((leaf as u64) << 8) | ((c as u64) << 2) | (step as u64)"
+  ],
+  [
+    "t_wots_quad",
+    "layer: u8, tree: u32, leaf: u16, lvl: u8, q: u8",
+    "crates/blincs-verify/src/lib.rs",
+    93,
+    "(DOM_WOTS_QUAD << 54) | ((layer as u64) << 42) | ((tree as u64) << 20) | ((leaf as u64) << 6) | ((lvl as u64) << 4) | (q as u64)"
+  ],
+  [
+    "t_ht_node",
+    "layer: u8, tree: u32, h: u8, u: u16",
+    "crates/blincs-verify/src/lib.rs",
+    97,
+    "(DOM_HT_NODE << 54) | ((layer as u64) << 40) | ((tree as u64) << 18) | ((h as u64) << 14) | (u as u64)"
+  ]
+]

@@ -1,0 +1,173 @@
+PROVED blake3_servil_sme2_packed16            f32 groups=0 ( 0 symbolic lanes,     7 steps) in 0.10s
+PROVED blake3_servil_sme2_packed16            f32 groups=1 (16 symbolic lanes,   626 steps) in 0.68s
+PROVED blake3_servil_sme2_packed16            f32 groups=2 (32 symbolic lanes,  1190 steps) in 0.98s
+PROVED blake3_servil_sme2_packed16            t16 groups=0 ( 0 symbolic lanes,     7 steps) in 0.01s
+PROVED blake3_servil_sme2_packed16            t16 groups=1 (16 symbolic lanes,   605 steps) in 0.44s
+PROVED blake3_servil_sme2_packed16            t16 groups=2 (32 symbolic lanes,  1148 steps) in 0.55s
+PROVED blake3_servil_sme2_packed32            f32 groups=0 ( 0 symbolic lanes,     7 steps) in 0.03s
+PROVED blake3_servil_sme2_packed32            f32 groups=1 (16 symbolic lanes,   655 steps) in 0.69s
+PROVED blake3_servil_sme2_packed32            f32 groups=2 (32 symbolic lanes,  1248 steps) in 0.99s
+PROVED blake3_servil_sme2_packed32            t16 groups=0 ( 0 symbolic lanes,     7 steps) in 0.01s
+PROVED blake3_servil_sme2_packed32            t16 groups=1 (16 symbolic lanes,   634 steps) in 0.50s
+PROVED blake3_servil_sme2_packed32            t16 groups=2 (32 symbolic lanes,  1206 steps) in 0.62s
+PROVED blake3_servil_sme2_packed64            f32 groups=0 ( 0 symbolic lanes,     7 steps) in 0.03s
+PROVED blake3_servil_sme2_packed64            f32 groups=1 (16 symbolic lanes,   713 steps) in 0.69s
+PROVED blake3_servil_sme2_packed64            f32 groups=2 (32 symbolic lanes,  1364 steps) in 1.42s
+PROVED blake3_servil_sme2_packed64            t16 groups=0 ( 0 symbolic lanes,     7 steps) in 0.01s
+PROVED blake3_servil_sme2_packed64            t16 groups=1 (16 symbolic lanes,   692 steps) in 0.45s
+PROVED blake3_servil_sme2_packed64            t16 groups=2 (32 symbolic lanes,  1322 steps) in 0.67s
+PROVED blake3_servil_sme2_packed_tweak16      f32 groups=0 ( 0 symbolic lanes,     7 steps) in 0.04s
+PROVED blake3_servil_sme2_packed_tweak16      f32 groups=1 (16 symbolic lanes,   630 steps) in 1.10s
+PROVED blake3_servil_sme2_packed_tweak16      f32 groups=2 (32 symbolic lanes,  1198 steps) in 1.99s
+PROVED blake3_servil_sme2_packed_tweak16      t16 groups=0 ( 0 symbolic lanes,     7 steps) in 0.01s
+PROVED blake3_servil_sme2_packed_tweak16      t16 groups=1 (16 symbolic lanes,   609 steps) in 0.41s
+PROVED blake3_servil_sme2_packed_tweak16      t16 groups=2 (32 symbolic lanes,  1156 steps) in 0.58s
+PROVED blake3_servil_sme2_packed_tweak32      f32 groups=0 ( 0 symbolic lanes,     7 steps) in 0.06s
+PROVED blake3_servil_sme2_packed_tweak32      f32 groups=1 (16 symbolic lanes,   659 steps) in 0.83s
+PROVED blake3_servil_sme2_packed_tweak32      f32 groups=2 (32 symbolic lanes,  1256 steps) in 2.30s
+PROVED blake3_servil_sme2_packed_tweak32      t16 groups=0 ( 0 symbolic lanes,     7 steps) in 0.01s
+PROVED blake3_servil_sme2_packed_tweak32      t16 groups=1 (16 symbolic lanes,   638 steps) in 0.42s
+PROVED blake3_servil_sme2_packed_tweak32      t16 groups=2 (32 symbolic lanes,  1214 steps) in 0.61s
+PROVED blake3_servil_sme2_packed_tweak64      f32 groups=0 ( 0 symbolic lanes,     7 steps) in 0.04s
+PROVED blake3_servil_sme2_packed_tweak64      f32 groups=1 (16 symbolic lanes,   717 steps) in 0.80s
+PROVED blake3_servil_sme2_packed_tweak64      f32 groups=2 (32 symbolic lanes,  1372 steps) in 1.17s
+PROVED blake3_servil_sme2_packed_tweak64      t16 groups=0 ( 0 symbolic lanes,     7 steps) in 0.01s
+PROVED blake3_servil_sme2_packed_tweak64      t16 groups=1 (16 symbolic lanes,   696 steps) in 0.51s
+PROVED blake3_servil_sme2_packed_tweak64      t16 groups=2 (32 symbolic lanes,  1330 steps) in 0.71s
+PROVED blake3_servil_neon_p11_packed16        f32 groups=0 ( 0 symbolic lanes,     2 steps) in 0.30s
+PROVED blake3_servil_neon_p11_packed16        f32 groups=1 (11 symbolic lanes,  4248 steps) in 1.56s
+PROVED blake3_servil_neon_p11_packed16        f32 groups=2 (22 symbolic lanes,  8446 steps) in 1.71s
+PROVED blake3_servil_neon_p11_packed16        t16 groups=0 ( 0 symbolic lanes,     2 steps) in 0.01s
+PROVED blake3_servil_neon_p11_packed16        t16 groups=1 (11 symbolic lanes,  4211 steps) in 1.64s
+PROVED blake3_servil_neon_p11_packed16        t16 groups=2 (22 symbolic lanes,  8372 steps) in 2.54s
+PROVED blake3_servil_neon_p11_packed32        f32 groups=0 ( 0 symbolic lanes,     2 steps) in 0.05s
+PROVED blake3_servil_neon_p11_packed32        f32 groups=1 (11 symbolic lanes,  4556 steps) in 1.14s
+PROVED blake3_servil_neon_p11_packed32        f32 groups=2 (22 symbolic lanes,  9062 steps) in 4.84s
+PROVED blake3_servil_neon_p11_packed32        t16 groups=0 ( 0 symbolic lanes,     2 steps) in 0.01s
+PROVED blake3_servil_neon_p11_packed32        t16 groups=1 (11 symbolic lanes,  4519 steps) in 0.95s
+PROVED blake3_servil_neon_p11_packed32        t16 groups=2 (22 symbolic lanes,  8988 steps) in 1.45s
+PROVED blake3_servil_neon_p11_packed64        f32 groups=0 ( 0 symbolic lanes,     2 steps) in 0.06s
+PROVED blake3_servil_neon_p11_packed64        f32 groups=1 (11 symbolic lanes,  5172 steps) in 1.13s
+PROVED blake3_servil_neon_p11_packed64        f32 groups=2 (22 symbolic lanes, 10294 steps) in 1.99s
+PROVED blake3_servil_neon_p11_packed64        t16 groups=0 ( 0 symbolic lanes,     2 steps) in 0.02s
+PROVED blake3_servil_neon_p11_packed64        t16 groups=1 (11 symbolic lanes,  5135 steps) in 1.56s
+PROVED blake3_servil_neon_p11_packed64        t16 groups=2 (22 symbolic lanes, 10220 steps) in 1.83s
+PROVED blake3_servil_neon_p11_packed_tweak16  f32 groups=0 ( 0 symbolic lanes,     2 steps) in 0.07s
+PROVED blake3_servil_neon_p11_packed_tweak16  f32 groups=1 (11 symbolic lanes,  4253 steps) in 0.85s
+PROVED blake3_servil_neon_p11_packed_tweak16  f32 groups=2 (22 symbolic lanes,  8455 steps) in 1.33s
+PROVED blake3_servil_neon_p11_packed_tweak16  t16 groups=0 ( 0 symbolic lanes,     2 steps) in 0.01s
+PROVED blake3_servil_neon_p11_packed_tweak16  t16 groups=1 (11 symbolic lanes,  4216 steps) in 0.80s
+PROVED blake3_servil_neon_p11_packed_tweak16  t16 groups=2 (22 symbolic lanes,  8381 steps) in 1.35s
+PROVED blake3_servil_neon_p11_packed_tweak32  f32 groups=0 ( 0 symbolic lanes,     2 steps) in 0.06s
+PROVED blake3_servil_neon_p11_packed_tweak32  f32 groups=1 (11 symbolic lanes,  4561 steps) in 1.48s
+PROVED blake3_servil_neon_p11_packed_tweak32  f32 groups=2 (22 symbolic lanes,  9071 steps) in 2.19s
+PROVED blake3_servil_neon_p11_packed_tweak32  t16 groups=0 ( 0 symbolic lanes,     2 steps) in 0.02s
+PROVED blake3_servil_neon_p11_packed_tweak32  t16 groups=1 (11 symbolic lanes,  4524 steps) in 0.96s
+PROVED blake3_servil_neon_p11_packed_tweak32  t16 groups=2 (22 symbolic lanes,  8997 steps) in 1.64s
+PROVED blake3_servil_neon_p11_packed_tweak64  f32 groups=0 ( 0 symbolic lanes,     2 steps) in 0.08s
+PROVED blake3_servil_neon_p11_packed_tweak64  f32 groups=1 (11 symbolic lanes,  5177 steps) in 1.14s
+PROVED blake3_servil_neon_p11_packed_tweak64  f32 groups=2 (22 symbolic lanes, 10303 steps) in 2.85s
+PROVED blake3_servil_neon_p11_packed_tweak64  t16 groups=0 ( 0 symbolic lanes,     2 steps) in 0.03s
+PROVED blake3_servil_neon_p11_packed_tweak64  t16 groups=1 (11 symbolic lanes,  5140 steps) in 1.54s
+PROVED blake3_servil_neon_p11_packed_tweak64  t16 groups=2 (22 symbolic lanes, 10229 steps) in 4.13s
+PROVED blake3_servil_sme2_tweak_chain16           g=0 st=3 (    7 steps) in 0.03s
+PROVED blake3_servil_sme2_tweak_chain16           g=1 st=0 (    9 steps) in 0.01s
+PROVED blake3_servil_sme2_tweak_chain16           g=1 st=1 (  613 steps) in 0.63s
+PROVED blake3_servil_sme2_tweak_chain16           g=1 st=3 ( 1563 steps) in 1.94s
+PROVED blake3_servil_sme2_tweak_chain16           g=2 st=2 ( 2079 steps) in 1.76s
+PROVED blake3_servil_neon_p11_tweak_chain16       g=0 st=3 (    2 steps) in 0.04s
+PROVED blake3_servil_neon_p11_tweak_chain16       g=1 st=0 (    4 steps) in 0.01s
+PROVED blake3_servil_neon_p11_tweak_chain16       g=1 st=1 ( 4185 steps) in 0.77s
+PROVED blake3_servil_neon_p11_tweak_chain16       g=1 st=3 (12087 steps) in 17.86s
+PROVED blake3_servil_neon_p11_tweak_chain16       g=2 st=2 (16123 steps) in 5.78s
+PROVED blake3_servil_sme2_tweak_chain16_strided   g=0 st=3 (    7 steps) in 0.03s
+PROVED blake3_servil_sme2_tweak_chain16_strided   g=1 st=0 (    9 steps) in 0.01s
+PROVED blake3_servil_sme2_tweak_chain16_strided   g=1 st=1 (  610 steps) in 0.59s
+PROVED blake3_servil_sme2_tweak_chain16_strided   g=1 st=3 ( 1554 steps) in 1.37s
+PROVED blake3_servil_sme2_tweak_chain16_strided   g=2 st=2 ( 2063 steps) in 1.72s
+PROVED blake3_servil_neon_p11_tweak_chain16_strided g=0 st=3 (    2 steps) in 0.04s
+PROVED blake3_servil_neon_p11_tweak_chain16_strided g=1 st=0 (    4 steps) in 0.01s
+PROVED blake3_servil_neon_p11_tweak_chain16_strided g=1 st=1 ( 4205 steps) in 0.98s
+PROVED blake3_servil_neon_p11_tweak_chain16_strided g=1 st=3 (12093 steps) in 3.37s
+PROVED blake3_servil_neon_p11_tweak_chain16_strided g=2 st=2 (16124 steps) in 3.41s
+PROVED blake3_servil_sme2_xof0                    x64 g=0 (    7 steps) in 0.03s
+PROVED blake3_servil_sme2_xof0                    x64 g=1 (  611 steps) in 0.60s
+PROVED blake3_servil_sme2_xof0                    x64 g=2 ( 1115 steps) in 0.77s
+PROVED blake3_servil_neon_p11_xof0                x64 g=0 (    2 steps) in 0.05s
+PROVED blake3_servil_neon_p11_xof0                x64 g=1 ( 4003 steps) in 0.82s
+PROVED blake3_servil_neon_p11_xof0                x64 g=2 ( 7830 steps) in 1.23s
+PROVED blake3_servil_sme2_tweak_range0            f32 g=0 (    7 steps) in 0.03s
+PROVED blake3_servil_sme2_tweak_range0            f32 g=1 (  581 steps) in 0.18s
+PROVED blake3_servil_sme2_tweak_range0            f32 g=2 ( 1055 steps) in 0.37s
+PROVED blake3_servil_sme2_tweak_range0            t16 g=0 (    7 steps) in 0.01s
+PROVED blake3_servil_sme2_tweak_range0            t16 g=1 (  560 steps) in 0.38s
+PROVED blake3_servil_sme2_tweak_range0            t16 g=2 ( 1013 steps) in 0.57s
+PROVED blake3_servil_neon_p11_tweak_range0        f32 g=0 (    2 steps) in 0.05s
+PROVED blake3_servil_neon_p11_tweak_range0        f32 g=1 ( 3849 steps) in 0.61s
+PROVED blake3_servil_neon_p11_tweak_range0        f32 g=2 ( 7522 steps) in 1.03s
+PROVED blake3_servil_neon_p11_tweak_range0        t16 g=0 (    2 steps) in 0.01s
+PROVED blake3_servil_neon_p11_tweak_range0        t16 g=1 ( 3812 steps) in 0.76s
+PROVED blake3_servil_neon_p11_tweak_range0        t16 g=2 ( 7448 steps) in 2.42s
+PROVED blake3_servil_sme2_tweak_range16           f32 g=0 (    7 steps) in 0.05s
+PROVED blake3_servil_sme2_tweak_range16           f32 g=1 (  619 steps) in 1.51s
+PROVED blake3_servil_sme2_tweak_range16           f32 g=2 ( 1119 steps) in 0.76s
+PROVED blake3_servil_sme2_tweak_range16           t16 g=0 (    7 steps) in 0.01s
+PROVED blake3_servil_sme2_tweak_range16           t16 g=1 (  598 steps) in 0.35s
+PROVED blake3_servil_sme2_tweak_range16           t16 g=2 ( 1077 steps) in 0.52s
+PROVED blake3_servil_neon_p11_tweak_range16       f32 g=0 (    2 steps) in 0.05s
+PROVED blake3_servil_neon_p11_tweak_range16       f32 g=1 ( 4126 steps) in 0.77s
+PROVED blake3_servil_neon_p11_tweak_range16       f32 g=2 ( 8059 steps) in 1.35s
+PROVED blake3_servil_neon_p11_tweak_range16       t16 g=0 (    2 steps) in 0.01s
+PROVED blake3_servil_neon_p11_tweak_range16       t16 g=1 ( 4089 steps) in 0.76s
+PROVED blake3_servil_neon_p11_tweak_range16       t16 g=2 ( 7985 steps) in 1.16s
+PROVED blake3_servil_sme2_tweak_seq32             f32 g=0 (    7 steps) in 0.03s
+PROVED blake3_servil_sme2_tweak_seq32             f32 g=1 (  660 steps) in 0.68s
+PROVED blake3_servil_sme2_tweak_seq32             f32 g=2 ( 1248 steps) in 0.93s
+PROVED blake3_servil_sme2_tweak_seq32             t16 g=0 (    7 steps) in 0.01s
+PROVED blake3_servil_sme2_tweak_seq32             t16 g=1 (  639 steps) in 0.57s
+PROVED blake3_servil_sme2_tweak_seq32             t16 g=2 ( 1206 steps) in 0.59s
+PROVED blake3_servil_neon_p11_tweak_seq32         f32 g=0 (    2 steps) in 0.05s
+PROVED blake3_servil_neon_p11_tweak_seq32         f32 g=1 ( 4626 steps) in 1.75s
+PROVED blake3_servil_neon_p11_tweak_seq32         f32 g=2 ( 9114 steps) in 1.53s
+PROVED blake3_servil_neon_p11_tweak_seq32         t16 g=0 (    2 steps) in 0.03s
+PROVED blake3_servil_neon_p11_tweak_seq32         t16 g=1 ( 4589 steps) in 2.09s
+PROVED blake3_servil_neon_p11_tweak_seq32         t16 g=2 ( 9040 steps) in 1.92s
+PROVED blake3_servil_sme2_tweak_chain16_strided_h18   g=0 st=3 (    7 steps) in 0.06s
+PROVED blake3_servil_sme2_tweak_chain16_strided_h18   g=1 st=0 (    9 steps) in 0.02s
+PROVED blake3_servil_sme2_tweak_chain16_strided_h18   g=1 st=1 ( 2073 steps) in 1.77s
+PROVED blake3_servil_sme2_tweak_chain16_strided_h18   g=1 st=2 ( 3937 steps) in 1.11s
+PROVED blake3_servil_sme2_tweak_chain16_strided_h18   g=2 st=2 ( 7730 steps) in 1.96s
+PROVED blake3_servil_sme2_tweak_range0_h18            f32 g=0 (    7 steps) in 0.07s
+PROVED blake3_servil_sme2_tweak_range0_h18            f32 g=1 ( 1961 steps) in 0.51s
+PROVED blake3_servil_sme2_tweak_range0_h18            f32 g=2 ( 3775 steps) in 0.73s
+PROVED blake3_servil_sme2_tweak_seq32_h19             f32 g=0 (    7 steps) in 0.04s
+PROVED blake3_servil_sme2_tweak_seq32_h19             f32 g=1 ( 3028 steps) in 2.15s
+PROVED blake3_servil_sme2_tweak_seq32_h19             f32 g=2 ( 5940 steps) in 1.62s
+PROVED blake3_servil_sme2_packed_tweak64_h19          f32 g=0 (    7 steps) in 0.08s
+PROVED blake3_servil_sme2_packed_tweak64_h19          f32 g=1 ( 3442 steps) in 1.88s
+PROVED blake3_servil_sme2_packed_tweak64_h19          f32 g=2 ( 6770 steps) in 2.60s
+PROVED blake3_servil_sme2_tweak_range0_h18            t16 g=0 (    7 steps) in 0.02s
+PROVED blake3_servil_sme2_tweak_range0_h18            t16 g=1 ( 1936 steps) in 0.35s
+PROVED blake3_servil_sme2_tweak_range0_h18            t16 g=2 ( 3725 steps) in 0.67s
+PROVED blake3_servil_sme2_tweak_seq32_h19             t16 g=0 (    7 steps) in 0.01s
+PROVED blake3_servil_sme2_tweak_seq32_h19             t16 g=1 ( 3001 steps) in 0.45s
+PROVED blake3_servil_sme2_tweak_seq32_h19             t16 g=2 ( 5886 steps) in 0.96s
+PROVED blake3_servil_sme2_packed_tweak64_h19          t16 g=0 (    7 steps) in 0.01s
+PROVED blake3_servil_sme2_packed_tweak64_h19          t16 g=1 ( 3415 steps) in 0.72s
+PROVED blake3_servil_sme2_packed_tweak64_h19          t16 g=2 ( 6716 steps) in 1.24s
+PROVED blake3_servil_sme2_tweak_merkle16              g=0 h=2 leaf=True  (    7 steps) in 0.05s
+PROVED blake3_servil_sme2_tweak_merkle16              g=1 h=0 leaf=False (  153 steps) in 0.05s
+PROVED blake3_servil_sme2_tweak_merkle16              g=1 h=1 leaf=True  ( 1312 steps) in 1.40s
+PROVED blake3_servil_sme2_tweak_merkle16              g=1 h=2 leaf=False ( 1465 steps) in 1.36s
+PROVED blake3_servil_sme2_tweak_merkle16              g=2 h=2 leaf=True  ( 3824 steps) in 3.11s
+PROVED blake3_servil_aarch64_merkle_path              h=0 idx=0 (   2 steps) in 0.04s
+PROVED blake3_servil_aarch64_merkle_path              h=1 idx=0 ( 824 steps) in 0.12s
+PROVED blake3_servil_aarch64_merkle_path              h=1 idx=1 ( 824 steps) in 0.12s
+PROVED blake3_servil_aarch64_merkle_path              h=2 idx=2 (1611 steps) in 0.23s
+PROVED blake3_servil_aarch64_merkle_path              h=2 idx=5 (1611 steps) in 0.20s
+PROVED blake3_servil_neon_tweak_merkle8               g=0 h=2 leaf=True  (    2 steps) in 0.04s
+PROVED blake3_servil_neon_tweak_merkle8               g=1 h=0 leaf=False (  190 steps) in 0.06s
+PROVED blake3_servil_neon_tweak_merkle8               g=1 h=1 leaf=True  ( 4252 steps) in 1.35s
+PROVED blake3_servil_neon_tweak_merkle8               g=1 h=2 leaf=False ( 4505 steps) in 1.57s
+PROVED blake3_servil_neon_tweak_merkle8               g=2 h=2 leaf=True  (12679 steps) in 4.73s
+prove_packed_aarch64: all 172 cases proved in 165.80s

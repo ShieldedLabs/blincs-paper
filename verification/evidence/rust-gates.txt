@@ -1,0 +1,228 @@
+    Finished `test` profile [optimized] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/blincs-0c6e71505b0f32a3)
+
+running 8 tests
+test test::all_12_domains_stay_in_range_and_are_pairwise_disjoint ... ok
+test test::wots_mt_unrank_active_matches_wots_mt_unrank_exhaustive ... ok
+test test::fast_wots_mt_unrank_matches_naive_and_kat_and_antichain ... ok
+test test::randomness_ratchet_and_sink_overflow_reject_fail_closed ... ok
+test test::fail_stop_wipes_caller_out_buffer_on_verify_core_and_cache_mismatch ... ok
+test test::streaming_imprint_with_and_verify_with_reject_mutation ... ok
+test test::exhaustive_negative_tamper_and_cache_rules ... ok
+test test::canonical_blincs_v2_kat_exact_byte_for_byte_match_and_87_negatives ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/integration.rs (target/debug/deps/integration-6aa9f726fe38dfb8)
+
+running 3 tests
+test invalid_imprint_has_one_diagnostic_across_verifiers ... ok
+test public_api_roundtrip_and_cross_crate_verify ... ok
+test domain_sep_runs_without_vestigial_spec_md ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/no_std_compact.rs (target/debug/deps/no_std_compact-e44a761417ae8f33)
+
+running 1 test
+test no_std_compact_kat_streaming_and_87_negatives ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running unittests src/lib.rs (target/debug/deps/blincs_verify-856330715aac4457)
+
+running 5 tests
+test tests::sink_write_feeds_exact_bytes ... ok
+test tests::sink_update_overflow_aborts_fail_closed - should panic ... ok
+test tests::sink_write_overflow_aborts_fail_closed - should panic ... ok
+test tests::arm_low_stack_wots_matches_wide_slice_path ... ok
+test tests::arm_loop_cns_unrank_matches_unrolled_masks ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vectors.rs (target/debug/deps/vectors-97a526e3a1271e5d)
+
+running 3 tests
+test constants_match_blincs_spec ... ok
+test rejects_all_zero_and_corrupted_inputs ... ok
+test canonical_blincs_v2_kat_vectors_verify_slice_and_streaming_and_87_negatives ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests blincs
+
+running 1 test
+test src/lib.rs - (line 34) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test src/lib.rs - Signet::imprint_with (line 392) - compile fail ... ok
+test src/compact.rs - compact::CompactSignet::imprint_into (line 156) - compile fail ... ok
+test src/lib.rs - Signet::imprint_with (line 379) - compile fail ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+all doctests ran in 0.36s; merged doctests compilation took 0.28s
+   Doc-tests blincs_verify
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs v0.1.0 (cache/rust)
+    Finished `test` profile [optimized] target(s) in 4.63s
+     Running unittests src/lib.rs (target/debug/deps/blincs-bb8030ecaceb03b1)
+
+running 10 tests
+test test::all_12_domains_stay_in_range_and_are_pairwise_disjoint ... ok
+test test::wots_mt_unrank_active_matches_wots_mt_unrank_exhaustive ... ok
+test test::fast_wots_mt_unrank_matches_naive_and_kat_and_antichain ... ok
+test test::glitch_hardening_catches_single_pass_fault_and_wipes_out ... ok
+test test::glitch_hardening_catches_skipped_second_pass - should panic ... ok
+test test::exhaustive_negative_tamper_and_cache_rules ... ok
+test test::randomness_ratchet_and_sink_overflow_reject_fail_closed ... ok
+test test::canonical_blincs_v2_kat_exact_byte_for_byte_match_and_87_negatives ... ok
+test test::fail_stop_wipes_caller_out_buffer_on_verify_core_and_cache_mismatch ... ok
+test test::streaming_imprint_with_and_verify_with_reject_mutation ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/integration.rs (target/debug/deps/integration-79c18051427b0802)
+
+running 3 tests
+test invalid_imprint_has_one_diagnostic_across_verifiers ... ok
+test public_api_roundtrip_and_cross_crate_verify ... ok
+test domain_sep_runs_without_vestigial_spec_md ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/no_std_compact.rs (target/debug/deps/no_std_compact-030fdfda16b08e50)
+
+running 1 test
+test no_std_compact_kat_streaming_and_87_negatives ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running unittests src/lib.rs (target/debug/deps/blincs_verify-856330715aac4457)
+
+running 5 tests
+test tests::sink_write_feeds_exact_bytes ... ok
+test tests::sink_update_overflow_aborts_fail_closed - should panic ... ok
+test tests::arm_low_stack_wots_matches_wide_slice_path ... ok
+test tests::arm_loop_cns_unrank_matches_unrolled_masks ... ok
+test tests::sink_write_overflow_aborts_fail_closed - should panic ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vectors.rs (target/debug/deps/vectors-97a526e3a1271e5d)
+
+running 3 tests
+test constants_match_blincs_spec ... ok
+test rejects_all_zero_and_corrupted_inputs ... ok
+test canonical_blincs_v2_kat_vectors_verify_slice_and_streaming_and_87_negatives ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests blincs
+
+running 1 test
+test src/lib.rs - (line 34) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test src/lib.rs - Signet::imprint_with (line 392) - compile fail ... ok
+test src/compact.rs - compact::CompactSignet::imprint_into (line 156) - compile fail ... ok
+test src/lib.rs - Signet::imprint_with (line 379) - compile fail ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+all doctests ran in 0.34s; merged doctests compilation took 0.27s
+   Doc-tests blincs_verify
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling blincs-verify v0.1.0 (cache/rust/crates/blincs-verify)
+    Finished `test` profile [optimized] target(s) in 2.03s
+     Running unittests src/lib.rs (target/debug/deps/blincs_verify-7c84ac159de80911)
+
+running 3 tests
+test tests::sink_update_overflow_aborts_fail_closed - should panic ... ok
+test tests::arm_low_stack_wots_matches_wide_slice_path ... ok
+test tests::arm_loop_cns_unrank_matches_unrolled_masks ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vectors.rs (target/debug/deps/vectors-ae3730d9b14e637c)
+
+running 3 tests
+test constants_match_blincs_spec ... ok
+test rejects_all_zero_and_corrupted_inputs ... ok
+test canonical_blincs_v2_kat_vectors_verify_slice_and_streaming_and_87_negatives ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests blincs_verify
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `test` profile [optimized] target(s) in 0.01s
+     Running tests/no_std_compact.rs (target/debug/deps/no_std_compact-84bba41b0f616515)
+
+running 1 test
+test no_std_compact_kat_streaming_and_87_negatives ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+   Compiling blincs v0.1.0 (cache/rust)
+    Finished `test` profile [optimized] target(s) in 2.14s
+     Running tests/no_std_compact.rs (target/debug/deps/no_std_compact-d0b1e650b825a964)
+
+running 1 test
+test no_std_compact_kat_streaming_and_87_negatives ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+    Finished `test` profile [optimized] target(s) in 0.02s
+   Doc-tests blincs
+
+running 1 test
+test src/lib.rs - (line 34) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test src/compact.rs - compact::CompactSignet::imprint_into (line 156) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+all doctests ran in 0.29s; merged doctests compilation took 0.25s
+domain_sep.py: PASS (4 CTX_* + 12 DOM_* 0x1..=0xC Rust<->Python parity + blincs-verify 8-domain split + SecretKey allowlist + 7 self-tests)
+[PASS ] Control  1: caught by fast_wots_mt_unrank_matches_naive_and_kat_and_antichain — WOTS-MT Pascal diagonal transition computes exact CNS subset
+[PASS ] Control  2: caught by exhaustive_negative_tamper_and_cache_rules — SignetId::verify_bytes enforces verify_core() result
+[PASS ] Control  3: caught by streaming_imprint_with_and_verify_with_reject_mutation — derive_r_x_from_stream rejects producer mutating length or bytes across passes
+[PASS ] Control  4: caught by streaming_imprint_with_and_verify_with_reject_mutation — Streaming Sink::update feeds bytes into Hasher
+[PASS ] Control  5: caught by sink_write_feeds_exact_bytes — Streaming Sink::write feeds bytes into Hasher
+[PASS ] Control  6: caught by randomness_ratchet_and_sink_overflow_reject_fail_closed — Randomness::initialize atomically rejects symlinks via O_NOFOLLOW
+[PASS ] Control  7: caught by randomness_ratchet_and_sink_overflow_reject_fail_closed — Randomness::initialize rejects non-private file permissions (mode & 0o077 != 0)
+[PASS ] Control  8: caught by randomness_ratchet_and_sink_overflow_reject_fail_closed — Randomness::create refuses to overwrite existing state file via hard_link
+[PASS ] Control  9: caught by canonical_blincs_v2_kat_vectors_verify_slice_and_streaming_and_87_negatives — blincs-verify streaming enforces constant-time root equality check
+[PASS ] Control 10: caught by canonical_blincs_v2_kat_vectors_verify_slice_and_streaming_and_87_negatives — blincs-verify slice verify enforces constant-time root equality check
+[PASS ] Control 11: caught by exhaustive_negative_tamper_and_cache_rules — CompactSignet enforces C1 root binding on load
+[PASS ] Control 12: caught by exhaustive_negative_tamper_and_cache_rules — CompactSignet enforces C2 h=7 pruned-subtree check
+[PASS ] Control 13: caught by exhaustive_negative_tamper_and_cache_rules — CompactSignet enforces C3 upper-cache path integrity against PK root
+[PASS ] Control 14: caught by streaming_imprint_with_and_verify_with_reject_mutation — CompactSignet::imprint_with_into routes through derive_r_x_from_stream recheck
+[PASS ] Control 15: caught by arm_low_stack_wots_matches_wide_slice_path — blincs-verify shared 16-chain low-stack/streaming WOTS executes exact step predicate
+[PASS ] Control 16: caught by sink_update_overflow_aborts_fail_closed — Sink::push aborts on u64::MAX byte overflow via checked_add
+[PASS ] Control 17: caught by canonical_blincs_v2_kat_exact_byte_for_byte_match_and_87_negatives — partition_active_buckets places active buckets in exact (b4, b3, b2, b1) wave order
+[PASS ] Control 18: caught by wots_mt_unrank_active_matches_wots_mt_unrank_exhaustive — wots_mt_unrank_active 2-step BINOM transition computes exact second-bit threshold
+[PASS ] Control 19: caught by canonical_blincs_v2_kat_vectors_verify_slice_and_streaming_and_87_negatives — streaming verification leaves the next frame unread
+controls.py: PASS (19/19 planted faults caught)
