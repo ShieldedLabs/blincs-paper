@@ -1,0 +1,5 @@
+qemu-aarch64 version 7.2.22 (Debian 1:7.2+dfsg-7+deb12u18+b3)
+aarch64-unknown-linux-musl e0d510f932c3f164e0eb4f7d69459238292c57f263af64216aa909758791ed45 cpu=max
+PASS check-blincs 3 vectors, both compact signing routes, both verification routes
+PASS check-blincs 3 vectors, both compact signing routes, both verification routes
+PASS x86-64 Linux vs emulated AArch64 Linux, key, full compact cache, signatures and read positions

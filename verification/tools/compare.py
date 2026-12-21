@@ -25,9 +25,8 @@ def one(case):
             (0,31,32,3103,3104,4128,4256,5280,5408,6432,6655)]):
         (d/'changed').write_bytes(v)
         check(run(lean,'verify',vk,msg,d/'changed')=='false')
-    if d.name in ('0','1','2','3','4','5','6','7'):
-        run(lean,'sign',d.parent/'secret',d.parent/'public',d/'opt',msg,d/'lean')
-        check(r==(d/'lean').read_bytes())
+    run(lean,'sign',d.parent/'secret',d.parent/'public',d/'opt',msg,d/'lean')
+    check(r==(d/'lean').read_bytes())
     return (len(msg.read_bytes()),sha256(r).hexdigest(),(d/'lean').exists())
 def batch(base,seed,cases):
     (base/'seed').write_bytes(seed)
@@ -43,13 +42,14 @@ def batch(base,seed,cases):
     for binary in (scalar,native):
         sp.run([binary,'seed',*dirs],cwd=base,check=True)
         outputs=[(base/'vk').read_bytes(),*[(d/'sig').read_bytes() for d in dirs]]
+        outputs.extend([(base/'cache').read_bytes(),*[(d/'reads').read_bytes() for d in dirs]])
         if binary==scalar: reference=outputs
         else: check(outputs==reference)
     run(lean,'key',base/'secret',base/'public',base/'key')
     check((base/'key').read_bytes()==reference[0])
     if seed.hex()==kat['keypair_seed']:
         check(reference[0].hex()==kat['pk'])
-        check([s.hex() for s in reference[1:]]==[v['sig_hex'] for v in kat['vectors']])
+        check([s.hex() for s in reference[1:len(dirs)+1]]==[v['sig_hex'] for v in kat['vectors']])
     print('key',reference[0].hex(),flush=True)
     with cf.ThreadPoolExecutor(4) as ex:
         for n,h,signed in ex.map(one,dirs): print(n,h,'sign+verify' if signed else 'verify',flush=True)
@@ -61,4 +61,5 @@ with tempfile.TemporaryDirectory() as folder:
     sizes=[1,63,64,65,1023,1024,2049,16385,127,128,129,2048,3072,4097,16384,65537]
     batch(Path(folder),deterministic('seed',64),
           [(deterministic(f'message/{n}',n),deterministic(f'opt/{n}',32)) for n in sizes])
-print('PASS 2 keys, 19 signatures per Rust backend, 11 Lean signatures, 19 Lean accepts, 247 Lean rejections')
+print('PASS all 255 compact cache slots and 9 read positions, 235 exact reads per stream, trailing bytes preserved, short inputs rejected')
+print('PASS 2 keys, 19 slice and 19 restored streaming signatures per Rust backend, 19 Lean signatures, 19 Lean accepts, 247 Lean rejections')
