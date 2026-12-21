@@ -1,0 +1,8 @@
+[package]
+name="blake3-servil-core"
+version="0.20.0"
+edition="2024"
+publish=false
+
+[dependencies]
+blake3 = { version="=1.8.9", default-features=false, features=["pure","no_avx2","no_avx512","no_sse2","no_sse41","no_neon"] }

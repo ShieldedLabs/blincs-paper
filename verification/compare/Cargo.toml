@@ -1,0 +1,13 @@
+[package]
+name = "check-blincs"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+blincs = { path = "../cache/rust", default-features = false }
+
+[patch.crates-io]
+blake3-servil-core = { path = "portable" }
+
+[workspace]

@@ -12,3 +12,22 @@ bash tools/check.sh
 The official Lean 4.36.0 kernel checks all 13 active upstream modules and the new files, including the definitions in [BlincsHash](src/BlincsHash.lean). The driver checks the axiom reports and replays the root with leanchecker. Leap can be used to iterate on proofs. Its output is excluded from the official build.
 
 [Blincs](src/Blincs.lean) defines the executable key, signer and Boolean verifier. The verifier is equivalent to the paper predicate on every input. Honest signatures are accepted for every seed pair, salt input and message shorter than 2^64 bytes. The bounded multi-user theorem is an inequality with primitive-dependent terms. It does not establish a numerical security level. Checking the short and tree hash definitions against BLAKE3, entropy, implementation correspondence, side channels and deployment conditions requires separate evidence. This is a research reference with explicit coins and no constant-time claim. Never supply operational keys.
+
+## Reproduce the functional comparisons
+
+On Linux with a C toolchain and Rust 2024 support, run after the proof check.
+
+```sh
+bash tools/native.sh
+python3 tools/vectors.py
+bash tools/rust.sh
+bash tools/compare.sh
+```
+
+* The native driver compiles the checked Lean definitions. Three proof-only enumerations would eagerly materialize astronomically large distributions. In generated C only, the build leaves these symbols undefined and links with section garbage collection. A remaining reference from the runner must fail at link time. The kernel replay uses the original sources. The compiler simplifier uses the proved equalities in BlincsFast and BlincsPad to compute the WOTS digits by dynamic programming and read zero padding explicitly.
+* The paper and Rust pins must have byte-identical vectors. The compiled Lean code checks all 14 domain and five chunk fixtures plus the full public key, signing and verification fixtures. The Rust gate follows the upstream feature matrix and planted-fault tests.
+* The differential driver runs the same compact signer, slice verifier and stream verifier against two backends. The production profile uses locked Servil core 0.20.0. The scalar test profile replaces only the backend with an adapter over official blake3 1.8.9, with assembly and SIMD disabled. This adapter is test infrastructure. Inputs are public synthetic fixtures. Successful comparisons establish agreement only on those fixtures.
+
+## Assembly evidence
+
+The pinned [Servil core](https://github.com/servil-software-factory/BLAKE3/tree/b11ce5e5f98016088c3c23edce871816207e6ec9) supplies C2SP Blake3.lean and its symbolic bridge. The driver checks these with Lean 4.36.0 and regenerates the exact compression graph read by the assembly checker. Run `bash tools/assembly.sh` with Clang, LLVM objdump, LLD and Python z3-solver installed. The x86 harness quantifies over symbolic data for specified shapes. Trust still includes the Python ISA model, solver, assembler, ABI assumptions, dispatch, memory contracts and integration with Rust. It does not prove the binary of a particular BLINCS build.

@@ -15,3 +15,4 @@ fetch() {
 }
 fetch paper blincs-paper 196261e6a4633b43a2255c387f21d16375d6c47f
 fetch rust blincs 27445c6005f8f8a7702078a77452e01ce71db865
+fetch core BLAKE3 b11ce5e5f98016088c3c23edce871816207e6ec9
