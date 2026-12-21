@@ -26,3 +26,5 @@ BlincsSelector 11
 BlincsStream 14
 BlincsCache 17
 BlincsEntropy 22
+BlincsStack 11
+BlincsRuntime 16

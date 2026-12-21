@@ -27,8 +27,12 @@ BlincsSelector
 BlincsStream
 BlincsCache
 BlincsEntropy
-322 axiom reports checked
+BlincsStack
+BlincsRuntime
+349 axiom reports checked
 replaying BlincsStream with --fresh
+replaying BlincsRuntime
+replaying BlincsStack
 replaying BlincsEntropy
 replaying BlincsCache
 replaying BlincsCodegen

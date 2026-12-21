@@ -75,9 +75,27 @@ const maps=[
   [[B+'Entropy.update_eq','Next state','Key selection'],[B+'Entropy.parts_ok','Split output','Key and coins']],
   [[B+'Entropy.draw','Checked draw','Counter guard'],[B+'Entropy.update','State update','Three operations'],[B+'Entropy.parts','XOF material','Prefix and suffix']],
   [[B+'Entropy.le','Little endian','8-byte counter'],[B+'digest','Raw digest','BLAKE3'],[B+'Entropy.xof','Keyed XOF','Exact output size']]
+ ]],
+ ['KeyGen stack',[
+  [[B+'Stack.compact_key_sign','KeyGen to signing','Exact compact bytes']],
+  [[B+'Stack.built_valid','Written cache','All upper nodes'],[B+'Stack.root_ok','Computed root','All tree heights'],[B+'Cache.compact_bytes','Cache agreement','Signature bytes']],
+  [[B+'Stack.emitted','Node callbacks','Height and index'],[B+'Stack.root_of_ready','Final merge','Root register'],[B+'Cache.compact_ok','Compact checks','C1, C2 and C3']],
+  [[B+'Stack.invariant','Stack invariant','Every prefix'],[B+'Stack.Ready','Pending children','Stored left nodes'],[B+'Cache.fetch_ok','Heap siblings','Stored levels']]
+ ]],
+ ['Two-pass signing',[
+  [[B+'Runtime.compact_stream','Compact stream','Stable input']],
+  [[B+'Runtime.run_ok','Signer result','Both modes'],[B+'Cache.compact_ok','Compact checks','Cache integrity']],
+  [[B+'Runtime.recheck','Second pass','Length and salt'],[B+'Runtime.finish_ok','Release result','Exact signature'],[B+'Cache.path_split','Path split','7 + 7 levels']],
+  [[B+'Runtime.twoPass','Dual feed','Producer result'],[B+'Runtime.self_check','Verify core','Precomputed X'],[B+'Runtime.finish','Release gate','Hardened or plain']]
  ]]
 ]
 const meaning={
+ [B+'Stack.compact_key_sign']:'Starting with the seed pair, the stack builds the root and all upper cache entries. The compact signer reads them and emits the reference signature for every message and signing input.',
+ [B+'Stack.invariant']:'After any prefix of the leaves, a level stores a pending left child whenever the number of nodes seen there is odd. The recorded callbacks contain every completed node.',
+ [B+'Runtime.compact_stream']:'For stable message bytes and correct compact cache reads, both normal and hardened executions release the ordinary signature in this deterministic model.',
+ [B+'Runtime.recheck']:'The recheck compares lengths and salts. The proof derives the exact digest and selector for the second pass without assuming equal salts imply equal messages.',
+ [B+'Runtime.release_check']:'The release decision requires verification with the precomputed selector. Hardened mode additionally requires equality of the two signature digests.',
+ [B+'Runtime.stop_wipes']:'A failed modeled final check leaves 6,656 zeros in the output buffer. Compiler retention and physical erasure are external checks.',
  [B+'Cache.compact_bytes']:'For a stable, correct height-7 through height-14 cache, the compact path yields the exact same signature bytes as the reference signer.',
  [B+'Cache.host_bytes']:'For a stable, correct full cache, the cached path yields the same bytes as the reference signer.',
  [B+'Cache.compact_ok']:'Rebuild the 128-leaf subtree. Compare its root with the stored node and hash the upper siblings to the key’s root. This proves the valid-cache case.',
@@ -289,6 +307,7 @@ function evidence(){
  row('Byte agreement','19 public fixtures','The paper and Rust repositories share a byte-identical vector file. Lean reproduced all 14 domain and five chunk checks. Lean and both Rust backends agreed on two keys and all 19 signatures, including all three paper vectors. Both Rust runs also matched restored two-pass signing, 255 cache writes, nine read positions and 235 frame reads. Lean rejected 247 altered or wrongly sized signatures. The scalar adapter uses official BLAKE3 with SIMD disabled. The production profile uses Servil assembly.',[['evidence/vectors.txt','Paper vectors'],['evidence/compare.txt','Comparison log'],['tools/compare.py','Fixture driver'],['compare/portable/src/lib.rs','Scalar adapter']])+
  row('Staged verifier','All modeled inputs','The Lean model reads sixteen overlapping FORS windows and a 30-bit index. It proves the staged recovery, WOTS steps, Merkle ordering and 235 read sizes match one 6,656-byte frame. A short read fails. Suffix bytes remain the caller’s responsibility. The transcription, callbacks, memory and machine code are separate audit items.',[['src/BlincsSelector.lean','Bit extraction'],['src/BlincsStream.lean','Frame proof']])+
  row('Cache and entropy','1,042 transitions','The cache proofs require correct, stable heap contents. Host and compact paths then preserve every signature byte. The entropy proofs cover full reads and serialized ratchet updates. Rust and compiled Lean matched 1,042 synthetic transitions and four counter exhaustion cases. Uniformity, freshness, physical erasure and persistence remain assumptions.',[['src/BlincsCache.lean','Cache model'],['src/BlincsEntropy.lean','RNG model'],['evidence/ratchet.txt','Trace results'],['tools/entropy.py','Replay test']])+
+ row('KeyGen and signature release','Both hardening settings','The modeled stack emits every reference node and derives the key without prefilled cache assumptions. The two-pass signer checks lengths and salts. The release gate uses the precomputed selector. In hardened mode it additionally compares the two candidate digests. Compiled erasure and faults still need review.',[['src/BlincsStack.lean','Accumulator proof'],['src/BlincsRuntime.lean','Release model']])+
  row('Rust behavior','19 planted faults caught','The upstream suite exercised desktop, compact, streaming, cache, entropy and glitch-hardening behavior on x86-64 Linux. Each planted fault triggered its expected test. These finite tests do not establish universal source correspondence.',[['evidence/rust-gates.txt','Test log'],['tools/rust.sh','Test matrix']])+
  row('Counter expressions','12 constructors','The extracted unsigned shifts and bitwise ORs match the paper for every input of the stated field widths. Lean proves lowering preserves expression values. The generated and original functions produced identical standalone assembly on all three targets. Reader accuracy, valid callers, printing, optimization and inlining remain review items.',[['generated/BlincsRust.lean','Extracted proofs'],['src/BlincsCodegen.lean','Lowering theorem'],['generated/counters.rs','Generated Rust'],['evidence/objects.txt','Build comparison']])+
  row('Arm Linux execution','3 vectors · emulated','Under QEMU, AArch64 Linux matched x86-64 Linux for all three paper vectors. This covers the compact key, cache, read positions, both signing routes and both verification routes. Physical Arm and Apple Silicon execution remain open.',[['evidence/arm-run.txt','Emulation log'],['tools/arm.py','Replay harness']])+
