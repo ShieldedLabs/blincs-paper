@@ -23,7 +23,9 @@ for m in S1_Formal SlincsV2{Fors,Reduction,EndToEnd,Prob,MuNa,Log,Registration,V
 done
 python3 ../tools/axioms.py
 "$(lean --print-prefix)/bin/leanchecker" --verbose --fresh Blincs
-"$(lean --print-prefix)/bin/leanchecker" --verbose BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term
+for mod in BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term; do
+  "$(lean --print-prefix)/bin/leanchecker" --verbose "$mod"
+done
 cd ..
 lean --run cache/core/tools/verify/lean/Emit.lean build/compress.json build/samples.json
 cmp build/compress.json cache/core/tools/verify/lean/compress.json

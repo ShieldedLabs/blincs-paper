@@ -39,3 +39,9 @@ The driver parses the 12 top-level unsigned `t_*` constructors of the pinned sig
 [BlincsCodegen](src/BlincsCodegen.lean) proves that lowering every such expression to stack instructions preserves its value, including arbitrary continuations. [The printer](tools/EmitCounters.lean) emits [standalone Rust](generated/counters.rs). The reader and printer remain trusted. The proof covers expression semantics and lowering, without formal semantics for arbitrary Rust. The object comparison also compiles the original and generated constructors in isolation with matching export attributes and checks complete assembly equality.
 
 The assembly script additionally checks the AArch64 NEON and SME2 models. Install the Rust standard library targets x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu and aarch64-apple-darwin and LLVM tools including llvm-ar and llvm-objcopy. The script looks for an exact match of each standalone packed text section in the corresponding Rust archive object members. Matching is before linking and does not verify the final image or host execution. See [recorded runs](evidence/).
+
+## Audit and interactive evidence
+
+[Proof map](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rules) · [All human audit items](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit) · [Formal properties](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#properties)
+
+The [audit register](site/audit.txt) is the source of the read-only checklist and CSV. Each item has a stable ID. No reviewer decisions have been recorded. The proof graphs select direct edges from the Lean environment. Individual declaration views list all in-scope type and value references and support path search. After the checks, run `python3 tools/site.py build/public` at a committed revision and serve the resulting directory over HTTP.

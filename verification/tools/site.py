@@ -1,0 +1,72 @@
+"""Build a static proof explorer from the official Lean environment export."""
+from pathlib import Path
+import json,re,shutil,subprocess as sp,sys,hashlib
+out=Path(sys.argv[1]);out.mkdir(exist_ok=True,parents=True)
+def head(path='.'):return sp.check_output(['git','-C',path,'rev-parse','HEAD'],text=True).strip()
+rev=head()
+repos={k:'https://github.com/'+repo+'/blob/'+(rev if k=='ours' else head('cache/'+k))+'/' for k,repo in {
+'ours':'ShieldedLabs/blincs-paper','paper':'servil-software-factory/blincs-paper',
+'rust':'servil-software-factory/blincs','core':'servil-software-factory/BLAKE3'}.items()}
+src=repos['ours']+'verification/'
+sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLINCS_SECURITY_REDUCTION.tex',
+'Capped':repos['paper']+'lean/SlincsV2Capped.lean','Verify':repos['rust']+'crates/blincs-verify/src/lib.rs',
+'Security':repos['rust']+'SECURITY.md','Core':repos['core']+'QUALITY.md',
+'Hash':src+'src/BlincsHash.lean','Objects':src+'tools/objects.py','Check':src+'tools/check.sh',
+'Native':src+'tools/native.sh','Reader':src+'tools/counters.py','Printer':src+'tools/EmitCounters.lean',
+'Tests':src+'tools/rust.sh','Diff':src+'tools/compare.py'}
+for name,file in zip(['Key','Compact','RNG','Content','Params','Engine'],['lib','compact','randomness','content','params','engine']):
+    sources[name]=repos['rust']+'src/'+file+'.rs'
+def link(mod):
+    if mod.startswith('Blincs'):return src+('generated/' if mod=='BlincsRust' else 'src/')+mod+'.lean'
+    if mod=='Blake3':return repos['core']+'c2sp/BLAKE3/Blake3.lean'
+    if mod in ['Term','Generic','Sound','Bridge']:return repos['core']+'tools/verify/lean/'+mod+'.lean'
+    return repos['paper']+'lean/'+mod+'.lean'
+def write(name,ob):
+    (out/name).write_text(json.dumps(ob,ensure_ascii=False,separators=(',',':')))
+ds={d['id']:d for d in map(json.loads,Path('build/declarations.jsonl').read_text().splitlines())}
+modules=sorted({d['module'] for d in ds.values()})
+checks={}
+for m in modules:
+    for name,ax in re.findall(r"^'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$", Path('logs',m+'.log').read_text(),re.M):
+        assert name in ds and ds[name]['module']==m,(name,m)
+        assert name not in checks, name
+        checks[name]=ax
+print('declarations, named checks, modules',len(ds),len(checks),len(modules))
+assert len(checks)==258
+for name,d in ds.items():
+    if name in checks:
+        d['axioms']=checks[name]
+        assert d['statement'] and d['start'],name
+    for field in ('type','value'):
+        d[field]=sorted(set(d[field])&ds.keys()-{name})
+    d['value']=[x for x in d['value'] if x not in d['type']]
+audit=[]
+for l in Path('site/audit.txt').read_text().splitlines():
+    if '|' not in l: group=l;continue
+    i,t,c,links,decl=l.split('|')
+    assert decl in ds,decl
+    refs={x:sources[x.split(':')[0]]+'#L'+x.split(':')[1] for x in links.split(',')}
+    audit.append(dict(id=i,title=t,group=group,check=c,refs=refs,decl=decl))
+write('audit.json',audit)
+labels=['WOTS-MT antichain and unranking','QuadFold with 16 or 64 inputs','Merkle authentication','Chain suffixes and constant sums','Twelve counter domains','Three-layer correctness','Slice capacity and heap layout','Binomial expectation','FORS rational certificates','Public seed setup','TriFold sibling parameters','Three tree transitions','Lazy and full signing','Top-down layer extraction','Three-layer terminal game','Canonical wire codecs','Byte-level verifier','Non-vacuity checks','Comparative four-game result','Finite sums and sharpness','Early reduction wrappers','Terminal wrappers and budgets','Finite multi-user decomposition','Terminal event partition','Product sampling and caches','Adaptive views and resampling','Capped multi-user bound','Multinomial coverage','CNS and byte games','One- and two-user seed caps','Registration and indexed targets','Structural calls and setup']
+groups=[]
+for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read_text().splitlines(),1):
+    if not (hit:=re.search(r'label\{mech:(M\d+)\}',l)):continue
+    g=dict(id=hit[1],title=labels[len(groups)],line=lineno,lean=[],hol=[])
+    for typ,f,n,x in re.findall(r'\\([lh])link\{([^{}]*)\}\{(\d+)\}\{([^{}]*)\}',l):
+        x=x.replace('\\_','_')
+        if typ=='h':
+            g['hol'].append([x,repos['paper']+f'lean/{f}#L{n}'])
+        else:
+            candidates=[k for k,d in ds.items() if d['module']+'.lean'==f and k.split('.')[-1]==x]
+            if not candidates:
+                candidates=[k for k,d in ds.items() if d['module']+'.lean'==f and d['start']==int(n)]
+            assert candidates,(f,n,x)
+            g['lean'].append(candidates[0])
+    assert g['lean'],g
+    groups.append(g)
+assert len(groups)==32
+write('proofs.json',dict(declarations=list(ds.values()),modules={m:link(m) for m in modules},
+    paper=groups,checks=list(checks),repos=repos,revision=rev))
+for f in ['index.html','app.js','style.css','mark.svg']:
+    if Path('site',f).exists():shutil.copy('site/'+f,out)

@@ -1,0 +1,301 @@
+'use strict'
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
+const icons={
+ search:'<circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/>',
+ proof:'<path d="m12 2 8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5Z"/><path d="m8.5 11.5 2.5 2.4 4.7-5"/>',
+ check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.6L16 9"/>',
+ def:'<path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10L3 7m9 5 9-5m-9 5v10"/>',
+ plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',
+ fit:'<path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/>',
+ link:'<path d="m10 13 4-4M7 10l-2 2a5 5 0 0 0 7 7l3-3m2-2 2-2a5 5 0 0 0-7-7L9 8"/>',
+ copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>',
+ list:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9zM9 11h6M9 15h6"/>',
+ code:'<path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/>',
+ graph:'<rect x="9" y="2" width="6" height="6" rx="1"/><path d="M12 8v4H5v4m7-4h7v4"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/>',
+ file:'<path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h6"/>',
+ test:'<path d="M8 3h8m-6 0v7l-6 9q0 2 2 2h12q2 0 2-2l-6-9V3M8 14h8"/>',
+ print:'<path d="M7 9V3h10v6M7 17H3V9h18v8h-4M7 14h10v7H7z"/>'
+}
+function ic(name,s=18){return '<svg width="'+s+'" height="'+s+'" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round">'+icons[name]+'</svg>'}
+const B='Blincs.', C='SlincsV2Prob.Capped.', W='SlincsV2Prob.Wire.', E='SlincsV2EndToEnd.', F=B+'Fast.'
+const maps=[
+ ['Security bound',[
+  [[B+'executable_bound','Security bound','MU-SUF-CMA']],
+  [[B+'wins_iff','Winning event','Byte game'],[B+'suite','Hash instantiation','Packed primitives'],[C+'slincs128_packed_capped_mu_suf_cma','Packed reduction','Paper · M27']],
+  [[B+'verify_iff','Verifier equivalence','Boolean to Prop'],[B+'short','Keyed XOF','Counter block'],[C+'capped_byte_bound','Capped bound','Good-seed mass']],
+  [[B+'decoded_wellFormed','Decoded shape','Path lengths'],[B+'block','Compression','BLAKE3'],[C+'telescope','Game hops','Nine terms']]
+ ]],
+ ['Signing correctness',[
+  [[B+'sign_verify','Signing correctness','All honest inputs']],
+  [[B+'verify_iff','Verifier equivalence','Boolean to Prop'],[W+'honest_bytes','Honest verification','Paper · M29'],[E+'signLazyG0_eq_full','Lazy signing','Full tree equality']],
+  [[B+'decoded_wellFormed','Decoded shape','Path lengths'],[W+'sig_rt','Signature round trip','6,656 bytes'],[E+'signHybrid_verify_true','Hybrid signing','Three layers']]
+ ]],
+ ['KeyGen, Sign, Verify',[
+  [[B+'wins','Byte experiment','Fresh pair per user']],
+  [[B+'keyGen','KeyGen','48-byte key'],[B+'sign','Sign','6,656-byte signature'],[B+'verify','Verify','Boolean decision']],
+  [[E+'keyGenTopG0','Top tree','Layer 2'],[E+'signLazyG0','Lazy signer','Visited subtrees'],[E+'verifyRoot','Root recovery','Three layers']]
+ ]],
+ ['WOTS optimization',[
+  [[B+'fast_eq','Optimized suite','Compiler rewrite']],
+  [[F+'replace_ok','Replace digits','Record equality'],[F+'digits_ok','All digests','64 digits']],
+  [[F+'replace','Fast implementation','WOTS-MT'],[F+'unrank_ok','Unranking','Combinations']],
+  [[F+'find_ok','Digit search','Greedy step'],[F+'binom_ok','Table lookup','Pascal recurrence']]
+ ]],
+ ['BLAKE3 digest',[
+  [[B+'digest_eq','Digest equality','C2SP keyed hash']],
+  [[B+'digest','Raw digest','All messages'],[B+'block_zero','Block zero','32-byte output'],[B+'root','Keyed tree','Chunk assembly']],
+  [[B+'short','Keyed XOF','Counter block'],[B+'output_zero','Folded output','Low 32 bytes'],['Blake3.tree','Tree recursion','C2SP definition']]
+ ]],
+ ['Counter code generation',[
+  [[B+'Codegen.result','Generated program','Exact result']],
+  [[B+'Codegen.lower','Lowering','Stack instructions'],[B+'Codegen.lower_correct','Correct lowering','All continuations'],[B+'Codegen.execute','Execution','Stack semantics']],
+  [[B+'Codegen.Expr','Expressions','Unsigned fields'],[B+'Codegen.eval','Expression value','64-bit semantics'],[B+'Codegen.Op','Instructions','Load, push, shift, OR']]
+ ]]
+]
+const meaning={
+ [B+'executable_bound']:'Bounds the probability of a fresh, accepted message and signature pair for one user among up to 10¹⁵ users. The result depends on the primitive terms below.',
+ [B+'wins_iff']:'The event defined with the executable signer and Boolean verifier agrees with the paper’s byte game on every trial.',
+ [B+'suite']:'Instantiates the paper’s two hash parameters with keyed BLAKE3. The same suite drives key derivation, signing and verification.',
+ [C+'slincs128_packed_capped_mu_suf_cma']:'The paper’s main theorem assumes abstract short and message hashes. A legal strategy respects both total and per-user signing budgets.',
+ [B+'verify_iff']:'For every key and signature byte string and every permitted message, the Boolean verifier returns true exactly when the paper’s byte predicate holds.',
+ [B+'short']:'Selects the first 32 bytes of keyed output block t. Each structured call uses a counter below 2⁵⁸.',
+ [C+'capped_byte_bound']:'Proves the good-seed weight is positive and bounds the byte-game event after clearing denominators.',
+ [B+'decoded_wellFormed']:'Every successfully decoded signature has 16 FORS paths of length 11 and three hypertree paths of lengths 8, 8 and 14.',
+ [B+'block']:'Uses the C2SP compression function with the root flag set and serializes the low half of its output.',
+ [C+'telescope']:'Combines two PRF differences, target collision resistance, three UD hops, ITSR, O-PRE and PRE with the seed exception.',
+ [B+'sign_verify']:'For any pair of 32-byte seeds, signing coins and message below 2⁶⁴ bytes, verifying the generated signature with the derived public key succeeds.',
+ [B+'wins']:'Keys, signing responses and acceptance use the executable algorithms. Freshness is measured against the selected user’s own history.',
+ [B+'keyGen']:'Derives the top root from the WOTS secrets and encodes the public seed followed by the 16-byte root.',
+ [B+'sign']:'Derives the salt from explicit signing coins, signs along the visited path and encodes the five signature sections.',
+ [B+'verify']:'Decodes both wire inputs and compares the reconstructed root to the key. Failed decoding returns false.',
+ [B+'fast_eq']:'The native WOTS implementation computes the same suite as the mathematical definitions. Lean uses this equality during compilation.',
+ [F+'digits_ok']:'The table-based implementation returns exactly the paper’s WOTS digits for every 16-byte digest.',
+ [B+'digest_eq']:'For every key and byte list, the raw digest equals the first 32 bytes of C2SP keyed BLAKE3.',
+ [B+'Codegen.result']:'Every expression in the restricted counter language lowers to a program that returns its exact 64-bit value. Parsing and Rust printing are separate review obligations.',
+ [B+'accepted_lengths']:'Every accepted pair has exactly 48 key bytes and 6,656 signature bytes.',
+ [B+'signature_length']:'Every signature emitted by the Lean signer has exactly 6,656 bytes.',
+ [B+'key_length']:'Every public key emitted by Lean has exactly 48 bytes.'
+}
+const dataURL='proofs.json', main=$('#main'), finder=$('#finder')
+let db, audits, ds, reverse={}, names={}, obs, timer, currentGraph, page=''
+const isCheck=d=>Object.hasOwn(d,'axioms')
+const shortName=id=>id.split('.').at(-1)
+const human=id=>names[id]||shortName(id).replaceAll('_',' ')
+const local=d=>[...d.type,...d.value]
+const prop=id=>'#property/'+encodeURIComponent(id)
+const source=d=>db.modules[d.module]+(d.start?'#L'+d.start+(d.end>d.start?'-L'+d.end:''):'')
+const gh=(p,t)=>'<a href="'+db.repos.ours+'verification/'+p+'">'+esc(t)+'</a>'
+function head(title,sub,buttons=''){return '<div class="title"><div><h1>'+title+'</h1><p>'+sub+'</p></div><div class="row">'+buttons+'</div></div>'}
+function links(ids){return '<div class="linklist">'+ids.map(id=>'<a title="'+esc(id)+'" href="'+prop(id)+'">'+esc(shortName(id))+'</a>').join('')+'</div>'}
+function pill(d){return d.kind==='theorem'?'<span class="chip">'+ic('check',15)+'Lean theorem</span>':'<span class="tag">'+ic('def',15)+esc(d.kind)+'</span>'}
+function copy(url=location.href){navigator.clipboard.writeText(url).then(()=>notice('Link copied')).catch(()=>notice('Copy the address from the browser bar'))}
+function notice(t){const n=$('#notice');n.textContent=t;n.style.display='block';clearTimeout(timer);timer=setTimeout(()=>n.style.display='none',2500)}
+function detail(d){
+ const bound=d.id===B+'executable_bound'
+ return '<div class="inspector"><div class="row">'+pill(d)+'<button class="icon" data-copy title="Copy link" aria-label="Copy link">'+ic('link')+'</button></div>'+
+ '<h2>'+esc(human(d.id))+'</h2><div class="mono">'+esc(d.id)+'</div>'+
+ (meaning[d.id]?'<p>'+meaning[d.id]+'</p>':'')+
+ (bound?'<div class="label">Normalized bound</div><div class="formula">Pr[win] ≤ ε<sub>seed</sub> + PRFs / T + post / G</div><div class="sub">T is total weight. G is the positive weight of good seeds. The two PRF gaps use T and the other seven terms use G.</div>':'')+
+ '<details '+(!bound?'open':'')+'><summary>'+(d.kind==='theorem'?'Formal statement':'Lean type')+'</summary><pre>'+esc(d.statement||d.id)+'</pre></details>'+
+ '<div class="sub">'+d.type.length+' type references · '+d.value.length+(d.kind==='theorem'?' proof':' body')+' references</div></div>'+
+ '<div class="actions"><a class="btn primary" href="'+prop(d.id)+'">Inspect property</a><a class="btn" href="'+source(d)+'">'+ic('code')+' Lean source</a></div>'
+}
+function graph(k,id){
+ const [label,rows]=maps[k]
+ const all=rows.flat()
+ if(!all.some(x=>x[0]===id))id=all[0][0]
+ const key='rules/'+k+'/'
+ if(currentGraph!==k){
+ currentGraph=k
+ main.innerHTML=head('Proof dependencies','Trace a claim to the Lean theorems and definitions it uses.','<span class="chip">'+ic('check',16)+'Kernel checked</span><span class="mono">Lean 4.36.0</span>')+
+ '<div class="work"><section class="diagram" aria-label="Dependency graph"><div class="tools"><select id="which" aria-label="Proof map">'+maps.map(([n],i)=>'<option value="'+i+'" '+(i===k?'selected':'')+'>'+n+'</option>').join('')+'</select><div class="zoom"><button id="out" aria-label="Zoom out">'+ic('minus')+'</button><span id="percent"></span><button id="in" aria-label="Zoom in">'+ic('plus')+'</button><button id="fit" title="Fit to view" aria-label="Fit to view">'+ic('fit')+'</button></div></div><div id="canvas"><div id="scene"></div></div><div class="legend"><span>'+ic('check',16)+'Theorem</span><span>'+ic('def',16)+'Definition</span><span>Selected dependencies · Read top down</span></div></section><aside id="detail"></aside></div>'+
+ '<section class="stats">'+[['proof','258','Named checks','Browse formal properties','properties'],['test','420','Assembly cases','Inspect build evidence','evidence'],['list',audits.length,'Open audit items','Review all obligations','audit']].map(([i,n,t,s,a])=>'<a href="#'+a+'">'+ic(i,24)+'<b>'+n+'</b><div>'+t+'<small>'+s+'</small></div></a>').join('')+'</section>'
+ $('#which').onchange=e=>location.hash='rules/'+e.target.value
+ const canvas=$('#canvas'),scene=$('#scene')
+ const small=matchMedia("(max-width:620px)").matches,width=small?370:800,step=small?111:126,height=rows.length*step-6
+ let coords={},edges='',nodes=''
+ rows.forEach((row,j)=>row.forEach(([name,title,sub],i)=>{
+   const gap=small?121:260,x=(width-(row.length-1)*gap)/2+i*gap,y=step/2+j*step
+   coords[name]=[x,y,j]
+   const d=ds[name],w=j?(small?112:232):254
+   if(!d)throw Error('Missing '+name)
+   nodes+='<a class="node '+(!j?'root ':d.kind!=='theorem'?'def ':'')+'" href="#'+key+encodeURIComponent(name)+'" data-id="'+name+'" style="left:'+(x-w/2)+'px;top:'+(y-36)+'px;width:'+w+'px;height:72px"><span class="symbol">'+ic(d.kind==='theorem'?'check':'def',19)+'</span><span><b>'+title+'</b><small>'+sub+'</small></span></a>'
+ }))
+ for(const [a,[x,y,j]] of Object.entries(coords))for(const b of local(ds[a])){
+   if(!coords[b]||coords[b][2]!==j+1)continue
+   const [u,v]=coords[b],mid=(v+y)/2
+   const path='M'+x+' '+(y+36)+' C'+x+' '+mid+' '+u+' '+mid+' '+u+' '+(v-36)
+   edges+='<g data-a="'+a+'" data-b="'+b+'"><path d="'+path+'" fill="none"/><circle cx="'+u+'" cy="'+(v-36)+'" r="3.5"/></g>'
+ }
+ scene.innerHTML='<svg width="'+width+'" height="'+height+'" stroke="#a2acc3" stroke-width="1.8" fill="#a2acc3">'+edges+'</svg>'+nodes
+ let scale=1,dx=0,dy=0,drag=null,moved=false
+ function paint(){scene.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')';$('#percent').textContent=Math.round(scale*100)+'%'}
+ function fit(){scale=Math.max(small?.68:.76,Math.min(1.22,canvas.clientWidth/width,canvas.clientHeight/height));dx=(canvas.clientWidth-width*scale)/2;dy=(canvas.clientHeight-height*scale)/2;paint()}
+ function focusNode(name){
+  const [x,y]=coords[name]
+  if(scale*width>canvas.clientWidth+1&&(x*scale+dx<120*scale||x*scale+dx>canvas.clientWidth-120*scale))dx=canvas.clientWidth/2-x*scale
+  if(y*scale+dy<37*scale||y*scale+dy>canvas.clientHeight-37*scale)dy=canvas.clientHeight/2-y*scale
+  paint()
+ }
+ function zoom(f){const next=Math.max(.36,Math.min(2.2,scale*f)),cx=canvas.clientWidth/2,cy=canvas.clientHeight/2
+  dx=cx+(dx-cx)*next/scale;dy=cy+(dy-cy)*next/scale;scale=next;paint()}
+ $('#in').onclick=()=>zoom(1.18);$('#out').onclick=()=>zoom(1/1.18);$('#fit').onclick=fit
+ canvas.onpointerdown=e=>{if(e.button!==0)return;drag=[e.clientX,e.clientY,dx,dy];moved=false}
+ canvas.onpointermove=e=>{if(!drag)return;let x=e.clientX-drag[0],y=e.clientY-drag[1];if(Math.abs(x)+Math.abs(y)>5||moved){moved=true;canvas.setPointerCapture(e.pointerId);canvas.classList.add('grab');dx=drag[2]+x;dy=drag[3]+y;paint()}}
+ canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;canvas.classList.remove('grab')}
+ canvas.onclick=e=>{if(moved){e.preventDefault();moved=false}}
+ canvas.onfocusin=e=>{if(e.target.dataset.id)focusNode(e.target.dataset.id)}
+ obs?.disconnect()
+ obs=new ResizeObserver(()=>{if(small!==matchMedia("(max-width:620px)").matches){currentGraph=null;obs.disconnect();route();return}fit();const n=$('.node.on');if(n)focusNode(n.dataset.id)});obs.observe(canvas)
+ canvas.reveal=focusNode
+ }
+ $$('.node').forEach(n=>{n.classList.toggle('on',n.dataset.id===id);n.setAttribute('aria-current',String(n.dataset.id===id))})
+ $$('#scene g').forEach(g=>{let on=[g.dataset.a,g.dataset.b].includes(id);g.style.stroke=g.style.fill=on?'#745add':'#a2acc3';g.style.strokeWidth=on?'2.5':'1.8'})
+ $('#detail').innerHTML=detail(ds[id]);$('#canvas').reveal(id)
+}
+function entry(d){
+ const label=names[d.id]||shortName(d.id)
+ return '<a class="entry" href="'+prop(d.id)+'"><div class="row">'+pill(d)+'<strong>'+esc(label)+'</strong></div><span class="mono">'+esc(d.id)+'</span>'+(meaning[d.id]?'<p>'+meaning[d.id]+'</p>':'')+'</a>'
+}
+function paperView(){
+ return '<div class="papergrid">'+db.paper.map(g=>'<article class="box panel"><a href="'+db.repos.paper+'BLINCS_SECURITY_REDUCTION.tex#L'+g.line+'" class="tag">'+g.id+'</a><h3>'+esc(g.title)+'</h3>'+links(g.lean)+'<details><summary>HOL Light sources</summary>'+g.hol.map(([a,b])=>'<a href="'+b+'">'+esc(a)+'</a>').join('')+'</details></article>').join('')+'</div>'
+}
+function properties(mode){
+ main.innerHTML=head('Formal properties','Inspect quantified statements, definitions, proof references and source locations.','<a class="btn" href="proofs.json" download>'+ic('file')+' Export JSON</a>')+
+ '<div class="row filters"><input type="search" id="filter" aria-label="Filter properties" placeholder="Search by name or statement"><select id="mode" aria-label="Collection"><option value="checks">Named checks (258)</option><option value="paper">Paper index (M1–M32)</option><option value="all">All declarations ('+dsCount()+')</option></select><select id="module" aria-label="Module"><option value="">All modules</option>'+Object.keys(db.modules).sort().map(m=>'<option>'+m+'</option>').join('')+'</select></div><div id="properties"></div>'
+ $('#mode').value=['all','paper'].includes(mode)?mode:'checks'
+ const show=()=>{
+  const q=$('#filter').value.toLowerCase().trim(),m=$('#module').value,mode=$('#mode').value
+  $('#module').hidden=mode==='paper'
+  if(mode==='paper'){
+    $('#properties').innerHTML='<p class="sub" style="margin-bottom:14px">The paper groups related results under 32 labels. Links follow its index, including sibling parameters and comparative results. HOL Light links are source references only.</p>'+paperView()
+    $$('.papergrid article').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q))
+    if(!$('.papergrid article:not([hidden])'))$('#properties').innerHTML='<p>No matching paper entries.</p>'
+    return
+  }
+  const items=(mode==='all'?Object.values(ds):db.checks.map(n=>ds[n])).filter(d=>(!m||d.module===m)&&matches(d,q))
+  if(!m&&!q)items.sort((a,b)=>rank(a)-rank(b))
+  $('#properties').innerHTML='<p class="sub" style="margin:12px 0">'+items.length+' matches · '+(mode==='checks'?'Each named check has a separate axiom report.':'Includes generated Lean helpers and internal declarations.')+'</p><div class="box" id="items"></div><div class="section" id="more"></div>'
+  let n=0
+  const append=()=>{const part=items.slice(n,n+50);n+=part.length;$('#items').insertAdjacentHTML('beforeend',part.map(entry).join(''));$('#more').innerHTML=n<items.length?'<button>Show more ('+(items.length-n)+' left)</button>':'';if($('#more button'))$('#more button').onclick=append}
+  append()
+ }
+ $('#filter').oninput=$('#mode').onchange=$('#module').onchange=show;show()
+}
+const preferred=[B+'executable_bound',B+'sign_verify',B+'verify_iff',B+'signature_length',B+'key_length',B+'digest_eq',C+'slincs128_packed_capped_mu_suf_cma']
+const rank=d=>preferred.includes(d.id)?preferred.indexOf(d.id):d.id.startsWith(B)?10:20
+const dsCount=()=>Object.keys(ds).length.toLocaleString('en-US')
+function matches(d,q){return !q||[d.id,d.module,d.statement,names[d.id],meaning[d.id]].join(' ').toLowerCase().includes(q)}
+function walk(id,parents=false){
+ const found=new Map([[id,null]])
+ for(const k of found.keys())
+ for(const dep of parents?(reverse[k]||[]):local(ds[k]))if(!found.has(dep))found.set(dep,k)
+ return found
+}
+function property(id){
+ const d=ds[id];if(!d)return missing()
+ const incoming=reverse[id]||[], all=walk(id), used=walk(id,true)
+ const mapped=maps.findIndex(([,rows])=>rows.flat().some(x=>x[0]===id))
+ const refs=audits.filter(a=>a.decl===id)
+ const sections=db.paper.filter(x=>x.lean.includes(id))
+ const edge=(t,ids)=>'<div class="box panel"><h2>'+t+' · '+ids.length+'</h2>'+(ids.length?links(ids):'<p>No local references.</p>')+'</div>'
+ main.innerHTML='<div class="property"><div class="row"><a href="#properties">Properties</a> / '+esc(d.module)+'</div>'+
+ head(esc(id),pill(d)+' '+(isCheck(d)?'<span class="sub">Named axiom check</span>':''),'<button data-copy>'+ic('link')+' Copy link</button><a class="btn" href="'+source(d)+'">'+ic('code')+' '+(d.start?'Source · L'+d.start:'Module source')+'</a>')+
+ '<div class="box panel">'+(meaning[id]?'<p style="margin:0 0 18px">'+meaning[id]+'</p>':'')+
+ '<h2>'+(d.kind==='theorem'?'Formal statement':'Declaration type')+'</h2><pre>'+esc(d.statement||'Internal helper. See the enclosing source module.')+'</pre>'+
+ (isCheck(d)?'<div class="sub">Axioms used by this declaration</div><code>'+esc(d.axioms||'None')+'</code>':'')+
+ '<div class="row">'+(mapped>=0?'<a class="btn" href="#rules/'+mapped+'/'+encodeURIComponent(id)+'">'+ic('graph')+' Proof map</a>':'')+sections.map(g=>'<a class="btn" href="'+db.repos.paper+'BLINCS_SECURITY_REDUCTION.tex#L'+g.line+'">Paper · '+g.id+'</a>').join('')+refs.map(a=>'<a class="btn" href="#audit/'+a.id+'">Audit · '+a.id+'</a>').join('')+'</div></div>'+
+ '<div class="section"><h2>Dependency trace</h2><span class="sub">'+(all.size-1)+' upstream · '+(used.size-1)+' downstream declarations</span></div>'+
+ '<div class="box panel"><div class="row"><select id="direction" aria-label="Trace direction"><option value="up">Depends on</option><option value="down">Used by</option></select><input id="trace" type="search" placeholder="Search reachable declarations" aria-label="Trace by name"></div><div id="paths"></div></div>'+
+ '<p class="sub" style="margin:14px 0">Direct references within the 24 modules. Type references take precedence when a name occurs in both type and value. Lean library internals are excluded.</p>'+
+ '<div class="propcols"><div>'+edge('Type',d.type)+edge(d.kind==='theorem'?'Proof':'Definition body',d.value)+'</div><div>'+edge('Direct uses',incoming)+'</div></div></div>'
+ const trace=()=>{
+  const down=$('#direction').value==='down',paths=down?used:all,q=$('#trace').value.toLowerCase().trim()
+  const dest=[...paths.keys()].filter(k=>k!==id&&k.toLowerCase().includes(q)).sort((a,b)=>Number(isCheck(ds[b]))-Number(isCheck(ds[a])))
+  $('#paths').innerHTML=dest.length?'<p class="sub">Showing '+Math.min(8,dest.length)+' of '+dest.length+' shortest paths. Each step is a direct reference.</p>'+dest.slice(0,8).map(k=>{
+   const path=[];for(let n=k;n;n=paths.get(n))path.push(n)
+   if(!down)path.reverse()
+   return '<div class="linklist">'+path.map(n=>'<a href="'+prop(n)+'" title="'+esc(n)+'">'+esc(shortName(n))+'</a>').join('<span class="mini">uses</span>')+'</div>'
+  }).join(''):'<div class="sub">No matching paths.</div>'
+ }
+ $('#trace').oninput=$('#direction').onchange=trace;trace()
+}
+function audit(picked){
+ const groups=[...new Set(audits.map(a=>a.group))]
+ main.innerHTML=head('Human audit','All '+audits.length+' obligations are open. A passing test or proof does not record a human sign-off.','<button id="csv" class="primary">'+ic('file')+' Export checklist</button><button id="print">'+ic('print')+' Print</button>')+
+ '<div class="row filters"><input id="filter" type="search" aria-label="Search audit items" placeholder="Find a requirement"><select id="group" aria-label="Audit section"><option value="">All sections</option>'+groups.map(g=>'<option>'+g+'</option>').join('')+'</select><button data-copy>'+ic('link')+' Copy link</button></div><div id="count" class="sub"></div><div class="audit"></div>'
+ const show=()=>{
+  const q=$('#filter').value.toLowerCase().trim(),g=$('#group').value
+  const list=audits.filter(a=>(!g||a.group===g)&&[a.title,a.id,a.group,a.check,a.decl].join(' ').toLowerCase().includes(q))
+  $('#count').textContent=list.length+' of '+audits.length+' items · CSV includes all items and blank fields for the reviewer, date, decision and evidence.'
+  $('.audit').innerHTML=groups.map(group=>{
+   const rows=list.filter(a=>a.group===group)
+   return !rows.length?'':'<div class="section"><h2>'+group+'</h2><span class="tag open">'+rows.length+' open</span></div><div class="stack">'+rows.map(a=>
+    '<article id="'+a.id+'" class="box panel '+(picked===a.id?'picked':'')+'"><div class="itemhead"><code>'+a.id+'</code><h3>'+esc(a.title)+'</h3><a href="#audit/'+a.id+'" title="Permalink to '+a.id+'" aria-label="Permalink to '+a.id+'">'+ic('link')+'</a></div><p>'+esc(a.check)+'</p><div class="linklist"><a href="'+prop(a.decl)+'">Lean · '+esc(shortName(a.decl))+'</a>'+Object.entries(a.refs).map(([k,v])=>'<a href="'+v+'">'+k.replace(':',' · L')+'</a>').join('')+'</div></article>').join('')+'</div>'
+  }).join('')
+ }
+ $('#filter').oninput=$('#group').onchange=show;show()
+ $('#print').onclick=()=>{$('#filter').value='';$('#group').value='';show();window.print()}
+ $('#csv').onclick=()=>{
+  const rows=[['ID','Section','Property','Review criteria','Related Lean declaration','Sources','Permalink','Revision','Status','Reviewer','Date','Decision','Evidence'],...audits.map(a=>[a.id,a.group,a.title,a.check,a.decl,Object.values(a.refs).join(' '),location.origin+location.pathname+'#audit/'+a.id,db.revision,'Open','','','',''])]
+  const body=rows.map(row=>row.map(x=>'"'+x.replaceAll('"','""')+'"').join(',')).join('\r\n')
+  const link=document.createElement('a');link.download='BLINCS-128-audit.csv';link.href=URL.createObjectURL(new Blob(['\uFEFF',body],{type:'text/csv;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+ }
+ if(picked&&document.getElementById(picked))document.getElementById(picked).scrollIntoView()
+}
+function evidence(){
+ const bundle=db.repos.ours.replace('/blob/','/tree/')+'verification/'
+ const row=(title,tag,body,files)=>'<section class="box panel"><div class="row"><h2 style="margin:0">'+title+'</h2><span class="tag">'+tag+'</span></div><p>'+body+'</p><div class="linklist">'+files.map(([p,t])=>gh(p,t)).join('')+'</div></section>'
+ main.innerHTML=head('Verification evidence','BLINCS-128 · 2026-12-10-r2 · SLINCS-128[BLAKE3]','<a class="btn" href="'+bundle+'">'+ic('code')+' Pinned sources</a>')+
+ '<div class="stack"><section class="box panel"><div class="row"><h2 style="margin:0">Release conclusion</h2><span class="tag open">Human review pending</span></div><p>The executable Lean model has a correctness proof and a conditional security reduction. Universal equivalence of the shipped Rust implementation, all its accelerated paths and a final linked binary remains open. See the <a href="#audit">full human audit</a> before relying on the results.</p></section>'+
+ row('Official Lean 4.36.0','258 named checks','The kernel checked 24 modules. Of the named axiom reports, 221 come from the paper suite, one from the Servil symbolic bridge and 36 from this extension. The allowed set is propext, Classical.choice and Quot.sound. Leap supported development. Official Lean recompiled from source and replayed the main module with leanchecker --fresh. HOL Light was not rerun.',[['tools/check.sh','Replay driver'],['evidence/kernel.txt','Kernel log'],['evidence/axioms.txt','Axiom reports'],['tools/Export.lean','Graph exporter']])+
+ row('Conditional multi-user security','Paper M27','For legal strategies of positive total weight and U ≤ 10¹⁵, the theorem bounds a fresh message and signature pair per user. Message-only freshness is a special case. The seed term and nine reduction terms require separate interpretation. The result gives no unconditional bit-security rating. <a href="'+prop(B+'executable_bound')+'">Read the exact theorem</a>.',[['src/Blincs.lean','Executable game'],['src/BlincsHash.lean','Hash instantiation']])+
+ row('Byte agreement','19 public fixtures','The paper and Rust repositories share a byte-identical vector file. Lean reproduced all 14 domain and five chunk checks. Both Rust backends agreed on two keys and 19 signatures. Lean reproduced both keys and 11 complete signatures, including all three paper vectors, verified all 19 and rejected 247 altered or wrongly sized signatures. The scalar adapter uses official BLAKE3 with SIMD disabled. The production profile uses Servil assembly.',[['evidence/vectors.txt','Paper vectors'],['evidence/compare.txt','Comparison log'],['tools/compare.py','Fixture driver'],['compare/portable/src/lib.rs','Scalar adapter']])+
+ row('Rust behavior','19 planted faults caught','The upstream suite exercised desktop, compact, streaming, cache, entropy and glitch-hardening behavior on x86-64 Linux. Each planted fault triggered its expected test. These finite tests do not establish universal source correspondence.',[['evidence/rust-gates.txt','Test log'],['tools/rust.sh','Test matrix']])+
+ row('Counter expressions','12 constructors','The extracted unsigned shifts and bitwise ORs match the paper for every input of the stated field widths. Lean proves lowering preserves expression values. The generated and original functions produced identical standalone assembly on all three targets. Reader accuracy, valid callers, printing, optimization and inlining remain review items.',[['generated/BlincsRust.lean','Extracted proofs'],['src/BlincsCodegen.lean','Lowering theorem'],['generated/counters.rs','Generated Rust'],['evidence/objects.txt','Build comparison']])+
+ row('Packed assembly','420 symbolic cases','The Servil harness passed 248 x86-64 cases and 172 AArch64 cases for specified shapes, including AVX2, AVX-512, NEON and SME2. The checked Lean symbolic expression was regenerated byte for byte. Standalone packed text sections matched release archive members on x86-64 Linux, AArch64 Linux and Apple Silicon. Arm builds were cross-compiled. The AArch64 proof harness assembled Linux objects. Dispatch, final linking, platform ABI and physical execution require separate evidence.',[['evidence/packed-x86.log','x86-64 cases'],['evidence/packed-arm.log','AArch64 cases'],['evidence/objects.txt','Text digests'],['tools/objects.py','Comparison code']])+
+ '<section class="box panel"><h2>Reproduce this snapshot</h2><pre>git clone https://github.com/ShieldedLabs/blincs-paper.git\ncd blincs-paper\ngit checkout '+db.revision+'\ncd verification\nbash tools/check.sh\nbash tools/native.sh\npython3 tools/vectors.py\nbash tools/rust.sh\nbash tools/compare.sh\nbash tools/assembly.sh</pre><p>'+gh('README.md','Dependencies and scope')+' · '+gh('evidence/environment.txt','Toolchain versions')+'</p><div class="linklist">'+Object.entries(db.repos).map(([k,url])=>'<a href="'+url.replace('/blob/','/tree/')+'">'+({ours:'Extension',paper:'Paper',rust:'Rust',core:'BLAKE3'}[k])+' · '+url.split('/').at(-2).slice(0,9)+'</a>').join('')+'</div></section></div>'
+}
+function missing(){main.innerHTML=head('Unknown declaration','Check the link or <a href="#properties">browse all properties</a>.')}
+function route(){
+ if(finder.open)finder.close()
+ let [s='rules',k,id]=(location.hash.slice(1)||'rules').split('/')
+ try{k=decodeURIComponent(k||'');id=decodeURIComponent(id||'')}catch{return missing()}
+ if(s!=='rules'){currentGraph=null;obs?.disconnect()}else if(currentGraph!==Number(k)){obs?.disconnect()}
+ const stay=page==='rules'&&s==='rules'&&currentGraph===Number(k)
+ page=s
+ $$('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+(s==='property'?'properties':s)))
+ if(!stay)window.scrollTo(0,0)
+ switch(s){
+ case 'rules':graph(maps[Number(k)]?Number(k):0,id);break
+ case 'properties':properties(k);break
+ case 'property':property(k);break
+ case 'audit':audit(k);break
+ case 'evidence':evidence();break
+ default:missing()
+ }
+ document.title=(s==='audit'&&k?k+' · ':'')+(main.querySelector('h1')?.textContent||'Verification')+' · BLINCS-128'
+}
+function search(){
+ const q=$('#needle').value.toLowerCase().trim()
+ const a=q?audits.filter(x=>(x.id+' '+x.title+' '+x.check).toLowerCase().includes(q)).slice(0,5):[]
+ const items=Object.values(ds).filter(d=>matches(d,q)).sort((a,b)=>Number(b.id.toLowerCase().includes(q))-Number(a.id.toLowerCase().includes(q))||rank(a)-rank(b)).slice(0,45)
+ $('#results').innerHTML=a.map(x=>'<a class="entry" href="#audit/'+x.id+'">'+x.id+' · '+esc(x.title)+'</a>').join('')+items.map(entry).join('')||'<p>No matches.</p>'
+}
+async function start(){
+ [db,audits]=await Promise.all([dataURL,'audit.json'].map(x=>fetch(x).then(r=>r.json())))
+ ds=Object.fromEntries(db.declarations.map(d=>[d.id,d]))
+ for(const [,rows] of maps)for(const [name,label] of rows.flat())names[name]=label
+ for(const d of Object.values(ds))for(const x of local(d))(reverse[x]??=[]).push(d.id)
+ $('#search').innerHTML=ic('search',22)
+ $('#search').onclick=()=>{finder.showModal();$('#needle').value='';$('#needle').focus();search()}
+ $('#close').onclick=()=>finder.close()
+ $('#needle').oninput=search
+ finder.onclick=e=>{if(e.target.closest('a'))finder.close()}
+ document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!finder.open&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();$('#search').click()}})
+ document.addEventListener('click',e=>{if(e.target.closest('[data-copy]'))copy()})
+ $('#foot').innerHTML='<div>BLINCS-128 v2 &nbsp;·&nbsp; '+gh('README.md',db.revision.slice(0,9))+'</div><div class="row"><a href="#properties/paper">Paper index</a><a href="https://servil-software-factory.github.io/blincs-paper/">Specification</a><a href="#evidence">Reproduce checks</a></div>'
+ addEventListener('hashchange',route);route()
+}
+start().catch(e=>{main.innerHTML='<h1>Unable to load the proof data</h1><p>Reload this page to try again.</p>';console.error(e)})
