@@ -1,0 +1,4 @@
+PASS batch 0 key a7254337605922dd1f86868b2ff402e5c43a51f56af5f9da14a2d7b15ba4ee3d heap 0020448f887cf502391369aee87ba03b0b422391b1ce1006019fd14cc29c7b59 3 signatures
+PASS batch 2 key 2b262b77b1b31e167737b01822d99281039884d18653332e1c4c5d016c6fc379 heap 88c7863d5726d189c623f75afafe18dd8dceee4984c82cd26e8cb3bee4f6047d 11 signatures
+PASS batch 1 key 0ef4de56f15b13880a4a3c3b0639fd64e89a615e7b589904210320f801b957ad heap ec834bda61f7b3d0b6d354467e77df5e8687ca038816c68f30566bb3e4eaa3c7 16 signatures
+PASS Lean and compact Rust, 3 public keys, 255 shared heap nodes each, 30 signatures

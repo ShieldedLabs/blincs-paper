@@ -30,8 +30,10 @@ BlincsEntropy
 BlincsStack
 BlincsRuntime
 BlincsCns
-366 axiom reports checked
+BlincsHost
+377 axiom reports checked
 replaying BlincsStream with --fresh
+replaying BlincsHost
 replaying BlincsCns
 replaying BlincsRuntime
 replaying BlincsStack

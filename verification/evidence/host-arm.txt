@@ -1,0 +1,3 @@
+PASS aarch64-unknown-linux-musl Servil standard 3 keys, 98301 nodes, 30 slice and 30 streamed fixtures, 11 paired ratchet runs, 22 producer errors
+PASS aarch64-unknown-linux-musl Servil hardened 3 keys, 98301 nodes, 30 slice and 30 streamed fixtures, 11 paired ratchet runs, 22 producer errors
+PASS public trace outputs and all recorded state transitions matched Lean

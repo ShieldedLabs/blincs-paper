@@ -1,5 +1,4 @@
-import BlincsRuntime
-import BlincsStack
+import BlincsHost
 open Blincs SlincsV2Prob.Sample SlincsV2Prob.Capped
 
 def readBytes (path : String) : IO (List UInt8) := do
@@ -35,8 +34,53 @@ def stackBatch (k : Key) (vk table : String) (cases : List String) : IO Unit := 
       throw (IO.userError "framed verification")
     writeBytes (dir ++ "/stack") sig
 
+def saveState (path : String) (s : Entropy.State) : IO Unit :=
+  writeBytes path (Entropy.le 8 s.count.val ++ s.run.val ++ s.gen.val)
+
+def hostBatch (dir : String) (cases : List String) (ratchet : Bool) : IO Unit := do
+  let (state,k) ← if ratchet then do
+      let st : Entropy.State := ⟨← readSeed (dir++"/run"),← readSeed (dir++"/gen"),0⟩
+      let some (s,k) := Host.generate st (← readSeed (dir++"/a")) (← readSeed (dir++"/b"))
+        | throw (IO.userError "keygen stopped")
+      saveState (dir++"/after") s
+      writeBytes (dir++"/seed") (Entropy.pack k).val
+      pure (some s,k)
+    else do
+      let raw ← readBytes (dir++"/seed")
+      if h : raw.length = 64 then pure (none,Entropy.unpack ⟨raw,h⟩)
+      else throw (IO.userError "seed must have 64 bytes")
+  let cache := Host.init k
+  writeBytes (dir++"/host-vk") (Host.publicKey cache)
+  let mut nodes := ByteArray.empty
+  for slot in [1:32768] do
+    nodes := nodes ++ bytes (cache.read slot).val
+  IO.FS.writeBinFile (dir++"/host-nodes") nodes
+  let mut next := state
+  for folder in cases do
+    let m ← readMsg (folder++"/msg")
+    if let some s := next then
+      let os ← readSeed (folder++"/os")
+      let some (t,o) := Host.coins s os | throw (IO.userError "no coins")
+      saveState (folder++"/draw") t
+      writeBytes (folder++"/opt") o.val
+      let some (u,some sig) := Host.session cache true s os (some m) (some m)
+        | throw (IO.userError "session stopped")
+      next := some u
+      saveState (folder++"/mix") u
+      writeBytes (folder++"/host") sig
+    else
+      let o ← readSeed (folder++"/opt")
+      let x := Runtime.selector k.publicSeed (Cache.salt k o m) m
+      let some sig := Host.release cache false o m x
+        | throw (IO.userError "host stopped")
+      writeBytes (folder++"/host") sig
+    if !(verify (Host.publicKey cache) m (← readBytes (folder++"/host"))) then
+      throw (IO.userError "rejected host signature")
+
 def main (args : List String) : IO Unit := do
   match args with
+  | "host" :: dir :: cases => hostBatch dir cases false
+  | "session" :: dir :: cases => hostBatch dir cases true
   | "stack" :: s :: p :: v :: c :: cases => stackBatch ⟨← readSeed s,← readSeed p⟩ v c cases
   | ["key",s,p,v] => writeBytes v (keyGen ⟨← readSeed s,← readSeed p⟩)
   | ["sign",s,p,o,m,r] =>

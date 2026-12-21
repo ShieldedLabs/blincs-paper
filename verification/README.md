@@ -73,3 +73,17 @@ After the kernel and native builds, run `python3 tools/entropy.py`. It appends [
 [BlincsStack](src/BlincsStack.lean) proves the invariant of a streaming Merkle accumulator after every prefix. For all tree heights and leaf functions it agrees with recursive construction at the root and at every stored coordinate. It records callbacks mathematically to relate the compact writer and reader. The key and signing result follows with the modeled writer, starting from the keypair seed.
 
 [BlincsRuntime](src/BlincsRuntime.lean) checks cumulative message lengths, chunking independence, producer errors, the length and salt recheck, and the precomputed-selector release check. The hardened check compares BLAKE3 digests of the two passes. The honest execution uses the same deterministic candidate twice. Its output theorem covers both settings. The wipe theorem describes the modeled final buffer on a failed check. Review actual crash behavior, compiler optimizations and physical erasure separately.
+
+## Desktop signing and entropy integration
+
+[BlincsHost](src/BlincsHost.lean) composes host key generation, full-cache initialization, a signing draw, the two-pass message check, digest mixing, signing and release. For valid caches and successful serialized operations the signature is exact and verifies. The counter advances once at key generation and twice per successful host signature. An error on either message pass consumes only the signing draw. Counter exhaustion blocks release.
+
+After the native and comparison builds run the following commands. Rebuild the inputs after a binary changes. The last command uses the same QEMU and Rust target as the compact Arm run.
+
+```sh
+python3 tools/host_inputs.py
+python3 tools/host.py
+python3 tools/host.py --arm
+```
+
+The [input driver](tools/host_inputs.py) runs three keys with 30 signatures, including a synthetic ratchet sequence of 11 messages. Each compiled Lean host result must agree with the production CompactSignet harness, including all shared upper nodes. The [test script](tools/host.py) appends a [unit test](compare/host.rs) to isolated Rust archives. It substitutes only the operating-system input with a public test queue behind cfg(test) and exposes the test counter. The source checkout is untouched. For each configuration it compares 98,301 host nodes and both signing and verification routes. The public ratchet calls are replayed from the expected prior state at every step. A producer error is injected separately on both passes of each of the 11 calls. This tests serialization and state evolution, with no assumption about seed quality or scheduling. The [native run](evidence/host-native.txt) uses both the scalar adapter and production backend. The [emulated Arm run](evidence/host-arm.txt) uses production Rust. Both test standard and hardened builds.

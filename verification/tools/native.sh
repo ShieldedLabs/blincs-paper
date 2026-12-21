@@ -15,7 +15,7 @@ compile() {
   "$LEANC" -ffunction-sections -fdata-sections -O2 -c "$m.c" -o "$m.o"
 }
 export -f compile
-mods=(S1_Formal SlincsV2{Fors,EndToEnd,Prob,MuNa,Log,Registration,Views,Sampling,Targets,Capped,Wire} BlincsPad Blake3 BlincsFast BlincsHash Blincs BlincsEntropy BlincsSelector BlincsStream BlincsCache BlincsStack BlincsRuntime)
+mods=(S1_Formal SlincsV2{Fors,EndToEnd,Prob,MuNa,Log,Registration,Views,Sampling,Targets,Capped,Wire} BlincsPad Blake3 BlincsFast BlincsHash Blincs BlincsEntropy BlincsSelector BlincsStream BlincsCache BlincsStack BlincsRuntime BlincsHost)
 printf '%s\n' "${mods[@]}" Runner Ratchet | xargs -P 5 -n 1 bash -ec 'compile "$1"' --
 "$LEANC" -Wl,--gc-sections -o runner "${mods[@]/%/.o}" Runner.o
 "$LEANC" -Wl,--gc-sections -o ratchet "${mods[@]/%/.o}" Ratchet.o

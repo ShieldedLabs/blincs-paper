@@ -1,4 +1,4 @@
-//! Test-only scalar adapter for the Servil no_std API surface used by BLINCS.
+//! Test-only scalar adapter for the Servil host and compact API surface used by BLINCS.
 //! All inputs come from public deterministic fixtures. No timing claims.
 #![no_std]
 #![forbid(unsafe_code)]
@@ -6,14 +6,18 @@ pub use blake3::Hash;
 pub fn initialize() {}
 pub enum Mode<'a> {
     Keyed(&'a [u8; 32]),
+    DeriveKey(&'a str),
 }
 
 pub mod convenience {
     use super::*;
     pub struct Hasher(blake3::Hasher);
     impl Hasher {
-        pub fn new(Mode::Keyed(k): Mode<'_>, _: Option<()>) -> Self {
-            Self(blake3::Hasher::new_keyed(k))
+        pub fn new(mode: Mode<'_>, _: Option<()>) -> Self {
+            Self(match mode {
+                Mode::Keyed(k) => blake3::Hasher::new_keyed(k),
+                Mode::DeriveKey(c) => blake3::Hasher::new_derive_key(c),
+            })
         }
         pub fn update(&mut self, b: &[u8]) {
             self.0.update(b);
@@ -22,8 +26,18 @@ pub mod convenience {
             self.0.finalize()
         }
     }
-    pub fn hash_with(Mode::Keyed(k): Mode<'_>, b: &[u8]) -> Hash {
-        blake3::keyed_hash(k, b)
+    pub fn hash_with(mode: Mode<'_>, b: &[u8]) -> Hash {
+        let mut h = Hasher::new(mode, None);
+        h.update(b);
+        h.finalize()
+    }
+    pub fn hash(b: &[u8]) -> Hash {
+        blake3::hash(b)
+    }
+    pub fn hash_xof(mode: Mode<'_>, b: &[u8]) -> blake3::OutputReader {
+        let mut h = Hasher::new(mode, None);
+        h.update(b);
+        h.0.finalize_xof()
     }
 }
 
@@ -32,11 +46,44 @@ pub mod throughput {
     type Node = [u8; 16];
     pub struct TreeHasher([u8; 32]);
     impl TreeHasher {
-        pub fn new(Mode::Keyed(k): Mode<'_>) -> Self {
+        pub fn new(mode: Mode<'_>) -> Self {
+            let Mode::Keyed(k) = mode else {
+                panic!("expected keyed TreeHasher")
+            };
             Self(*k)
         }
         pub fn on_this_core(self) -> Self {
             self
+        }
+        pub fn hash(&self, b: &[u8]) -> Hash {
+            blake3::keyed_hash(&self.0, b)
+        }
+        pub fn compress_many_32_sequential_trunc16(
+            &self,
+            inputs: &[[u8; 32]],
+            start: u64,
+            out: &mut [Node],
+        ) {
+            assert_eq!(inputs.len(), out.len());
+            for (j, y) in out.iter_mut().enumerate() {
+                *y = self.node(&inputs[j], start + j as u64);
+            }
+        }
+        pub fn compress_chains_16_trunc16(
+            &self,
+            inputs: &[Node],
+            bases: &[u64],
+            steps: u32,
+            out: &mut [Node],
+        ) {
+            assert_eq!(inputs.len(), out.len());
+            assert_eq!(bases.len(), out.len());
+            for (j, y) in out.iter_mut().enumerate() {
+                *y = inputs[j];
+                for k in 0..steps {
+                    *y = self.node(y, bases[j] + k as u64);
+                }
+            }
         }
         pub fn compress_at(&self, b: &[u8], t: u64) -> Hash {
             assert!(b.len() <= 64 && t < 1 << 58);

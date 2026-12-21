@@ -59,13 +59,17 @@ def batch(base,seed,cases):
     with cf.ThreadPoolExecutor(4) as ex:
         for n,h,signed in ex.map(one,dirs): print(n,h,'sign+verify' if signed else 'verify',flush=True)
 
-with tempfile.TemporaryDirectory() as folder:
-    batch(Path(folder),bytes.fromhex(kat['keypair_seed']),
-          [(bytes.fromhex(v['msg_hex']),bytes.fromhex(v['opt_rand'])) for v in kat['vectors']])
-with tempfile.TemporaryDirectory() as folder:
+def fixtures():
+    yield bytes.fromhex(kat['keypair_seed']), [
+        (bytes.fromhex(v['msg_hex']),bytes.fromhex(v['opt_rand'])) for v in kat['vectors']]
     sizes=[1,63,64,65,1023,1024,2049,16385,127,128,129,2048,3072,4097,16384,65537]
-    batch(Path(folder),deterministic('seed',64),
-          [(deterministic(f'message/{n}',n),deterministic(f'opt/{n}',32)) for n in sizes])
-print('PASS Lean stack-based key generation, all cache writes, 19 cached signatures, 19 framed stream checks')
-print('PASS all 255 compact cache slots and 9 read positions, 235 exact reads per stream, trailing bytes preserved, short inputs rejected')
-print('PASS 2 keys, 19 slice and 19 restored streaming signatures per Rust backend, 19 Lean signatures, 19 Lean accepts, 247 Lean rejections')
+    yield deterministic('seed',64), [
+        (deterministic(f'message/{n}',n),deterministic(f'opt/{n}',32)) for n in sizes]
+
+if __name__ == '__main__':
+    for seed,cases in fixtures():
+        with tempfile.TemporaryDirectory() as folder:
+            batch(Path(folder),seed,cases)
+    print('PASS Lean stack-based key generation, all cache writes, 19 cached signatures, 19 framed stream checks')
+    print('PASS all 255 compact cache slots and 9 read positions, 235 exact reads per stream, trailing bytes preserved, short inputs rejected')
+    print('PASS 2 keys, 19 slice and 19 restored streaming signatures per Rust backend, 19 Lean signatures, 19 Lean accepts, 247 Lean rejections')
