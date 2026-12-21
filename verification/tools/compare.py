@@ -45,6 +45,11 @@ def batch(base,seed,cases):
         outputs.extend([(base/'cache').read_bytes(),*[(d/'reads').read_bytes() for d in dirs]])
         if binary==scalar: reference=outputs
         else: check(outputs==reference)
+    run(lean,'stack',base/'secret',base/'public',base/'stack-vk',base/'stack-cache',*dirs)
+    check((base/'stack-vk').read_bytes()==reference[0])
+    # Slot zero is reserved. Compare all 255 written slots.
+    check((base/'stack-cache').read_bytes()[16:]==reference[1+len(dirs)][16:])
+    check([(d/'stack').read_bytes() for d in dirs]==reference[1:1+len(dirs)])
     run(lean,'key',base/'secret',base/'public',base/'key')
     check((base/'key').read_bytes()==reference[0])
     if seed.hex()==kat['keypair_seed']:
@@ -61,5 +66,6 @@ with tempfile.TemporaryDirectory() as folder:
     sizes=[1,63,64,65,1023,1024,2049,16385,127,128,129,2048,3072,4097,16384,65537]
     batch(Path(folder),deterministic('seed',64),
           [(deterministic(f'message/{n}',n),deterministic(f'opt/{n}',32)) for n in sizes])
+print('PASS Lean stack-based key generation, all cache writes, 19 cached signatures, 19 framed stream checks')
 print('PASS all 255 compact cache slots and 9 read positions, 235 exact reads per stream, trailing bytes preserved, short inputs rejected')
 print('PASS 2 keys, 19 slice and 19 restored streaming signatures per Rust backend, 19 Lean signatures, 19 Lean accepts, 247 Lean rejections')
