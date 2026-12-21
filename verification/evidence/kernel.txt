@@ -23,8 +23,10 @@ BlincsHash
 Blincs
 BlincsCodegen
 BlincsRust
-258 axiom reports checked
-replaying Blincs with --fresh
+BlincsSelector
+BlincsStream
+283 axiom reports checked
+replaying BlincsStream with --fresh
 replaying BlincsCodegen
 replaying BlincsRust
 replaying SlincsV2Reduction

@@ -51,9 +51,26 @@ const maps=[
   [[B+'Codegen.result','Generated program','Exact result']],
   [[B+'Codegen.lower','Lowering','Stack instructions'],[B+'Codegen.lower_correct','Correct lowering','All continuations'],[B+'Codegen.execute','Execution','Stack semantics']],
   [[B+'Codegen.Expr','Expressions','Unsigned fields'],[B+'Codegen.eval','Expression value','64-bit semantics'],[B+'Codegen.Op','Instructions','Load, push, shift, OR']]
+ ]],
+ ['Selector decoding',[
+  [[B+'Selector.message_selector','Message selector','All 32-byte outputs']],
+  [[B+'Selector.parse_ok','Selector fields','All input values']],
+  [[B+'Selector.slot_ok','FORS windows','16 × 11 bits'],[B+'Selector.index_ok','Hypertree index','30 bits']],
+  [[B+'Selector.three_ok','Three-byte read','Overlapping words'],[B+'Selector.drop_le','Byte offset','Little endian'],[B+'Selector.four_ok','Four-byte read','Little endian']]
+ ]],
+ ['Streaming verification',[
+  [[B+'Stream.check_ok','Stream decision','First frame only']],
+  [[B+'Stream.transcript_ok','Read transcript','Exact sizes'],[B+'Stream.schedule_size','Read plan','235 reads'],[B+'Stream.decide_ok','Verify bytes','All inputs']],
+  [[B+'Stream.transcript','Prefix reads','Partial reads fail'],[B+'Stream.schedule','Field sizes','6,656 bytes'],[B+'Stream.recover_ok','Recover root','Staged verifier']],
+  [[B+'Stream.fors_ok','FORS roots','16 openings'],[B+'Selector.message_selector','Message selector','All hash outputs'],[B+'Stream.layer_ok','Layer recovery','WOTS and paths']]
  ]]
 ]
 const meaning={
+ [B+'Selector.message_selector']:'The overlapping byte reads, masks and shifts used in the verifier model return the paper’s FORS indices and hypertree index for every possible digest.',
+ [B+'Selector.slot_ok']:'Each three-byte window contains the correct 11-bit value, including fields crossing a byte boundary.',
+ [B+'Stream.check_ok']:'The read schedule consumes exactly the first signature and preserves the remaining input. Short input fails. The application decides whether to reject trailing bytes.',
+ [B+'Stream.recover_ok']:'The functional model of staged verification reconstructs the paper’s root for every decoded signature, even when the verifier will reject it.',
+ [B+'Stream.lane_ok']:'Testing each of four possible steps against the digit produces exactly the required suffix of a WOTS chain.',
  [B+'executable_bound']:'Bounds the probability of a fresh, accepted message and signature pair for one user among up to 10¹⁵ users. The result depends on the primitive terms below.',
  [B+'wins_iff']:'The event defined with the executable signer and Boolean verifier agrees with the paper’s byte game on every trial.',
  [B+'suite']:'Instantiates the paper’s two hash parameters with keyed BLAKE3. The same suite drives key derivation, signing and verification.',
@@ -108,9 +125,9 @@ function graph(k,id){
  const key='rules/'+k+'/'
  if(currentGraph!==k){
  currentGraph=k
- main.innerHTML=head('Proof dependencies','Trace a claim to the Lean theorems and definitions it uses.','<span class="chip">'+ic('check',16)+'Kernel checked</span><span class="mono">Lean 4.36.0</span>')+
+ main.innerHTML=head('Proof dependencies','These proofs cover the Lean models. Full Rust and binary correspondence remains open.','<span class="chip">'+ic('check',16)+'Kernel checked</span><span class="mono">Lean 4.36.0</span>')+
  '<div class="work"><section class="diagram" aria-label="Dependency graph"><div class="tools"><select id="which" aria-label="Proof map">'+maps.map(([n],i)=>'<option value="'+i+'" '+(i===k?'selected':'')+'>'+n+'</option>').join('')+'</select><div class="zoom"><button id="out" aria-label="Zoom out">'+ic('minus')+'</button><span id="percent"></span><button id="in" aria-label="Zoom in">'+ic('plus')+'</button><button id="fit" title="Fit to view" aria-label="Fit to view">'+ic('fit')+'</button></div></div><div id="canvas"><div id="scene"></div></div><div class="legend"><span>'+ic('check',16)+'Theorem</span><span>'+ic('def',16)+'Definition</span><span>Selected dependencies · Read top down</span></div></section><aside id="detail"></aside></div>'+
- '<section class="stats">'+[['proof','258','Named checks','Browse formal properties','properties'],['test','420','Assembly cases','Inspect build evidence','evidence'],['list',audits.length,'Open audit items','Review all obligations','audit']].map(([i,n,t,s,a])=>'<a href="#'+a+'">'+ic(i,24)+'<b>'+n+'</b><div>'+t+'<small>'+s+'</small></div></a>').join('')+'</section>'
+ '<section class="stats">'+[['proof',db.checks.length,'Named checks','Browse formal properties','properties'],['test','420','Assembly cases','Inspect build evidence','evidence'],['list',audits.length,'Open audit items','Review all obligations','audit']].map(([i,n,t,s,a])=>'<a href="#'+a+'">'+ic(i,24)+'<b>'+n+'</b><div>'+t+'<small>'+s+'</small></div></a>').join('')+'</section>'
  $('#which').onchange=e=>location.hash='rules/'+e.target.value
  const canvas=$('#canvas'),scene=$('#scene')
  const small=matchMedia("(max-width:620px)").matches,width=small?370:800,step=small?111:126,height=rows.length*step-6
@@ -163,7 +180,7 @@ function paperView(){
 }
 function properties(mode){
  main.innerHTML=head('Formal properties','Inspect quantified statements, definitions, proof references and source locations.','<a class="btn" href="proofs.json" download>'+ic('file')+' Export JSON</a>')+
- '<div class="row filters"><input type="search" id="filter" aria-label="Filter properties" placeholder="Search by name or statement"><select id="mode" aria-label="Collection"><option value="checks">Named checks (258)</option><option value="paper">Paper index (M1–M32)</option><option value="all">All declarations ('+dsCount()+')</option></select><select id="module" aria-label="Module"><option value="">All modules</option>'+Object.keys(db.modules).sort().map(m=>'<option>'+m+'</option>').join('')+'</select></div><div id="properties"></div>'
+ '<div class="row filters"><input type="search" id="filter" aria-label="Filter properties" placeholder="Search by name or statement"><select id="mode" aria-label="Collection"><option value="checks">Named checks ('+db.checks.length+')</option><option value="paper">Paper index (M1–M32)</option><option value="all">All declarations ('+dsCount()+')</option></select><select id="module" aria-label="Module"><option value="">All modules</option>'+Object.keys(db.modules).sort().map(m=>'<option>'+m+'</option>').join('')+'</select></div><div id="properties"></div>'
  $('#mode').value=['all','paper'].includes(mode)?mode:'checks'
  const show=()=>{
   const q=$('#filter').value.toLowerCase().trim(),m=$('#module').value,mode=$('#mode').value
@@ -208,7 +225,7 @@ function property(id){
  '<div class="row">'+(mapped>=0?'<a class="btn" href="#rules/'+mapped+'/'+encodeURIComponent(id)+'">'+ic('graph')+' Proof map</a>':'')+sections.map(g=>'<a class="btn" href="'+db.repos.paper+'BLINCS_SECURITY_REDUCTION.tex#L'+g.line+'">Paper · '+g.id+'</a>').join('')+refs.map(a=>'<a class="btn" href="#audit/'+a.id+'">Audit · '+a.id+'</a>').join('')+'</div></div>'+
  '<div class="section"><h2>Dependency trace</h2><span class="sub">'+(all.size-1)+' upstream · '+(used.size-1)+' downstream declarations</span></div>'+
  '<div class="box panel"><div class="row"><select id="direction" aria-label="Trace direction"><option value="up">Depends on</option><option value="down">Used by</option></select><input id="trace" type="search" placeholder="Search reachable declarations" aria-label="Trace by name"></div><div id="paths"></div></div>'+
- '<p class="sub" style="margin:14px 0">Direct references within the 24 modules. Type references take precedence when a name occurs in both type and value. Lean library internals are excluded.</p>'+
+ '<p class="sub" style="margin:14px 0">Direct references within the '+Object.keys(db.modules).length+' modules. Type references take precedence when a name occurs in both type and value. Lean library internals are excluded.</p>'+
  '<div class="propcols"><div>'+edge('Type',d.type)+edge(d.kind==='theorem'?'Proof':'Definition body',d.value)+'</div><div>'+edge('Direct uses',incoming)+'</div></div></div>'
  const trace=()=>{
   const down=$('#direction').value==='down',paths=down?used:all,q=$('#trace').value.toLowerCase().trim()
@@ -249,9 +266,10 @@ function evidence(){
  const row=(title,tag,body,files)=>'<section class="box panel"><div class="row"><h2 style="margin:0">'+title+'</h2><span class="tag">'+tag+'</span></div><p>'+body+'</p><div class="linklist">'+files.map(([p,t])=>gh(p,t)).join('')+'</div></section>'
  main.innerHTML=head('Verification evidence','BLINCS-128 · 2026-12-10-r2 · SLINCS-128[BLAKE3]','<a class="btn" href="'+bundle+'">'+ic('code')+' Pinned sources</a>')+
  '<div class="stack"><section class="box panel"><div class="row"><h2 style="margin:0">Release conclusion</h2><span class="tag open">Human review pending</span></div><p>The executable Lean model has a correctness proof and a conditional security reduction. Universal equivalence of the shipped Rust implementation, all its accelerated paths and a final linked binary remains open. See the <a href="#audit">full human audit</a> before relying on the results.</p></section>'+
- row('Official Lean 4.36.0','258 named checks','The kernel checked 24 modules. Of the named axiom reports, 221 come from the paper suite, one from the Servil symbolic bridge and 36 from this extension. The allowed set is propext, Classical.choice and Quot.sound. Leap supported development. Official Lean recompiled from source and replayed the main module with leanchecker --fresh. HOL Light was not rerun.',[['tools/check.sh','Replay driver'],['evidence/kernel.txt','Kernel log'],['evidence/axioms.txt','Axiom reports'],['tools/Export.lean','Graph exporter']])+
+ row('Official Lean 4.36.0',db.checks.length+' named checks','The kernel checked '+Object.keys(db.modules).length+' modules. Of the named axiom reports, 221 come from the paper suite, one from the Servil symbolic bridge and '+db.checks.filter(x=>ds[x].module.startsWith('Blincs')).length+' from this extension. The allowed set is propext, Classical.choice and Quot.sound. Leap supported development. Official Lean recompiled from source and replayed the main module with leanchecker --fresh. HOL Light was not rerun.',[['tools/check.sh','Replay driver'],['evidence/kernel.txt','Kernel log'],['evidence/axioms.txt','Axiom reports'],['tools/Export.lean','Graph exporter']])+
  row('Conditional multi-user security','Paper M27','For legal strategies of positive total weight and U ≤ 10¹⁵, the theorem bounds a fresh message and signature pair per user. Message-only freshness is a special case. The seed term and nine reduction terms require separate interpretation. The result gives no unconditional bit-security rating. <a href="'+prop(B+'executable_bound')+'">Read the exact theorem</a>.',[['src/Blincs.lean','Executable game'],['src/BlincsHash.lean','Hash instantiation']])+
  row('Byte agreement','19 public fixtures','The paper and Rust repositories share a byte-identical vector file. Lean reproduced all 14 domain and five chunk checks. Both Rust backends agreed on two keys and 19 signatures. Lean reproduced both keys and 11 complete signatures, including all three paper vectors, verified all 19 and rejected 247 altered or wrongly sized signatures. The scalar adapter uses official BLAKE3 with SIMD disabled. The production profile uses Servil assembly.',[['evidence/vectors.txt','Paper vectors'],['evidence/compare.txt','Comparison log'],['tools/compare.py','Fixture driver'],['compare/portable/src/lib.rs','Scalar adapter']])+
+ row('Staged verifier','All modeled inputs','The Lean model reads sixteen overlapping FORS windows and a 30-bit index. It proves the staged recovery, WOTS steps, Merkle ordering and 235 read sizes match one 6,656-byte frame. A short read fails. Suffix bytes remain the caller’s responsibility. The transcription, callbacks, memory and machine code are separate audit items.',[['src/BlincsSelector.lean','Bit extraction'],['src/BlincsStream.lean','Frame proof']])+
  row('Rust behavior','19 planted faults caught','The upstream suite exercised desktop, compact, streaming, cache, entropy and glitch-hardening behavior on x86-64 Linux. Each planted fault triggered its expected test. These finite tests do not establish universal source correspondence.',[['evidence/rust-gates.txt','Test log'],['tools/rust.sh','Test matrix']])+
  row('Counter expressions','12 constructors','The extracted unsigned shifts and bitwise ORs match the paper for every input of the stated field widths. Lean proves lowering preserves expression values. The generated and original functions produced identical standalone assembly on all three targets. Reader accuracy, valid callers, printing, optimization and inlining remain review items.',[['generated/BlincsRust.lean','Extracted proofs'],['src/BlincsCodegen.lean','Lowering theorem'],['generated/counters.rs','Generated Rust'],['evidence/objects.txt','Build comparison']])+
  row('Packed assembly','420 symbolic cases','The Servil harness passed 248 x86-64 cases and 172 AArch64 cases for specified shapes, including AVX2, AVX-512, NEON and SME2. The checked Lean symbolic expression was regenerated byte for byte. Standalone packed text sections matched release archive members on x86-64 Linux, AArch64 Linux and Apple Silicon. Arm builds were cross-compiled. The AArch64 proof harness assembled Linux objects. Dispatch, final linking, platform ABI and physical execution require separate evidence.',[['evidence/packed-x86.log','x86-64 cases'],['evidence/packed-arm.log','AArch64 cases'],['evidence/objects.txt','Text digests'],['tools/objects.py','Comparison code']])+

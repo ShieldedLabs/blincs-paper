@@ -32,7 +32,9 @@ for m in modules:
         assert name not in checks, name
         checks[name]=ax
 print('declarations, named checks, modules',len(ds),len(checks),len(modules))
-assert len(checks)==258
+counts={mod:int(n) for mod,n in (line.split() for line in Path('tools/modules').read_text().splitlines())}
+assert set(modules)==set(counts)
+assert all(sum(ds[name]['module']==m for name in checks)==counts[m] for m in modules)
 for name,d in ds.items():
     if name in checks:
         d['axioms']=checks[name]

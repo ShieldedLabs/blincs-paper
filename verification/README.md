@@ -45,3 +45,9 @@ The assembly script additionally checks the AArch64 NEON and SME2 models. Instal
 [Proof map](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rules) · [All human audit items](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit) · [Formal properties](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#properties)
 
 The [audit register](site/audit.txt) is the source of the read-only checklist and CSV. Each item has a stable ID. No reviewer decisions have been recorded. The proof graphs select direct edges from the Lean environment. Individual declaration views list all in-scope type and value references and support path search. After the checks, run `python3 tools/site.py build/public` at a committed revision and serve the resulting directory over HTTP.
+
+## Staged verification and framing
+
+[BlincsSelector](src/BlincsSelector.lean) proves bit-exact correspondence between three-byte FORS windows, the four-byte index read and the paper selector. This includes read bounds, shift counts, narrowing and the three hypertree coordinates. [BlincsStream](src/BlincsStream.lean) models the verifier's path order, WOTS lane activation, 16-lane reductions, three layers and 235 signature reads. Its root agrees for all decoded inputs. A complete frame agrees with the Boolean verifier and preserves any suffix. Short frames fail. An application requiring a single signature must independently require EOF.
+
+These are hand-transcribed functional models. The proof uses a read transcript and makes no claim about peak memory. For development after an official build, set Leap on PATH and run `bash tools/leap.sh BlincsStream`. That directory is independent of the final kernel build.

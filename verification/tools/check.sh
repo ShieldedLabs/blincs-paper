@@ -17,12 +17,12 @@ cp src/*.lean build/
 python3 tools/counters.py
 cmp build/BlincsRust.lean generated/BlincsRust.lean
 cd build
-for m in S1_Formal SlincsV2{Fors,Reduction,EndToEnd,Prob,MuNa,Log,Registration,Views,Sampling,Targets,Capped,Wire} Blake3 Generic Bridge Term Sound BlincsPad BlincsFast BlincsHash Blincs BlincsCodegen BlincsRust; do
+while read -r m checks; do
  echo "$m"
  lean -DwarningAsError=true -o "$m.olean" "$m.lean" > "../logs/$m.log" || { tail -60 "../logs/$m.log"; exit 1; }
-done
+done < ../tools/modules
 python3 ../tools/axioms.py
-"$(lean --print-prefix)/bin/leanchecker" --verbose --fresh Blincs
+"$(lean --print-prefix)/bin/leanchecker" --verbose --fresh BlincsStream
 for mod in BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term; do
   "$(lean --print-prefix)/bin/leanchecker" --verbose "$mod"
 done
