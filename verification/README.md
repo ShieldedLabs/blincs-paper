@@ -34,6 +34,10 @@ The pinned [Servil core](https://github.com/servil-software-factory/BLAKE3/tree/
 
 ## Rust source correspondence and generated code
 
+[Rust function index](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust) · [Rebuild the hax translations](extraction/README.md)
+
+Run `bash tools/hax.sh` after the main kernel suite. The separate [translation proofs](extraction/) cover all twelve domain constructors, heap addressing, the complete selector loop and the three-layer coordinate conversion. The loop uses an explicit mutable enumeration adapter and heap addressing uses the verifier’s exported height constant. A full unfiltered extraction [did not complete](evidence/full-crate.txt). The strong Rust equivalence claim remains open.
+
 The driver parses the 12 top-level unsigned `t_*` constructors of the pinned signer and verifier. [The reader](tools/counters.py) accepts their constant, zero-extension, shift and OR subset, checks parameter widths and records original lines. [The generated Lean](generated/BlincsRust.lean) proves equality to the arithmetic functions of S1_Formal over every value of the stated field widths. The widths are explicit preconditions. Showing that *all* Rust callers satisfy them is separate work.
 
 [BlincsCodegen](src/BlincsCodegen.lean) proves that lowering every such expression to stack instructions preserves its value, including arbitrary continuations. [The printer](tools/EmitCounters.lean) emits [standalone Rust](generated/counters.rs). The reader and printer remain trusted. The proof covers expression semantics and lowering, without formal semantics for arbitrary Rust. The object comparison also compiles the original and generated constructors in isolation with matching export attributes and checks complete assembly equality.
@@ -44,13 +48,13 @@ The assembly script additionally checks the AArch64 NEON and SME2 models. Instal
 
 [Proof map](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rules) · [All human audit items](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit) · [Formal properties](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#properties)
 
-The [audit register](site/audit.txt) is the source of the read-only checklist and CSV. Each item has a stable ID. No reviewer decisions have been recorded. The proof graphs select direct edges from the Lean environment. Individual declaration views list all in-scope type and value references and support path search. After the checks, run `python3 tools/site.py build/public` at a committed revision and serve the resulting directory over HTTP.
+The [audit register](site/audit.txt) is the source of the read-only checklist and CSV. Each item has a stable ID. No reviewer decisions have been recorded. The proof graphs select direct edges from the Lean environment. Individual declaration views list all in-scope type and value references and support path search. After both `tools/check.sh` and `tools/hax.sh`, run `python3 tools/site.py build/public` at a committed revision and serve the resulting directory over HTTP.
 
 ## Staged verification and framing
 
 [BlincsSelector](src/BlincsSelector.lean) proves bit-exact correspondence between three-byte FORS windows, the four-byte index read and the paper selector. This includes read bounds, shift counts, narrowing and the three hypertree coordinates. [BlincsStream](src/BlincsStream.lean) models the verifier's path order, WOTS lane activation, 16-lane reductions, three layers and 235 signature reads. Its root agrees for all decoded inputs. A complete frame agrees with the Boolean verifier and preserves any suffix. Short frames fail. An application requiring a single signature must independently require EOF.
 
-These are hand-transcribed functional models. The proof uses a read transcript and makes no claim about peak memory. For development after an official build, set Leap on PATH and run `bash tools/leap.sh BlincsStream`. That directory is independent of the final kernel build.
+These two modules are hand-transcribed functional models. The additional [Rust selector proof](extraction/HaxSelector.lean) establishes equality with the translated Rust selector. The proof uses a read transcript and makes no claim about peak memory. For development after an official build, set Leap on PATH and run `bash tools/leap.sh BlincsStream`. That directory is independent of the final kernel build.
 
 [BlincsCns](src/BlincsCns.lean) verifies both arithmetic strategies for WOTS digit recovery. A kernel evaluation of 1,512 position and bucket-size combinations certifies the table-free verifier’s modular updates. The proof handles arbitrary ranks in range, including the transition to 32-bit words. The host proof covers the paired choices and represents a final lookup by its generation rule. Both proofs use the paper’s final merge. Physical table contents, active-position storage and Rust control flow remain separate obligations.
 

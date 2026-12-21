@@ -13,27 +13,35 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'Security':repos['rust']+'SECURITY.md','Core':repos['core']+'QUALITY.md',
 'Hash':src+'src/BlincsHash.lean','Objects':src+'tools/objects.py','Check':src+'tools/check.sh',
 'Native':src+'tools/native.sh','Reader':src+'tools/counters.py','Printer':src+'tools/EmitCounters.lean',
-'Tests':src+'tools/rust.sh','Diff':src+'tools/compare.py'}
+'Adapt':src+'tools/adapter.py','Iter':src+'extraction/IterMut.lean','Extractor':src+'tools/extract.sh',
+'Direct':src+'tools/hax.sh','Tests':src+'tools/rust.sh','Diff':src+'tools/compare.py'}
 for name,file in zip(['Key','Compact','RNG','Content','Params','Engine'],['lib','compact','randomness','content','params','engine']):
     sources[name]=repos['rust']+'src/'+file+'.rs'
 def link(mod):
+    if mod in extra:return src+'extraction/'+mod+'.lean'
     if mod.startswith('Blincs'):return src+('generated/' if mod=='BlincsRust' else 'src/')+mod+'.lean'
     if mod=='Blake3':return repos['core']+'c2sp/BLAKE3/Blake3.lean'
     if mod in ['Term','Generic','Sound','Bridge']:return repos['core']+'tools/verify/lean/'+mod+'.lean'
     return repos['paper']+'lean/'+mod+'.lean'
 def write(name,ob):
     (out/name).write_text(json.dumps(ob,ensure_ascii=False,separators=(',',':')))
-ds={d['id']:d for d in map(json.loads,Path('build/declarations.jsonl').read_text().splitlines())}
+extra=dict(line.split() for line in Path('extraction/modules').read_text().splitlines())
+ds={}
+for file in ['declarations','hax-declarations']:
+    for d in map(json.loads,Path('build/'+file+'.jsonl').read_text().splitlines()):
+        assert d['id'] not in ds,d['id']
+        ds[d['id']]=d
 modules=sorted({d['module'] for d in ds.values()})
 checks={}
 for m in modules:
     for name,ax in re.findall(r"^'([^']+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$", Path('logs',m+'.log').read_text(),re.M):
         assert name in ds and ds[name]['module']==m,(name,m)
         assert name not in checks, name
-        checks[name]=ax
+        checks[name]=re.sub(r'\s+',' ',ax)
 print('declarations, named checks, modules',len(ds),len(checks),len(modules))
 counts={mod:int(n) for mod,n in (line.split() for line in Path('tools/modules').read_text().splitlines())}
-assert set(modules)==set(counts)
+counts.update({k:int(v) for k,v in extra.items()})
+assert set(modules)==set(counts),set(modules)^set(counts)
 assert all(sum(ds[name]['module']==m for name in checks)==counts[m] for m in modules)
 for name,d in ds.items():
     if name in checks:
@@ -68,7 +76,20 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     assert g['lean'],g
     groups.append(g)
 assert len(groups)==32
-write('proofs.json',dict(declarations=list(ds.values()),modules={m:link(m) for m in modules},
+rust=[]
+for name in ['Selector','Signer','Verifier']:
+    raw=Path('extraction',name+'.raw').read_text()
+    for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
+        text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
+        if not (match:=re.search(r'fn (\w+)\(',text)):continue
+        sig=match[1]
+        key='blincs.params.' if name=='Signer' else 'blincs_verify.'
+        decl=key+sig
+        proof='Blincs.Direct.'+sig+'_correct'
+        assert proof in checks and decl in ds,(proof,decl)
+        rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
+assert len(rust)==len(set(f['name'] for f in rust))==15
+write('proofs.json',dict(declarations=list(ds.values()),rust=rust,modules={m:link(m) for m in modules},
     paper=groups,checks=list(checks),repos=repos,revision=rev))
 for f in ['index.html','app.js','style.css','mark.svg']:
     if Path('site',f).exists():shutil.copy('site/'+f,out)

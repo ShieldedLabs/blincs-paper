@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Re-extract from the pinned Rust tree with the installed hax toolchain.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+unset LEAN_PATH
+bash tools/fetch.sh
+mkdir -p build logs
+cargo hax --version | tee logs/hax.version
+grep -qxF 'version=0.5.1' logs/hax.version
+root=$PWD
+work=$(mktemp -d "$PWD/build/translations.XXXXXX")
+extract() {
+    local name=$1 path=$2 mod=$3
+    shift 3
+    local opts=''
+    for item in "$@"; do opts+=" --start-from $item"; done
+    mkdir -p "$work/$name"
+    git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
+    (cd "$work/$name/$path"
+     cargo hax into lean --charon-args="${opts# }" >"$root/logs/$name-extract.log" 2>&1 ||
+        { tail -30 "$root/logs/$name-extract.log"; exit 1; }
+     cmp "proofs/lean/$mod/Extraction/Funs.lean" "$root/extraction/$name.raw"
+     sha256sum "$root/extraction/$name.raw" | sed "s|$root/||")
+}
+extract Selector crates/blincs-verify BlincsVerify blincs_verify::{parse_selector,ht_coords}
+extract Verifier crates/blincs-verify BlincsVerify \
+    blincs_verify::{t_k_msg,t_h_msg_fin,t_fors_leaf,t_fors_node,t_fors_quad,t_wots_chain,t_wots_quad,t_ht_node,__internal::H_L2}
+extract Signer . Blincs blincs::params::{t_kdf_salt,t_fors_prf,t_wots_prf,t_sk_prf,top_heap_slot}

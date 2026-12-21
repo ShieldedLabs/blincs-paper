@@ -29,3 +29,7 @@ input{border-radius:8px;background:white;border:1px solid #cfd5e5;min-width:0;pa
  nav a{font-size:clamp(.73rem,3.3vw,.94rem)}
  .stats b{font-size:1.27rem}
 }
+.rust .translation .row>a.mono{font-size:1.04rem;font-weight:670;overflow-wrap:anywhere;color:#382e90}
+.rust p{max-width:89ch}
+.rust .linklist a{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:410px){nav{gap:4px}nav a{font-size:clamp(.67rem,3vw,.83rem);letter-spacing:-.03em}}

@@ -1,0 +1,50 @@
+Diagnostics from a separate full-crate cargo hax into lean run with the default features.
+Only error headings and affected source spans are included. These failed translations are excluded from the proof build.
+
+crates/blincs-verify
+Breaks to outer loops are not supported yet   crates/blincs-verify/src/lib.rs 649:0-673:1
+Ignoring the body of 'blincs_verify::stream_fors' because of previous error   crates/blincs-verify/src/lib.rs 649:0-673:1
+Early returns inside of loops are not supported yet   crates/blincs-verify/src/lib.rs 308:4-337:5
+Ignoring the body of 'blincs_verify::{blincs_verify::SignetId}::verify_streaming' because of previous error   crates/blincs-verify/src/lib.rs 308:4-337:5
+Unimplemented: found an occurrence of a lifetime constraint relating   crates/blincs-verify/src/lib.rs 585:0-596:1
+Unimplemented   crates/blincs-verify/src/lib.rs 585:0-596:1
+Unreachable   crates/blincs-verify/src/lib.rs 106:4-108:5
+Unreachable   crates/blincs-verify/src/lib.rs 102:22-102:27
+Unimplemented   crates/blincs-verify/src/lib.rs 773:8-773:86
+Unreachable   crates/blincs-verify/src/lib.rs 1096:4-1098:5
+Unreachable   crates/blincs-verify/src/lib.rs 222:4-228:5
+Unreachable   crates/blincs-verify/src/lib.rs 184:22-184:27
+Unreachable   crates/blincs-verify/src/lib.rs 193:4-198:5
+Unreachable   crates/blincs-verify/src/lib.rs 128:4-130:5
+Unreachable   crates/blincs-verify/src/lib.rs 211:22-211:27
+Unimplemented   crates/blincs-verify/src/lib.rs 707:12-709:13
+Unreachable   crates/blincs-verify/src/lib.rs 983:12-983:59
+Internal error: please file an issue
+
+blincs
+Dynamic trait types are not supported yet
+We don't support arrow types with locally quantified regions
+Unimplemented: found an occurrence of a lifetime constraint relating   src/coding.rs 152:0-168:1
+Unimplemented   src/coding.rs 152:0-168:1
+Internal error, please file an issue
+Internal error: please file an issue   src/randomness.rs 201:0-218:1
+Internal error, please file an issue   src/randomness.rs 398:18-398:83
+Can't end abstraction 9 as it is set as non-endable   src/randomness.rs 251:41-251:55
+Unreachable   src/randomness.rs 332:4-334:5
+Internal error: please file an issue   src/randomness.rs 136:0-154:1
+Unimplemented   src/one_time.rs 459:8-459:123
+Unreachable   src/coding.rs 11:22-11:27
+Unreachable   src/lib.rs 311:4-313:5
+Unreachable   src/params.rs 197:22-197:27
+Internal error: please file an issue   src/randomness.rs 28:0-95:1
+Unreachable   src/lib.rs 96:22-96:27
+Unreachable   src/compact.rs 84:4-86:5
+Unreachable   src/lib.rs 433:4-435:5
+Unreachable   src/lib.rs 105:4-110:5
+Unimplemented   src/lib.rs 149:39-149:77
+Internal error: please file an issue   src/randomness.rs 242:0-247:1
+Arrow types are not supported yet   src/one_time.rs 53:26-57:9
+Arrow types are not supported yet   src/few_time.rs 64:26-68:9
+Internal error: please file an issue   src/randomness.rs 204:102-206:5
+Internal error: please file an issue   src/randomness.rs 270:15-282:5
+Could not match the contexts   src/one_time.rs 164:8-174:9

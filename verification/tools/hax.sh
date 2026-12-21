@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Run after tools/check.sh. Use tools/extract.sh to also regenerate the raw translations.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+unset LEAN_PATH
+root=$PWD
+pkg=${HAX_LEAN_DIR:-"$PWD/cache/hax/lean"}
+mkdir -p "$pkg" build logs
+lean --version | tee logs/lean.version
+grep -q '4.36.0,.*611c117bf' logs/lean.version
+test -s build/BlincsRust.olean
+test -s build/BlincsCache.olean
+cp extraction/{lakefile.toml,lake-manifest.json} lean-toolchain "$pkg/"
+(
+  cd "$pkg"
+  if [ ! -e .lake/packages/mathlib/.lake/build/lib/lean/Mathlib.olean ]; then
+    lake exe cache get > "$root/logs/hax-mathlib.log" 2>&1 ||
+      { tail -15 "$root/logs/hax-mathlib.log"; exit 1; }
+  fi
+  lake build CoreModels > "$root/logs/hax-deps.log" 2>&1 ||
+    { tail -15 "$root/logs/hax-deps.log"; exit 1; }
+  lake env printenv LEAN_PATH > "$root/build/hax-path"
+)
+cmp extraction/lake-manifest.json "$pkg/lake-manifest.json"
+export LEAN_PATH="$root/build:$(cat build/hax-path)"
+export LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-4}
+cp extraction/*.lean build/
+python3 tools/adapter.py build
+python3 tools/hax_counters.py
+for m in RustSelector RustSigner RustVerifier HaxCounters; do
+  cmp "extraction/$m.lean" "build/$m.lean"
+done
+cd build
+while read -r m count; do
+  echo "$m"
+  lean -DwarningAsError=true -o "$m.olean" "$m.lean" > "../logs/$m.log" ||
+    { tail -35 "../logs/$m.log"; exit 1; }
+done < ../extraction/modules
+python3 ../tools/axioms.py ../extraction/modules hax-axioms.txt
+while read -r m count; do
+  "$(lean --print-prefix)/bin/leanchecker" --verbose "$m"
+done < ../extraction/modules
+cd ..
+{
+  awk '{print "import " $1}' extraction/modules
+  cat tools/Export.lean
+} > build/HaxExport.lean
+EXTRACTED_MODULES="$(cut -d' ' -f1 extraction/modules | paste -sd' ')" lean build/HaxExport.lean
