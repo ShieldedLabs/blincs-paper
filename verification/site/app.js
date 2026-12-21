@@ -39,7 +39,7 @@ const maps=[
  ['WOTS optimization',[
   [[B+'fast_eq','Optimized suite','Compiler rewrite']],
   [[F+'replace_ok','Replace digits','Record equality'],[F+'digits_ok','All digests','64 digits']],
-  [[F+'replace','Fast implementation','WOTS-MT'],[F+'unrank_ok','Unranking','Combinations']],
+  [[F+'replace','Fast digits','WOTS-MT'],[F+'unrank_ok','Unranking','Combinations']],
   [[F+'find_ok','Digit search','Greedy step'],[F+'binom_ok','Table lookup','Pascal recurrence']]
  ]],
  ['BLAKE3 digest',[
@@ -96,7 +96,7 @@ function detail(d){
  return '<div class="inspector"><div class="row">'+pill(d)+'<button class="icon" data-copy title="Copy link" aria-label="Copy link">'+ic('link')+'</button></div>'+
  '<h2>'+esc(human(d.id))+'</h2><div class="mono">'+esc(d.id)+'</div>'+
  (meaning[d.id]?'<p>'+meaning[d.id]+'</p>':'')+
- (bound?'<div class="label">Normalized bound</div><div class="formula">Pr[win] ≤ ε<sub>seed</sub> + PRFs / T + post / G</div><div class="sub">T is total weight. G is the positive weight of good seeds. The two PRF gaps use T and the other seven terms use G.</div>':'')+
+ (bound?'<div class="label">Normalized bound</div><div class="formula">Pr[win] ≤ ε<sub>seed</sub> + PRFs&nbsp;/&nbsp;T + post&nbsp;/&nbsp;G</div><div class="sub">T is total weight. G is the positive weight of good seeds. The two PRF gaps use T and the other seven terms use G.</div>':'')+
  '<details '+(!bound?'open':'')+'><summary>'+(d.kind==='theorem'?'Formal statement':'Lean type')+'</summary><pre>'+esc(d.statement||d.id)+'</pre></details>'+
  '<div class="sub">'+d.type.length+' type references · '+d.value.length+(d.kind==='theorem'?' proof':' body')+' references</div></div>'+
  '<div class="actions"><a class="btn primary" href="'+prop(d.id)+'">Inspect property</a><a class="btn" href="'+source(d)+'">'+ic('code')+' Lean source</a></div>'
