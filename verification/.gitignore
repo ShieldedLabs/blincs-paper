@@ -1,0 +1,6 @@
+/build/
+/logs/
+/progress.log
+/tools/fast.sh
+/cache/
+__pycache__/
