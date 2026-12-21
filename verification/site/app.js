@@ -87,9 +87,24 @@ const maps=[
   [[B+'Runtime.run_ok','Signer result','Both modes'],[B+'Cache.compact_ok','Compact checks','Cache integrity']],
   [[B+'Runtime.recheck','Second pass','Length and salt'],[B+'Runtime.finish_ok','Release result','Exact signature'],[B+'Cache.path_split','Path split','7 + 7 levels']],
   [[B+'Runtime.twoPass','Dual feed','Producer result'],[B+'Runtime.self_check','Verify core','Precomputed X'],[B+'Runtime.finish','Release gate','Hardened or plain']]
+ ]],
+ ['Table-free WOTS',[
+  [[B+'Cns.digits_ok','Verifier digits','16-byte input']],
+  [[B+'Cns.split_ok','Rank extraction','Two 64-bit words'],[B+'Cns.group_ok','Bucket positions','Four groups']],
+  [[B+'Cns.split128','Bit slices','128 bits'],[B+'Cns.scan_ok','Descending scan','Any valid rank']],
+  [[B+'Cns.pick','Selected bit','Take branch'],[B+'Cns.cell_ok','Update formula','32 and 64 bits'],[B+'Cns.skip','Skipped bit','Skip branch']],
+  [[B+'Cns.table','Exhaustive proof','1,512 cases']]
+ ]],
+ ['Paired WOTS',[
+  [[B+'Cns.host_digits_ok','Host digits','16-byte input']],
+  [[B+'Cns.host63_ok','First bucket','63 positions'],[B+'Cns.paired_ok','Paired scan','Two steps'],[B+'Cns.serial_ok','Serial scan','Paper unranking']],
+  [[B+'Cns.host63','First step','Odd length'],[B+'Cns.pair_ok','Choices','Both comparisons'],[B+'Cns.serial','One step','State transition']]
  ]]
 ]
 const meaning={
+ [B+'Cns.digits_ok']:'For any 16 bytes, the modeled verifier’s shift and wrapping-multiply recurrence selects the same WOTS digits as the reference. The last merge uses the paper routine.',
+ [B+'Cns.table']:'The kernel evaluates both coefficient updates at every combination of 63 positions and 24 remaining bucket sizes. The rank itself stays arbitrary.',
+ [B+'Cns.host_digits_ok']:'The model of speculative paired selection agrees for all inputs. The final lookup uses the rule that constructs a table entry. Physical table storage and scatter still need review.',
  [B+'Stack.compact_key_sign']:'Starting with the seed pair, the stack builds the root and all upper cache entries. The compact signer reads them and emits the reference signature for every message and signing input.',
  [B+'Stack.invariant']:'After any prefix of the leaves, a level stores a pending left child whenever the number of nodes seen there is odd. The recorded callbacks contain every completed node.',
  [B+'Runtime.compact_stream']:'For stable message bytes and correct compact cache reads, both normal and hardened executions release the ordinary signature in this deterministic model.',
@@ -306,6 +321,7 @@ function evidence(){
  row('Conditional multi-user security','Paper M27','For legal strategies of positive total weight and U ≤ 10¹⁵, the theorem bounds a fresh message and signature pair per user. Message-only freshness is a special case. The seed term and nine reduction terms require separate interpretation. The result gives no unconditional bit-security rating. <a href="'+prop(B+'executable_bound')+'">Read the exact theorem</a>.',[['src/Blincs.lean','Executable game'],['src/BlincsHash.lean','Hash instantiation']])+
  row('Byte agreement','19 public fixtures','The paper and Rust repositories share a byte-identical vector file. Lean reproduced all 14 domain and five chunk checks. Both Lean implementations and both Rust backends agreed on two keys and all 19 signatures. The Lean stack reproduced every written compact cache node. Both Rust runs also matched restored two-pass signing, 255 cache writes, nine read positions and 235 frame reads. Lean rejected 247 altered or wrongly sized signatures. The scalar adapter uses official BLAKE3 with SIMD disabled. The production profile uses Servil assembly.',[['evidence/vectors.txt','Paper vectors'],['evidence/compare.txt','Comparison log'],['tools/compare.py','Fixture driver'],['compare/portable/src/lib.rs','Scalar adapter']])+
  row('Staged verifier','All modeled inputs','The Lean model reads sixteen overlapping FORS windows and a 30-bit index. It proves the staged recovery, WOTS steps, Merkle ordering and 235 read sizes match one 6,656-byte frame. A short read fails. Suffix bytes remain the caller’s responsibility. The transcription, callbacks, memory and machine code are separate audit items.',[['src/BlincsSelector.lean','Bit extraction'],['src/BlincsStream.lean','Frame proof']])+
+ row('WOTS digit recovery','All 16-byte inputs','The standalone model follows the 64-bit and 32-bit coefficient updates. The host model takes two positions at a time and computes a final table entry from its construction rule. Both use the reference merge. The stored tables, active positions and actual Rust loops still require validation.',[['src/BlincsCns.lean','Arithmetic proofs']])+
  row('Cache and entropy','1,042 transitions','The cache proofs require correct, stable heap contents. Host and compact paths then preserve every signature byte. The entropy proofs cover full reads and serialized ratchet updates. Rust and compiled Lean matched 1,042 synthetic transitions and four counter exhaustion cases. Uniformity, freshness, physical erasure and persistence remain assumptions.',[['src/BlincsCache.lean','Cache model'],['src/BlincsEntropy.lean','RNG model'],['evidence/ratchet.txt','Trace results'],['tools/entropy.py','Replay test']])+
  row('KeyGen and signature release','Both hardening settings','The modeled stack emits every reference node and derives the key without prefilled cache assumptions. The two-pass signer checks lengths and salts. The release gate uses the precomputed selector. In hardened mode it additionally compares the two candidate digests. Compiled erasure and faults still need review.',[['src/BlincsStack.lean','Accumulator proof'],['src/BlincsRuntime.lean','Release model']])+
  row('Rust behavior','19 planted faults caught','The upstream suite exercised desktop, compact, streaming, cache, entropy and glitch-hardening behavior on x86-64 Linux. Each planted fault triggered its expected test. These finite tests do not establish universal source correspondence.',[['evidence/rust-gates.txt','Test log'],['tools/rust.sh','Test matrix']])+

@@ -52,6 +52,8 @@ The [audit register](site/audit.txt) is the source of the read-only checklist an
 
 These are hand-transcribed functional models. The proof uses a read transcript and makes no claim about peak memory. For development after an official build, set Leap on PATH and run `bash tools/leap.sh BlincsStream`. That directory is independent of the final kernel build.
 
+[BlincsCns](src/BlincsCns.lean) verifies both arithmetic strategies for WOTS digit recovery. A kernel evaluation of 1,512 position and bucket-size combinations certifies the table-free verifier’s modular updates. The proof handles arbitrary ranks in range, including the transition to 32-bit words. The host proof covers the paired choices and represents a final lookup by its generation rule. Both proofs use the paper’s final merge. Physical table contents, active-position storage and Rust control flow remain separate obligations.
+
 The differential suite signs each of 19 deterministic messages in Lean and with both Rust backends. For each Rust run it compares in-memory signing with a restored CompactSignet streaming two passes with different chunk schedules. It checks all 255 cache writes, nine cache read positions, 235 frame reads, a retained three-byte suffix and truncation. The fixture size range is zero to 65,537 bytes.
 
 After `tools/compare.sh`, install the Rust target `aarch64-unknown-linux-musl` and set `QEMU_AARCH64` to a QEMU user-mode executable. Run `python3 tools/arm.py` for the Linux AArch64 comparison against x86-64 Linux on all three paper vectors. The [emulated run](evidence/arm-run.txt) tests functional compatibility under QEMU. It cannot establish behavior on physical Arm cores or macOS.

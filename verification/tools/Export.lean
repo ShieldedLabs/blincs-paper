@@ -1,6 +1,7 @@
 import Lean
 import SlincsV2Reduction
 import BlincsStream
+import BlincsCns
 import BlincsRuntime
 import BlincsStack
 import BlincsEntropy
