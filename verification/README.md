@@ -50,6 +50,10 @@ Run `bash tools/hax.sh` after the main kernel suite. The separate [translation p
 
 [The paired-secret proofs](extraction/HaxRangeUse.lean) check the desktop and compact range functions, including the desktop bulk threshold. Every requested secret has its expected tree, leaf or chain address and digest half. The [write-back model](extraction/RangeView.lean) uses consecutive empty-input keyed digests, one full digest per pair. The [translation notes](extraction/README.md) explain how the isolated Cargo configuration selects the compact code.
 
+[Rust WOTS round trip](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#property/Blincs.Direct.rust_wots_roundtrip) · [Streaming WOTS layer](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust/stream_wots_layer) · [Reader audit](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V10)
+
+[The combined theorem](extraction/HaxLayerAgree.lean) reads the exact buffer produced by the translated no_std signer through the translated streaming verifier. For every digest the returned 16-byte keys agree and any suffix remains unread. Every prefix shorter than 1,024 bytes fails with the reference reader. [The layer theorem](extraction/HaxLayer.lean) also covers arbitrary blocks and stateful readers. Full verification additionally requires the salt and message processing, FORS records, all three paths and final equality.
+
 [WOTS verification chunk](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust/verify_wots_chunk16) · [Checking temporary references](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V09)
 
 [The 16-chain verifier proof](extraction/HaxChunk.lean) covers an arbitrary 256-byte input at any of four positions. Given the correct digits, all endpoints and both levels of the returned hash match the paper. It covers every valid address, every initial scratch value and all active counts including zero. [The extraction tool](tools/llbc.py) checks and shortens seven temporary reference lifetimes in Charon’s output before Aeneas translation. That transformation remains a human review item.

@@ -21,6 +21,7 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [StreamLayer](StreamLayer.raw) | [RustStreamLayer](RustStreamLayer.lean) | Reuse the verified chunk via its separately translated symbol, exact shared code and [reader and mutable iterator adapters](../tools/stream_layer.py). |
 | [Chunk](Chunk.raw) | [RustChunk](RustChunk.lean) | The [compiler adapter](../tools/llbc.py) ends seven reference temporaries after their last dereferences. The [Lean adapter](../tools/chunk.py) shares exact definitions with the counter and streaming proofs and reuses mutable iteration with 64-bit slots. |
 | [CoreCapture](CoreCapture.raw) and [CaptureExports](CaptureExports.raw) | [RustCoreCapture](RustCoreCapture.lean) and [RustCaptureExports](RustCaptureExports.lean) | Compare shared bodies to CoreWots and the verifier. The [adapter](../tools/capture_sign.py) links the no_std range, lifts constants, qualifies re-exports and uses the existing mutable 16-byte block iterator. |
 | [Writer](Writer.raw) and [types](WriterTypes.raw) | [RustWriter](RustWriter.lean) and [types](RustWriterTypes.lean) | The [adapter](../tools/writer.py) checks shared dependencies byte for byte. It imports the earlier translations and maps generated closure results to the CoreModels function traits. The constructor uses the [borrowed form of push](RustBorrow.lean). |
@@ -40,6 +41,12 @@ bash tools/extract.sh
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
 | [Verifier](Verifier.raw) | [RustVerifier](RustVerifier.lean) | Remove unused generated imports. Fully qualify the target of Rust’s `super::H_L2` re-export to avoid a self-reference. Disable a naming lint for that one Rust identifier. All eight counter bodies are unchanged. |
 | [Signer](Signer.raw) | [RustSigner](RustSigner.lean) | Import the verifier's generated constants and wrap its pure height value in a successful result at the cross-crate read. All four counter bodies are unchanged. |
+
+### A complete streaming WOTS layer
+
+[The verifier proof](HaxLayer.lean) starts from any digest and arbitrary 64 signature blocks. [The request relation](HaxRequests.lean) permits any stateful reader satisfying each successful read or reporting a failure with its resulting state. The layer uses [four ordered 256-byte buffers](HaxLayerWire.lean), [verifies their contents](HaxLayerResult.lean) and [returns the precise error or key](HaxLayerLoop.lean). The reference reader preserves a partial final buffer. [The combined proof](HaxLayerAgree.lean) checks every prefix length from 0 through 1,023 and connects the complete no_std signing output to the streaming verifier with an arbitrary suffix.
+
+Hax treats the chunk routine as opaque while extracting the layer. The compiled Lean module links the call to [the separately translated chunk](RustChunk.lean), checked for all scratch buffers. See [V10](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V10) for this link and the callback contract.
 
 ### Verifying a 256-byte WOTS chunk
 

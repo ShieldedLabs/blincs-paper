@@ -20,6 +20,8 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
 'Nodes':src+'extraction/IterNodes.lean','StackDriver':src+'extraction/HaxStackDrive.lean',
 'StackTop':src+'extraction/HaxStackTop.lean','StackSpec':src+'extraction/HaxStackRule.lean',
+'RequestProof':src+'extraction/HaxRequests.lean','LayerProof':src+'extraction/HaxLayer.lean',
+'LayerAdapter':src+'tools/stream_layer.py','LayerWire':src+'extraction/HaxLayerWire.lean',
 'LLBC':src+'tools/llbc.py','ChunkAdapter':src+'tools/chunk.py',
 'ChunkProof':src+'extraction/HaxChunk.lean','WordIter':src+'extraction/IterWord.lean',
 'CaptureAdapter':src+'tools/capture_sign.py','CaptureProof':src+'extraction/HaxCapture.lean',
@@ -103,7 +105,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture','Chunk']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture','Chunk','StreamLayer']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -115,6 +117,7 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
+        if name=='StreamLayer' and sig!='stream_wots_layer':continue
         if name=='Chunk' and sig!='verify_wots_chunk16':continue
         if name=='CoreCapture':
             if sig not in ('wots_sign_capture_single','wots_mt_unrank'):continue
@@ -180,7 +183,7 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==61
+assert len(rust)==len(set(f['name'] for f in rust))==62
 assert sum('coreBody' in f for f in rust)==9
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())

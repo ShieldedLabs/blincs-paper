@@ -170,3 +170,12 @@ HaxWordIter 2
 HaxChunkCtr 4
 HaxChunkFold 4
 HaxChunk 1
+RustStreamLayer 0
+HaxRequests 5
+HaxLayerWire 6
+HaxLayerResult 4
+HaxLayerStep 3
+HaxLayerState 3
+HaxLayerLoop 1
+HaxLayer 3
+HaxLayerAgree 3

@@ -171,7 +171,16 @@ HaxWordIter
 HaxChunkCtr
 HaxChunkFold
 HaxChunk
-659 axiom reports checked
+RustStreamLayer
+HaxRequests
+HaxLayerWire
+HaxLayerResult
+HaxLayerStep
+HaxLayerState
+HaxLayerLoop
+HaxLayer
+HaxLayerAgree
+687 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -344,3 +353,12 @@ replaying HaxWordIter
 replaying HaxChunkCtr
 replaying HaxChunkFold
 replaying HaxChunk
+replaying RustStreamLayer
+replaying HaxRequests
+replaying HaxLayerWire
+replaying HaxLayerResult
+replaying HaxLayerStep
+replaying HaxLayerState
+replaying HaxLayerLoop
+replaying HaxLayer
+replaying HaxLayerAgree

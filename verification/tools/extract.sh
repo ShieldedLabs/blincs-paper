@@ -14,6 +14,7 @@ extract() {
     shift 3
     local opts=''
     for item in "$@"; do opts+=" --start-from $item"; done
+    if [[ $name == StreamLayer ]]; then opts+=" --opaque blincs_verify::verify_wots_chunk16"; fi
     mkdir -p "$work/$name"
     git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
     (cd "$work/$name/$path"
@@ -35,6 +36,9 @@ PY
      if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack || $name == Writer || $name == CoreWriter ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
+     fi
+     if [[ $name == StreamLayer ]]; then
+         cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/TreeTypes.raw"
      fi
      if [[ $name == CoreCapture ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/CoreRangeTypes.raw"
@@ -81,3 +85,4 @@ extract_llbc() {
     cargo clean --quiet --manifest-path "$work/$name/Cargo.toml" --target-dir "$work/$name/target"
 }
 extract_llbc Chunk
+extract StreamLayer crates/blincs-verify BlincsVerify blincs_verify::stream_wots_layer
