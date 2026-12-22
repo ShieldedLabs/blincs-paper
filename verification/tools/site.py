@@ -14,6 +14,8 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'Hash':src+'src/BlincsHash.lean','Objects':src+'tools/objects.py','Check':src+'tools/check.sh',
 'Native':src+'tools/native.sh','Reader':src+'tools/counters.py','Printer':src+'tools/EmitCounters.lean',
 'Trailing':src+'extraction/Trailing.lean','ByteIter':src+'extraction/IterBytes.lean',
+'Throughput':repos['core']+'src/throughput.rs','TreeView':src+'extraction/TreeView.lean',
+'Read16':src+'extraction/HaxReads.lean','Wire16':src+'extraction/HaxHtWire.lean',
 'Ct':repos['core']+'src/ct.rs','HashType':repos['core']+'src/lib.rs',
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
 'HashView':src+'extraction/HashView.lean','Compare':src+'tools/comparison.py',
@@ -87,19 +89,24 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
-        if not (match:=re.search(r'fn (\w+)\(',text)):continue
+        if not (match:=re.search(r'fn (\w+)(?:<[^>]*>)?\(',text)):continue
         sig=match[1]
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
+        repeated=[r for r in rust if r['name']==sig]
+        if repeated:
+            assert name in ('Tree','Quad') and sig in ('t_ht_node','t_fors_quad','order_pair','compress_at_n')
+            assert repeated[0]['url']==repos['rust']+path+'#L'+first+'-L'+last
+            continue
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==27
+assert len(rust)==len(set(f['name'] for f in rust))==30
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())
 for r in rust:

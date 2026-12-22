@@ -21,6 +21,8 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [Tree](Tree.raw) and [types](TreeTypes.raw) | [RustTree](RustTree.lean) and [types](RustTreeTypes.lean) | Keep the reader’s updated slice and use an inclusive iterator step in [TreeView](TreeView.lean). Import identical counter and ordering definitions from the earlier extractions. |
+| [Quad](Quad.raw) | [RustQuad](RustQuad.lean) | Import identical counter and truncation definitions. Model flattening, chunking and batch hashing in [TreeView](TreeView.lean). |
 | [Pair](Pair.raw) | [RustPair](RustPair.lean) | The three Rust bodies are unchanged. Import a [functional interface](HashView.lean) for the external byte wrapper and its equality call. [The bridge](HaxCompare.lean) matches that interface to the [isolated compiled helper](../generated/BlincsEqObject.lean) on all three targets. |
 | [Shape](Shape.raw) | [RustShape](RustShape.lean) | Add a [32-bit trailing-zero count](Trailing.lean) using Lean’s fixed-width operation. Adapt the byte loop’s two mutable enumeration calls with [IterBytes](IterBytes.lean). The translated arithmetic, checks and ordering of all 143 mask updates are unchanged. |
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
@@ -40,6 +42,16 @@ The [selector proof](HaxSelector.lean) covers every 32-byte array including all 
 The target branch is the macro-unrolled implementation shared by x86-64 and AArch64. The 32-bit ARM-specific loop is outside this result. [The active-list theorem](HaxActive.lean) covers the slice verifier for every digest. [Ordered partitions](../src/BlincsBuckets.lean) are connected to the paper by its inverse merge. [The first loop](HaxFirst.lean) keeps 41 of 64 indices. [The next three loops](HaxSplits.lean) use [the same transition rule](HaxScatter.lean) with different buffer sizes and result layouts. Each write is checked including the spare slot at the end of each buffer, and the [slice iterator](HaxTake.lean) consumes only the initialized prefix. [The final copies](HaxPaste.lean) and [count assertions](HaxPartition.lean) produce the ordered list of channels with digits 4, 3, 2 and 1, preserving original channel order within each group.
 
 [The streaming verifier](HaxDigits.lean) builds 64 digits using a [mutable iterator](HaxMutable.lean), [two in-place updates](HaxRewrite.lean) and a [last loop](HaxLast.lean) over the remaining 15 entries. The [pointwise proof](HaxPaint.lean) identifies each final byte. The theorem `Blincs.Direct.paths_agree` relates these digits to the slice path, with counts and sum. The host table implementation and the batch hashing calls remain separate obligations. See the [central WOTS audit](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V06).
+
+## Streaming path and FORS root fold
+
+[The single-call theorem](HaxCompress.lean) identifies the first 16 bytes of a keyed block for every input of at most 64 bytes. [The parent calculation](HaxHtStep.lean) combines this result with the translated sibling writes and parent counter. The [path proof](HaxHtPath.lean) accepts any successful [read trace](HaxReads.lean) of the specified length, or a prefix followed by an error. It handles heights through 14, a 14-bit initial leaf, a 22-bit tree coordinate and a two-bit layer. [The sample reader](HaxHtWire.lean) consumes 16 bytes per level, retaining the remaining suffix. A partial final request preserves that tail.
+
+For the FORS fold, [the grouping proof](HaxQuadBlock.lean) accounts for every byte from 16 input roots. [Four lane counters](HaxQuadCounter.lean) and [four short outputs](HaxQuadLanes.lean) feed a [final compression](HaxQuad.lean) equal to the paper’s fold for any 30-bit selector. This theorem starts with the roots. Separate extraction attempts on the pinned verifier stop in `stream_fors` at lines 649–673 (outer loop breaks), `verify_wots_chunk16` at 707–709 (a nested scatter loop), and `verify_wots_slice_with` at 983 (the slice batch schedule).
+
+The callback adapter keeps the result, state and borrowed output buffer. The generic trait available in the pinned dependencies would discard that buffer. The standard library model also needs an inclusive range step, flattening and fixed-width chunking. The keyed hash contract uses the Lean BLAKE3 definition for both scalar and batched inputs. These adapters remain part of the [reader](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V08) and [hash](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/H07) review.
+
+The [driver](../tools/hax_build.py) rebuilds every listed module. It orders compilation by imports and runs a separate official checker process per module. Set `HAX_JOBS=1` for a sequential build on machines with less memory.
 
 ## Full crate status
 

@@ -54,7 +54,24 @@ HaxPair
 HaxEquality
 HaxIdEq
 HaxCompare
-293 axiom reports checked
+TreeView
+RustTreeTypes
+RustTree
+RustQuad
+HaxCompress
+HaxHtIndex
+HaxLevels
+HaxReads
+HaxHtStep
+HaxHtPrefix
+HaxHtPath
+HaxHtWire
+HaxQuadBlock
+HaxQuadPack
+HaxQuadCounter
+HaxQuadLanes
+HaxQuad
+346 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -110,3 +127,20 @@ replaying HaxPair
 replaying HaxEquality
 replaying HaxIdEq
 replaying HaxCompare
+replaying TreeView
+replaying RustTreeTypes
+replaying RustTree
+replaying RustQuad
+replaying HaxCompress
+replaying HaxHtIndex
+replaying HaxLevels
+replaying HaxReads
+replaying HaxHtStep
+replaying HaxHtPrefix
+replaying HaxHtPath
+replaying HaxHtWire
+replaying HaxQuadBlock
+replaying HaxQuadPack
+replaying HaxQuadCounter
+replaying HaxQuadLanes
+replaying HaxQuad

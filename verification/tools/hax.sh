@@ -27,19 +27,11 @@ export LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-4}
 cp extraction/*.lean build/
 python3 tools/adapter.py build
 python3 tools/hax_counters.py
-for m in RustSelector RustSigner RustVerifier RustShape RustPair HaxCounters; do
+for m in RustSelector RustSigner RustVerifier RustShape RustPair RustTreeTypes RustTree RustQuad HaxCounters; do
   cmp "extraction/$m.lean" "build/$m.lean"
 done
 cd build
-while read -r m count; do
-  echo "$m"
-  lean -DwarningAsError=true -o "$m.olean" "$m.lean" > "../logs/$m.log" ||
-    { tail -35 "../logs/$m.log"; exit 1; }
-done < ../extraction/modules
-python3 ../tools/axioms.py ../extraction/modules hax-axioms.txt
-while read -r m count; do
-  "$(lean --print-prefix)/bin/leanchecker" --verbose "$m"
-done < ../extraction/modules
+python3 ../tools/hax_build.py
 cd ..
 {
   awk '{print "import " $1}' extraction/modules
