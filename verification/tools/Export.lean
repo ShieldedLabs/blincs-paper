@@ -1,6 +1,9 @@
 import Lean
 import SlincsV2Reduction
 import BlincsStream
+import BlincsDecode
+import BlincsObject
+import BlincsMachine
 import BlincsHost
 import BlincsCns
 import BlincsRuntime

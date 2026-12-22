@@ -13,7 +13,8 @@ HaxSelector
 HaxMessage
 HaxCounters
 HaxHeap
-83 axiom reports checked
+HaxObject
+119 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -28,3 +29,4 @@ replaying HaxSelector
 replaying HaxMessage
 replaying HaxCounters
 replaying HaxHeap
+replaying HaxObject

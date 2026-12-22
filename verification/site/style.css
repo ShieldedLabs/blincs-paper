@@ -33,3 +33,6 @@ input{border-radius:8px;background:white;border:1px solid #cfd5e5;min-width:0;pa
 .rust p{max-width:89ch}
 .rust .linklist a{display:inline-flex;align-items:center;gap:5px}
 @media(max-width:410px){nav{gap:4px}nav a{font-size:clamp(.67rem,3vw,.83rem);letter-spacing:-.03em}}
+.targets .object{border-top:1px solid var(--line);padding:16px 0}
+.object code{display:block;max-width:73ch;padding:10px 12px;background:#f6f6fa;line-height:1.7;word-break:break-word;color:#403b60;font-size:.92rem;margin:9px 0 12px;border-radius:7px}
+.bodylink{display:inline-block;font-size:.88rem;margin-top:16px;font-weight:600}

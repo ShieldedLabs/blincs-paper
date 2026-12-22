@@ -45,18 +45,20 @@ def batch(base,seed,cases):
         outputs.extend([(base/'cache').read_bytes(),*[(d/'reads').read_bytes() for d in dirs]])
         if binary==scalar: reference=outputs
         else: check(outputs==reference)
-    run(lean,'stack',base/'secret',base/'public',base/'stack-vk',base/'stack-cache',*dirs)
+    with cf.ThreadPoolExecutor(2) as pool:
+        key=pool.submit(run,lean,'key',base/'secret',base/'public',base/'key')
+        run(lean,'stack',base/'secret',base/'public',base/'stack-vk',base/'stack-cache',*dirs)
+        key.result()
     check((base/'stack-vk').read_bytes()==reference[0])
     # Slot zero is reserved. Compare all 255 written slots.
     check((base/'stack-cache').read_bytes()[16:]==reference[1+len(dirs)][16:])
     check([(d/'stack').read_bytes() for d in dirs]==reference[1:1+len(dirs)])
-    run(lean,'key',base/'secret',base/'public',base/'key')
     check((base/'key').read_bytes()==reference[0])
     if seed.hex()==kat['keypair_seed']:
         check(reference[0].hex()==kat['pk'])
         check([s.hex() for s in reference[1:len(dirs)+1]]==[v['sig_hex'] for v in kat['vectors']])
     print('key',reference[0].hex(),flush=True)
-    with cf.ThreadPoolExecutor(4) as ex:
+    with cf.ThreadPoolExecutor(8) as ex:
         for n,h,signed in ex.map(one,dirs): print(n,h,'sign+verify' if signed else 'verify',flush=True)
 
 def fixtures():
@@ -67,9 +69,11 @@ def fixtures():
         (deterministic(f'message/{n}',n),deterministic(f'opt/{n}',32)) for n in sizes]
 
 if __name__ == '__main__':
-    for seed,cases in fixtures():
+    def run_cases(args):
         with tempfile.TemporaryDirectory() as folder:
-            batch(Path(folder),seed,cases)
+            batch(Path(folder),*args)
+    with cf.ThreadPoolExecutor(2) as pool:
+        list(pool.map(run_cases,fixtures()))
     print('PASS Lean stack-based key generation, all cache writes, 19 cached signatures, 19 framed stream checks')
     print('PASS all 255 compact cache slots and 9 read positions, 235 exact reads per stream, trailing bytes preserved, short inputs rejected')
     print('PASS 2 keys, 19 slice and 19 restored streaming signatures per Rust backend, 19 Lean signatures, 19 Lean accepts, 247 Lean rejections')

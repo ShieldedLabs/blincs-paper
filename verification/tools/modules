@@ -30,3 +30,6 @@ BlincsStack 11
 BlincsRuntime 16
 BlincsCns 17
 BlincsHost 11
+BlincsMachine 7
+BlincsDecode 1
+BlincsObject 36

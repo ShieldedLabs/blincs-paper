@@ -1,0 +1,6 @@
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+llvm-objcopy, compatible with GNU objcopy
+PASS x86_64-unknown-linux-gnu 12 symbol bodies, original and generated 401 bytes 80122cae7cf571831c5826854c43bc15e9d3a50638d38855a66042fff6ac4e1e
+PASS aarch64-unknown-linux-gnu 12 symbol bodies, original and generated 344 bytes fb3962dd2e9fcf3605e2fbbf60088b62fabebcfc5245f6d4d92703630e73b6e3
+PASS aarch64-apple-darwin 12 symbol bodies, original and generated 344 bytes faf06250259db5784d9aae7ad8792f39dbf6bd44109aed098098bf1da1b2a088
+Separately checked Arm encodings differing across targets t_fors_prf, t_wots_prf, t_fors_leaf, t_fors_node, t_fors_quad, t_wots_chain, t_wots_quad, t_ht_node

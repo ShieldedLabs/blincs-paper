@@ -18,12 +18,16 @@ python3 tools/counters.py
 cmp build/BlincsRust.lean generated/BlincsRust.lean
 cd build
 while read -r m checks; do
+ if [ "$m" = BlincsObject ]; then
+   (cd .. && python3 tools/machine.py && cmp build/BlincsObject.lean generated/BlincsObject.lean &&
+     cmp build/HaxObject.lean extraction/HaxObject.lean)
+ fi
  echo "$m"
  lean -DwarningAsError=true -o "$m.olean" "$m.lean" > "../logs/$m.log" || { tail -60 "../logs/$m.log"; exit 1; }
 done < ../tools/modules
 python3 ../tools/axioms.py
 "$(lean --print-prefix)/bin/leanchecker" --verbose --fresh BlincsStream
-for mod in BlincsHost BlincsCns BlincsRuntime BlincsStack BlincsEntropy BlincsCache BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term; do
+for mod in BlincsObject BlincsDecode BlincsMachine BlincsHost BlincsCns BlincsRuntime BlincsStack BlincsEntropy BlincsCache BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term; do
   "$(lean --print-prefix)/bin/leanchecker" --verbose "$mod"
 done
 cd ..

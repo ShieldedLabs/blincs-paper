@@ -13,13 +13,14 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'Security':repos['rust']+'SECURITY.md','Core':repos['core']+'QUALITY.md',
 'Hash':src+'src/BlincsHash.lean','Objects':src+'tools/objects.py','Check':src+'tools/check.sh',
 'Native':src+'tools/native.sh','Reader':src+'tools/counters.py','Printer':src+'tools/EmitCounters.lean',
-'Adapt':src+'tools/adapter.py','Iter':src+'extraction/IterMut.lean','Extractor':src+'tools/extract.sh',
+'Machine':src+'src/BlincsMachine.lean','Decode':src+'src/BlincsDecode.lean','Symbols':src+'tools/capture.py',
+'Link':src+'tools/linked.py','Adapt':src+'tools/adapter.py','Iter':src+'extraction/IterMut.lean','Extractor':src+'tools/extract.sh',
 'Direct':src+'tools/hax.sh','Tests':src+'tools/rust.sh','Diff':src+'tools/compare.py'}
 for name,file in zip(['Key','Compact','RNG','Content','Params','Engine'],['lib','compact','randomness','content','params','engine']):
     sources[name]=repos['rust']+'src/'+file+'.rs'
 def link(mod):
     if mod in extra:return src+'extraction/'+mod+'.lean'
-    if mod.startswith('Blincs'):return src+('generated/' if mod=='BlincsRust' else 'src/')+mod+'.lean'
+    if mod.startswith('Blincs'):return src+('generated/' if mod in ['BlincsRust','BlincsObject'] else 'src/')+mod+'.lean'
     if mod=='Blake3':return repos['core']+'c2sp/BLAKE3/Blake3.lean'
     if mod in ['Term','Generic','Sound','Bridge']:return repos['core']+'tools/verify/lean/'+mod+'.lean'
     return repos['paper']+'lean/'+mod+'.lean'
@@ -89,6 +90,16 @@ for name in ['Selector','Signer','Verifier']:
         assert proof in checks and decl in ds,(proof,decl)
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
 assert len(rust)==len(set(f['name'] for f in rust))==15
+blobs=json.loads(Path('generated/counter-bytes.json').read_text())
+for r in rust:
+    if not r['name'].startswith('t_'):continue
+    r['targets']=[]
+    for arch,label in [('x86','x86-64 Linux'),('arm','AArch64 Linux'),('darwin','Apple Silicon')]:
+        key=arch+'_'+r['name']
+        proof='Blincs.Direct.'+key+'_hax'
+        obj='Blincs.Machine.'+key
+        assert proof in checks and obj in checks and obj+'_decode' in ds
+        r['targets'].append(dict(target=label,proof=proof,obj=obj,hex=blobs[arch][r['name']]))
 write('proofs.json',dict(declarations=list(ds.values()),rust=rust,modules={m:link(m) for m in modules},
     paper=groups,checks=list(checks),repos=repos,revision=rev))
 for f in ['index.html','app.js','style.css','mark.svg']:

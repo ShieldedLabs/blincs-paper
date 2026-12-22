@@ -87,3 +87,20 @@ python3 tools/host.py --arm
 ```
 
 The [input driver](tools/host_inputs.py) runs three keys with 30 signatures, including a synthetic ratchet sequence of 11 messages. Each compiled Lean host result must agree with the production CompactSignet harness, including all shared upper nodes. The [test script](tools/host.py) appends a [unit test](compare/host.rs) to isolated Rust archives. It substitutes only the operating-system input with a public test queue behind cfg(test) and exposes the test counter. The source checkout is untouched. For each configuration it compares 98,301 host nodes and both signing and verification routes. The public ratchet calls are replayed from the expected prior state at every step. A producer error is injected separately on both passes of each of the 11 calls. This tests serialization and state evolution, with no assumption about seed quality or scheduling. The [native run](evidence/host-native.txt) uses both the scalar adapter and production backend. The [emulated Arm run](evidence/host-arm.txt) uses production Rust. Both test standard and hardened builds.
+
+## Object bytes and linked fixtures
+
+[Counter machine proofs](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust/t_wots_chain) · [Decoder and ABI audit](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/T05)
+
+[The capture tool](tools/capture.py) compiles both versions of the twelve standalone constructors under identical Rust flags. It rejects text relocations and compares function sections on Linux and symbol intervals on Darwin. All 36 original and generated symbol bodies agree within their target. The Arm Linux and Darwin compilers emit different instructions for eight constructors, so each target has its own proof.
+
+The official Lean build takes the [recorded bytes](generated/counter-bytes.json), decodes their register instructions in [BlincsDecode](src/BlincsDecode.lean) and checks [generated equalities](generated/BlincsObject.lean) against the running register model by kernel reduction. For each initial register file, the low input bits interpreted at Rust widths determine the complete 64-bit return value. [The translation bridge](extraction/HaxObject.lean) proves that each captured routine and hax function agree. The low-level proof does not require caller arguments to satisfy the narrower protocol widths. Those restrictions enter the separate equality to the mathematical counter.
+
+After the main kernel build, run the following with the same rustc and targets as [the recorded capture](evidence/counter-objects.txt).
+
+```sh
+python3 tools/capture.py
+cmp build/counter-bytes.json generated/counter-bytes.json
+```
+
+After the comparison, Arm execution and assembly builds, run `python3 tools/linked.py`. It checks the standalone packed code against the linked test images and checks every exported entry and end offset. The [image report](evidence/linked.txt) covers x86-64 Linux and AArch64 Linux executables plus a cross-linked [Apple Silicon fixture](compare/macos.rs) built using ld64.lld. The Mach-O library uses dynamic lookup for system imports and has not been run on macOS. Rebuild and test a release on the actual devices. The ISA model, symbol extraction, ABI, call/return behavior, register preservation, dispatch and inlined uses require independent review.

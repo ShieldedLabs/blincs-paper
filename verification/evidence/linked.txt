@@ -1,0 +1,9 @@
+build/production/target/release/check-blincs 71014080507f3ec0d687dbd0cb7ad71cb144e5145e8aa2540186a6f68a93d117
+PASS x86-64_unix 363343 bytes at 0x76640 45 entry labels and 0 end labels 8f997291b5c366200c3afd5d4b28d88a094e90f62cdc0531bac6c73b4b01905b
+build/production/target/aarch64-unknown-linux-musl/release/check-blincs e0d510f932c3f164e0eb4f7d69459238292c57f263af64216aa909758791ed45
+PASS neon_aarch64 233352 bytes at 0x2f5cf0 14 entry labels and 14 end labels 093eb814b227eea67163c0010c34e7fec10d67790dc29abb0841b2b5a9f578a0
+PASS sme2_aarch64 93388 bytes at 0x2d6290 17 entry labels and 17 end labels 637ea2060433dc59fcdfb35fd672805d82c2a4b431f58d46109e9a3f6c990b68
+build/mach/libanswer.dylib bcba744952f1db31d21609b44782879c98772084561239096eece59893ba28da
+PASS neon_aarch64 233352 bytes at 0xb6ca0 14 entry labels and 14 end labels 093eb814b227eea67163c0010c34e7fec10d67790dc29abb0841b2b5a9f578a0
+PASS sme2_aarch64 93388 bytes at 0x9af20 17 entry labels and 17 end labels 637ea2060433dc59fcdfb35fd672805d82c2a4b431f58d46109e9a3f6c990b68
+Darwin link fixture only, unresolved platform imports _abort, _alarm, _bzero, _getpid, _memcmp, _memcpy, _mmap, _munmap, _poll, _pthread_getspecific, _pthread_key_create, _pthread_setspecific, _sysctlbyname, _usleep, _write
