@@ -222,7 +222,18 @@ HaxTopBytes
 HaxTopConcrete
 HaxTopWrapper
 HaxTopGame
-819 axiom reports checked
+RustCoreSubTypes
+RustCoreSub
+HaxSubCall
+HaxSubWrite
+HaxSubAuth
+HaxSubJob
+HaxSubPush
+HaxSubLoop
+HaxSub
+HaxSubAlign
+HaxSubPaper
+853 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -446,3 +457,14 @@ replaying HaxTopBytes
 replaying HaxTopConcrete
 replaying HaxTopWrapper
 replaying HaxTopGame
+replaying RustCoreSubTypes
+replaying RustCoreSub
+replaying HaxSubCall
+replaying HaxSubWrite
+replaying HaxSubAuth
+replaying HaxSubJob
+replaying HaxSubPush
+replaying HaxSubLoop
+replaying HaxSub
+replaying HaxSubAlign
+replaying HaxSubPaper

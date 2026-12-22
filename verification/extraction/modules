@@ -221,3 +221,14 @@ HaxTopBytes 4
 HaxTopConcrete 5
 HaxTopWrapper 5
 HaxTopGame 5
+RustCoreSubTypes 0
+RustCoreSub 0
+HaxSubCall 4
+HaxSubWrite 4
+HaxSubAuth 3
+HaxSubJob 5
+HaxSubPush 3
+HaxSubLoop 3
+HaxSub 5
+HaxSubAlign 4
+HaxSubPaper 3

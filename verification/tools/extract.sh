@@ -15,10 +15,15 @@ extract() {
     local opts=''
     for item in "$@"; do opts+=" --start-from $item"; done
     if [[ $name == StreamLayer ]]; then opts+=" --opaque blincs_verify::verify_wots_chunk16"; fi
+    case "$name" in
+        CoreSub) opts+=" --opaque blincs::one_time::wots_pk_single --opaque blincs::one_time::wots_sign_capture_single --opaque blincs::compact::MerkleStack::push" ;;
+        CoreFors) opts+=" --opaque blincs::compact::MerkleStack::push --opaque blincs::params::SecretKey::fors_prf_range" ;;
+        CoreOnce) opts+=" --opaque blincs::compact::stream_subtree_compact --opaque blincs::few_time::fors_sign_compact" ;;
+    esac
     mkdir -p "$work/$name"
     git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
     (cd "$work/$name/$path"
-     if [[ $name == CoreRange || $name == CoreWots || $name == CoreCapture || $name == CoreWriter || $name == CoreWrapper ]]; then
+     if [[ $name == CoreRange || $name == CoreWots || $name == CoreCapture || $name == CoreWriter || $name == CoreWrapper || $name == CoreSub || $name == CoreFors || $name == CoreOnce ]]; then
          # hax 0.5.1 does not pass the top-level cargo flag through
          # to the Lean backend. Select the no-default-features source
          # in the isolated archive and leave every Rust file unchanged.
@@ -39,7 +44,7 @@ PY
          echo "WrapperTypes.raw and Wrapper.raw match the no-default-features build"
          exit 0
      fi
-     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack || $name == Writer || $name == CoreWriter || $name == Message || $name == VerifyID || $name == Wrapper ]]; then
+     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack || $name == Writer || $name == CoreWriter || $name == Message || $name == VerifyID || $name == Wrapper || $name == CoreSub || $name == CoreFors || $name == CoreOnce ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
      fi
@@ -100,3 +105,6 @@ extract Message crates/blincs-verify BlincsVerify blincs_verify::{hash_message_w
 extract VerifyID crates/blincs-verify BlincsVerify blincs_verify::SignetId::{from_bytes,as_bytes}
 extract Wrapper . Blincs blincs::SignetId::verify_streaming
 extract CoreWrapper . Blincs blincs::SignetId::verify_streaming
+extract CoreSub . Blincs blincs::compact::stream_subtree_compact
+extract CoreFors . Blincs blincs::few_time::fors_sign_compact
+extract CoreOnce . Blincs blincs::compact::CompactSignet::sign_once

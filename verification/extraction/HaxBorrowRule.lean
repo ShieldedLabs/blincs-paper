@@ -16,11 +16,11 @@ def visitKeep {A : Type} (w : WriteNode S) : List Emission → S → (S → A) �
     let (_,t) ← w.call_mut s e
     visitKeep w es t k
 
-theorem borrow_loop (H : Usize) (a : Address) (cc : CounterCall) (hc : CounterFor a cc H) (w : WriteNode S) (p : Seed)
+theorem borrow_loop (H : Usize) (a : Address) (cc : CounterCall) {span : Nat} (hc : CounterFor a cc H span) (w : WriteNode S) (p : Seed)
     (it : NodesIt) (r x : ShortBlock) (i : Usize)
     (slot : ShortBlock) (xs : List ShortBlock)
     (shape : pending it = slot :: xs)
-    (height : it.count.val+xs.length+1 = H.val) (bound : H.val ≤ 16) (smallIdx : i.val < 2^14) :
+    (height : it.count.val+xs.length+1 = H.val) (bound : H.val ≤ 16) (smallIdx : i.val < span) :
     let d := pushSlots p a r (slot::xs) it.count i x
     ∃ last, pending last = d.slots ∧ ∀ s b,
       MerkleStack.push_borrow_loop H cc w it b r (engineFor p) x () s i =
@@ -28,9 +28,10 @@ theorem borrow_loop (H : Usize) (a : Address) (cc : CounterCall) (hc : CounterFo
   induction xs generalizing it x i slot with
   | _ =>
     obtain ⟨j,nb,nt,tail,hj,back⟩ := nodes_more it slot _ shape (by omega)
-    have lim : (upIndex i).val < 2^14 := by
+    have lim : (upIndex i).val < span := by
       rw [up_val];exact Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) smallIdx
-    have call := hc j.count (upIndex i) (by omega) lim
+    have call := hc j.count (upIndex i) (by omega) (by omega) (by
+      rw [up_val,Nat.shiftRight_eq_div_pow]; omega)
     rw [pushSlots]
     by_cases even : i.val &&& 1 = 0
     · rw [ite_eq_left even]

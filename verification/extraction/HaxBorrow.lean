@@ -37,9 +37,9 @@ theorem borrow_run (p : Seed) (cc : CounterCall) (m : MerkleStack H) (i : Usize)
     core.slice.Slice.iter_mut,rust_primitives.sequence.seq_from_slice_mut,BlincsNodes.enumerate,
     core.iter.adapters.enumerate.Enumerate.new,firstIt]
 
-theorem push_borrow_correct (p : Seed) (a : Address) (cc : CounterCall) (hc : CounterFor a cc H) (m : MerkleStack H) (i : Usize)
+theorem push_borrow_correct (p : Seed) (a : Address) (cc : CounterCall) {span : Nat} (hc : CounterFor a cc H span) (m : MerkleStack H) (i : Usize)
     (x : ShortBlock) (w : WriteNode S) (s : S) (lo : 0 < H.val) (hi : H.val ≤ 16)
-    (idx : i.val < 2^14) :
+    (idx : i.val < span) :
     MerkleStack.push_borrow cc w m (engineFor p) i x () s =
       visitKeep w (changeStack p a m i x).events s (fun u => (changed p a m i x,u)) := by
   have l := m.slots.property
@@ -75,9 +75,9 @@ theorem visit_forget {A : Type} (w : WriteNode S) (es : List Emission) (s : S) (
   | nil => rfl
   | cons e es ih => simp only [visitKeep,withVisits,ih]
 
-theorem borrow_projection (p : Seed) (a : Address) (cc : CounterCall) (hc : CounterFor a cc H)
+theorem borrow_projection (p : Seed) (a : Address) (cc : CounterCall) {span : Nat} (hc : CounterFor a cc H span)
     (m : MerkleStack H) (i : Usize) (x : ShortBlock) (w : WriteNode S) (s : S)
-    (lo : 0 < H.val) (hi : H.val ≤ 16) (idx : i.val < 2^14) :
+    (lo : 0 < H.val) (hi : H.val ≤ 16) (idx : i.val < span) :
     (do
       let (out,_) ← MerkleStack.push_borrow cc w m (engineFor p) i x () s
       ok out) = MerkleStack.push (counterCall a) w m (engineFor p) i x () s := by

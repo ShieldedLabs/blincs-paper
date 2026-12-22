@@ -19,11 +19,11 @@ noncomputable def noCache : CacheWriter Unit := from_seed.closure.Insts.CoreOpsF
 def upperCtr := htAddress 2#u8 0#u32 0
 
 theorem writer_ctr (w : CacheWriter S) : CounterFor upperCtr (writerCtr w) 14#usize := by
-  intro h i hh hi
+  intro h i _ hh hi
   change h.val ≤ 14 at hh
   have q : (0 >>> h.val)+i.val = i.val := by simp
   have e := (ht_address 2#u8 0#u32 0 h.val i.val (by decide) (by decide)
-    (by omega) (by rw [q];exact hi)).1
+    (by omega) (by rw [q];omega)).1
   rw [q] at e
   simp only [writerCtr,from_seed_with_cache_writer.closure.Insts.CoreOpsFunctionFnPairUsizeUsizeU64,from_seed_with_cache_writer.closure.Insts.CoreOpsFunctionFnPairUsizeUsizeU64.call,
     Aeneas.Std.uncurry,n8 h (by omega),n16 i (by omega),bind_ok,core.result.Result.expect,

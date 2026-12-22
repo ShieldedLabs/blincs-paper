@@ -11,8 +11,8 @@ open SlincsV2S1 SlincsV2Prob Sample SlincsV2EndToEnd blincs engine params
 open blincs.compact BlincsNodes ControlFlow
 variable {S : Type}
 
-def CounterFor (a : Address) (cc : CounterCall) (H : Usize) :=
-  ∀ h i : Usize, h.val ≤ H.val → i.val < 2^14 → cc.call () (h,i) = ok (a h.val i.val)
+def CounterFor (a : Address) (cc : CounterCall) (H : Usize) (span : Nat := 16384) :=
+  ∀ h i : Usize, 0 < h.val → h.val ≤ H.val → 2*i.val < span → cc.call () (h,i) = ok (a h.val i.val)
 
 theorem borrow_step (H : Usize) (a : Address) (cc : CounterCall) (w : WriteNode S) (p : Seed)
     (it j : NodesIt) (b : NodesIt → NodesIt) (nb : NodesBack)
