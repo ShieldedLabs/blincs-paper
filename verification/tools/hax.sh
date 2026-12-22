@@ -29,8 +29,9 @@ python3 tools/adapter.py build
 python3 tools/borrow.py build
 python3 tools/writer.py build
 python3 -B tools/capture_sign.py build
+python3 -B tools/chunk.py build
 python3 tools/hax_counters.py
-for m in RustSelector RustSigner RustVerifier RustShape RustPair RustTreeTypes RustTree RustQuad RustExports RustKeysTypes RustKeys RustRange RustCoreRangeTypes RustCoreRange RustStackTypes RustStack RustWotsExports RustWots RustCoreWots RustBorrow RustWriterTypes RustWriterExports RustWriter RustCoreWriter RustCaptureExports RustCoreCapture HaxCounters; do
+for m in RustSelector RustSigner RustVerifier RustShape RustPair RustTreeTypes RustTree RustQuad RustExports RustKeysTypes RustKeys RustRange RustCoreRangeTypes RustCoreRange RustStackTypes RustStack RustWotsExports RustWots RustCoreWots RustBorrow RustWriterTypes RustWriterExports RustWriter RustCoreWriter RustCaptureExports RustCoreCapture RustChunk HaxCounters; do
   cmp "extraction/$m.lean" "build/$m.lean"
 done
 cd build

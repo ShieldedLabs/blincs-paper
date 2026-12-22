@@ -21,6 +21,7 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [Chunk](Chunk.raw) | [RustChunk](RustChunk.lean) | The [compiler adapter](../tools/llbc.py) ends seven reference temporaries after their last dereferences. The [Lean adapter](../tools/chunk.py) shares exact definitions with the counter and streaming proofs and reuses mutable iteration with 64-bit slots. |
 | [CoreCapture](CoreCapture.raw) and [CaptureExports](CaptureExports.raw) | [RustCoreCapture](RustCoreCapture.lean) and [RustCaptureExports](RustCaptureExports.lean) | Compare shared bodies to CoreWots and the verifier. The [adapter](../tools/capture_sign.py) links the no_std range, lifts constants, qualifies re-exports and uses the existing mutable 16-byte block iterator. |
 | [Writer](Writer.raw) and [types](WriterTypes.raw) | [RustWriter](RustWriter.lean) and [types](RustWriterTypes.lean) | The [adapter](../tools/writer.py) checks shared dependencies byte for byte. It imports the earlier translations and maps generated closure results to the CoreModels function traits. The constructor uses the [borrowed form of push](RustBorrow.lean). |
 | [CoreWriter](CoreWriter.raw) and [types](CoreWriterTypes.raw) | [RustCoreWriter](RustCoreWriter.lean) | The no-default-features version has a narrower dispatch enum. Retain all transitive callers of the compact engine constructor, including the secret-key split, public initialization and root restore. The extracted accessors and closure bodies are identical. |
@@ -39,6 +40,12 @@ bash tools/extract.sh
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
 | [Verifier](Verifier.raw) | [RustVerifier](RustVerifier.lean) | Remove unused generated imports. Fully qualify the target of Rust’s `super::H_L2` re-export to avoid a self-reference. Disable a naming lint for that one Rust identifier. All eight counter bodies are unchanged. |
 | [Signer](Signer.raw) | [RustSigner](RustSigner.lean) | Import the verifier's generated constants and wrap its pure height value in a successful result at the cross-crate read. All four counter bodies are unchanged. |
+
+### Verifying a 256-byte WOTS chunk
+
+[The full result](HaxChunk.lean) has no honest-signature assumption. It accepts 16 arbitrary blocks, a chunk number in 0–3, the matching 64 digits, valid field widths and arbitrary work buffers. [Gather](HaxChunkScan.lean) brings together the active inputs, counters and original indices in lockstep. [Batch hashing](HaxChunkHash.lean) uses exact prefixes. [Scatter](HaxChunkScatter.lean) preserves inactive lanes and handles an empty batch. [The four rounds](HaxChunkChains.lean) produce the paper endpoints. [The counter loop](HaxChunkCtr.lean) writes four counters and [the fold](HaxChunkFold.lean) computes the intermediate node.
+
+Aeneas could not join the mutable and shared references across the scatter loop in the original compiler output. The [reproduction tool](../tools/llbc.py) runs Charon with the pinned hax arguments and unshared JSON nodes. It checks that each of seven introduced references has precisely one definition, an array index call, and one use, the immediately following dereference. It adds a StorageDead statement there and compares the complete function after removing the insertions. Aeneas then produces the checked raw file. These checks are structural. Auditors still need to validate the lifetime argument and toolchain in [V09](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V09).
 
 ### Compact WOTS signature
 

@@ -71,3 +71,13 @@ for name in Writer CoreWriter; do
 done
 extract CaptureExports crates/blincs-verify BlincsVerify blincs_verify::__internal::{WOTS_LAYER_LEN,wots_mt_unrank}
 extract CoreCapture . Blincs blincs::one_time::wots_sign_capture_single
+extract_llbc() {
+    local name=$1
+    mkdir -p "$work/$name"
+    git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
+    python3 -B tools/llbc.py "$name" "$work/$name" "$work/$name/proofs" \
+        >"logs/$name-extract.log" 2>&1 || { tail -22 "logs/$name-extract.log"; exit 1; }
+    sha256sum "extraction/$name.raw"
+    cargo clean --quiet --manifest-path "$work/$name/Cargo.toml" --target-dir "$work/$name/target"
+}
+extract_llbc Chunk

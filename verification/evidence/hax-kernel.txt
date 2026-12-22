@@ -154,7 +154,24 @@ HaxCaptureOuter
 HaxCaptureLoop
 HaxCapture
 HaxCaptureRead
-619 axiom reports checked
+IterWord
+RustChunk
+HaxChunkInit
+HaxChunkPack
+HaxChunkGather
+HaxChunkScan
+HaxChunkView
+HaxChunkHash
+HaxChunkRestore
+HaxChunkScatter
+HaxChunkStep
+HaxChunkProgress
+HaxChunkChains
+HaxWordIter
+HaxChunkCtr
+HaxChunkFold
+HaxChunk
+659 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -310,3 +327,20 @@ replaying HaxCaptureOuter
 replaying HaxCaptureLoop
 replaying HaxCapture
 replaying HaxCaptureRead
+replaying IterWord
+replaying RustChunk
+replaying HaxChunkInit
+replaying HaxChunkPack
+replaying HaxChunkGather
+replaying HaxChunkScan
+replaying HaxChunkView
+replaying HaxChunkHash
+replaying HaxChunkRestore
+replaying HaxChunkScatter
+replaying HaxChunkStep
+replaying HaxChunkProgress
+replaying HaxChunkChains
+replaying HaxWordIter
+replaying HaxChunkCtr
+replaying HaxChunkFold
+replaying HaxChunk
