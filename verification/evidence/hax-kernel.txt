@@ -79,7 +79,18 @@ HaxKeyEngine
 HaxKeySplit
 HaxIdBytes
 HaxKeyInputs
-369 axiom reports checked
+RangeView
+RustRange
+RustCoreRangeTypes
+RustCoreRange
+HaxRangePack
+HaxRangeShape
+HaxRangeFill
+HaxRangeLanes
+HaxRangeFors
+HaxRangeWots
+HaxRangeUse
+396 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -160,3 +171,14 @@ replaying HaxKeyEngine
 replaying HaxKeySplit
 replaying HaxIdBytes
 replaying HaxKeyInputs
+replaying RangeView
+replaying RustRange
+replaying RustCoreRangeTypes
+replaying RustCoreRange
+replaying HaxRangePack
+replaying HaxRangeShape
+replaying HaxRangeFill
+replaying HaxRangeLanes
+replaying HaxRangeFors
+replaying HaxRangeWots
+replaying HaxRangeUse

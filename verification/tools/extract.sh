@@ -17,9 +17,22 @@ extract() {
     mkdir -p "$work/$name"
     git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
     (cd "$work/$name/$path"
+     if [[ $name == CoreRange ]]; then
+         # hax 0.5.1 does not pass the top-level cargo flag through
+         # to the Lean backend. Select the no-default-features source
+         # in the isolated archive and leave every Rust file unchanged.
+         python3 - <<'PY'
+from pathlib import Path
+p=Path('Cargo.toml')
+s=p.read_text()
+original='default = ["std"]'
+assert s.count(original)==1
+p.write_text(s.replace(original, 'default = []'))
+PY
+     fi
      cargo hax into lean --charon-args="${opts# }" >"$root/logs/$name-extract.log" 2>&1 ||
         { tail -30 "$root/logs/$name-extract.log"; exit 1; }
-     if [[ $name == Tree || $name == Keys ]]; then
+     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
      fi
@@ -38,3 +51,5 @@ extract Exports crates/blincs-verify BlincsVerify blincs_verify::__internal::{KE
 extract Keys . Blincs \
     blincs::params::SecretKey::{from_keypair_seed,derive_k_salt} blincs::params::ct_eq_32 \
     blincs::SignetId::{from_parts,p,root,from_bytes,as_bytes} blincs::params::HtCoords::from_j
+extract Range . Blincs blincs::params::SecretKey::{fors_prf_range,wots_prf_range}
+extract CoreRange . Blincs blincs::params::SecretKey::{fors_prf_range,wots_prf_range}

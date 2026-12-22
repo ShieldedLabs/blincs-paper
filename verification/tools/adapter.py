@@ -6,6 +6,10 @@ from hashlib import sha256
 import sys
 
 hashes = {
+    'Range': '12ed1edcf32736e0dc57cedf0e21c5cbd3c5c8a21a2f7a26399f03641c44095f',
+    'RangeTypes': '7aeffd271dbb1395d6552ff98add1d2f55ae5864e27bdf910756f0ee1a7228d0',
+    'CoreRange': '85220ad679dd23115a6faaed686708b29ea437ef5791b4b66e829da3f2297c15',
+    'CoreRangeTypes': 'defc9989cddd5fa47fd8a647e680356ba752cf99e5cca69ec69a66559f1c9531',
     'Keys': '353560810a31f0e217c1448784a4bd162bd3c5ffa2052c3b3e36038c4568b321',
     'KeysTypes': '51ae94aa61d90c353c69a5678f862dc6f0306a31ccc35038eda8cc4726cd708e',
     'Exports': '85d46f128356f581f2f87a6b25b74832a21d2c0e1f6062bf73bc9eea1abf4108',
@@ -27,17 +31,48 @@ def adapt(name, out):
         nonlocal s
         if s.count(before)!=1: raise ValueError(before)
         s=s.replace(before,after)
-    base='Blincs' if name in ('Signer','Keys','KeysTypes') else 'BlincsVerify'
+    base='Blincs' if name in ('Signer','Keys','KeysTypes','Range','RangeTypes','CoreRange','CoreRangeTypes') else 'BlincsVerify'
     imports={'Pair':'public import HashView\n','Shape':'public import Trailing\npublic import IterBytes\n','Selector':'public import IterMut\n','Signer':'public import RustVerifier\n','Verifier':''}
     imports.update(Tree='public import RustTreeTypes\npublic import TreeView\npublic import RustPair\npublic import RustVerifier\n',
                    Quad='public import RustTree\n')
     imports.update(Exports='public import RustPair\npublic import RustSelector\n',
                    Keys='public import KeyView\npublic import RustKeysTypes\npublic import RustExports\npublic import RustSigner\n')
+    imports.update(Range='public import RustKeys\npublic import RangeView\n',
+                   CoreRange='public import RustRange\npublic import RustCoreRangeTypes\n')
     if name.endswith('Types'):
         replace(f'public import {base}.Extraction.TypesExternal\n',
                 'public import TreeView\n' if name=='KeysTypes' else '')
     else:
         replace(f'public import {base}.Extraction.Types\npublic import {base}.Extraction.FunsExternal\n',imports[name])
+    if name in ('Range','RangeTypes','CoreRange','CoreRangeTypes'):
+        # Require complete byte-identical definitions before sharing a type
+        # or function with the earlier translation of the same Rust item.
+        def shared_block(other,decl):
+            blocks=Path('extraction',other+'.raw').read_text().split('\n\n')
+            block,=[b for b in blocks if b.startswith('/-- [blincs::'+decl+']')]
+            replace(block+'\n\n','')
+        if name.endswith('Types'):
+            shared_block('KeysTypes','engine::HashEngine')
+            shared_block('KeysTypes','params::SecretKey')
+            if name=='RangeTypes':
+                shared_block('KeysTypes','engine::Dispatch')
+                assert '/-- [' not in s
+                return
+            s=s.replace('engine.Dispatch','engine.CompactDispatch')
+        else:
+            for item in ('DOM_FORS_PRF','DOM_WOTS_PRF','t_fors_prf','t_wots_prf'):
+                shared_block('Signer','params::'+item)
+            engine='engine::{blincs::engine::HashEngine}::'
+            if name=='Range':
+                shared_block('Keys',engine+'new')
+            else:
+                shared_block('Range',engine+'compress_counter_range_empty_32')
+                # Keep compact control flow separate. Distinct Lean names
+                # prevent accidentally using the desktop method in its place.
+                s=s.replace('engine.Dispatch','engine.CompactDispatch')
+                for item in ('HashEngine.new','SecretKey.fill_dual_prf',
+                             'SecretKey.fors_prf_range','SecretKey.wots_prf_range'):
+                    s=s.replace(item,item+'_core')
     if name in ('Tree','Quad','Keys','Exports'):
         # Use an imported definition only for byte-identical blocks,
         # including the source span, signature and complete body.
@@ -62,12 +97,13 @@ def adapt(name, out):
             replace(':= '+k+'\n',':= _root_.blincs_verify.'+k+'\n')
         replace('  ht_coords j\n','  _root_.blincs_verify.ht_coords j\n')
         replace('namespace blincs_verify','namespace blincs_verify\nset_option linter.style.nameCheck false')
-    if name=='Keys':
+    if name in ('Keys','Range','CoreRange'):
         # The existing executable paper definitions are non-module Lean
         # sources. Use ordinary imports so the concrete keyed model is visible.
         replace('\nmodule\n','\n')
         replace('@[expose] public section\n','')
         s=s.replace('public import ','import ')
+    if name=='Keys':
         read='let i ← blincs_verify.__internal.KEY_LEN'
         assert s.count(read)==4
         s=s.replace(read,'let i ← ok blincs_verify.__internal.KEY_LEN')

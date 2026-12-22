@@ -78,3 +78,14 @@ HaxKeyEngine 7
 HaxKeySplit 6
 HaxIdBytes 7
 HaxKeyInputs 3
+RangeView 0
+RustRange 0
+RustCoreRangeTypes 0
+RustCoreRange 0
+HaxRangePack 6
+HaxRangeShape 6
+HaxRangeFill 4
+HaxRangeLanes 3
+HaxRangeFors 2
+HaxRangeWots 2
+HaxRangeUse 4
