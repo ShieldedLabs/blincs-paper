@@ -21,6 +21,7 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [Shape](Shape.raw) | [RustShape](RustShape.lean) | Add a [32-bit trailing-zero count](Trailing.lean) using Lean’s fixed-width operation. Adapt the byte loop’s two mutable enumeration calls with [IterBytes](IterBytes.lean). The translated arithmetic, checks and ordering of all 143 mask updates are unchanged. |
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
 | [Verifier](Verifier.raw) | [RustVerifier](RustVerifier.lean) | Remove unused generated imports. Fully qualify the target of Rust’s `super::H_L2` re-export to avoid a self-reference. Disable a naming lint for that one Rust identifier. All eight counter bodies are unchanged. |
 | [Signer](Signer.raw) | [RustSigner](RustSigner.lean) | Import the verifier's generated constants and wrap its pure height value in a successful result at the cross-crate read. All four counter bodies are unchanged. |
@@ -28,6 +29,14 @@ bash tools/extract.sh
 The [selector proof](HaxSelector.lean) covers every 32-byte array including all checked conversions, reads and the 16-element write-back. [The combined proof](HaxMessage.lean) ties it and [the coordinate proof](HaxCoordinates.lean) to the paper via the Lean message digest. It includes successful termination. The Rust hash call is outside this theorem.
 
 [Each counter](HaxCounters.lean) has a translation equality for every machine input, including values outside the protocol domains. A second theorem on the protocol domains shows agreement with the paper and the result of the verified stack compiler. The generator [builds the statements](../tools/hax_counters.py) from the Rust signatures and the protocol widths. [Heap addressing](HaxHeap.lean) covers valid layer-two nodes, decoding and bounds.
+
+## WOTS mask computation
+
+[The theorem](HaxMasks.lean) starts from a Rust 16-byte array. [Block loading](HaxBlock.lean) accounts for all sixteen bounds checks, two little-endian words and the corresponding natural number. [The rank proof](HaxRanks.lean) checks the four bit slices and the fallible conversions. [The multiplicative loop proof](HaxComb.lean) checks the initial binomial coefficients. It covers all `n ≤ 63` and 32-bit `k` with `min(k, n − k) ≤ 23`, using truncated subtraction. The proof includes checked multiplication, division and termination.
+
+[The schedule](HaxSchedule.lean) is definitionally equal to the actual hax function, including the interleaved macro expansion. [The four phase proofs](HaxPhases.lean) track the success and remaining output of each accumulator. [Both translated updates](HaxStep.lean) are connected to the [arithmetic model](../src/BlincsCns.lean), with [exact constants](HaxOdd.lean), [wrapping operations](HaxWrapping.lean) and [the final conversions](HaxScans.lean). The output is four masks of the occupied positions in the reference unrankings, in local bucket coordinates.
+
+The target branch is the macro-unrolled implementation shared by x86-64 and AArch64. The 32-bit ARM-specific loop is outside this result. The translation also contains the subsequent digit-write and active-chain routines. Their presence alone does not establish any result about their outputs. See the [central WOTS audit](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V06).
 
 ## Full crate status
 

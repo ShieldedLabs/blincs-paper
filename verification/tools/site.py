@@ -13,6 +13,7 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'Security':repos['rust']+'SECURITY.md','Core':repos['core']+'QUALITY.md',
 'Hash':src+'src/BlincsHash.lean','Objects':src+'tools/objects.py','Check':src+'tools/check.sh',
 'Native':src+'tools/native.sh','Reader':src+'tools/counters.py','Printer':src+'tools/EmitCounters.lean',
+'Trailing':src+'extraction/Trailing.lean','ByteIter':src+'extraction/IterBytes.lean',
 'Machine':src+'src/BlincsMachine.lean','Decode':src+'src/BlincsDecode.lean','Symbols':src+'tools/capture.py',
 'Link':src+'tools/linked.py','Adapt':src+'tools/adapter.py','Iter':src+'extraction/IterMut.lean','Extractor':src+'tools/extract.sh',
 'Direct':src+'tools/hax.sh','Tests':src+'tools/rust.sh','Diff':src+'tools/compare.py'}
@@ -30,7 +31,12 @@ extra=dict(line.split() for line in Path('extraction/modules').read_text().split
 ds={}
 for file in ['declarations','hax-declarations']:
     for d in map(json.loads,Path('build/'+file+'.jsonl').read_text().splitlines()):
-        assert d['id'] not in ds,d['id']
+        # Lean can independently generate the same simplifier lemma for
+        # an imported constant. Keep it once only when every field agrees.
+        if d['id'] in ds:
+            assert d['start']==0 and d['id'].endswith('.congr_simp'),d['id']
+            assert {**ds[d['id']],'module':d['module']}==d,d['id']
+            continue
         ds[d['id']]=d
 modules=sorted({d['module'] for d in ds.values()})
 checks={}
@@ -78,7 +84,8 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Signer','Verifier']:
+pending={'partition_active_buckets','wots_mt_unrank','wots_mt_unrank_active'}
+for name in ['Selector','Shape','Signer','Verifier']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -87,9 +94,13 @@ for name in ['Selector','Signer','Verifier']:
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
-        assert proof in checks and decl in ds,(proof,decl)
+        assert decl in ds,decl
+        if sig in pending:
+            assert proof not in checks
+            continue
+        assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==15
+assert len(rust)==len(set(f['name'] for f in rust))==21
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 for r in rust:
     if not r['name'].startswith('t_'):continue

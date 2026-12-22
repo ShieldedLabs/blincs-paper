@@ -14,7 +14,22 @@ HaxMessage
 HaxCounters
 HaxHeap
 HaxObject
-119 axiom reports checked
+IterBytes
+Trailing
+RustShape
+HaxWords
+HaxComb
+HaxOdd
+HaxBucket
+HaxWrapping
+HaxStep
+HaxSchedule
+HaxPhases
+HaxScans
+HaxBlock
+HaxRanks
+HaxMasks
+178 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -30,3 +45,18 @@ replaying HaxMessage
 replaying HaxCounters
 replaying HaxHeap
 replaying HaxObject
+replaying IterBytes
+replaying Trailing
+replaying RustShape
+replaying HaxWords
+replaying HaxComb
+replaying HaxOdd
+replaying HaxBucket
+replaying HaxWrapping
+replaying HaxStep
+replaying HaxSchedule
+replaying HaxPhases
+replaying HaxScans
+replaying HaxBlock
+replaying HaxRanks
+replaying HaxMasks

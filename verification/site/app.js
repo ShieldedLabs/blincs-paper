@@ -151,9 +151,26 @@ const maps=[
   [[B+'Direct.t_wots_chain_translation','Translated function','Full Rust widths'],[B+'Machine.darwin_t_wots_chain','Apple result','Captured bytes']],
   [['blincs_verify.t_wots_chain','Rust translation','hax and Aeneas'],[B+'Machine.darwin_t_wots_chain_decode','Arm decoder','Mach-O'],[B+'Machine.darwin_t_wots_chain_registers','Leaf program','All registers']],
   [[B+'Machine.decode','Decode bytes','Return terminator'],[B+'Machine.darwin_t_wots_chain_program','Instructions','Apple Silicon'],[B+'Machine.mask8','Eight-bit mask','Clears high bits']]
+ ]],
+ ['Rust WOTS masks',[
+  [[B+'Direct.wots_mt_unrank_masks_correct','WOTS masks','All 16-byte inputs']],
+  [[B+'Direct.schedule_exact','Macro expansion','143 updates'],[B+'Direct.ranks_exact','Four ranks','128 bits'],[B+'Direct.scans_ok','Scan results','Four masks']],
+  [['blincs_verify.wots_mt_unrank_masks','Rust translation','Unrolled verifier'],[B+'Cns.split_ok','Bit extraction','57 + 35 + 24 + 12'],[B+'Direct.initial_result','Paper masks','Descending indices']],
+  [[B+'Cns.scan_ok','CNS equality','Every valid rank']]
+ ]],
+ ['Rust WOTS scans',[
+  [[B+'Direct.scans_ok','Scan results','All four groups']],
+  [[B+'Direct.init0','Initial value','63 choose 23'],[B+'Direct.schedule_ok','Interleaving','All four phases'],[B+'Direct.initial_result','Remaining mask','Reference positions']],
+  [[B+'Direct.comb_u64_correct','Binomial loop','64-bit products'],[B+'Direct.phase2_rule','Wide words','Two scans'],[B+'Direct.phase4_rule','Narrow words','Four scans']],
+  [[B+'Direct.comb_start','Start the loop','Accumulator one'],[B+'Direct.cns_step_u64_correct','64-bit update','27 to 63'],[B+'Direct.cns_step_u32_correct','32-bit update','1 to 26']]
  ]]
 ]
 const meaning={
+ [B+'Direct.wots_mt_unrank_masks_correct']:'For every digest, the translated Rust mask computation succeeds. The four 64-bit masks equal the selected positions in the four reference unrankings.',
+ [B+'Direct.schedule_exact']:'Expanding the four phases in Lean gives exactly the translated unrolled routine. This checks the order of every update and every checked conversion.',
+ [B+'Direct.schedule_ok']:'All four accumulators reach the required masks, including the two conversions from wide to narrow words.',
+ [B+'Direct.scans_ok']:'For every valid set of ranks, starting the scans at the Rust coefficients yields the four reference masks.',
+ [B+'Direct.ranks_exact']:'The two little-endian words produce four ranks in the same order and at the same bit boundaries as the specification.',
  [B+'Machine.from_bytes']:'A successful decode and a register proof connect the return value to both the counter expression and the result of the lowering pass.',
  [B+'Machine.decode']:'Decode only the register instructions observed here. Reject other encodings, bytes outside 0–255, missing returns or trailing data.',
  [B+'Direct.x86_t_wots_chain_hax']:'For every initial register file, read the five arguments at their Rust widths. The translated function succeeds and its value equals the modeled return in RAX.',
@@ -385,8 +402,14 @@ function correspondence(key){
  const proof=(n,title)=>'<a href="'+prop(n)+'">'+esc(title)+'</a>'
  const graphLink=(label,title)=>'<a href="#rules/'+maps.findIndex(m=>m[0]===label)+'">'+ic('graph',15)+esc(title)+'</a>'
  const machine=r=>r.targets?'<div class="targets"><div class="label">Captured symbol bytes</div><p>Lean decodes each body and checks the returned value for every register file. See the <a href="#audit/T05">decoder and ABI audit</a> for the remaining assumptions.</p>'+r.targets.map(t=>'<div class="object"><b>'+esc(t.target)+'</b><code>'+esc(t.hex.match(/../g).join(' '))+'</code><div class="linklist">'+proof(t.obj+'_decode','Decode')+proof(t.obj+'_program','Instructions')+proof(t.obj+'_registers','Register proof')+proof(t.obj,'Lowering')+proof(t.proof,'Rust equality')+'</div></div>').join('')+'</div>':''
- const roles={Selector:'Indices and coordinates',Signer:'Signer parameters',Verifier:'Verifier parameters'}
+ const roles={Shape:'WOTS unranking',Selector:'Indices and coordinates',Signer:'Signer parameters',Verifier:'Verifier parameters'}
  const scope={
+  wots_mt_unrank_masks:'Every 16-byte input. The macro-unrolled Rust routine returns all four reference masks. This includes byte loads, rank slices, checked conversions, all 143 coefficient updates and four final bits.',
+  comb_u64:'For n up to 63 and any 32-bit k with min(k, n − k) at most 23, the loop returns the paper’s binomial coefficient, including zero for k greater than n. All four WOTS initial coefficients are covered.',
+  odd_inv_u32:'Every position from 1 to 26. The translated routine returns the specified shift count and 32-bit modular multiplier.',
+  odd_inv_u64:'Every position from 27 to 63. The translated routine returns the specified shift count and 64-bit modular multiplier.',
+  cns_step_u32:'For positions 1 through 26, every valid rank, coefficient and remaining count, and arbitrary mask bits, the 32-bit translation performs one specified update.',
+  cns_step_u64:'For positions 27 through 63, every valid rank, coefficient and remaining count, and arbitrary mask bits, the 64-bit translation performs one specified update.',
   parse_selector:'Every 32-byte input. The translated loop returns all sixteen FORS indices and the 30-bit hypertree index. Mutable enumeration uses a local adapter.',
   ht_coords:'Every 30-bit index. All checked casts succeed and both arrays contain exactly the reference tree and leaf coordinates.',
   top_heap_slot:'Every valid height and node in layer two. The returned heap index stays in range and decodes to the input pair. The cross-crate constant uses a qualified name and a successful result wrapper.'
@@ -396,13 +419,27 @@ function correspondence(key){
   '<div class="stack rust">'+
   (item?'<a href="#rust">← All translated functions</a>':
    '<section class="box panel"><div class="row"><h2 style="margin:0">What the proofs cover</h2><span class="tag open">Partial coverage</span></div><p>Lean checked selected functions translated by hax, Charon and Aeneas. Each row links to the original Rust, generated Lean and the exact theorem. The Rust front end, library models and documented adapters remain trusted. Whole-program agreement for KeyGen, Sign, Verify and the linked machine code is open.</p><div class="linklist">'+gh('tools/extract.sh','Re-extract')+gh('tools/adapter.py','Review adaptations')+gh('evidence/extraction.txt','File hashes')+gh('evidence/hax-kernel.txt','Kernel replay')+'</div></section>')+
-   rows.map(r=>'<section class="box panel translation"><div class="row"><a class="mono" href="#rust/'+esc(r.name)+'">'+esc(r.name)+'</a><span class="tag">'+roles[r.file]+'</span></div>'+
+   (item?'':'<div class="row filters rustFilters"><input type="search" id="rustSearch" placeholder="Find a function or property" aria-label="Filter Rust functions"><select id="rustGroup" aria-label="Group"><option value="">All functions</option>'+Object.entries(roles).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select><span id="rustCount" class="sub" aria-live="polite"></span></div>')+
+   rows.map(r=>'<section class="box panel translation" data-role="'+r.file+'"><div class="row"><a class="mono" href="#rust/'+esc(r.name)+'">'+esc(r.name)+'</a><span class="tag">'+roles[r.file]+'</span></div>'+
     '<p>'+esc(scope[r.name]||'All Rust argument values agree with the extracted expression. For fields within protocol widths the result also equals the paper counter and the verified stack program.')+'</p>'+
     '<div class="linklist"><a href="'+r.url+'">Rust source</a>'+gh('extraction/'+r.file+'.raw','Raw output')+proof(r.body,'Lean body')+
      (r.name.startsWith('t_')?proof(B+'Direct.'+r.name+'_translation','Full input widths'):'')+proof(r.proof,'Correctness theorem')+
-     (r.name==='parse_selector'?graphLink('Rust iterator','Loop steps'):r.name==='ht_coords'?graphLink('Rust selector','Selector proof'):r.name==='top_heap_slot'?graphLink('Rust heap index','Index proof'):r.name==='t_wots_chain'?graphLink('Rust to counter code','Compilation proof'):'')+'</div>'+
+     (r.name==='wots_mt_unrank_masks'?graphLink('Rust WOTS masks','Mask proof'):r.file==='Shape'?graphLink('Rust WOTS scans','Scan proof'):r.name==='parse_selector'?graphLink('Rust iterator','Loop steps'):r.name==='ht_coords'?graphLink('Rust selector','Selector proof'):r.name==='top_heap_slot'?graphLink('Rust heap index','Index proof'):r.name==='t_wots_chain'?graphLink('Rust to counter code','Compilation proof'):'')+'</div>'+
      (item?'<div class="label">Formal statement</div><pre>'+esc(ds[r.proof].statement)+'</pre>'+machine(r):r.targets?'<a class="bodylink" href="#rust/'+esc(r.name)+'">View all three machine proofs →</a>':'')+'</section>').join('')+
      '<section class="box panel"><h2>Remaining work</h2><p>Full crate extraction still encounters unsupported control flow, traits and borrowing. The hand-written Lean models and byte-level comparisons give separate evidence for the remaining paths. The centralized audit lists the assumptions and checks needed for a release.</p><div class="linklist">'+gh('extraction/README.md','Scope and blockers')+'<a href="#audit">Human audit</a><a href="#evidence">Test and build evidence</a></div></section></div>'
+ if(!item){
+   const search=document.getElementById('rustSearch'),group=document.getElementById('rustGroup')
+   function showFunctions(){
+     let n=0
+     for(const e of document.querySelectorAll('.translation')){
+       e.hidden=!!((group.value && group.value!==e.dataset.role)||!e.textContent.toLowerCase().includes(search.value.trim().toLowerCase()))
+       if(!e.hidden)n++
+     }
+     document.getElementById('rustCount').textContent=n+' of '+rows.length
+   }
+   search.oninput=group.onchange=showFunctions
+   showFunctions()
+ }
 }
 function evidence(){
  const bundle=db.repos.ours.replace('/blob/','/tree/')+'verification/'
@@ -412,9 +449,10 @@ function evidence(){
  row('Official Lean 4.36.0',db.checks.length+' named checks','The kernel checked '+Object.keys(db.modules).length+' modules. Of the named axiom reports, 221 come from the paper suite, one from the Servil symbolic bridge and '+(db.checks.length-222)+' from this extension. The allowed set is propext, Classical.choice and Quot.sound. Leap supported development. Official Lean recompiled the checked modules and replayed the main module with leanchecker --fresh. The extraction uses separate, per-module replay against pinned dependencies. HOL Light was not rerun.',[['tools/check.sh','Replay driver'],['evidence/kernel.txt','Kernel log'],['evidence/axioms.txt','Axiom reports'],['tools/Export.lean','Graph exporter'],['evidence/hax-kernel.txt','Rust proof replay'],['evidence/hax-axioms.txt','Rust axiom reports']])+
  row('Conditional multi-user security','Paper M27','For legal strategies of positive total weight and U ≤ 10¹⁵, the theorem bounds a fresh message and signature pair per user. Message-only freshness is a special case. The seed term and nine reduction terms require separate interpretation. The result gives no unconditional bit-security rating. <a href="'+prop(B+'executable_bound')+'">Read the exact theorem</a>.',[['src/Blincs.lean','Executable game'],['src/BlincsHash.lean','Hash instantiation']])+
  row('Byte agreement','19 public fixtures','The paper and Rust repositories share a byte-identical vector file. Lean reproduced all 14 domain and five chunk checks. Both Lean implementations and both Rust backends agreed on two keys and all 19 signatures. The Lean stack reproduced every written compact cache node. Both Rust runs also matched restored two-pass signing, 255 cache writes, nine read positions and 235 frame reads. Lean rejected 247 altered or wrongly sized signatures. The scalar adapter uses official BLAKE3 with SIMD disabled. The production profile uses Servil assembly.',[['evidence/vectors.txt','Paper vectors'],['evidence/compare.txt','Comparison log'],['tools/compare.py','Fixture driver'],['compare/portable/src/lib.rs','Scalar adapter']])+
- row('Rust translation',db.rust.length+' functions','<a href="#rust">Inspect the function list</a> for the selector, coordinates, heap index and twelve counter constructors. The selector proof starts with the digest from the Lean hash model. It uses a local mutable enumeration adapter. All trust assumptions belong to the <a href="#audit/T04">translation audit</a>.',[['tools/extract.sh','Extraction'],['tools/hax.sh','Replay'],['tools/adapter.py','Adapters']])+
+ row('Rust translation',db.rust.length+' functions','<a href="#rust">Inspect the function list</a> for the selector, coordinates, heap index, WOTS masks and twelve counter constructors. The selector proof starts with the digest from the Lean hash model. It uses a local mutable enumeration adapter. All trust assumptions belong to the <a href="#audit/T04">translation audit</a>.',[['tools/extract.sh','Extraction'],['tools/hax.sh','Replay'],['tools/adapter.py','Adapters']])+
  row('Staged verifier','All modeled inputs','The Lean model reads sixteen overlapping FORS windows and a 30-bit index. It proves the staged recovery, WOTS steps, Merkle ordering and 235 read sizes match one 6,656-byte frame. A short read fails. Suffix bytes remain the caller’s responsibility. The transcription, callbacks, memory and machine code are separate audit items.',[['src/BlincsSelector.lean','Bit extraction'],['src/BlincsStream.lean','Frame proof']])+
- row('WOTS digit recovery','All 16-byte inputs','The standalone model follows the 64-bit and 32-bit coefficient updates. The host model takes two positions at a time and computes a final table entry from its construction rule. Both use the reference merge. The stored tables, active positions and actual Rust loops still require validation.',[['src/BlincsCns.lean','Arithmetic proofs']])+
+ row('WOTS digit recovery','All 16-byte inputs','The standalone model follows the 64-bit and 32-bit coefficient updates. The host model takes two positions at a time and computes a final table entry from its construction rule. Both use the reference merge. The host lookup tables and digit storage remain separate obligations.',[['src/BlincsCns.lean','Arithmetic proofs']])+
+ row('Translated WOTS masks','All 16-byte inputs','The hax translation of the verifier’s macro-unrolled routine returns all four masks. Lean checks the input bytes, the interleaving of 143 updates, the switches to narrower words and the final bits. <a href="#rust/wots_mt_unrank_masks">Inspect the theorem</a>. Review the <a href="#audit/V06">WOTS assumptions</a> before relying on the digit arrays or active-chain order.',[['extraction/HaxMasks.lean','Result'],['extraction/HaxSchedule.lean','Interleaving'],['extraction/HaxStep.lean','Both widths']])+
  row('Cache and entropy','1,042 transitions','The cache proofs require correct, stable heap contents. Host and compact paths then preserve every signature byte. The entropy proofs cover full reads and serialized ratchet updates. Rust and compiled Lean matched 1,042 synthetic transitions and four counter exhaustion cases. Uniformity, freshness, physical erasure and persistence remain assumptions.',[['src/BlincsCache.lean','Cache model'],['src/BlincsEntropy.lean','RNG model'],['evidence/ratchet.txt','Trace results'],['tools/entropy.py','Replay test']])+
  row('Desktop sessions','6 configurations','The cached desktop model combines key generation, a signing draw, a message digest mix and a verified release. Each tested configuration matched all 98,301 heap entries across three keys and 30 signatures, including eleven ratchet-backed pairs of slice and streaming calls. The 22 producer errors preserved the post-draw state. The test supplies synthetic OS input, with standard and hardened signing on x86-64 scalar, x86-64 Servil and emulated Arm Linux Servil.',[['src/BlincsHost.lean','Session proof'],['evidence/host-inputs.log','Inputs'],['evidence/host-native.txt','Native results'],['evidence/host-arm.txt','Arm results'],['compare/host.rs','Test harness']])+
  row('KeyGen and signature release','Both hardening settings','The modeled stack emits every reference node and derives the key without prefilled cache assumptions. The two-pass signer checks lengths and salts. The release gate uses the precomputed selector. In hardened mode it additionally compares the two candidate digests. Compiled erasure and faults still need review.',[['src/BlincsStack.lean','Accumulator proof'],['src/BlincsRuntime.lean','Release model']])+

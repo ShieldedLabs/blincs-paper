@@ -6,6 +6,7 @@ from hashlib import sha256
 import sys
 
 hashes = {
+    'Shape': 'f528503000cf470f6040a67d21f8da00988169d0a59ab9517078bf9b6dd968ac',
     'Selector': '4b99ab020277655317a180c15240717ca1f761720b3ea40d6f1c51f16dcab159',
     'Verifier': 'ab2f2f298ffe6b6c8510c32de81dc2ebee816cffe3f67d218cca600b63f0c39e',
     'Signer': '98b74d7f0080a9952c24df238e1af2fb6418cdc1fd4a049734df8e1f4d908f8d',
@@ -20,15 +21,16 @@ def adapt(name, out):
         if s.count(before)!=1: raise ValueError(before)
         s=s.replace(before,after)
     base='Blincs' if name=='Signer' else 'BlincsVerify'
-    imports={'Selector':'public import IterMut\n','Signer':'public import RustVerifier\n','Verifier':''}
+    imports={'Shape':'public import Trailing\npublic import IterBytes\n','Selector':'public import IterMut\n','Signer':'public import RustVerifier\n','Verifier':''}
     replace(f'public import {base}.Extraction.Types\npublic import {base}.Extraction.FunsExternal\n',imports[name])
-    if name=='Selector':
-        replace('''core.iter.adapters.enumerate.Enumerate.Insts.CoreIterTraitsIteratorIteratorPairUsizeClause0_Item.next
+    if name in ['Selector','Shape']:
+        ty,it=('U16','BlincsIter') if name=='Selector' else ('U8','BlincsBytesIter')
+        replace(f'''core.iter.adapters.enumerate.Enumerate.Insts.CoreIterTraitsIteratorIteratorPairUsizeClause0_Item.next
       (core.slice.iter.IterMut.Insts.CoreIterTraitsIteratorIteratorMutAT
-      Std.U16) iter''','BlincsIter.next iter')
-        replace('''core.iter.traits.iterator.Iterator.enumerate.default
+      Std.{ty}) iter''',f'{it}.next iter')
+        replace(f'''core.iter.traits.iterator.Iterator.enumerate.default
       (core.slice.iter.IterMut.Insts.CoreIterTraitsIteratorIteratorMutAT
-      Std.U16) im''','BlincsIter.enumerate im')
+      Std.{ty}) im''',f'{it}.enumerate im')
     if name=='Verifier':
         replace('/-- [blincs_verify::__internal::H_L2]',
                 'set_option linter.style.nameCheck false in\n/-- [blincs_verify::__internal::H_L2]')

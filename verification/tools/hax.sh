@@ -27,7 +27,7 @@ export LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-4}
 cp extraction/*.lean build/
 python3 tools/adapter.py build
 python3 tools/hax_counters.py
-for m in RustSelector RustSigner RustVerifier HaxCounters; do
+for m in RustSelector RustSigner RustVerifier RustShape HaxCounters; do
   cmp "extraction/$m.lean" "build/$m.lean"
 done
 cd build
