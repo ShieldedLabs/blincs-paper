@@ -86,3 +86,6 @@ extract_llbc() {
 }
 extract_llbc Chunk
 extract StreamLayer crates/blincs-verify BlincsVerify blincs_verify::stream_wots_layer
+extract_llbc Fors
+extract_llbc StreamTop
+sha256sum extraction/StreamTopTypes.raw

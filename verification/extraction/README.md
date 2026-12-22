@@ -21,6 +21,8 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [Fors](Fors.raw) | [RustFors](RustFors.lean) | Expand the inner loop using the [control certificate](FlowFors.lean), preserving indexed reads and errors. [Share exact dependencies](../tools/fors.py) and reuse the reader and range interfaces. |
+| [StreamTop](StreamTop.raw) and [types](StreamTopTypes.raw) | [Control tree only](FlowStreamTop.lean) | The three-layer loop is expanded separately. The translation currently imports four opaque functions. |
 | [StreamLayer](StreamLayer.raw) | [RustStreamLayer](RustStreamLayer.lean) | Reuse the verified chunk via its separately translated symbol, exact shared code and [reader and mutable iterator adapters](../tools/stream_layer.py). |
 | [Chunk](Chunk.raw) | [RustChunk](RustChunk.lean) | The [compiler adapter](../tools/llbc.py) ends seven reference temporaries after their last dereferences. The [Lean adapter](../tools/chunk.py) shares exact definitions with the counter and streaming proofs and reuses mutable iteration with 64-bit slots. |
 | [CoreCapture](CoreCapture.raw) and [CaptureExports](CaptureExports.raw) | [RustCoreCapture](RustCoreCapture.lean) and [RustCaptureExports](RustCaptureExports.lean) | Compare shared bodies to CoreWots and the verifier. The [adapter](../tools/capture_sign.py) links the no_std range, lifts constants, qualifies re-exports and uses the existing mutable 16-byte block iterator. |
@@ -41,6 +43,16 @@ bash tools/extract.sh
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
 | [Verifier](Verifier.raw) | [RustVerifier](RustVerifier.lean) | Remove unused generated imports. Fully qualify the target of Rust’s `super::H_L2` re-export to avoid a self-reference. Disable a naming lint for that one Rust identifier. All eight counter bodies are unchanged. |
 | [Signer](Signer.raw) | [RustSigner](RustSigner.lean) | Import the verifier's generated constants and wrap its pure height value in a successful result at the cross-crate read. All four counter bodies are unchanged. |
+
+### Streaming FORS and the two bounded Rust loops
+
+[The wire theorem](HaxFors.lean) starts with the actual translated selector and the serialized FORS part of an arbitrary well-formed paper signature. The [outer loop](HaxForsLoop.lean) preserves the sixteen roots, propagates the exact reader state and reaches the checked final QuadFold. Each [piece](HaxForsPiece.lean) hashes the secret with its leaf address and [walks eleven siblings](HaxForsWalk.lean). The same proof works for each permitted reader trace. Every shorter prefix reports an error with the sample reader.
+
+Charon represents a read failure in the inner FORS loop as a break to an enclosing loop. The top-level layer loop includes an early return. Both forms currently block direct Aeneas translation. [The expansion tool](../tools/expand.py) works on the pinned Charon output without changing Rust. It copies the bounded body eleven or three times and adds one final exhaustion test. It adjusts the break targets and replaces each continue with the next copy. A remaining iteration at the guard would translate to failure.
+
+The tool reads the original and expanded control trees independently. It interns equal JSON payloads with one shared dictionary of straight-line operations and binary switch tests. Hashes in the generated Lean files identify the payloads for review. Lean checks each expanded tree by conversion, using the [FORS](FlowFors.lean) and [layer](FlowStreamTop.lean) certificates. [The control theorem](Flow.lean) establishes that every returned exit and state agrees with the original control tree, for any deterministic interpretation of the operations including callback state. It also proves uniqueness. [The FORS equality](HaxForsDef.lean) identifies the recursive proof definition with the translated expanded body. Under the reader premises the verifier returns a result, so the extra guard never fails.
+
+The connection from compiler output to the control trees and the Aeneas interpretation of Rust remain trusted. Review [V11 and V12](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V11). The layer certificate alone does not verify the surrounding function.
 
 ### A complete streaming WOTS layer
 

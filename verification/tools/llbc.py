@@ -84,7 +84,8 @@ def extract(name,repo,out):
           *('cmp::PartialOrd::'+x for x in ['lt','le','gt','ge']),
           *('iter::range::Step::'+x for x in ['forward','forward_unchecked','backward','backward_unchecked']),
           'ops::range::RangeBounds::contains']
-    entry={'Chunk':'verify_wots_chunk16'}[name]
+    entry={'Chunk':'verify_wots_chunk16','Fors':'stream_fors',
+           'StreamTop':'SignetId::verify_streaming'}[name]
     out.mkdir(parents=True,exist_ok=True)
     src=out/'input.llbc'
     path=out/'blincs_verify.llbc'
@@ -92,6 +93,9 @@ def extract(name,repo,out):
           '--rustc-arg=--cfg=hax_compilation','--rustc-arg=--cfg=hax_backend_lean']
     for label in core:args.extend(['--start-from','core::'+label])
     args.extend(['--no-dedup-serialized-ast','--start-from','blincs_verify::'+entry])
+    if name=='StreamTop':
+        for fn in ['stream_fors','stream_wots_layer','stream_ht_path','hash_message_with']:
+            args.extend(['--opaque','blincs_verify::'+fn])
     args.extend(['--','-Zhost-config','-Ztarget-applies-to-host','--config',
                  'host.rustflags=["--cfg","hax","--cfg","hax_backend_lean","--cfg","anodized_hax"]'])
     sp.run(args,cwd=repo/'crates/blincs-verify',check=True,
@@ -99,13 +103,20 @@ def extract(name,repo,out):
     d=json.loads(src.read_text())
     assert not d['has_errors'] and d['charon_version']=='0.1.333'
     f=d['translated']['fun_decls'][12]
-    assert f['item_meta']['name'][-1]['Ident']==[entry,0]
+    assert f['item_meta']['name'][-1]['Ident']==[entry.split('::')[-1],0]
     if name=='Chunk':end_indices(d,f,[162,164,166,168,170,172,174])
+    else:
+        from expand import unroll
+        cert=unroll(name,f)
+        assert cert==(root/'extraction'/('Flow'+name+'.lean')).read_text()
     path.write_text(json.dumps(d,separators=(',',':')))
     sp.run([aeneas,'-backend','lean','-core-models-lib','-split-files','-specs','hax',
             path,'-dest',out,'-subdir','BlincsVerify/Extraction','-abort-on-error'],check=True)
     target=out/'BlincsVerify/Extraction/Funs.lean'
     assert target.read_bytes()==(root/'extraction'/(name+'.raw')).read_bytes()
+    if name!='Chunk':
+        types='TreeTypes.raw' if name=='Fors' else 'StreamTopTypes.raw'
+        assert target.with_name('Types.lean').read_bytes()==(root/'extraction'/types).read_bytes()
 
 if __name__=='__main__':
     if not __debug__:raise RuntimeError('Python assertions must be enabled')

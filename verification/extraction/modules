@@ -179,3 +179,15 @@ HaxLayerState 3
 HaxLayerLoop 1
 HaxLayer 3
 HaxLayerAgree 3
+Flow 6
+FlowFors 2
+FlowStreamTop 2
+RustFors 0
+HaxForsDef 1
+HaxForsRead 5
+HaxForsWalk 2
+HaxForsPiece 2
+HaxForsFrame 5
+HaxForsLoop 2
+HaxForsWire 7
+HaxFors 6
