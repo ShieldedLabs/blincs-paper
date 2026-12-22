@@ -233,7 +233,28 @@ HaxSubLoop
 HaxSub
 HaxSubAlign
 HaxSubPaper
-853 axiom reports checked
+RustForsExports
+RustCoreForsTypes
+RustCoreFors
+HaxField
+HaxFSignJob
+HaxFSignHash
+HaxFSignBatch
+HaxFSignWrite
+HaxFSignPush
+HaxFSignStep
+HaxFSignFour
+HaxFSignQuads
+HaxFSignRecord
+HaxFieldList
+HaxFSignSeries
+HaxFSignConst
+HaxFSignRoots
+HaxFSignLoop
+HaxFSign
+HaxFSignPaper
+HaxFSignWire
+940 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -468,3 +489,24 @@ replaying HaxSubLoop
 replaying HaxSub
 replaying HaxSubAlign
 replaying HaxSubPaper
+replaying RustForsExports
+replaying RustCoreForsTypes
+replaying RustCoreFors
+replaying HaxField
+replaying HaxFSignJob
+replaying HaxFSignHash
+replaying HaxFSignBatch
+replaying HaxFSignWrite
+replaying HaxFSignPush
+replaying HaxFSignStep
+replaying HaxFSignFour
+replaying HaxFSignQuads
+replaying HaxFSignRecord
+replaying HaxFieldList
+replaying HaxFSignSeries
+replaying HaxFSignConst
+replaying HaxFSignRoots
+replaying HaxFSignLoop
+replaying HaxFSign
+replaying HaxFSignPaper
+replaying HaxFSignWire

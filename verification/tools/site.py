@@ -20,6 +20,8 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
 'Nodes':src+'extraction/IterNodes.lean','StackDriver':src+'extraction/HaxStackDrive.lean',
 'StackTop':src+'extraction/HaxStackTop.lean','StackSpec':src+'extraction/HaxStackRule.lean',
+'FSignAdapter':src+'tools/core_fors.py','FSignProof':src+'extraction/HaxFSignWire.lean',
+'FSignRecord':src+'extraction/HaxFSignRecord.lean','FSignLoop':src+'extraction/HaxFSignQuads.lean',
 'SubAdapter':src+'tools/subtree.py',
 'SubProof':src+'extraction/HaxSubPaper.lean','SubLoop':src+'extraction/HaxSubLoop.lean',
 'TopAdapter':src+'tools/stream_top.py','StreamDriver':src+'extraction/HaxTopRun.lean',
@@ -116,7 +118,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture','Chunk','StreamLayer','Fors','Message','StreamTop','VerifyID','Wrapper','CoreSub']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture','Chunk','StreamLayer','Fors','Message','StreamTop','VerifyID','Wrapper','CoreSub','CoreFors']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -128,6 +130,17 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
+        if name=='CoreFors':
+            ident={
+                'fors_sign_compact':('fors_sign_compact','few_time.fors_sign_compact','fors_sign_compact_correct'),
+                'fold_fors_quad':('few_time.fold_fors_quad','few_time.fold_fors_quad','signer_fold_all'),
+                'engine':('SignetId.engine','SignetId.engine','signer_engine'),
+                'hasher':('HashEngine.hasher','engine.HashEngine.impl.hasher','signer_hasher')
+            }
+            if sig not in ident:continue
+            sig,body,check=ident[sig]
+            decl='blincs.'+body
+            proof='Blincs.Direct.'+check
         if name=='CoreSub':
             if sig!='stream_subtree_compact':continue
             decl='blincs.compact.'+sig
@@ -219,7 +232,7 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==74
+assert len(rust)==len(set(f['name'] for f in rust))==78
 assert sum('coreBody' in f for f in rust)==9
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())

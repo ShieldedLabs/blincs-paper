@@ -108,3 +108,5 @@ extract CoreWrapper . Blincs blincs::SignetId::verify_streaming
 extract CoreSub . Blincs blincs::compact::stream_subtree_compact
 extract CoreFors . Blincs blincs::few_time::fors_sign_compact
 extract CoreOnce . Blincs blincs::compact::CompactSignet::sign_once
+extract ForsExports crates/blincs-verify BlincsVerify blincs_verify::__internal::{FORS_A,FORS_RECORD_LEN,WIRE_FORS_OFF,t_fors_leaf,t_fors_node,fold_fors_quad}
+extract OnceExports crates/blincs-verify BlincsVerify blincs_verify::__internal::{HYPER_MASK,H_L0,H_L1,SALT_LEN,WIRE_L0_AUTH_OFF,WIRE_L0_WOTS_OFF,WIRE_L1_AUTH_OFF,WIRE_L1_WOTS_OFF,WIRE_L2_AUTH_OFF,WIRE_L2_WOTS_OFF,WIRE_SALT_OFF,ct_eq_16,ht_coords,parse_selector}
