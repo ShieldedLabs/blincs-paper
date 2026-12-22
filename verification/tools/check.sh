@@ -14,6 +14,8 @@ for m in S1_Formal SlincsV2{Fors,Reduction,EndToEnd,Prob,MuNa,Log,Registration,V
 done
 cp cache/core/c2sp/BLAKE3/Blake3.lean cache/core/tools/verify/lean/{Generic,Bridge,Term,Sound}.lean build/
 cp src/*.lean build/
+python3 tools/comparison.py
+cmp build/BlincsEqObject.lean generated/BlincsEqObject.lean
 python3 tools/counters.py
 cmp build/BlincsRust.lean generated/BlincsRust.lean
 cd build
@@ -27,7 +29,7 @@ while read -r m checks; do
 done < ../tools/modules
 python3 ../tools/axioms.py
 "$(lean --print-prefix)/bin/leanchecker" --verbose --fresh BlincsStream
-for mod in BlincsBuckets BlincsObject BlincsDecode BlincsMachine BlincsHost BlincsCns BlincsRuntime BlincsStack BlincsEntropy BlincsCache BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term; do
+for mod in BlincsEqObject BlincsEqDecode BlincsEquality BlincsBuckets BlincsObject BlincsDecode BlincsMachine BlincsHost BlincsCns BlincsRuntime BlincsStack BlincsEntropy BlincsCache BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term; do
   "$(lean --print-prefix)/bin/leanchecker" --verbose "$mod"
 done
 cd ..

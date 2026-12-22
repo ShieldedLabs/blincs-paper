@@ -1,6 +1,9 @@
 import Lean
 import SlincsV2Reduction
 import BlincsStream
+import BlincsEqObject
+import BlincsEqDecode
+import BlincsEquality
 import BlincsBuckets
 import BlincsDecode
 import BlincsObject

@@ -47,3 +47,9 @@ HaxMutable 6
 HaxPoint 5
 HaxPaint 6
 HaxDigits 6
+HashView 0
+RustPair 0
+HaxPair 3
+HaxEquality 3
+HaxIdEq 3
+HaxCompare 6

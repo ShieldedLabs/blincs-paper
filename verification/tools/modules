@@ -34,3 +34,6 @@ BlincsMachine 7
 BlincsDecode 1
 BlincsObject 36
 BlincsBuckets 18
+BlincsEquality 12
+BlincsEqDecode 2
+BlincsEqObject 6

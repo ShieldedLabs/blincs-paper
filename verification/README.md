@@ -104,3 +104,18 @@ cmp build/counter-bytes.json generated/counter-bytes.json
 ```
 
 After the comparison, Arm execution and assembly builds, run `python3 tools/linked.py`. It checks the standalone packed code against the linked test images and checks every exported entry and end offset. The [image report](evidence/linked.txt) covers x86-64 Linux and AArch64 Linux executables plus a cross-linked [Apple Silicon fixture](compare/macos.rs) built using ld64.lld. The Mach-O library uses dynamic lookup for system imports and has not been run on macOS. Rebuild and test a release on the actual devices. The ISA model, symbol extraction, ABI, call/return behavior, register preservation, dispatch and inlined uses require independent review.
+
+## Comparison code
+
+[Identifier comparison](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust/ct_eq_48) · [All comparison review items](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V07)
+
+The translated Rust proofs cover [sibling order](extraction/HaxPair.lean), [16-byte equality](extraction/HaxEquality.lean) and [48-byte equality](extraction/HaxIdEq.lean). They use the external [Servil Hash interface](extraction/HashView.lean). The [interface proof](extraction/HaxCompare.lean) relates its equality result to three captured implementations. To reproduce these with the [recorded Rust compiler](evidence/comparison.txt) and the three targets above, run
+
+```sh
+python3 tools/comparison.py --capture
+cmp build/comparison.json generated/comparison.json
+```
+
+[The capture](tools/comparison.py) checks the two forwarding definitions in the pinned core crate and imports its unmodified `ct.rs` into a standalone wrapper. The [decoder](src/BlincsEqDecode.lean) recognizes this subset of x86-64 and AArch64 integer instructions and accepts only a terminal return with no trailing bytes. [Kernel evaluation](generated/BlincsEqObject.lean) covers all 51 bytes in the x86 symbol and all 64 in each Arm symbol. Arm ELF and Mach-O use the same bytes here.
+
+The [result theorem](src/BlincsEquality.lean) gives the low eight return bits and the exact list of logical 64-bit load addresses, for every initial register file and memory. Loads are little endian and both ranges must be readable. The model allows overlapping buffers. It counts both words of a paired load. Modelled traces do not capture hardware timing, exceptions or speculation. The return marker ends execution. Review the ABI, memory semantics, inlining in the released program and both decoders against the [Intel manuals](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) and [Arm instruction reference](https://developer.arm.com/documentation/ddi0602/latest/).

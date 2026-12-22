@@ -35,8 +35,14 @@ BlincsMachine
 BlincsDecode
 BlincsObject
 BlincsBuckets
-439 axiom reports checked
+BlincsEquality
+BlincsEqDecode
+BlincsEqObject
+459 axiom reports checked
 replaying BlincsStream with --fresh
+replaying BlincsEqObject
+replaying BlincsEqDecode
+replaying BlincsEquality
 replaying BlincsBuckets
 replaying BlincsObject
 replaying BlincsDecode

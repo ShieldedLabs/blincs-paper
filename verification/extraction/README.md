@@ -21,6 +21,7 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [Pair](Pair.raw) | [RustPair](RustPair.lean) | The three Rust bodies are unchanged. Import a [functional interface](HashView.lean) for the external byte wrapper and its equality call. [The bridge](HaxCompare.lean) matches that interface to the [isolated compiled helper](../generated/BlincsEqObject.lean) on all three targets. |
 | [Shape](Shape.raw) | [RustShape](RustShape.lean) | Add a [32-bit trailing-zero count](Trailing.lean) using Lean’s fixed-width operation. Adapt the byte loop’s two mutable enumeration calls with [IterBytes](IterBytes.lean). The translated arithmetic, checks and ordering of all 143 mask updates are unchanged. |
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
 | [Verifier](Verifier.raw) | [RustVerifier](RustVerifier.lean) | Remove unused generated imports. Fully qualify the target of Rust’s `super::H_L2` re-export to avoid a self-reference. Disable a naming lint for that one Rust identifier. All eight counter bodies are unchanged. |

@@ -14,6 +14,9 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'Hash':src+'src/BlincsHash.lean','Objects':src+'tools/objects.py','Check':src+'tools/check.sh',
 'Native':src+'tools/native.sh','Reader':src+'tools/counters.py','Printer':src+'tools/EmitCounters.lean',
 'Trailing':src+'extraction/Trailing.lean','ByteIter':src+'extraction/IterBytes.lean',
+'Ct':repos['core']+'src/ct.rs','HashType':repos['core']+'src/lib.rs',
+'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
+'HashView':src+'extraction/HashView.lean','Compare':src+'tools/comparison.py',
 'Machine':src+'src/BlincsMachine.lean','Decode':src+'src/BlincsDecode.lean','Symbols':src+'tools/capture.py',
 'Link':src+'tools/linked.py','Adapt':src+'tools/adapter.py','Iter':src+'extraction/IterMut.lean','Extractor':src+'tools/extract.sh',
 'Direct':src+'tools/hax.sh','Tests':src+'tools/rust.sh','Diff':src+'tools/compare.py'}
@@ -21,7 +24,7 @@ for name,file in zip(['Key','Compact','RNG','Content','Params','Engine'],['lib',
     sources[name]=repos['rust']+'src/'+file+'.rs'
 def link(mod):
     if mod in extra:return src+'extraction/'+mod+'.lean'
-    if mod.startswith('Blincs'):return src+('generated/' if mod in ['BlincsRust','BlincsObject'] else 'src/')+mod+'.lean'
+    if mod.startswith('Blincs'):return src+('generated/' if mod in ['BlincsRust','BlincsObject','BlincsEqObject'] else 'src/')+mod+'.lean'
     if mod=='Blake3':return repos['core']+'c2sp/BLAKE3/Blake3.lean'
     if mod in ['Term','Generic','Sound','Bridge']:return repos['core']+'tools/verify/lean/'+mod+'.lean'
     return repos['paper']+'lean/'+mod+'.lean'
@@ -84,7 +87,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier']:
+for name in ['Selector','Shape','Signer','Verifier','Pair']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -96,12 +99,22 @@ for name in ['Selector','Shape','Signer','Verifier']:
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==24
+assert len(rust)==len(set(f['name'] for f in rust))==27
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
+comparison=json.loads(Path('generated/comparison.json').read_text())
 for r in rust:
-    if not r['name'].startswith('t_'):continue
+    equality=r['name'] in ('ct_eq_16','ct_eq_48')
+    if not (equality or r['name'].startswith('t_')):continue
     r['targets']=[]
     for arch,label in [('x86','x86-64 Linux'),('arm','AArch64 Linux'),('darwin','Apple Silicon')]:
+        if equality:
+            isa='x86' if arch=='x86' else 'arm'
+            obj='Blincs.Equality.'+arch
+            program='Blincs.Equality.'+isa+'Program'
+            proof='Blincs.Direct.'+arch+'_compare'
+            assert proof in checks and obj+'_decode' in checks and obj+'_comparison' in checks and program in ds
+            r['targets'].append(dict(target=label,proof=proof,obj=obj,program=program,hex=comparison[arch]))
+            continue
         key=arch+'_'+r['name']
         proof='Blincs.Direct.'+key+'_hax'
         obj='Blincs.Machine.'+key

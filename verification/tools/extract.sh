@@ -27,3 +27,4 @@ extract Verifier crates/blincs-verify BlincsVerify \
     blincs_verify::{t_k_msg,t_h_msg_fin,t_fors_leaf,t_fors_node,t_fors_quad,t_wots_chain,t_wots_quad,t_ht_node,__internal::H_L2}
 extract Signer . Blincs blincs::params::{t_kdf_salt,t_fors_prf,t_wots_prf,t_sk_prf,top_heap_slot}
 extract Shape crates/blincs-verify BlincsVerify blincs_verify::{wots_mt_unrank_masks,partition_active_buckets,wots_mt_unrank,wots_mt_unrank_active}
+extract Pair crates/blincs-verify BlincsVerify blincs_verify::{order_pair,ct_eq_16,ct_eq_48}

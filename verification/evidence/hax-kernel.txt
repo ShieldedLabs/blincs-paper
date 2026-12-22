@@ -48,7 +48,13 @@ HaxMutable
 HaxPoint
 HaxPaint
 HaxDigits
-278 axiom reports checked
+HashView
+RustPair
+HaxPair
+HaxEquality
+HaxIdEq
+HaxCompare
+293 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -98,3 +104,9 @@ replaying HaxMutable
 replaying HaxPoint
 replaying HaxPaint
 replaying HaxDigits
+replaying HashView
+replaying RustPair
+replaying HaxPair
+replaying HaxEquality
+replaying HaxIdEq
+replaying HaxCompare
