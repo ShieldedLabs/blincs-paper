@@ -6,6 +6,9 @@ from hashlib import sha256
 import sys
 
 hashes = {
+    'Keys': '353560810a31f0e217c1448784a4bd162bd3c5ffa2052c3b3e36038c4568b321',
+    'KeysTypes': '51ae94aa61d90c353c69a5678f862dc6f0306a31ccc35038eda8cc4726cd708e',
+    'Exports': '85d46f128356f581f2f87a6b25b74832a21d2c0e1f6062bf73bc9eea1abf4108',
     'TreeTypes': '55caf92642b4b71e35e7b719efe9c1503c1d6165ede6eb174a936c8e6536ad5f',
     'Tree': '36fe1946a65ea0c54873cbc15a87ce538dcde0f1ef678612c48a24c784be9397',
     'Quad': '011d1c8b16dd01050f708ffd239f736f09771364ea861de7f77f876995770903',
@@ -24,29 +27,50 @@ def adapt(name, out):
         nonlocal s
         if s.count(before)!=1: raise ValueError(before)
         s=s.replace(before,after)
-    base='Blincs' if name=='Signer' else 'BlincsVerify'
+    base='Blincs' if name in ('Signer','Keys','KeysTypes') else 'BlincsVerify'
     imports={'Pair':'public import HashView\n','Shape':'public import Trailing\npublic import IterBytes\n','Selector':'public import IterMut\n','Signer':'public import RustVerifier\n','Verifier':''}
     imports.update(Tree='public import RustTreeTypes\npublic import TreeView\npublic import RustPair\npublic import RustVerifier\n',
                    Quad='public import RustTree\n')
-    if name=='TreeTypes':
-        replace('public import BlincsVerify.Extraction.TypesExternal\n','')
+    imports.update(Exports='public import RustPair\npublic import RustSelector\n',
+                   Keys='public import KeyView\npublic import RustKeysTypes\npublic import RustExports\npublic import RustSigner\n')
+    if name.endswith('Types'):
+        replace(f'public import {base}.Extraction.TypesExternal\n',
+                'public import TreeView\n' if name=='KeysTypes' else '')
     else:
         replace(f'public import {base}.Extraction.Types\npublic import {base}.Extraction.FunsExternal\n',imports[name])
-    if name in ('Tree','Quad'):
+    if name in ('Tree','Quad','Keys','Exports'):
         # Use an imported definition only for byte-identical blocks,
         # including the source span, signature and complete body.
         shared={'Pair':['N'],'Verifier':[]}
         if name=='Tree':
             shared['Pair'].append('order_pair')
             shared['Verifier']=['DOM_HT_NODE','t_ht_node']
+        elif name=='Exports':
+            shared['Selector']=['H_L0','H_L1','HYPER_MASK','ht_coords']
+        elif name=='Keys':
+            shared={'Signer':['params::'+n for n in ('DOM_KDF_SALT','DOM_SK_PRF','t_kdf_salt','t_sk_prf')]}
         else:
             shared['Tree']=['compress_at_n']
             shared['Verifier']=['DOM_FORS_QUAD','t_fors_quad']
         for other,names in shared.items():
             blocks=Path('extraction',other+'.raw').read_text().split('\n\n')
             for symbol in names:
-                block,=[b for b in blocks if b.startswith('/-- [blincs_verify::'+symbol+']')]
+                block,=[b for b in blocks if b.startswith('/-- ['+('blincs' if other=='Signer' else 'blincs_verify')+'::'+symbol+']')]
                 replace(block+'\n\n','')
+    if name=='Exports':
+        for k in ('N','KEY_LEN','HYPER_MASK'):
+            replace(':= '+k+'\n',':= _root_.blincs_verify.'+k+'\n')
+        replace('  ht_coords j\n','  _root_.blincs_verify.ht_coords j\n')
+        replace('namespace blincs_verify','namespace blincs_verify\nset_option linter.style.nameCheck false')
+    if name=='Keys':
+        # The existing executable paper definitions are non-module Lean
+        # sources. Use ordinary imports so the concrete keyed model is visible.
+        replace('\nmodule\n','\n')
+        replace('@[expose] public section\n','')
+        s=s.replace('public import ','import ')
+        read='let i ← blincs_verify.__internal.KEY_LEN'
+        assert s.count(read)==4
+        s=s.replace(read,'let i ← ok blincs_verify.__internal.KEY_LEN')
     if name=='Tree':
         ty='core.ops.function.FnMut T2 (Slice Std.U8) (core.result.Result Unit R)'
         assert s.count(ty)==3

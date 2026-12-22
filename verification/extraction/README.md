@@ -21,6 +21,8 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [Keys](Keys.raw) and [types](KeysTypes.raw) | [RustKeys](RustKeys.lean) and [types](RustKeysTypes.lean) | Import the two identical signer PRF counter definitions. Wrap the pure key length in a successful result. Use [KeyView](KeyView.lean) for initialization, keyed construction, dispatch and shared slice conversion. |
+| [Exports](Exports.raw) | [RustExports](RustExports.lean) | Qualify verifier constants and import the same coordinate calculation used in the selector proof. |
 | [Tree](Tree.raw) and [types](TreeTypes.raw) | [RustTree](RustTree.lean) and [types](RustTreeTypes.lean) | Keep the reader’s updated slice and use an inclusive iterator step in [TreeView](TreeView.lean). Import identical counter and ordering definitions from the earlier extractions. |
 | [Quad](Quad.raw) | [RustQuad](RustQuad.lean) | Import identical counter and truncation definitions. Model flattening, chunking and batch hashing in [TreeView](TreeView.lean). |
 | [Pair](Pair.raw) | [RustPair](RustPair.lean) | The three Rust bodies are unchanged. Import a [functional interface](HashView.lean) for the external byte wrapper and its equality call. [The bridge](HaxCompare.lean) matches that interface to the [isolated compiled helper](../generated/BlincsEqObject.lean) on all three targets. |
@@ -28,6 +30,8 @@ bash tools/extract.sh
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
 | [Verifier](Verifier.raw) | [RustVerifier](RustVerifier.lean) | Remove unused generated imports. Fully qualify the target of Rust’s `super::H_L2` re-export to avoid a self-reference. Disable a naming lint for that one Rust identifier. All eight counter bodies are unchanged. |
 | [Signer](Signer.raw) | [RustSigner](RustSigner.lean) | Import the verifier's generated constants and wrap its pure height value in a successful result at the cross-crate read. All four counter bodies are unchanged. |
+
+The [key engine](HaxKeyEngine.lean) proves the modeled hash output for both dispatch choices, the salt-key output, all 32-bit coordinate inputs and the signer equality wrapper. The [split proof](HaxKeySplit.lean) ties the two checked 32-byte copies and the secret PRF to the paper. The [identifier proof](HaxIdBytes.lean) covers construction, both mutable writes, both borrowed reads and decoding. [Composition](HaxKeyInputs.lean) uses the reference top root and successful draws in the entropy model. The dispatch and initialization assumptions are recorded in [K09](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/K09).
 
 The [selector proof](HaxSelector.lean) covers every 32-byte array including all checked conversions, reads and the 16-element write-back. [The combined proof](HaxMessage.lean) ties it and [the coordinate proof](HaxCoordinates.lean) to the paper via the Lean message digest. It includes successful termination. The Rust hash call is outside this theorem.
 

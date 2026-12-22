@@ -71,7 +71,15 @@ HaxQuadPack
 HaxQuadCounter
 HaxQuadLanes
 HaxQuad
-346 axiom reports checked
+KeyView
+RustKeysTypes
+RustExports
+RustKeys
+HaxKeyEngine
+HaxKeySplit
+HaxIdBytes
+HaxKeyInputs
+369 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -144,3 +152,11 @@ replaying HaxQuadPack
 replaying HaxQuadCounter
 replaying HaxQuadLanes
 replaying HaxQuad
+replaying KeyView
+replaying RustKeysTypes
+replaying RustExports
+replaying RustKeys
+replaying HaxKeyEngine
+replaying HaxKeySplit
+replaying HaxIdBytes
+replaying HaxKeyInputs

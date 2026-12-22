@@ -18,6 +18,8 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'Read16':src+'extraction/HaxReads.lean','Wire16':src+'extraction/HaxHtWire.lean',
 'Ct':repos['core']+'src/ct.rs','HashType':repos['core']+'src/lib.rs',
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
+'KeyView':src+'extraction/KeyView.lean','SeedProof':src+'extraction/HaxKeySplit.lean',
+'IdProof':src+'extraction/HaxIdBytes.lean',
 'HashView':src+'extraction/HashView.lean','Compare':src+'tools/comparison.py',
 'Machine':src+'src/BlincsMachine.lean','Decode':src+'src/BlincsDecode.lean','Symbols':src+'tools/capture.py',
 'Link':src+'tools/linked.py','Adapt':src+'tools/adapter.py','Iter':src+'extraction/IterMut.lean','Extractor':src+'tools/extract.sh',
@@ -89,7 +91,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -98,19 +100,28 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad']:
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
+        if name=='Keys':
+            group={'src/engine.rs':'engine.HashEngine','src/lib.rs':'SignetId',
+                   'src/params.rs':{'from_keypair_seed':'params.SecretKey',
+                     'derive_k_salt':'params.SecretKey','from_j':'params.HtCoords'}.get(sig,'params')}[path]
+            decl='blincs.'+group+'.'+sig
+            if sig in ('new','p','root','compress_at','from_bytes','as_bytes','from_parts'):
+                sig=group.split('.')[-1]+'.'+sig
         repeated=[r for r in rust if r['name']==sig]
         if repeated:
-            assert name in ('Tree','Quad') and sig in ('t_ht_node','t_fors_quad','order_pair','compress_at_n')
+            assert (name in ('Tree','Quad') and sig in ('t_ht_node','t_fors_quad','order_pair','compress_at_n')
+                    or name=='Keys' and sig in ('t_sk_prf','t_kdf_salt'))
+            assert repeated[0]['body']==decl
             assert repeated[0]['url']==repos['rust']+path+'#L'+first+'-L'+last
             continue
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==30
+assert len(rust)==len(set(f['name'] for f in rust))==42
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())
 for r in rust:
-    equality=r['name'] in ('ct_eq_16','ct_eq_48')
+    equality=r['name'] in ('ct_eq_16','ct_eq_32','ct_eq_48')
     if not (equality or r['name'].startswith('t_')):continue
     r['targets']=[]
     for arch,label in [('x86','x86-64 Linux'),('arm','AArch64 Linux'),('darwin','Apple Silicon')]:

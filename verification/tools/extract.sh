@@ -19,9 +19,9 @@ extract() {
     (cd "$work/$name/$path"
      cargo hax into lean --charon-args="${opts# }" >"$root/logs/$name-extract.log" 2>&1 ||
         { tail -30 "$root/logs/$name-extract.log"; exit 1; }
-     if [[ $name == Tree ]]; then
-         cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/TreeTypes.raw"
-         sha256sum "$root/extraction/TreeTypes.raw" | sed "s|$root/||"
+     if [[ $name == Tree || $name == Keys ]]; then
+         cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
+         sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
      fi
      cmp "proofs/lean/$mod/Extraction/Funs.lean" "$root/extraction/$name.raw"
      sha256sum "$root/extraction/$name.raw" | sed "s|$root/||")
@@ -34,3 +34,7 @@ extract Shape crates/blincs-verify BlincsVerify blincs_verify::{wots_mt_unrank_m
 extract Pair crates/blincs-verify BlincsVerify blincs_verify::{order_pair,ct_eq_16,ct_eq_48}
 extract Tree crates/blincs-verify BlincsVerify blincs_verify::stream_ht_path
 extract Quad crates/blincs-verify BlincsVerify blincs_verify::fold_fors_quad
+extract Exports crates/blincs-verify BlincsVerify blincs_verify::__internal::{KEY_LEN,N,HYPER_MASK,ht_coords}
+extract Keys . Blincs \
+    blincs::params::SecretKey::{from_keypair_seed,derive_k_salt} blincs::params::ct_eq_32 \
+    blincs::SignetId::{from_parts,p,root,from_bytes,as_bytes} blincs::params::HtCoords::from_j
