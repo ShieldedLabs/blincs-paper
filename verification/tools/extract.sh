@@ -17,7 +17,7 @@ extract() {
     mkdir -p "$work/$name"
     git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
     (cd "$work/$name/$path"
-     if [[ $name == CoreRange ]]; then
+     if [[ $name == CoreRange || $name == CoreWots ]]; then
          # hax 0.5.1 does not pass the top-level cargo flag through
          # to the Lean backend. Select the no-default-features source
          # in the isolated archive and leave every Rust file unchanged.
@@ -35,6 +35,9 @@ PY
      if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
+     fi
+     if [[ $name == Wots || $name == CoreWots ]]; then
+         cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name%Wots}RangeTypes.raw"
      fi
      cmp "proofs/lean/$mod/Extraction/Funs.lean" "$root/extraction/$name.raw"
      sha256sum "$root/extraction/$name.raw" | sed "s|$root/||")
@@ -54,3 +57,6 @@ extract Keys . Blincs \
 extract Range . Blincs blincs::params::SecretKey::{fors_prf_range,wots_prf_range}
 extract CoreRange . Blincs blincs::params::SecretKey::{fors_prf_range,wots_prf_range}
 extract Stack . Blincs blincs::compact::MerkleStack::{push,new,root}
+extract WotsExports crates/blincs-verify BlincsVerify blincs_verify::__internal::{WOTS_STEPS,t_wots_chain,t_wots_quad}
+extract Wots . Blincs blincs::one_time::wots_pk_single
+extract CoreWots . Blincs blincs::one_time::wots_pk_single

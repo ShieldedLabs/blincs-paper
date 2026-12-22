@@ -108,7 +108,20 @@ HaxStackOrder
 HaxStackOnce
 HaxStackAuth
 HaxStackTop
-467 axiom reports checked
+ChainView
+RustWotsExports
+RustWots
+RustCoreWots
+HaxWotsEngine
+HaxWotsModes
+HaxWotsAddress
+HaxWotsChain
+HaxWotsBatch
+HaxWotsStep
+HaxWotsLoop
+HaxWotsFold
+HaxWots
+511 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -218,3 +231,16 @@ replaying HaxStackOrder
 replaying HaxStackOnce
 replaying HaxStackAuth
 replaying HaxStackTop
+replaying ChainView
+replaying RustWotsExports
+replaying RustWots
+replaying RustCoreWots
+replaying HaxWotsEngine
+replaying HaxWotsModes
+replaying HaxWotsAddress
+replaying HaxWotsChain
+replaying HaxWotsBatch
+replaying HaxWotsStep
+replaying HaxWotsLoop
+replaying HaxWotsFold
+replaying HaxWots

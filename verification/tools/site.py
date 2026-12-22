@@ -20,6 +20,7 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
 'Nodes':src+'extraction/IterNodes.lean','StackDriver':src+'extraction/HaxStackDrive.lean',
 'StackTop':src+'extraction/HaxStackTop.lean','StackSpec':src+'extraction/HaxStackRule.lean',
+'ChainModel':src+'extraction/ChainView.lean','ChainStep':src+'extraction/HaxWotsStep.lean',
 'RangeModel':src+'extraction/RangeView.lean','Tile':repos['rust']+'src/one_time.rs',
 'FewTime':repos['rust']+'src/few_time.rs','RangeCalls':src+'extraction/HaxRangeUse.lean',
 'KeyView':src+'extraction/KeyView.lean','SeedProof':src+'extraction/HaxKeySplit.lean',
@@ -95,7 +96,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -104,8 +105,8 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
-        if name in ('Keys','Range','CoreRange','Stack'):
-            group={'src/engine.rs':'engine.HashEngine','src/lib.rs':'SignetId','src/compact.rs':'compact.MerkleStack',
+        if name in ('Keys','Range','CoreRange','Stack','Wots','CoreWots'):
+            group={'src/engine.rs':'engine.HashEngine','src/one_time.rs':'one_time','src/lib.rs':'SignetId','src/compact.rs':'compact.MerkleStack',
                    'src/params.rs':{'from_keypair_seed':'params.SecretKey',
                      'derive_k_salt':'params.SecretKey','from_j':'params.HtCoords'}.get(sig,'params')}[path]
             if sig in ('fill_dual_prf','fors_prf_range','wots_prf_range'):group='params.SecretKey'
@@ -119,6 +120,9 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         repeated=[r for r in rust if r['name']==sig]
         if repeated:
             assert (name in ('Tree','Quad') and sig in ('t_ht_node','t_fors_quad','order_pair','compress_at_n')
+                    or name in ('Wots','CoreWots') and sig in ('HashEngine.new','HashEngine.compress_at',
+                        'HashEngine.compress_at_n','compress_counter_range_empty_32','fill_dual_prf','t_wots_prf','wots_prf_range')
+                    or name=='CoreWots' and sig in ('compress_many','compress_chains_16_strided','wots_pk_single')
                     or name=='Stack' and sig=='HashEngine.compress_at'
                     or name=='Keys' and sig in ('t_sk_prf','t_kdf_salt')
                     or name in ('Range','CoreRange') and sig in ('HashEngine.new','t_fors_prf','t_wots_prf')
@@ -126,6 +130,12 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
                                                     'compress_counter_range_empty_32'))
             assert repeated[0]['body']==decl
             assert repeated[0]['url']==repos['rust']+path+'#L'+first+'-L'+last
+            if name=='CoreWots' and sig=='wots_pk_single':
+                variant=decl+'_core'
+                check='Blincs.Direct.wots_pk_single_core_correct'
+                assert variant in ds and ds[variant]['module']=='RustCoreWots'
+                assert check in checks and variant in ds[check]['type']
+                repeated[0].update(coreBody=variant,coreProof=check)
             if name=='CoreRange':
                 variant=decl+'_core'
                 if sig in ('HashEngine.new','fill_dual_prf','fors_prf_range','wots_prf_range'):
@@ -137,8 +147,8 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==50
-assert sum('coreBody' in f for f in rust)==4
+assert len(rust)==len(set(f['name'] for f in rust))==53
+assert sum('coreBody' in f for f in rust)==5
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())
 for r in rust:

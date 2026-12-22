@@ -6,6 +6,9 @@ from hashlib import sha256
 import sys
 
 hashes = {
+    'WotsExports': '53db5284d8db0cb595f77e813d3c8163c65b09001b398dbc6feffbb87f4ef29f',
+    'Wots': 'f60b2cb8795341242541215a621034dd09eaf955e698e27fd05ff0438c0e53cf',
+    'CoreWots': 'ee838a6adc5b6da8552fba0889efb2fca4519f313bd3f9ae5a9c5c99cfcdc2b1',
     'Stack': 'bbfe1c13292cb2264812c9737b5c53cd40cd9a1414e0ac940a40e1c0e141a9d8',
     'StackTypes': '69072921a54f80cbdd73990b3841091857703a9fc0f481a0f465f6889c6e88ac',
     'Range': '12ed1edcf32736e0dc57cedf0e21c5cbd3c5c8a21a2f7a26399f03641c44095f',
@@ -33,7 +36,7 @@ def adapt(name, out):
         nonlocal s
         if s.count(before)!=1: raise ValueError(before)
         s=s.replace(before,after)
-    base='Blincs' if name in ('Signer','Keys','KeysTypes','Stack','StackTypes','Range','RangeTypes','CoreRange','CoreRangeTypes') else 'BlincsVerify'
+    base='Blincs' if name in ('Signer','Wots','CoreWots','Keys','KeysTypes','Stack','StackTypes','Range','RangeTypes','CoreRange','CoreRangeTypes') else 'BlincsVerify'
     imports={'Pair':'public import HashView\n','Shape':'public import Trailing\npublic import IterBytes\n','Selector':'public import IterMut\n','Signer':'public import RustVerifier\n','Verifier':''}
     imports.update(Tree='public import RustTreeTypes\npublic import TreeView\npublic import RustPair\npublic import RustVerifier\n',
                    Quad='public import RustTree\n')
@@ -41,31 +44,56 @@ def adapt(name, out):
                    Keys='public import KeyView\npublic import RustKeysTypes\npublic import RustExports\npublic import RustSigner\n')
     imports.update(Range='public import RustKeys\npublic import RangeView\n',
                    CoreRange='public import RustRange\npublic import RustCoreRangeTypes\n')
+    imports['WotsExports']='public import RustVerifier\n'
+    imports['Wots']='public import RustStack\npublic import RustRange\npublic import ChainView\npublic import RustWotsExports\n'
+    imports['CoreWots']='public import RustWots\npublic import RustCoreRange\n'
     imports['Stack']='public import RustKeys\npublic import IterNodes\npublic import RustStackTypes\n'
     if name.endswith('Types'):
         replace(f'public import {base}.Extraction.TypesExternal\n',
                 'public import TreeView\n' if name=='KeysTypes' else '')
     else:
         replace(f'public import {base}.Extraction.Types\npublic import {base}.Extraction.FunsExternal\n',imports[name])
-    if name in ('Range','RangeTypes','CoreRange','CoreRangeTypes','Stack','StackTypes'):
+    if name in ('Range','RangeTypes','CoreRange','CoreRangeTypes','Stack','StackTypes','Wots','CoreWots'):
         # Require complete byte-identical definitions before sharing a type
         # or function with the earlier translation of the same Rust item.
         def shared_block(other,decl):
             blocks=Path('extraction',other+'.raw').read_text().split('\n\n')
             block,=[b for b in blocks if b.startswith('/-- [blincs::'+decl+']')]
             replace(block+'\n\n','')
-        if name=='StackTypes':
+        # A shared iteration primitive for mutable arrays of 16-byte nodes.
+        def node_iter():
+            ty='(core.slice.iter.IterMut.Insts.CoreIterTraitsIteratorIteratorMutAT (Array\n      Std.U8 16#usize)) '
+            replace('core.iter.adapters.enumerate.Enumerate.Insts.CoreIterTraitsIteratorIteratorPairUsizeClause0_Item.next\n      '+ty+'iter',
+                    'BlincsNodes.next iter')
+            replace('core.iter.traits.iterator.Iterator.enumerate.default\n      '+ty+'im',
+                    'BlincsNodes.enumerate im')
+        if name in ('Wots','CoreWots'):
+            cfg='Range' if name=='Wots' else 'CoreRange'
+            for item in ('DOM_WOTS_PRF','t_wots_prf'):
+                shared_block('Signer','params::'+item)
+            engine='engine::{blincs::engine::HashEngine}::'
+            for loc,item in [(cfg,'new'),('Keys','compress_at'),('Stack','compress_at_n'),
+                             (cfg,'compress_counter_range_empty_32')]:
+                shared_block(loc,engine+item)
+            for item in ('fill_dual_prf','wots_prf_range'):
+                shared_block(cfg,'params::{blincs::params::SecretKey}::'+item)
+            if name=='CoreWots':
+                for item in ('compress_many','compress_chains_16_strided'):
+                    shared_block('Wots',engine+item)
+                s=s.replace('one_time.wots_pk_single','one_time.wots_pk_single_core')
+                replace('params.SecretKey.wots_prf_range sk','params.SecretKey.wots_prf_range_core sk')
+            ref='← blincs_verify.__internal.WOTS_STEPS'
+            assert s.count(ref)==(2 if name=='Wots' else 1)
+            s=s.replace(ref,'← ok blincs_verify.__internal.WOTS_STEPS')
+            node_iter()
+        elif name=='StackTypes':
             shared_block('KeysTypes','engine::HashEngine')
         elif name=='Stack':
             shared_block('Keys','engine::{blincs::engine::HashEngine}::compress_at')
             ref='← blincs_verify.__internal.N'
             assert s.count(ref)==2
             s=s.replace(ref,'← ok blincs_verify.__internal.N')
-            ty='(core.slice.iter.IterMut.Insts.CoreIterTraitsIteratorIteratorMutAT (Array\n      Std.U8 16#usize)) '
-            replace('core.iter.adapters.enumerate.Enumerate.Insts.CoreIterTraitsIteratorIteratorPairUsizeClause0_Item.next\n      '+ty+'iter',
-                    'BlincsNodes.next iter')
-            replace('core.iter.traits.iterator.Iterator.enumerate.default\n      '+ty+'im',
-                    'BlincsNodes.enumerate im')
+            node_iter()
         elif name.endswith('Types'):
             shared_block('KeysTypes','engine::HashEngine')
             shared_block('KeysTypes','params::SecretKey')
@@ -88,11 +116,17 @@ def adapt(name, out):
                 for item in ('HashEngine.new','SecretKey.fill_dual_prf',
                              'SecretKey.fors_prf_range','SecretKey.wots_prf_range'):
                     s=s.replace(item,item+'_core')
-    if name in ('Tree','Quad','Keys','Exports'):
+    if name in ('Tree','Quad','Keys','Exports','WotsExports'):
         # Use an imported definition only for byte-identical blocks,
         # including the source span, signature and complete body.
         shared={'Pair':['N'],'Verifier':[]}
-        if name=='Tree':
+        if name=='WotsExports':
+            shared={'Verifier':['DOM_WOTS_CHAIN','DOM_WOTS_QUAD','t_wots_chain','t_wots_quad']}
+            replace(':= WOTS_STEPS\n',':= _root_.blincs_verify.WOTS_STEPS\n')
+            for fn in ['t_wots_chain','t_wots_quad']:
+                replace('  '+fn+' layer tree leaf','  _root_.blincs_verify.'+fn+' layer tree leaf')
+            replace('namespace blincs_verify','namespace blincs_verify\nset_option linter.style.nameCheck false')
+        elif name=='Tree':
             shared['Pair'].append('order_pair')
             shared['Verifier']=['DOM_HT_NODE','t_ht_node']
         elif name=='Exports':
@@ -112,7 +146,7 @@ def adapt(name, out):
             replace(':= '+k+'\n',':= _root_.blincs_verify.'+k+'\n')
         replace('  ht_coords j\n','  _root_.blincs_verify.ht_coords j\n')
         replace('namespace blincs_verify','namespace blincs_verify\nset_option linter.style.nameCheck false')
-    if name in ('Keys','Range','CoreRange','Stack'):
+    if name in ('Keys','Range','CoreRange','Stack','Wots','CoreWots'):
         # The existing executable paper definitions are non-module Lean
         # sources. Use ordinary imports so the concrete keyed model is visible.
         replace('\nmodule\n','\n')

@@ -107,3 +107,16 @@ HaxStackOrder 3
 HaxStackOnce 4
 HaxStackAuth 4
 HaxStackTop 6
+ChainView 0
+RustWotsExports 0
+RustWots 0
+RustCoreWots 0
+HaxWotsEngine 7
+HaxWotsModes 4
+HaxWotsAddress 11
+HaxWotsChain 3
+HaxWotsBatch 4
+HaxWotsStep 4
+HaxWotsLoop 2
+HaxWotsFold 5
+HaxWots 4
