@@ -40,7 +40,15 @@ HaxViews
 HaxPaste
 HaxPartition
 HaxActive
-236 axiom reports checked
+HaxKeep
+HaxRewrite
+HaxLast
+HaxEnumerate
+HaxMutable
+HaxPoint
+HaxPaint
+HaxDigits
+278 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -82,3 +90,11 @@ replaying HaxViews
 replaying HaxPaste
 replaying HaxPartition
 replaying HaxActive
+replaying HaxKeep
+replaying HaxRewrite
+replaying HaxLast
+replaying HaxEnumerate
+replaying HaxMutable
+replaying HaxPoint
+replaying HaxPaint
+replaying HaxDigits

@@ -84,7 +84,6 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-pending={'wots_mt_unrank'}
 for name in ['Selector','Shape','Signer','Verifier']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
@@ -95,12 +94,9 @@ for name in ['Selector','Shape','Signer','Verifier']:
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
         assert decl in ds,decl
-        if sig in pending:
-            assert proof not in checks
-            continue
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==23
+assert len(rust)==len(set(f['name'] for f in rust))==24
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 for r in rust:
     if not r['name'].startswith('t_'):continue
