@@ -121,7 +121,24 @@ HaxWotsStep
 HaxWotsLoop
 HaxWotsFold
 HaxWots
-511 axiom reports checked
+RustBorrow
+HaxBorrowStep
+HaxBorrowLoop
+HaxBorrowRule
+HaxBorrow
+RustWriterTypes
+RustWriterExports
+RustWriter
+RustCoreWriter
+HaxWriterModes
+HaxWriterAddress
+HaxWriterLoop
+HaxWriterRun
+HaxWriterEvents
+HaxWriterSlots
+HaxWriterKey
+HaxRestore
+570 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -244,3 +261,20 @@ replaying HaxWotsStep
 replaying HaxWotsLoop
 replaying HaxWotsFold
 replaying HaxWots
+replaying RustBorrow
+replaying HaxBorrowStep
+replaying HaxBorrowLoop
+replaying HaxBorrowRule
+replaying HaxBorrow
+replaying RustWriterTypes
+replaying RustWriterExports
+replaying RustWriter
+replaying RustCoreWriter
+replaying HaxWriterModes
+replaying HaxWriterAddress
+replaying HaxWriterLoop
+replaying HaxWriterRun
+replaying HaxWriterEvents
+replaying HaxWriterSlots
+replaying HaxWriterKey
+replaying HaxRestore

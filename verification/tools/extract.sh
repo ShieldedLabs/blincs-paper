@@ -17,7 +17,7 @@ extract() {
     mkdir -p "$work/$name"
     git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
     (cd "$work/$name/$path"
-     if [[ $name == CoreRange || $name == CoreWots ]]; then
+     if [[ $name == CoreRange || $name == CoreWots || $name == CoreWriter ]]; then
          # hax 0.5.1 does not pass the top-level cargo flag through
          # to the Lean backend. Select the no-default-features source
          # in the isolated archive and leave every Rust file unchanged.
@@ -32,7 +32,7 @@ PY
      fi
      cargo hax into lean --charon-args="${opts# }" >"$root/logs/$name-extract.log" 2>&1 ||
         { tail -30 "$root/logs/$name-extract.log"; exit 1; }
-     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack ]]; then
+     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack || $name == Writer || $name == CoreWriter ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
      fi
@@ -60,3 +60,7 @@ extract Stack . Blincs blincs::compact::MerkleStack::{push,new,root}
 extract WotsExports crates/blincs-verify BlincsVerify blincs_verify::__internal::{WOTS_STEPS,t_wots_chain,t_wots_quad}
 extract Wots . Blincs blincs::one_time::wots_pk_single
 extract CoreWots . Blincs blincs::one_time::wots_pk_single
+extract WriterExports crates/blincs-verify BlincsVerify blincs_verify::__internal::t_ht_node
+for name in Writer CoreWriter; do
+    extract "$name" . Blincs blincs::compact::CompactSignet::{from_seed,from_seed_and_root,from_seed_with_cache_writer,seed,id}
+done
