@@ -33,8 +33,9 @@ python3 -B tools/chunk.py build
 python3 -B tools/stream_layer.py build
 python3 -B tools/fors.py build
 python3 -B tools/message.py build
+python3 -B tools/stream_top.py build
 python3 tools/hax_counters.py
-for m in RustSelector RustSigner RustVerifier RustShape RustPair RustTreeTypes RustTree RustQuad RustExports RustKeysTypes RustKeys RustRange RustCoreRangeTypes RustCoreRange RustStackTypes RustStack RustWotsExports RustWots RustCoreWots RustBorrow RustWriterTypes RustWriterExports RustWriter RustCoreWriter RustCaptureExports RustCoreCapture RustChunk RustStreamLayer RustFors RustMessageTypes RustMessage HaxCounters; do
+for m in RustSelector RustSigner RustVerifier RustShape RustPair RustTreeTypes RustTree RustQuad RustExports RustKeysTypes RustKeys RustRange RustCoreRangeTypes RustCoreRange RustStackTypes RustStack RustWotsExports RustWots RustCoreWots RustBorrow RustWriterTypes RustWriterExports RustWriter RustCoreWriter RustCaptureExports RustCoreCapture RustChunk RustStreamLayer RustFors RustMessageTypes RustMessage RustStreamTopTypes RustStreamTop RustVerifyID RustWrapper HaxCounters; do
   cmp "extraction/$m.lean" "build/$m.lean"
 done
 cd build

@@ -18,7 +18,7 @@ extract() {
     mkdir -p "$work/$name"
     git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
     (cd "$work/$name/$path"
-     if [[ $name == CoreRange || $name == CoreWots || $name == CoreCapture || $name == CoreWriter ]]; then
+     if [[ $name == CoreRange || $name == CoreWots || $name == CoreCapture || $name == CoreWriter || $name == CoreWrapper ]]; then
          # hax 0.5.1 does not pass the top-level cargo flag through
          # to the Lean backend. Select the no-default-features source
          # in the isolated archive and leave every Rust file unchanged.
@@ -33,7 +33,13 @@ PY
      fi
      cargo hax into lean --charon-args="${opts# }" >"$root/logs/$name-extract.log" 2>&1 ||
         { tail -30 "$root/logs/$name-extract.log"; exit 1; }
-     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack || $name == Writer || $name == CoreWriter || $name == Message ]]; then
+     if [[ $name == CoreWrapper ]]; then
+         cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/WrapperTypes.raw"
+         cmp "proofs/lean/$mod/Extraction/Funs.lean" "$root/extraction/Wrapper.raw"
+         echo "WrapperTypes.raw and Wrapper.raw match the no-default-features build"
+         exit 0
+     fi
+     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack || $name == Writer || $name == CoreWriter || $name == Message || $name == VerifyID || $name == Wrapper ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
      fi
@@ -91,3 +97,6 @@ extract_llbc StreamTop
 sha256sum extraction/StreamTopTypes.raw
 extract Message crates/blincs-verify BlincsVerify blincs_verify::{hash_message_with,Sink::update} \
     blincs_verify::__internal::{hash_message_with,hash_message_with_recheck}
+extract VerifyID crates/blincs-verify BlincsVerify blincs_verify::SignetId::{from_bytes,as_bytes}
+extract Wrapper . Blincs blincs::SignetId::verify_streaming
+extract CoreWrapper . Blincs blincs::SignetId::verify_streaming

@@ -23,7 +23,8 @@ bash tools/extract.sh
 |---|---|---|
 | [Message](Message.raw) and [types](MessageTypes.raw) | [RustMessage](RustMessage.lean) and [types](RustMessageTypes.lean) | [The adapter](../tools/message.py) provides the mutable producer, qualifies the public wrapper’s callee and annotates the borrowed pair of hashers. |
 | [Fors](Fors.raw) | [RustFors](RustFors.lean) | Expand the inner loop using the [control certificate](FlowFors.lean), preserving indexed reads and errors. [Share exact dependencies](../tools/fors.py) and reuse the reader and range interfaces. |
-| [StreamTop](StreamTop.raw) and [types](StreamTopTypes.raw) | [Control tree only](FlowStreamTop.lean) | The three-layer loop is expanded separately. The translation currently imports four opaque functions. |
+| [StreamTop](StreamTop.raw) and [types](StreamTopTypes.raw) | [Driver](HaxTopRun.lean), [wire order](HaxTopWire.lean) and [byte result](HaxTopConcrete.lean) | Checked [three-layer expansion](FlowStreamTop.lean). The [adapter](../tools/stream_top.py) links four separate translations. |
+| [VerifyID](VerifyID.raw) and [Wrapper](Wrapper.raw) | [Public verifier](HaxTopWrapper.lean) and [security game](HaxTopGame.lean) | The default and no-default-features wrappers have identical raw translations. The game requires one exact frame and uses the reference signing oracle. |
 | [StreamLayer](StreamLayer.raw) | [RustStreamLayer](RustStreamLayer.lean) | Reuse the verified chunk via its separately translated symbol, exact shared code and [reader and mutable iterator adapters](../tools/stream_layer.py). |
 | [Chunk](Chunk.raw) | [RustChunk](RustChunk.lean) | The [compiler adapter](../tools/llbc.py) ends seven reference temporaries after their last dereferences. The [Lean adapter](../tools/chunk.py) shares exact definitions with the counter and streaming proofs and reuses mutable iteration with 64-bit slots. |
 | [CoreCapture](CoreCapture.raw) and [CaptureExports](CaptureExports.raw) | [RustCoreCapture](RustCoreCapture.lean) and [RustCaptureExports](RustCaptureExports.lean) | Compare shared bodies to CoreWots and the verifier. The [adapter](../tools/capture_sign.py) links the no_std range, lifts constants, qualifies re-exports and uses the existing mutable 16-byte block iterator. |
@@ -59,7 +60,15 @@ Charon represents a read failure in the inner FORS loop as a break to an enclosi
 
 The tool reads the original and expanded control trees independently. It interns equal JSON payloads with one shared dictionary of straight-line operations and binary switch tests. Hashes in the generated Lean files identify the payloads for review. Lean checks each expanded tree by conversion, using the [FORS](FlowFors.lean) and [layer](FlowStreamTop.lean) certificates. [The control theorem](Flow.lean) establishes that every returned exit and state agrees with the original control tree, for any deterministic interpretation of the operations including callback state. It also proves uniqueness. [The FORS equality](HaxForsDef.lean) identifies the recursive proof definition with the translated expanded body. Under the reader premises the verifier returns a result, so the extra guard never fails.
 
-The connection from compiler output to the control trees and the Aeneas interpretation of Rust remain trusted. Review [V11 and V12](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V11). The layer certificate alone does not verify the surrounding function.
+The connection from compiler output to the control trees and the Aeneas interpretation of Rust remain trusted. Review [V11 and V12](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V11). [The driver proof](HaxTopRun.lean) also checks the surrounding function with the linked WOTS, path, message and FORS translations.
+
+## Complete streaming verification
+
+[The general theorem](HaxTopRun.lean) quantifies over producers emitting the specified message and stateful readers satisfying the request relation. A failed read propagates its error, including on the 32-byte salt read. A producer failure after the salt has a separate theorem. The [layer loop](HaxTopLoop.lean) ends with the translated root comparison. [The serialization theorem](HaxTopWire.lean) gives the order, the 235 buffer sizes and the exact 6,656 bytes of any well-formed signature.
+
+[The concrete reader](HaxTopBytes.lean) handles arbitrary signature streams. [The concrete producer](HaxTopConcrete.lean) supplies one byte per chunk, covering every message in the paper type. The first full frame determines the decision. The [public wrapper](HaxTopWrapper.lean) accepts any 48-byte identifier. The separate predicate `strictAccept` checks that the whole candidate is one frame. See the [framing review](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V14).
+
+[The game theorem](HaxTopGame.lean) requires both translated compact KeyGen configurations to return the same identifier on a given seed. It proves such an identifier exists for each user. With the exact frame check, the event agrees with the reference game pointwise. The signing oracle is still the reference function. Review [M07](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/M07) before interpreting this bound.
 
 ### A complete streaming WOTS layer
 

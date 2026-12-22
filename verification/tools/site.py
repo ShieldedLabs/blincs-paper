@@ -20,6 +20,9 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
 'Nodes':src+'extraction/IterNodes.lean','StackDriver':src+'extraction/HaxStackDrive.lean',
 'StackTop':src+'extraction/HaxStackTop.lean','StackSpec':src+'extraction/HaxStackRule.lean',
+'TopAdapter':src+'tools/stream_top.py','StreamDriver':src+'extraction/HaxTopRun.lean',
+'StreamWire':src+'extraction/HaxTopWire.lean','HostAPI':repos['rust']+'src/lib.rs',
+'StreamGame':src+'extraction/HaxTopGame.lean','StreamFrame':src+'extraction/HaxTopWrapper.lean',
 'SinkModel':src+'extraction/MessageView.lean','Producer':src+'extraction/HaxMsgProducer.lean',
 'MsgAdapter':src+'tools/message.py','MsgCount':src+'extraction/HaxMsgCount.lean',
 'MsgResult':src+'extraction/HaxMsgResult.lean','Recheck':src+'extraction/HaxMsgLoop.lean',
@@ -111,7 +114,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture','Chunk','StreamLayer','Fors','Message']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture','Chunk','StreamLayer','Fors','Message','StreamTop','VerifyID','Wrapper']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -123,6 +126,17 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
+        if name=='StreamTop':
+            if sig not in ('split','verify_streaming'):continue
+            sig='SignetId.'+sig
+            decl='blincs_verify.'+sig
+        if name=='Wrapper':
+            assert sig=='verify_streaming'
+            sig=decl='blincs.SignetId.verify_streaming'
+            proof='Blincs.Direct.host_verify_streaming_correct'
+        if name=='VerifyID':
+            proof='Blincs.Direct.verifier_'+sig
+            sig=decl='blincs_verify.SignetId.'+sig
         if name=='Message':
             if sig in ('push','update'):
                 proof='Blincs.Direct.sink_'+sig+'_correct'
@@ -200,7 +214,7 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==68
+assert len(rust)==len(set(f['name'] for f in rust))==73
 assert sum('coreBody' in f for f in rust)==9
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())
