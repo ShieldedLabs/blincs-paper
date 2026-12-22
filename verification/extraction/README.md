@@ -21,6 +21,7 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [Message](Message.raw) and [types](MessageTypes.raw) | [RustMessage](RustMessage.lean) and [types](RustMessageTypes.lean) | [The adapter](../tools/message.py) provides the mutable producer, qualifies the public wrapper’s callee and annotates the borrowed pair of hashers. |
 | [Fors](Fors.raw) | [RustFors](RustFors.lean) | Expand the inner loop using the [control certificate](FlowFors.lean), preserving indexed reads and errors. [Share exact dependencies](../tools/fors.py) and reuse the reader and range interfaces. |
 | [StreamTop](StreamTop.raw) and [types](StreamTopTypes.raw) | [Control tree only](FlowStreamTop.lean) | The three-layer loop is expanded separately. The translation currently imports four opaque functions. |
 | [StreamLayer](StreamLayer.raw) | [RustStreamLayer](RustStreamLayer.lean) | Reuse the verified chunk via its separately translated symbol, exact shared code and [reader and mutable iterator adapters](../tools/stream_layer.py). |
@@ -43,6 +44,12 @@ bash tools/extract.sh
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
 | [Verifier](Verifier.raw) | [RustVerifier](RustVerifier.lean) | Remove unused generated imports. Fully qualify the target of Rust’s `super::H_L2` re-export to avoid a self-reference. Disable a naming lint for that one Rust identifier. All eight counter bodies are unchanged. |
 | [Signer](Signer.raw) | [RustSigner](RustSigner.lean) | Import the verifier's generated constants and wrap its pure height value in a successful result at the cross-crate read. All four counter bodies are unchanged. |
+
+### Streaming message input
+
+[The single and double hash drivers](HaxMsgHash.lean) rely on a callback contract that includes the borrowed state after the caller releases the sink. [The producer proof](HaxMsgProducer.lean) discharges it using any finite list of byte slices whose total length fits in a 64-bit unsigned integer. [The update theorem](HaxMsgPush.lean) accounts for every returned field and the backward function. It covers the length overflow panic and [the 16 KiB chunk loop](HaxMsgLoop.lean). [The two-pass theorem](HaxMsgResult.lean) allows different chunk boundaries and checks the first and second count and recheck digest. Separate theorems propagate producer errors.
+
+The external [incremental hash contract](MessageView.lean) models initialization, update and finalization by a retained key and exact byte history. Check the invoked BLAKE3 implementation and any application-specific producer against [V13](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V13).
 
 ### Streaming FORS and the two bounded Rust loops
 

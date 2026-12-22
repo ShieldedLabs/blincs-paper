@@ -33,7 +33,7 @@ PY
      fi
      cargo hax into lean --charon-args="${opts# }" >"$root/logs/$name-extract.log" 2>&1 ||
         { tail -30 "$root/logs/$name-extract.log"; exit 1; }
-     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack || $name == Writer || $name == CoreWriter ]]; then
+     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack || $name == Writer || $name == CoreWriter || $name == Message ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
      fi
@@ -89,3 +89,5 @@ extract StreamLayer crates/blincs-verify BlincsVerify blincs_verify::stream_wots
 extract_llbc Fors
 extract_llbc StreamTop
 sha256sum extraction/StreamTopTypes.raw
+extract Message crates/blincs-verify BlincsVerify blincs_verify::{hash_message_with,Sink::update} \
+    blincs_verify::__internal::{hash_message_with,hash_message_with_recheck}

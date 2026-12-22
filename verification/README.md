@@ -50,6 +50,10 @@ Run `bash tools/hax.sh` after the main kernel suite. The separate [translation p
 
 [The paired-secret proofs](extraction/HaxRangeUse.lean) check the desktop and compact range functions, including the desktop bulk threshold. Every requested secret has its expected tree, leaf or chain address and digest half. The [write-back model](extraction/RangeView.lean) uses consecutive empty-input keyed digests, one full digest per pair. The [translation notes](extraction/README.md) explain how the isolated Cargo configuration selects the compact code.
 
+[Message recheck](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#property/Blincs.Direct.rust_recheck) · [Sink updates](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust/Sink.update) · [Callback audit](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V13)
+
+[The Rust message wrappers](extraction/HaxMsgResult.lean) return the modeled keyed digests and byte count for arbitrary chunk partitions of the same message. The proof covers producer errors and the documented length-overflow panic. [The incremental BLAKE3 contract](extraction/MessageView.lean) is a trust boundary.
+
 [Streaming FORS](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust/stream_fors) · [FORS bytes](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#property/Blincs.Direct.rust_fors_bytes) · [Loop review](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/V11)
 
 [The translated FORS verifier](extraction/HaxFors.lean) consumes 192 reads in the order specified by the paper, recovers the paper key and preserves the suffix. All 3,072 incomplete prefix lengths produce a reader error with the reference reader. [The control-flow proof](extraction/Flow.lean) covers the bounded loop expansion used to translate this code. The compiler-to-tree mapping and the Rust semantics of the translation remain human review items.

@@ -191,3 +191,14 @@ HaxForsFrame 5
 HaxForsLoop 2
 HaxForsWire 7
 HaxFors 6
+MessageView 0
+RustMessageTypes 0
+RustMessage 0
+HaxMsgChunks 4
+HaxMsgLoop 5
+HaxMsgCount 3
+HaxMsgPush 3
+HaxMsgFeed 4
+HaxMsgProducer 2
+HaxMsgHash 3
+HaxMsgResult 3

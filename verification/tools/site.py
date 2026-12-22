@@ -20,6 +20,9 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
 'Nodes':src+'extraction/IterNodes.lean','StackDriver':src+'extraction/HaxStackDrive.lean',
 'StackTop':src+'extraction/HaxStackTop.lean','StackSpec':src+'extraction/HaxStackRule.lean',
+'SinkModel':src+'extraction/MessageView.lean','Producer':src+'extraction/HaxMsgProducer.lean',
+'MsgAdapter':src+'tools/message.py','MsgCount':src+'extraction/HaxMsgCount.lean',
+'MsgResult':src+'extraction/HaxMsgResult.lean','Recheck':src+'extraction/HaxMsgLoop.lean',
 'Flow':src+'extraction/Flow.lean','FlowFors':src+'extraction/FlowFors.lean',
 'FlowTop':src+'extraction/FlowStreamTop.lean','Expand':src+'tools/expand.py',
 'ForsProof':src+'extraction/HaxFors.lean','ForsAdapter':src+'tools/fors.py',
@@ -108,7 +111,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture','Chunk','StreamLayer','Fors']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture','Chunk','StreamLayer','Fors','Message']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -120,6 +123,16 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
+        if name=='Message':
+            if sig in ('push','update'):
+                proof='Blincs.Direct.sink_'+sig+'_correct'
+                sig='Sink.'+sig
+            elif sig.startswith('hash_message_with'):
+                if int(first)>1000:
+                    if sig=='hash_message_with':proof='Blincs.Direct.export_hash_correct'
+                    sig='__internal.'+sig
+            else:continue
+            decl='blincs_verify.'+sig
         if name=='Fors' and sig!='stream_fors':continue
         if name=='StreamLayer' and sig!='stream_wots_layer':continue
         if name=='Chunk' and sig!='verify_wots_chunk16':continue
@@ -187,7 +200,7 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==63
+assert len(rust)==len(set(f['name'] for f in rust))==68
 assert sum('coreBody' in f for f in rust)==9
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())

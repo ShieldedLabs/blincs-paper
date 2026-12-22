@@ -192,7 +192,18 @@ HaxForsFrame
 HaxForsLoop
 HaxForsWire
 HaxFors
-727 axiom reports checked
+MessageView
+RustMessageTypes
+RustMessage
+HaxMsgChunks
+HaxMsgLoop
+HaxMsgCount
+HaxMsgPush
+HaxMsgFeed
+HaxMsgProducer
+HaxMsgHash
+HaxMsgResult
+754 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -386,3 +397,14 @@ replaying HaxForsFrame
 replaying HaxForsLoop
 replaying HaxForsWire
 replaying HaxFors
+replaying MessageView
+replaying RustMessageTypes
+replaying RustMessage
+replaying HaxMsgChunks
+replaying HaxMsgLoop
+replaying HaxMsgCount
+replaying HaxMsgPush
+replaying HaxMsgFeed
+replaying HaxMsgProducer
+replaying HaxMsgHash
+replaying HaxMsgResult
