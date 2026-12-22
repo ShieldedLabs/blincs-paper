@@ -32,7 +32,7 @@ PY
      fi
      cargo hax into lean --charon-args="${opts# }" >"$root/logs/$name-extract.log" 2>&1 ||
         { tail -30 "$root/logs/$name-extract.log"; exit 1; }
-     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange ]]; then
+     if [[ $name == Tree || $name == Keys || $name == Range || $name == CoreRange || $name == Stack ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
      fi
@@ -53,3 +53,4 @@ extract Keys . Blincs \
     blincs::SignetId::{from_parts,p,root,from_bytes,as_bytes} blincs::params::HtCoords::from_j
 extract Range . Blincs blincs::params::SecretKey::{fors_prf_range,wots_prf_range}
 extract CoreRange . Blincs blincs::params::SecretKey::{fors_prf_range,wots_prf_range}
+extract Stack . Blincs blincs::compact::MerkleStack::{push,new,root}

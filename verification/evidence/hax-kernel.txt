@@ -90,7 +90,25 @@ HaxRangeLanes
 HaxRangeFors
 HaxRangeWots
 HaxRangeUse
-396 axiom reports checked
+IterNodes
+RustStackTypes
+RustStack
+HaxStackIter
+HaxStackPair
+HaxStackStep
+HaxStackLoop
+HaxStackRule
+HaxStackPush
+HaxStackTrace
+HaxStackSpec
+HaxStackPrefix
+HaxStackDrive
+HaxStackAddress
+HaxStackOrder
+HaxStackOnce
+HaxStackAuth
+HaxStackTop
+467 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -182,3 +200,21 @@ replaying HaxRangeLanes
 replaying HaxRangeFors
 replaying HaxRangeWots
 replaying HaxRangeUse
+replaying IterNodes
+replaying RustStackTypes
+replaying RustStack
+replaying HaxStackIter
+replaying HaxStackPair
+replaying HaxStackStep
+replaying HaxStackLoop
+replaying HaxStackRule
+replaying HaxStackPush
+replaying HaxStackTrace
+replaying HaxStackSpec
+replaying HaxStackPrefix
+replaying HaxStackDrive
+replaying HaxStackAddress
+replaying HaxStackOrder
+replaying HaxStackOnce
+replaying HaxStackAuth
+replaying HaxStackTop

@@ -18,6 +18,8 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'Read16':src+'extraction/HaxReads.lean','Wire16':src+'extraction/HaxHtWire.lean',
 'Ct':repos['core']+'src/ct.rs','HashType':repos['core']+'src/lib.rs',
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
+'Nodes':src+'extraction/IterNodes.lean','StackDriver':src+'extraction/HaxStackDrive.lean',
+'StackTop':src+'extraction/HaxStackTop.lean','StackSpec':src+'extraction/HaxStackRule.lean',
 'RangeModel':src+'extraction/RangeView.lean','Tile':repos['rust']+'src/one_time.rs',
 'FewTime':repos['rust']+'src/few_time.rs','RangeCalls':src+'extraction/HaxRangeUse.lean',
 'KeyView':src+'extraction/KeyView.lean','SeedProof':src+'extraction/HaxKeySplit.lean',
@@ -93,7 +95,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -102,17 +104,22 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
-        if name in ('Keys','Range','CoreRange'):
-            group={'src/engine.rs':'engine.HashEngine','src/lib.rs':'SignetId',
+        if name in ('Keys','Range','CoreRange','Stack'):
+            group={'src/engine.rs':'engine.HashEngine','src/lib.rs':'SignetId','src/compact.rs':'compact.MerkleStack',
                    'src/params.rs':{'from_keypair_seed':'params.SecretKey',
                      'derive_k_salt':'params.SecretKey','from_j':'params.HtCoords'}.get(sig,'params')}[path]
             if sig in ('fill_dual_prf','fors_prf_range','wots_prf_range'):group='params.SecretKey'
             decl='blincs.'+group+'.'+sig
-            if sig in ('new','p','root','compress_at','from_bytes','as_bytes','from_parts'):
+            if group=='compact.MerkleStack':
+                if sig=='root':decl='blincs.compact.MerkleStack.impl.root'
+                if sig!='push':proof='Blincs.Direct.stack_'+sig+'_correct'
+            if sig=='compress_at_n':proof='Blincs.Direct.engine_compress_at_n_correct'
+            if sig in ('new','p','root','compress_at','from_bytes','as_bytes','from_parts','compress_at_n','push'):
                 sig=group.split('.')[-1]+'.'+sig
         repeated=[r for r in rust if r['name']==sig]
         if repeated:
             assert (name in ('Tree','Quad') and sig in ('t_ht_node','t_fors_quad','order_pair','compress_at_n')
+                    or name=='Stack' and sig=='HashEngine.compress_at'
                     or name=='Keys' and sig in ('t_sk_prf','t_kdf_salt')
                     or name in ('Range','CoreRange') and sig in ('HashEngine.new','t_fors_prf','t_wots_prf')
                     or name=='CoreRange' and sig in ('fill_dual_prf','fors_prf_range','wots_prf_range',
@@ -130,7 +137,7 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==46
+assert len(rust)==len(set(f['name'] for f in rust))==50
 assert sum('coreBody' in f for f in rust)==4
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())
