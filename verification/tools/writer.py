@@ -29,8 +29,8 @@ def once(s,old,new):
     if s.count(old)!=1:raise ValueError(old)
     return s.replace(old,new)
 
-def output(name,s):
-    (Path(sys.argv[1])/('Rust'+name+'.lean')).write_text('-- See tools/writer.py for imports and closure adapters.\n'+s)
+def output(name,s,script='writer.py'):
+    (Path(sys.argv[1])/('Rust'+name+'.lean')).write_text(f'-- See tools/{script} for imports and closure adapters.\n'+s)
 
 def integrate():
     s=share('WriterExports','Verifier')

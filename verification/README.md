@@ -50,6 +50,10 @@ Run `bash tools/hax.sh` after the main kernel suite. The separate [translation p
 
 [The paired-secret proofs](extraction/HaxRangeUse.lean) check the desktop and compact range functions, including the desktop bulk threshold. Every requested secret has its expected tree, leaf or chain address and digest half. The [write-back model](extraction/RangeView.lean) uses consecutive empty-input keyed digests, one full digest per pair. The [translation notes](extraction/README.md) explain how the isolated Cargo configuration selects the compact code.
 
+[Compact WOTS signature](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust/wots_sign_capture_single) · [Readback](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#property/Blincs.Direct.capture_readback) · [Signing audit](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/K14)
+
+[The no_std WOTS signing theorem](extraction/HaxCapture.lean) checks every signature byte and the returned public key for any valid address, digest, key inputs and initial buffer of the required size. [The readback theorem](extraction/HaxCaptureRead.lean) proves that using those 64 blocks with the paper’s verification rule recovers the returned key. A buffer of the wrong size fails the Rust assertion. Desktop digit tables and the surrounding signer remain separate obligations.
+
 [Single WOTS key](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#rust/wots_pk_single) · [Chain and batch audit](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/K12)
 
 [The single-key theorem](extraction/HaxWots.lean) checks every byte of the 16-byte WOTS public key for any valid layer, tree, leaf and key inputs in both configurations. It combines the translated [loop](extraction/HaxWotsLoop.lean), [four-lane chain computation](extraction/HaxWotsBatch.lean) and [upper fold](extraction/HaxWotsFold.lean). The strided and multi-block BLAKE3 calls use explicit library contracts. This proof covers the single-key routine, leaving the desktop tile scheduler and physical hash backends for separate checks.

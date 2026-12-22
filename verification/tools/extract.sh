@@ -17,7 +17,7 @@ extract() {
     mkdir -p "$work/$name"
     git -C cache/rust archive HEAD | tar xf - -C "$work/$name"
     (cd "$work/$name/$path"
-     if [[ $name == CoreRange || $name == CoreWots || $name == CoreWriter ]]; then
+     if [[ $name == CoreRange || $name == CoreWots || $name == CoreCapture || $name == CoreWriter ]]; then
          # hax 0.5.1 does not pass the top-level cargo flag through
          # to the Lean backend. Select the no-default-features source
          # in the isolated archive and leave every Rust file unchanged.
@@ -36,11 +36,16 @@ PY
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name}Types.raw"
          sha256sum "$root/extraction/${name}Types.raw" | sed "s|$root/||"
      fi
+     if [[ $name == CoreCapture ]]; then
+         cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/CoreRangeTypes.raw"
+     fi
      if [[ $name == Wots || $name == CoreWots ]]; then
          cmp "proofs/lean/$mod/Extraction/Types.lean" "$root/extraction/${name%Wots}RangeTypes.raw"
      fi
      cmp "proofs/lean/$mod/Extraction/Funs.lean" "$root/extraction/$name.raw"
      sha256sum "$root/extraction/$name.raw" | sed "s|$root/||")
+    # These build products belong to this invocation's private archive.
+    cargo clean --quiet --manifest-path "$work/$name/Cargo.toml" --target-dir "$work/$name/target"
 }
 extract Selector crates/blincs-verify BlincsVerify blincs_verify::{parse_selector,ht_coords}
 extract Verifier crates/blincs-verify BlincsVerify \
@@ -64,3 +69,5 @@ extract WriterExports crates/blincs-verify BlincsVerify blincs_verify::__interna
 for name in Writer CoreWriter; do
     extract "$name" . Blincs blincs::compact::CompactSignet::{from_seed,from_seed_and_root,from_seed_with_cache_writer,seed,id}
 done
+extract CaptureExports crates/blincs-verify BlincsVerify blincs_verify::__internal::{WOTS_LAYER_LEN,wots_mt_unrank}
+extract CoreCapture . Blincs blincs::one_time::wots_sign_capture_single

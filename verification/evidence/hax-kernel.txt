@@ -138,7 +138,23 @@ HaxWriterEvents
 HaxWriterSlots
 HaxWriterKey
 HaxRestore
-570 axiom reports checked
+RustCaptureExports
+RustCoreCapture
+HaxCaptureWire
+HaxCaptureCopy
+HaxCaptureDigits
+HaxSharedIter
+HaxCaptureLane
+HaxCaptureScan
+HaxCaptureHash
+HaxSteps8
+HaxCaptureStep
+HaxCaptureGroup
+HaxCaptureOuter
+HaxCaptureLoop
+HaxCapture
+HaxCaptureRead
+619 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -278,3 +294,19 @@ replaying HaxWriterEvents
 replaying HaxWriterSlots
 replaying HaxWriterKey
 replaying HaxRestore
+replaying RustCaptureExports
+replaying RustCoreCapture
+replaying HaxCaptureWire
+replaying HaxCaptureCopy
+replaying HaxCaptureDigits
+replaying HaxSharedIter
+replaying HaxCaptureLane
+replaying HaxCaptureScan
+replaying HaxCaptureHash
+replaying HaxSteps8
+replaying HaxCaptureStep
+replaying HaxCaptureGroup
+replaying HaxCaptureOuter
+replaying HaxCaptureLoop
+replaying HaxCapture
+replaying HaxCaptureRead

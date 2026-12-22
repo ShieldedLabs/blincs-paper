@@ -21,6 +21,7 @@ bash tools/extract.sh
 
 | Raw output | Compiled module | Scope and changes |
 |---|---|---|
+| [CoreCapture](CoreCapture.raw) and [CaptureExports](CaptureExports.raw) | [RustCoreCapture](RustCoreCapture.lean) and [RustCaptureExports](RustCaptureExports.lean) | Compare shared bodies to CoreWots and the verifier. The [adapter](../tools/capture_sign.py) links the no_std range, lifts constants, qualifies re-exports and uses the existing mutable 16-byte block iterator. |
 | [Writer](Writer.raw) and [types](WriterTypes.raw) | [RustWriter](RustWriter.lean) and [types](RustWriterTypes.lean) | The [adapter](../tools/writer.py) checks shared dependencies byte for byte. It imports the earlier translations and maps generated closure results to the CoreModels function traits. The constructor uses the [borrowed form of push](RustBorrow.lean). |
 | [CoreWriter](CoreWriter.raw) and [types](CoreWriterTypes.raw) | [RustCoreWriter](RustCoreWriter.lean) | The no-default-features version has a narrower dispatch enum. Retain all transitive callers of the compact engine constructor, including the secret-key split, public initialization and root restore. The extracted accessors and closure bodies are identical. |
 | [WriterExports](WriterExports.raw) | [RustWriterExports](RustWriterExports.lean) | Reuse the verifier’s counter and fully qualify the reference from the exported parent wrapper. |
@@ -38,6 +39,12 @@ bash tools/extract.sh
 | [Selector](Selector.raw) | [RustSelector](RustSelector.lean) | Replace empty generated imports and two iterator calls. The bundled iterator trait drops a mutable element’s backward function. [IterMut](IterMut.lean) retains CoreModels' existing mutable-slice step and composes that function with an enumeration counter. The body of `ht_coords` is unchanged. |
 | [Verifier](Verifier.raw) | [RustVerifier](RustVerifier.lean) | Remove unused generated imports. Fully qualify the target of Rust’s `super::H_L2` re-export to avoid a self-reference. Disable a naming lint for that one Rust identifier. All eight counter bodies are unchanged. |
 | [Signer](Signer.raw) | [RustSigner](RustSigner.lean) | Import the verifier's generated constants and wrap its pure height value in a successful result at the cross-crate read. All four counter bodies are unchanged. |
+
+### Compact WOTS signature
+
+[The signing proof](HaxCapture.lean) starts from the no_std translation with a 1,024-byte mutable slice. It permits every initial buffer value and every 16-byte digest. A different length takes the assertion failure branch. The [digit proof](HaxCaptureDigits.lean) connects the signer call to the verifier calculation. A [shared iterator](HaxSharedIter.lean) scans four lanes before each of four hashes. The [final scan](HaxCaptureGroup.lean) handles a zero verification digit. [The loop invariant](HaxCaptureLoop.lean) tracks every earlier block through each disjoint write. The result also covers every endpoint in the public-key calculation.
+
+[The readback theorem](HaxCaptureRead.lean) ties the exact returned slice to the concatenation of 64 paper chain values. Reading back any 64 consecutive 16-byte windows in order gives the key returned by the translated function under the paper verifier. The [audit entry](https://blincs-128-verification.charmingblueberry4096.chatgpt.site/#audit/K14) covers call-site addresses, slice selection, build configuration and scratch handling. The desktop build uses different Rust digit tables. The surrounding 6,656-byte Rust signer is a separate obligation.
 
 ### Compact key construction
 

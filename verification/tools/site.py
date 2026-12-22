@@ -20,6 +20,8 @@ sources={'Spec':repos['paper']+'BLINCS_SPEC.tex','Reduction':repos['paper']+'BLI
 'EqDecode':src+'src/BlincsEqDecode.lean','EqModel':src+'src/BlincsEquality.lean',
 'Nodes':src+'extraction/IterNodes.lean','StackDriver':src+'extraction/HaxStackDrive.lean',
 'StackTop':src+'extraction/HaxStackTop.lean','StackSpec':src+'extraction/HaxStackRule.lean',
+'CaptureAdapter':src+'tools/capture_sign.py','CaptureProof':src+'extraction/HaxCapture.lean',
+'CaptureRead':src+'extraction/HaxCaptureRead.lean','Coding':repos['rust']+'src/coding.rs',
 'WriterAdapter':src+'tools/writer.py','BorrowAdapter':src+'tools/borrow.py',
 'BorrowProof':src+'extraction/HaxBorrow.lean','WriterProof':src+'extraction/HaxWriterKey.lean',
 'WriterLoop':src+'extraction/HaxWriterLoop.lean','Restore':src+'extraction/HaxRestore.lean',
@@ -99,7 +101,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter']:
+for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys','Range','CoreRange','Stack','Wots','CoreWots','Writer','CoreWriter','CoreCapture']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
         text=Path('cache/rust',path).read_text().splitlines()[int(first)-1]
@@ -111,7 +113,14 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         key='blincs.params.' if name=='Signer' else 'blincs_verify.'
         decl=key+sig
         proof='Blincs.Direct.'+sig+'_correct'
-        if writer:
+        if name=='CoreCapture':
+            if sig not in ('wots_sign_capture_single','wots_mt_unrank'):continue
+            decl='blincs.one_time.'+sig
+            if sig=='wots_mt_unrank':
+                sig='coding.wots_mt_unrank'
+                decl='blincs.'+sig
+                proof='Blincs.Direct.compact_digits'
+        elif writer:
             if sig=='from_keypair_seed':
                 decl='blincs.params.SecretKey.'+sig
             else:
@@ -168,7 +177,7 @@ for name in ['Selector','Shape','Signer','Verifier','Pair','Tree','Quad','Keys',
         assert decl in ds,decl
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==58
+assert len(rust)==len(set(f['name'] for f in rust))==60
 assert sum('coreBody' in f for f in rust)==9
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 comparison=json.loads(Path('generated/comparison.json').read_text())
