@@ -34,8 +34,10 @@ BlincsHost
 BlincsMachine
 BlincsDecode
 BlincsObject
-421 axiom reports checked
+BlincsBuckets
+439 axiom reports checked
 replaying BlincsStream with --fresh
+replaying BlincsBuckets
 replaying BlincsObject
 replaying BlincsDecode
 replaying BlincsMachine

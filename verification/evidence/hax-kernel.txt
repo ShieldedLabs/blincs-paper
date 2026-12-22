@@ -29,7 +29,18 @@ HaxScans
 HaxBlock
 HaxRanks
 HaxMasks
-178 axiom reports checked
+HaxMemory
+HaxRange
+HaxFlags
+HaxFirst
+HaxTake
+HaxScatter
+HaxSplits
+HaxViews
+HaxPaste
+HaxPartition
+HaxActive
+236 axiom reports checked
 replaying IterMut
 replaying RustSelector
 replaying RustVerifier
@@ -60,3 +71,14 @@ replaying HaxScans
 replaying HaxBlock
 replaying HaxRanks
 replaying HaxMasks
+replaying HaxMemory
+replaying HaxRange
+replaying HaxFlags
+replaying HaxFirst
+replaying HaxTake
+replaying HaxScatter
+replaying HaxSplits
+replaying HaxViews
+replaying HaxPaste
+replaying HaxPartition
+replaying HaxActive

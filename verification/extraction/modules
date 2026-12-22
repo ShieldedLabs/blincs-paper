@@ -28,3 +28,14 @@ HaxScans 5
 HaxBlock 7
 HaxRanks 2
 HaxMasks 8
+HaxMemory 7
+HaxRange 3
+HaxFlags 8
+HaxFirst 10
+HaxTake 5
+HaxScatter 4
+HaxSplits 3
+HaxViews 5
+HaxPaste 5
+HaxPartition 3
+HaxActive 5

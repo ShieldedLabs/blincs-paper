@@ -34,7 +34,7 @@ for file in ['declarations','hax-declarations']:
         # Lean can independently generate the same simplifier lemma for
         # an imported constant. Keep it once only when every field agrees.
         if d['id'] in ds:
-            assert d['start']==0 and d['id'].endswith('.congr_simp'),d['id']
+            assert d['start']==0 and re.search(r'\.(?:congr_simp|eq_\d+)$',d['id']),d['id']
             assert {**ds[d['id']],'module':d['module']}==d,d['id']
             continue
         ds[d['id']]=d
@@ -84,7 +84,7 @@ for lineno,l in enumerate(Path('cache/paper/BLINCS_SECURITY_REDUCTION.tex').read
     groups.append(g)
 assert len(groups)==32
 rust=[]
-pending={'partition_active_buckets','wots_mt_unrank','wots_mt_unrank_active'}
+pending={'wots_mt_unrank'}
 for name in ['Selector','Shape','Signer','Verifier']:
     raw=Path('extraction',name+'.raw').read_text()
     for path,first,last in re.findall(r"Source: '([^']*)', lines (\d+):\d+-(\d+):\d+",raw):
@@ -100,7 +100,7 @@ for name in ['Selector','Shape','Signer','Verifier']:
             continue
         assert proof in checks,proof
         rust.append(dict(name=sig,body=decl,proof=proof,file=name,url=repos['rust']+path+'#L'+first+'-L'+last))
-assert len(rust)==len(set(f['name'] for f in rust))==21
+assert len(rust)==len(set(f['name'] for f in rust))==23
 blobs=json.loads(Path('generated/counter-bytes.json').read_text())
 for r in rust:
     if not r['name'].startswith('t_'):continue

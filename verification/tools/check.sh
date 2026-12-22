@@ -27,7 +27,7 @@ while read -r m checks; do
 done < ../tools/modules
 python3 ../tools/axioms.py
 "$(lean --print-prefix)/bin/leanchecker" --verbose --fresh BlincsStream
-for mod in BlincsObject BlincsDecode BlincsMachine BlincsHost BlincsCns BlincsRuntime BlincsStack BlincsEntropy BlincsCache BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term; do
+for mod in BlincsBuckets BlincsObject BlincsDecode BlincsMachine BlincsHost BlincsCns BlincsRuntime BlincsStack BlincsEntropy BlincsCache BlincsCodegen BlincsRust SlincsV2Reduction Sound Bridge Generic Term; do
   "$(lean --print-prefix)/bin/leanchecker" --verbose "$mod"
 done
 cd ..
